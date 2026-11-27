@@ -28,6 +28,7 @@ main()
     verifyRecordMessages(player);
     verifyChallengeAwards(player);
     verifyDiscordAnnouncements();
+    verifyMapPoolCommand();
     verifyCheckpointReplies(player);
     verifyRunFeedbackCleanup(player);
     verifyCheckpointQueueLifecycle(player, "menu");
@@ -438,6 +439,54 @@ verifyDiscordAnnouncements()
         level.clients[i] openCJ\notifications::cancelFlash();
         level.clients[i] openCJ\notifications::cancelResults();
     }
+}
+
+// !map add|remove changes the stored pool and this server's pool, and tells Discord once.
+verifyMapPoolCommand()
+{
+    level.n72PoolChanges = [];
+    admin = level.clients[5];
+    level.poolMapNames = [];
+    admin openCJ\maps::onPoolCommand(poolArguments("add", "mp_killhouse"));
+    check(openCJ\maps::isPoolMap("mp_killhouse") && storedInRotation("mp_killhouse") == 1,
+          "added map joins the stored and loaded pool");
+    admin openCJ\maps::onPoolCommand(poolArguments("add", "mp_killhouse"));
+    check(level.n72PoolChanges.size == 1, "adding a pool map again is not announced again");
+    admin openCJ\maps::onPoolCommand(poolArguments("remove", "mp_killhouse"));
+    check(!openCJ\maps::isPoolMap("mp_killhouse") && storedInRotation("mp_killhouse") == 0,
+          "removed map leaves the stored and loaded pool");
+    admin openCJ\maps::onPoolCommand(poolArguments("add", "mp_n72_not_installed"));
+    check(storedInRotation("mp_n72_not_installed") == -1, "a map that is not installed is refused");
+    check(level.n72PoolChanges.size == 2, "each real pool change is announced once");
+    if(level.n72PoolChanges.size == 2)
+    {
+        check(level.n72PoolChanges[0] == "mp_killhouse|1" && level.n72PoolChanges[1] == "mp_killhouse|0",
+              "pool announcements name the map and the change");
+    }
+}
+
+poolArguments(action, mapName)
+{
+    commandArguments = [];
+    commandArguments[0] = action;
+    commandArguments[1] = mapName;
+    return commandArguments;
+}
+
+// The stored inRotation flag, or -1 when the map has no row.
+storedInRotation(mapName)
+{
+    rows = openCJ\mySQL::mysqlAsyncRead("SELECT inRotation FROM mapids WHERE mapname=" + dbStr(mapName));
+    if(!isDefined(rows) || rows.size == 0)
+    {
+        return -1;
+    }
+    return int(rows[0][0]);
+}
+
+captureMapPoolChange(mapName, wasAdded)
+{
+    level.n72PoolChanges[level.n72PoolChanges.size] = mapName + "|" + wasAdded;
 }
 
 captureFirstRouteFinish(playerName, routeName, categoryLabel, timeMs, rpgCount)

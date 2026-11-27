@@ -1780,15 +1780,12 @@ _finalizeDraft()
     {
         routeName = self.cpc.publishedLabel;
     }
-    // The loaded graph still holds the routes from before this publication until activate().
-    routeNamesBefore = openCJ\checkpointPublish::publishedRouteNames();
     if (!self openCJ\checkpointPublish::activate())
     {
         self.cpc.status = "Published, but gameplay refresh failed. Draft retained; retry !cp finalize.";
         self sendLocalChatMessage(self.cpc.status, true);
         return;
     }
-    openCJ\checkpointPublish::announceNewRoutes(routeNamesBefore);
     // Run creation rejects active editors. Close this completed edit before requesting it;
     // normal scoring still waits for the new run ID and the gameplay spawn callback.
     self _close();

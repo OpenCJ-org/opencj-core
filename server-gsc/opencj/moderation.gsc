@@ -35,6 +35,9 @@ onInit()
     registerModerationCommand(
         "bans", "List the newest active bans with their playerIDs.",
         ::onBansCommand, 0, 0, "tempban");
+    registerModerationCommand(
+        "map", "Add or remove a map in the vote pool. Usage: !map add|remove <mapname>",
+        ::onMapPoolCommand, 2, 2, "uber");
 
     level thread reloadConnectionBans();
 }
@@ -898,6 +901,11 @@ changeFailureText(resultCode, isGrant)
 // Each wrapper is this file's only reference to its target. The engine counts
 // cross-file function references while it loads a chain of scripts, and that count
 // is capped (MAX_PRECACHE_ENTRIES), so repeated direct calls here would crowd it.
+
+onMapPoolCommand(commandArguments)
+{
+    self openCJ\maps::onPoolCommand(commandArguments);
+}
 
 // Post a moderation action by this player to the bridge's private moderation channel.
 // Read as "<moderator> <action> <target> <detail>: <reason>"; detail and reason may be empty.
