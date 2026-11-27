@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise production packet and snapshot code without network traffic or a live server."""
+"""Exercise engine protocol, rotation and plugin layouts without traffic or a live server."""
 
 import hashlib
 import json
@@ -32,7 +32,7 @@ def extract_function(source, name):
 
 def prepare_packet_source(home):
     """Include real parser code; fixtures replace only external engine services."""
-    source_paths = ("netchan.c", "sv_main.c", "msg.c")
+    source_paths = ("netchan.c", "sv_main.c", "msg.c", "net_reliabletransport.c", "dobj.c")
     sources = {name: (ROOT / "cod4x-server/src" / name).read_text() for name in source_paths}
     fragment_flag = re.search(r"(?m)^#define\s+FRAGMENT_BIT\s+[^\n]+", sources["netchan.c"])
     if fragment_flag is None:
@@ -75,12 +75,13 @@ def isolated_command(home, name, entrypoint, arguments, timeout_seconds):
             result = subprocess.run(
                 command,
                 cwd=ROOT / "dev-tools",
+                stdin=subprocess.DEVNULL,
                 stdout=log,
                 stderr=subprocess.STDOUT,
                 timeout=timeout_seconds,
             )
         if result.returncode:
-            raise RuntimeError("Protocol fixture command failed; see " + str(log_path))
+            raise RuntimeError(f"Protocol fixture exited {result.returncode}; see {log_path}")
         return log_path.read_text()
     finally:
         subprocess.run(
@@ -96,6 +97,7 @@ def main():
     source_hashes = prepare_packet_source(home)
     relative_home = home.relative_to(ROOT).as_posix()
     flags = [
+        "-std=gnu11",
         "-m32",
         "-msse2",
         "-mfpmath=sse",
@@ -109,10 +111,17 @@ def main():
         "-DCOD4",
         "-D_GNU_SOURCE",
         "-Isrc",
+        "-I.",
         "-I../" + relative_home,
     ]
     counts = {}
-    for test_name in ("packet-ack-recovery", "snapshot-recovery"):
+    fixtures = {
+        "packet-ack-recovery": ["src/msg.c"],
+        "snapshot-recovery": ["src/msg.c"],
+        "reliable-transport": ["src/msg.c", "src/net_reliabletransport.c"],
+        "bone-rotation": ["src/dobj.c"],
+    }
+    for test_name, production_sources in fixtures.items():
         output = "/workspace/" + relative_home + "/" + test_name
         prefix = "opencj-" + home.name + "-" + test_name
         isolated_command(
@@ -120,8 +129,8 @@ def main():
             prefix + "-build",
             "gcc",
             flags
+            + production_sources
             + [
-                "src/msg.c",
                 "../dev-tools/tests/" + test_name + ".c",
                 "-Wl,--gc-sections",
                 "-lm",
@@ -136,7 +145,31 @@ def main():
         if not counts[test_name] or any(line.startswith("FAIL:") for line in log.splitlines()):
             raise AssertionError("Protocol fixture did not pass: " + test_name)
         print(f"{test_name}: {counts[test_name]} checks passed", flush=True)
-    report = {"checks": counts, "sourceHashes": source_hashes, "liveRestart": False}
+    layouts = {}
+    for contract in ("engine", "plugin"):
+        output = "/workspace/" + relative_home + "/client-layout-" + contract
+        prefix = "opencj-" + home.name + "-layout-" + contract
+        defines = ["-DPLUGIN_LAYOUT"] if contract == "plugin" else []
+        isolated_command(
+            home,
+            prefix + "-build",
+            "gcc",
+            flags + defines + ["../dev-tools/tests/plugin-client-layout.c", "-o", output],
+            BUILD_TIMEOUT_SECONDS,
+        )
+        log = isolated_command(home, prefix + "-test", output, [], TEST_TIMEOUT_SECONDS)
+        layouts[contract] = [
+            line for line in log.splitlines() if line.startswith(("voice ", "client "))
+        ]
+        if len(layouts[contract]) != 11:
+            raise AssertionError("Incomplete client layout: " + contract)
+    if layouts["engine"] != layouts["plugin"]:
+        raise AssertionError("Plugin client layout differs from the engine:\n" + str(layouts))
+    counts["plugin-client-layout"] = len(layouts["engine"])
+    print(f"plugin-client-layout: {counts['plugin-client-layout']} checks passed", flush=True)
+    for name in ("src/server.h", "src/g_public.h", "plugins/declarations.h"):
+        source_hashes[name] = hashlib.sha256((ROOT / "cod4x-server" / name).read_bytes()).hexdigest()
+    report = {"checks": counts, "sourceHashes": source_hashes, "layouts": layouts, "liveRestart": False}
     (home / "result.json").write_text(json.dumps(report, indent=2) + "\n")
     print("Evidence: " + str(home), flush=True)
 
