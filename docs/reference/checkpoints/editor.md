@@ -270,9 +270,11 @@ optional alternatives explicitly labeled.
 
 ## Playing published routes
 
-A fresh run shows the first checkpoint areas for all routes. After selecting a
-route by landing in its first checkpoint, only its next areas are eligible. In
-any% mode, markers point to routes' finishes. The display uses the first 16
+A fresh run shows the first checkpoint areas for all routes. During a run,
+markers follow the current checkpoint's outgoing connections, including named
+branches. Displaying another route does not change the scoring rules: taking a
+different route after selecting one still enables any%. In any% mode, markers
+point to routes' finishes. The display uses the first 16
 eligible areas; additional areas still count for gameplay. Areas that are
 alternatives share one step.
 
@@ -281,6 +283,16 @@ sprites; all-markers mode also shows screen-edge markers and compass arrows.
 Compass arrows use the nearest available palette color because the compass
 cannot apply arbitrary RGB tint. Legacy checkpoints retain their fixed-color
 materials.
+
+During normal CoD4x jumping, small names float above the next checkpoint areas
+while no route is selected, or when a successor belongs to a different route.
+Shared openings use their authored name until a single finish route is known.
+Continuing the selected route and entering a merge do not add a name. Labels
+follow moving checkpoints and respect both marker display modes; disabling
+markers, entering the editor, spectating, death or ending a run stops them.
+Any% finish pointers and demo playback do not show these choice labels. Text
+uses CoD4x world drawing without additional HUD elements with a short lifetime
+based on the player's reported FPS (roughly 0.3 seconds at a steady frame rate).
 
 Finishing saves checkpoint statistics before marking the run complete. The
 leaderboard uses the finish snapshot of FPS mode, elevator use, any%, halfbeat
