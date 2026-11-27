@@ -171,6 +171,7 @@ showCheckpointPointers()
     }
 
     self thread _followMovingPointers(checkpoints);
+    self thread _showRouteLabels(checkpoints);
 
     self removePointersFrom(checkpoints.size);
 }
@@ -253,7 +254,8 @@ removePointersFrom(firstUnusedIndex)
     }
 }
 
-// Filter the next areas to the chosen route; any-percent runs can target every finish.
+// Show the graph's actual successors, including a branch with a different route name.
+// This changes only guidance; checkpoint scoring still decides route-change eligibility.
 nextVisibleCheckpoints()
 {
     if (self openCJ\anyPct::hasAnyPct())
@@ -261,20 +263,116 @@ nextVisibleCheckpoints()
         return openCJ\checkpoints::getAllEndCheckpoints();
     }
     nextCheckpoints = self openCJ\checkpoints::getCurrentChildCheckpoints();
-    visibleCheckpoints = [];
     if (!isDefined(nextCheckpoints))
     {
-        return visibleCheckpoints;
+        return [];
     }
-    for (i = 0; i < nextCheckpoints.size; i++)
+    return nextCheckpoints;
+}
+
+// A shared opening can have an authored name before it leads to one named finish.
+// Multiple incoming checkpoints indicate a merge, where a label suggests a false choice.
+routeLabelForCheckpoint(checkpoint)
+{
+    if (self openCJ\anyPct::hasAnyPct())
     {
-        routeName = openCJ\checkpoints::getRouteNameForCheckpoint(nextCheckpoints[i]);
-        if (!isDefined(self.route) || !isDefined(routeName) || self.route == routeName)
-        {
-            visibleCheckpoints[visibleCheckpoints.size] = nextCheckpoints[i];
-        }
+        return undefined;
     }
-    return visibleCheckpoints;
+    routeName = openCJ\checkpoints::getRouteNameForCheckpoint(checkpoint);
+    if (!isDefined(routeName) && isDefined(checkpoint.routeInfo))
+    {
+        routeName = checkpoint.routeInfo.name;
+    }
+    if (!isDefined(routeName) || routeName == "" ||
+        (isDefined(self.route) && self.route == routeName))
+    {
+        return undefined;
+    }
+    parents = openCJ\checkpoints::getCheckpointParents(checkpoint);
+    if (parents.size > 1)
+    {
+        return undefined;
+    }
+    return routeName;
+}
+
+// CoD4x world text uses disposable draw commands instead of another HUD per marker.
+// Short lifetimes remove old labels after refresh, death or a lost packet.
+_showRouteLabels(checkpoints)
+{
+    self endon("disconnect");
+    self endon("checkpoint_pointer_refresh");
+    if (getCodVersion() != 4)
+    {
+        return;
+    }
+    labels = [];
+    for (i = 0; i < checkpoints.size; i++)
+    {
+        routeName = self routeLabelForCheckpoint(checkpoints[i]);
+        if (!isDefined(routeName))
+        {
+            continue;
+        }
+        label = spawnStruct();
+        label.pointerIndex = i;
+        // The client command reads a single word. Authored route names already
+        // use this alphabet; reject legacy control/whitespace text at the boundary.
+        if (!openCJ\checkpointCreation::_validName(toLower(routeName)))
+        {
+            continue;
+        }
+        label.text = toUpper(getSubStr(routeName, 0, 1)) + getSubStr(routeName, 1);
+        labels[labels.size] = label;
+    }
+    if (!labels.size)
+    {
+        return;
+    }
+
+    labelHeightAboveMarker = 24;
+    labelFontScale = 0.5;
+    labelRefreshSeconds = 0.2;
+    maxLabelsPerBatch = 8;
+    while (true)
+    {
+        labelLifetimeFrames = self routeLabelLifetimeFrames();
+        for (i = 0; i < labels.size; i++)
+        {
+            // Keep even a sixteen-way split below the disposable command batch budget.
+            if (i > 0 && i % maxLabelsPerBatch == 0)
+            {
+                wait 0.05;
+            }
+            marker = self.checkpointPointers_huds[labels[i].pointerIndex];
+            if (!isDefined(marker))
+            {
+                return;
+            }
+            if (marker.alpha == 0)
+            {
+                continue;
+            }
+            position = (marker.x, marker.y, marker.z + labelHeightAboveMarker);
+            self SV_GameSendServerCommand("M t " + openCJ\checkpointCreation::_vec(position) +
+                ";1 1 1 1;" + labelFontScale + ";" + labelLifetimeFrames + ";" + labels[i].text, false);
+        }
+        wait labelRefreshSeconds;
+    }
+}
+
+// CoD4x debug strings expire in rendered frames. Use the existing FPS sample
+// for a roughly 0.3-second lifetime; clamp unlimited/invalid caps to engine bounds.
+routeLabelLifetimeFrames()
+{
+    sampledFPS = self openCJ\fps::getCurrentFPS();
+    maximumClientFPS = 1000;
+    if (sampledFPS <= 0 || sampledFPS > maximumClientFPS)
+    {
+        sampledFPS = maximumClientFPS;
+    }
+    lifetimeSeconds = 0.3;
+    return max(1, int(sampledFPS * lifetimeSeconds));
 }
 
 _getShaderHud(color)

@@ -194,10 +194,6 @@ The exact archival/global worst case remains unverified.
 
 ### Route-choice world text
 
-This section assesses the implementation on `codex/checkpoint-route-labels`.
-That feature is pending integration into `main`; its resource usage is separate
-from the current main-branch baseline.
-
 [Checkpoint route labels](../../server-gsc/opencj/checkpointpointers.gsc) use the
 CoD4x `M t` world-text command, also used by the checkpoint editor. They add
 **zero HUD elements, localized configstrings, shaders or fonts**. The client
