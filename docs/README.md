@@ -40,6 +40,8 @@ more detailed than the current guide.
 
 ## Reference index
 
+- [CoD4x client resource budgets](reference/client-resource-budgets.md): asset pools, precache tables, HUD limits and required resource reviews.
+
 - [Licenses and asset sources](reference/licensing.md): component licenses, third-party notices and unresolved redistribution questions.
 
 - Checkpoints: [editor](reference/checkpoints/editor.md), [ground contact](reference/checkpoints/ground-contact.md), [shared sections](reference/checkpoints/shared-sections.md).

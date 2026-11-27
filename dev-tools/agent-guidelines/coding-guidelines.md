@@ -420,6 +420,10 @@ premature optimization. Apply it where growth or waiting can affect the server,
 other players, or persistence. The bounded native save history and SQL worker
 pool are existing examples to preserve and learn from.
 
+For substantial work affecting constrained client resources, also follow the
+[client resource review rule](../../.github/instructions/client-resources.instructions.md)
+and its maintained limits and usage reference.
+
 ### R14. Protect competitive integrity against deliberate misuse
 
 When changing features that affect records, rankings, rewards, progression or
