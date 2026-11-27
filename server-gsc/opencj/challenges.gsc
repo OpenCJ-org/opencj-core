@@ -363,6 +363,7 @@ awardRun(runID)
     self.challengeAwardPending[runKey] = true;
     playerID = self openCJ\login::getPlayerID();
     pointsBefore = self.challengePoints;
+    rankBefore = self.challengeRank;
 
     // INSERT IGNORE also makes a later retry safe if the earlier write outcome was unknown.
     result = self openCJ\mySQL::mysqlAsyncBackground(
@@ -383,28 +384,38 @@ awardRun(runID)
         self iprintln("Challenge complete! +" + (self.challengePoints - pointsBefore) +
                       " points. Total: " + self.challengePoints + " | Level " + self.challengeRank);
         self openCJ\notifications::result("challenge", runID);
-        self announceCompletedChallenges(playerID, runID);
+        if(self.challengeRank > rankBefore)
+        {
+            self announceRankUp(playerID, runID, self.challengeRank);
+        }
     }
 }
 
-// Post each challenge this run completed to Discord. Only called after the award raised the
-// player's points, so a retried award (whose rows already existed) is not announced twice.
-announceCompletedChallenges(playerID, runID)
+// Post a new level to Discord with the challenges this run completed. Only called after the
+// award raised the player's points, so a retried award (whose rows already existed) is not
+// announced twice. Challenges that allow TAS can be completed by a hard TAS run; Discord never
+// shows those, so such a run's level-up is not announced.
+announceRankUp(playerID, runID, newRank)
 {
     // One finish completes at most a few challenges of its map (for example a route and its
     // timed version); the limit keeps a catalogue mistake from flooding the channel.
-    maxAnnouncedChallenges = 5;
+    maxListedChallenges = 5;
     rows = self openCJ\mySQL::mysqlAsyncRead(
-        "SELECT challengeKey" +
-        " FROM challengeCompletions" +
-        " WHERE playerID=" + int(playerID) +
-        " AND runID=" + int(runID) +
-        " ORDER BY challengeKey" +
-        " LIMIT " + maxAnnouncedChallenges);
+        "SELECT a.challengeKey" +
+        " FROM challengeCompletions a" +
+        " JOIN playerRuns r ON r.runID=a.runID" +
+        " WHERE a.playerID=" + int(playerID) +
+        " AND a.runID=" + int(runID) +
+        " AND r.hardTAS=0" +
+        " ORDER BY a.challengeKey" +
+        " LIMIT " + maxListedChallenges);
     if(!isDefined(rows) || playerID != self openCJ\login::getPlayerID())
     {
         return;
     }
+    // level.challenges exists: awardRun only runs once challengesReady, which follows definitions().
+    mapName = undefined;
+    challengeLabels = "";
     for(rowIndex = 0; rowIndex < rows.size; rowIndex++)
     {
         challengeKey = rows[rowIndex][0];
@@ -412,8 +423,24 @@ announceCompletedChallenges(playerID, runID)
         {
             continue;
         }
-        openCJ\discord::onChallengeCompleted(self.name, level.challenges[challengeKey]);
+        challenge = level.challenges[challengeKey];
+        challengeLabel = challenge.routeLabel;
+        if(challenge.maxTime > 0)
+        {
+            challengeLabel += " under " + formatTimeString(challenge.maxTime, true);
+        }
+        if(challengeLabels != "")
+        {
+            challengeLabels += ", ";
+        }
+        challengeLabels += challengeLabel;
+        mapName = challenge.mapName;
     }
+    if(!isDefined(mapName))
+    {
+        return;
+    }
+    openCJ\discord::onRankUp(self.name, newRank, mapName, challengeLabels);
 }
 
 command(args)

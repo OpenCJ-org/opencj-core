@@ -124,6 +124,38 @@ activate()
     return true;
 }
 
+// Names of the routes in the loaded checkpoint graph, as an array keyed by name.
+// Taken before activate() so announceNewRoutes can tell which routes a publication added.
+publishedRouteNames()
+{
+    routeNames = [];
+    if (!isDefined(level.routeEnders))
+    {
+        return routeNames;
+    }
+    routeNameList = getArrayKeys(level.routeEnders);
+    for (i = 0; i < routeNameList.size; i++)
+    {
+        routeNames[routeNameList[i]] = true;
+    }
+    return routeNames;
+}
+
+// Announce routes the publication added. Editing an existing route keeps its name, so
+// republishing it is not announced again. Renames do not call this (checkpointNetwork).
+announceNewRoutes(routeNamesBefore)
+{
+    routeNamesAfter = getArrayKeys(level.routeEnders);
+    for (i = 0; i < routeNamesAfter.size; i++)
+    {
+        routeName = routeNamesAfter[i];
+        if (!isDefined(routeNamesBefore[routeName]))
+        {
+            openCJ\discord::onRoutePublished(routeName);
+        }
+    }
+}
+
 // Refresh gameplay after a COMMIT whose editor disconnected before its reply. Challenge
 // links, which report to the editor, wait for the next publication or map start.
 refreshAfterCommit(transaction)

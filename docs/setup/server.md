@@ -451,14 +451,19 @@ yes for `main-*` servers) and lists these steps with links:
 
 Then enter the server (guild) ID, the channel ID and the bot token
 (entered hidden, stored only in the root-only installation record and the bridge's
-private configuration). The bridge runs as its own Linux user; it and the game share
-only a private socket folder.
+private configuration). Optionally enter a private channel for moderation messages
+(kicks, bans, mutes, permission and name changes); several servers may share it, and
+each message starts with the server's name. Without one, these are not posted.
+`main` and `main-*` servers also announce in their chat channel when they go offline
+and come back online; other servers do not. The bridge runs as its own Linux user; it
+and the game share only a private socket folder.
 
 Bridges stay apart by construction: a bridge reads only the event socket of its own
 server (each server has its own socket folder), it reads no database, and it accepts
 Discord messages only from its configured Discord server and channel. Setup refuses
 two bridges with the same channel on one machine, so acceptance or map-test chat can
-never appear in main's channel. One bot token may serve several servers, each in its
+never appear in main's channel. It also refuses a moderation channel that is any
+server's chat channel. One bot token may serve several servers, each in its
 own channel. A wrong token makes only the bridge restart; the game is
 not affected, and the watchdog reports it.
 

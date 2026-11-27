@@ -389,11 +389,13 @@ _onFRenameCommand(args)
     {
         targetPlayer setForcedName();
         self sendLocalChatMessage("Forced name removed.");
+        self openCJ\moderation::reportAction("removed the forced name of", target.displayName, "", "");
         return;
     }
     forcedName = arrayConcat(subArray(args, 1));
     targetPlayer setForcedName(forcedName);
     self sendLocalChatMessage("Player name updated.");
+    self openCJ\moderation::reportAction("renamed", target.displayName, "to " + forcedName, "");
 }
 
 _onPreferredName(args)
@@ -519,6 +521,9 @@ _reportPreferredNameResult(playerID, preferredName, resultCode)
         else
         {
             self sendLocalChatMessage("Preferred record name set to " + preferredName + ".");
+            // Record names appear on every leaderboard, so moderators see each change.
+            openCJ\discord::onModerationAction(self.name + "^7 (#" + playerID + ")",
+                                                "set their record name to", preferredName, "", "");
         }
     }
     else if(resultCode == unchanged)
@@ -570,6 +575,12 @@ _onResetPreferredName(args)
         }
         _publishPreferredName(targetPlayerID, undefined, fallbackName);
         self sendLocalChatMessage("Preferred name removed; one-hour cooldown applied.");
+        targetLabel = "#" + targetPlayerID;
+        if(isDefined(fallbackName))
+        {
+            targetLabel = fallbackName + "^7 (#" + targetPlayerID + ")";
+        }
+        self openCJ\moderation::reportAction("removed the record name of", targetLabel, "", "");
     }
     else
     {

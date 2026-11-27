@@ -6,13 +6,10 @@ import time
 
 import discord
 
-from announcements import format_challenge_completed, format_server_record
-from opencj_events import (ChallengeCompletedEvent, MapStartedEvent, PlayerCountChangedEvent, PlayerJoinedEvent,
-                           PlayerLeftEvent, PlayerMessageEvent, PlayerRenamedEvent, RunFinishedEvent,
-                           ServerRecordEvent)
+from announcements import MODERATION_CHANNEL, GameEventMessages
+from opencj_events import PlayerMessageEvent, ServerOfflineEvent
 from util import (CHAT_MESSAGE_MAX_CHARACTERS, PLAYER_NAME_MAX_CHARACTERS, PLAYER_NAME_MIN_CHARACTERS,
-                  code_span, escape_discord_markup, replace_custom_emoji, to_discord_text, to_game_text,
-                  truncate)
+                  replace_custom_emoji, to_game_text, truncate)
 
 LOG = logging.getLogger(__name__)
 
@@ -22,6 +19,9 @@ GAME_EVENT_QUEUE_MAX_EVENTS = 200
 PRESENCE_UPDATE_INTERVAL_SECONDS = 15
 # Allowed users can change their names, so look them up again now and then.
 MENTION_NAMES_REFRESH_SECONDS = 600
+# A map change keeps the game connected, but the game also reconnects after a socket error.
+# Only a game that stays away this long (a crash, stop or restart) is announced as offline.
+GAME_RECONNECT_GRACE_SECONDS = 30
 UNKNOWN_DISCORD_NAME = 'Discord user'
 RELAYED_MESSAGE_TYPES = (discord.MessageType.default, discord.MessageType.reply)
 
@@ -65,8 +65,12 @@ class OpenCJDiscord(discord.Client):
         self.config = config
         self.gameserver = None
         self.channel = None
-        self.map_name = None
-        self.player_count = None
+        self.moderation_channel = None
+        self.event_messages = GameEventMessages(
+            server_name=config.server_name,
+            announces_server_status=config.announces_server_status,
+            has_moderation_channel=config.moderation_channel_id is not None)
+        self.offline_timer = None
         self.shown_status = None
         self.mentionable_user_ids_by_name = {}
         self.mention_names_loaded_at = None
@@ -95,6 +99,25 @@ class OpenCJDiscord(discord.Client):
         # A fresh gateway session starts without our presence, so show it again.
         self.shown_status = None
 
+    def on_game_connected(self):
+        """Called by the listener; a game back within the grace period was never offline."""
+        if self.offline_timer is not None:
+            self.offline_timer.cancel()
+            self.offline_timer = None
+
+    def on_game_disconnected(self):
+        """Called by the listener; announces the server offline if the game stays away."""
+        if not self.config.announces_server_status:
+            return
+        if self.offline_timer is not None:
+            self.offline_timer.cancel()
+        self.offline_timer = self.loop.create_task(self.queue_offline_after_grace())
+
+    async def queue_offline_after_grace(self):
+        await asyncio.sleep(GAME_RECONNECT_GRACE_SECONDS)
+        self.offline_timer = None
+        self.queue_game_event(ServerOfflineEvent())
+
     async def get_chat_channel(self):
         if self.channel is None:
             channel = self.get_channel(self.config.channel_id)
@@ -102,6 +125,15 @@ class OpenCJDiscord(discord.Client):
                 channel = await self.fetch_channel(self.config.channel_id)
             self.channel = channel
         return self.channel
+
+    async def get_moderation_channel(self):
+        if self.moderation_channel is None:
+            channel_id = self.config.moderation_channel_id
+            channel = self.get_channel(channel_id)
+            if channel is None:
+                channel = await self.fetch_channel(channel_id)
+            self.moderation_channel = channel
+        return self.moderation_channel
 
     async def refresh_mention_names(self):
         """Map each allowed user's names (lowercase) to their ID so players can type @name."""
@@ -129,38 +161,6 @@ class OpenCJDiscord(discord.Client):
         self.mentionable_user_ids_by_name = user_ids_by_name
         self.mention_names_loaded_at = time.monotonic()
 
-    def format_game_event(self, event):
-        """The channel message for a game event, or None when it only changes the presence."""
-        if isinstance(event, PlayerMessageEvent):
-            name = escape_discord_markup(event.player_name)
-            text = to_discord_text(event.message, self.mentionable_user_ids_by_name)
-            return '**' + name + '**: ' + text
-        if isinstance(event, PlayerJoinedEvent):
-            return '**' + escape_discord_markup(event.player_name) + '** has joined the game'
-        if isinstance(event, PlayerLeftEvent):
-            return '**' + escape_discord_markup(event.player_name) + '** has left the game'
-        if isinstance(event, PlayerRenamedEvent):
-            return ('**' + escape_discord_markup(event.old_name) + '** is now known as **'
-                    + escape_discord_markup(event.new_name) + '**')
-        if isinstance(event, RunFinishedEvent):
-            return ('**' + escape_discord_markup(event.player_name) + '** finished '
-                    + code_span(event.map_name + ' - ' + event.route_name) + ' in ' + code_span(event.time_text))
-        if isinstance(event, ServerRecordEvent):
-            return format_server_record(event)
-        if isinstance(event, ChallengeCompletedEvent):
-            return format_challenge_completed(event)
-        if isinstance(event, MapStartedEvent):
-            # The game repeats this after every reconnect; only a real change is announced.
-            if event.map_name == self.map_name:
-                return None
-            self.map_name = event.map_name
-            return '**Map changed to** ' + escape_discord_markup(self.map_name)
-        if isinstance(event, PlayerCountChangedEvent):
-            self.player_count = event.player_count
-            return None
-        LOG.warning('Unhandled game event: %r', event)
-        return None
-
     async def send_game_events(self):
         """Post queued game events to the channel one at a time, for as long as the bot runs.
 
@@ -178,24 +178,23 @@ class OpenCJDiscord(discord.Client):
                 except discord.DiscordException as error:
                     # Still post the message; @names just stay plain text this time.
                     LOG.warning('Could not look up mentionable users: %r', error)
-            try:
-                text = self.format_game_event(event)
-                if text is not None:
-                    channel = await self.get_chat_channel()
+            messages = self.event_messages.messages_for(event, time.monotonic(),
+                                                        self.mentionable_user_ids_by_name)
+            for destination, text in messages:
+                try:
+                    if destination == MODERATION_CHANNEL:
+                        channel = await self.get_moderation_channel()
+                    else:
+                        channel = await self.get_chat_channel()
                     await channel.send(text)
-            except discord.DiscordException as error:
-                LOG.warning('Could not post game event to Discord: %r', error)
-
-    def current_status(self):
-        map_label = self.map_name if self.map_name else 'unknown'
-        count_label = str(self.player_count) if self.player_count is not None else '?'
-        return map_label + ' (' + count_label + ')'
+                except discord.DiscordException as error:
+                    LOG.warning('Could not post game event to Discord: %r', error)
 
     async def update_presence_periodically(self):
         """Show the current map and player count as the bot's activity, at most once per interval."""
         await self.wait_until_ready()
         while True:
-            status = self.current_status()
+            status = self.event_messages.current_status()
             if status != self.shown_status and self.is_ready():
                 try:
                     await self.change_presence(activity=discord.Game(name=status))

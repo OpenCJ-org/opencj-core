@@ -460,9 +460,14 @@ The portable `discord-socket` group runs the real listener on a private temporar
 socket. It checks line framing across split reads, malformed lines, replacing a
 game connection and the socket and folder permissions. It also checks event
 parsing, text escaping for both directions, the mention allow list and the
-configuration parser. It needs neither discord.py nor a Discord account, so it
+configuration parser. It checks the wording of every channel message, that
+moderation messages and renames never go to the public channel, map changes
+named after a recent vote, and the online/offline messages of main servers. The
+listener reports connects and disconnects, but the 30-second offline delay itself
+runs in the Discord client. It needs neither discord.py nor a Discord account, so it
 does not exercise the Discord client, a real channel, the compiled engine natives
-or the game scripts.
+or the game scripts. The `notifications-engine` group checks which first finishes
+and level-ups the game sends, with hard TAS runs left out.
 
 ### Release installer
 

@@ -23,6 +23,7 @@ from maintenance import configure_instance_jobs, prepare_offsite
 from assets import prepare_assets
 from assets import sha256_file
 from configuration import collect_configuration
+from configuration import is_main_instance
 from configuration import MYSQL_IMAGE
 from configuration import RELEASE
 from configuration import validate_configuration
@@ -92,6 +93,11 @@ def write_discord_files(instance, settings, *, replace):
     if discord.get('mention_user_ids'):
         # The only Discord users players may mention from the game.
         contents += 'mentionuserids=' + ','.join(discord['mention_user_ids']) + '\n'
+    if discord.get('moderation_channel_id'):
+        contents += 'moderationchannelid=' + discord['moderation_channel_id'] + '\n'
+    # The name labels moderation messages; only main servers announce going online or offline.
+    contents += 'servername=' + settings['name'] + '\n'
+    contents += 'announceserverstatus=' + ('yes' if is_main_instance(settings['name']) else 'no') + '\n'
     write_generated(directory / 'config_cod4', contents, owner=owner, replace=replace)
 
 

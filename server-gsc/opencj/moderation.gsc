@@ -311,6 +311,7 @@ onKickCommand(commandArguments)
     targetName = target.displayName;
     kick(target.player getEntityNumber(), "Kicked: " + reason);
     self sendLocalChatMessage("Kicked " + targetName + ".");
+    self reportAction("kicked", targetName, "", reason);
 }
 
 onTempBanCommand(commandArguments)
@@ -378,6 +379,7 @@ runBan(commandArguments, firstReasonIndex, durationSeconds)
         kick(onlineTarget getEntityNumber(), "Banned " + lengthText + ": " + reason);
     }
     self sendLocalChatMessage("Banned " + target.displayName + " " + lengthText + ".");
+    self reportAction("banned", target.displayName, lengthText, reason);
 }
 
 onUntempBanCommand(commandArguments)
@@ -420,6 +422,12 @@ runLift(targetText, isPermanent)
     }
     level thread reloadConnectionBans();
     self sendLocalChatMessage("Lifted the ban on " + target.displayName + ".");
+    liftedBanText = "lifted the temporary ban on";
+    if (isPermanent)
+    {
+        liftedBanText = "lifted the permanent ban on";
+    }
+    self reportAction(liftedBanText, target.displayName, "", "");
 }
 
 onBansCommand(commandArguments)
@@ -824,6 +832,12 @@ changePermission(targetText, permissionText, isGrant)
     }
     self sendLocalChatMessage(actionText + " " + grantable.name + " for " + target.displayName +
                               ". Now: " + openCJ\permissions::describeMask(result));
+    reportedChange = "revoked " + grantable.name + " from";
+    if (isGrant)
+    {
+        reportedChange = "granted " + grantable.name + " to";
+    }
+    self reportAction(reportedChange, target.displayName, "", "");
 }
 
 // Translate setPlayerPermissions' negative result codes.
@@ -884,6 +898,14 @@ changeFailureText(resultCode, isGrant)
 // Each wrapper is this file's only reference to its target. The engine counts
 // cross-file function references while it loads a chain of scripts, and that count
 // is capped (MAX_PRECACHE_ENTRIES), so repeated direct calls here would crowd it.
+
+// Post a moderation action by this player to the bridge's private moderation channel.
+// Read as "<moderator> <action> <target> <detail>: <reason>"; detail and reason may be empty.
+reportAction(actionText, targetName, detailText, reasonText)
+{
+    moderatorName = self.name + "^7 (#" + accountID(self) + ")";
+    openCJ\discord::onModerationAction(moderatorName, actionText, targetName, detailText, reasonText);
+}
 
 registerModerationCommand(commandName, description, callback, minArgs, maxArgs, permissionName)
 {

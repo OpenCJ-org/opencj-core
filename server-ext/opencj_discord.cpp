@@ -20,7 +20,8 @@
 // Room for any 32-bit int in decimal: "-2147483648" plus the terminating NUL.
 #define INT_DECIMAL_TEXT_BYTES      12
 
-// These events are from the game to Discord
+// These events are from the game to Discord. Numbers are part of the protocol with
+// discord-integration/opencj_events.py: never renumber or reuse one, only append.
 typedef enum
 {
     PLAYER_MESSAGE          = 0,
@@ -28,10 +29,16 @@ typedef enum
     PLAYER_COUNT_CHANGED    = 2,
     PLAYER_JOINED           = 3,
     PLAYER_LEFT             = 4,
-    RUN_FINISHED            = 5,
+    // 5 was RUN_FINISHED (every finish); retired, only notable finishes are sent now.
     PLAYER_RENAMED          = 6,
     SERVER_RECORD           = 7,
-    CHALLENGE_COMPLETED     = 8,
+    // 8 was CHALLENGE_COMPLETED (every challenge); retired, replaced by RANK_UP.
+    RANK_UP                 = 9,
+    FIRST_ROUTE_FINISH      = 10,
+    ROUTE_PUBLISHED         = 11,
+    MAP_VOTE_PASSED         = 12,
+    SERVER_STARTED          = 13,
+    MODERATION_ACTION       = 14,
 } eGameEvent_t;
 
 static int g_fileDescriptor = -1;
@@ -365,6 +372,7 @@ static bool buildEventLine(int gameEventType, char *eventLine, size_t eventLineS
         case MAP_STARTED:
         case PLAYER_JOINED:
         case PLAYER_LEFT:
+        case SERVER_STARTED:
         {
             const int expectedTypes[] = {STACK_STRING};
             if (!hasParamTypes(expectedTypes, 1))
@@ -395,35 +403,6 @@ static bool buildEventLine(int gameEventType, char *eventLine, size_t eventLineS
             appendIntField(eventLine, fieldSpace, &eventLength, playerCount);
         } break;
 
-        case RUN_FINISHED:
-        {
-            const int expectedTypes[] = {STACK_STRING, STACK_INT, STACK_STRING, STACK_STRING, STACK_STRING};
-            if (!hasParamTypes(expectedTypes, 5))
-            {
-                stackError("Expected 6 arguments: event (int), name (string), runID (int), time (string), mapName (string), route (string)");
-                return false;
-            }
-
-            const char *playerName = getStringParam(1);
-            int runID = -1;
-            stackGetParamInt(2, &runID);
-            const char *timeStr = getStringParam(3);
-            const char *mapName = getStringParam(4);
-            const char *routeName = getStringParam(5);
-            bool hasEveryText = (playerName != NULL) && (timeStr != NULL) && (mapName != NULL) && (routeName != NULL);
-            // runID starts at -1 above, so -1 here means no run ID was read (kept from the old check).
-            bool hasRun = (runID != -1);
-            if (!hasEveryText || !hasRun)
-            {
-                return false;
-            }
-            appendField(eventLine, fieldSpace, &eventLength, playerName);
-            appendIntField(eventLine, fieldSpace, &eventLength, runID);
-            appendField(eventLine, fieldSpace, &eventLength, timeStr);
-            appendField(eventLine, fieldSpace, &eventLength, mapName);
-            appendField(eventLine, fieldSpace, &eventLength, routeName);
-        } break;
-
         case SERVER_RECORD:
         {
             const int expectedTypes[] = {STACK_STRING, STACK_STRING, STACK_STRING, STACK_STRING,
@@ -439,12 +418,55 @@ static bool buildEventLine(int gameEventType, char *eventLine, size_t eventLineS
             }
         } break;
 
-        case CHALLENGE_COMPLETED:
+        case RANK_UP:
         {
-            const int expectedTypes[] = {STACK_STRING, STACK_STRING, STACK_STRING, STACK_INT, STACK_INT,
+            const int expectedTypes[] = {STACK_STRING, STACK_INT, STACK_STRING, STACK_STRING};
+            const char *usageText = "Expected 5 arguments: event (int), name (string), level (int), "
+                                    "map, challenges (strings)";
+            int expectedTypeCount = (int)(sizeof(expectedTypes) / sizeof(expectedTypes[0]));
+            bool hasFields = appendParamFields(expectedTypes, expectedTypeCount, usageText,
+                                               eventLine, fieldSpace, &eventLength);
+            if (!hasFields)
+            {
+                return false;
+            }
+        } break;
+
+        case FIRST_ROUTE_FINISH:
+        {
+            const int expectedTypes[] = {STACK_STRING, STACK_STRING, STACK_STRING, STACK_STRING,
+                                         STACK_STRING, STACK_INT};
+            const char *usageText = "Expected 7 arguments: event (int), name, map, route, category, "
+                                    "time (strings), RPGs (int)";
+            int expectedTypeCount = (int)(sizeof(expectedTypes) / sizeof(expectedTypes[0]));
+            bool hasFields = appendParamFields(expectedTypes, expectedTypeCount, usageText,
+                                               eventLine, fieldSpace, &eventLength);
+            if (!hasFields)
+            {
+                return false;
+            }
+        } break;
+
+        case ROUTE_PUBLISHED:
+        case MAP_VOTE_PASSED:
+        {
+            const int expectedTypes[] = {STACK_STRING, STACK_STRING};
+            const char *usageText = "Expected 3 arguments: event (int), map, and route or vote result (strings)";
+            int expectedTypeCount = (int)(sizeof(expectedTypes) / sizeof(expectedTypes[0]));
+            bool hasFields = appendParamFields(expectedTypes, expectedTypeCount, usageText,
+                                               eventLine, fieldSpace, &eventLength);
+            if (!hasFields)
+            {
+                return false;
+            }
+        } break;
+
+        case MODERATION_ACTION:
+        {
+            const int expectedTypes[] = {STACK_STRING, STACK_STRING, STACK_STRING, STACK_STRING,
                                          STACK_STRING};
-            const char *usageText = "Expected 7 arguments: event (int), name, map, route (strings), "
-                                    "tier, points (ints), time limit (string, empty for none)";
+            const char *usageText = "Expected 6 arguments: event (int), moderator, action, target, "
+                                    "detail, reason (strings; detail and reason may be empty)";
             int expectedTypeCount = (int)(sizeof(expectedTypes) / sizeof(expectedTypes[0]));
             bool hasFields = appendParamFields(expectedTypes, expectedTypeCount, usageText,
                                                eventLine, fieldSpace, &eventLength);
