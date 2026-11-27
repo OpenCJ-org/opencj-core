@@ -121,6 +121,8 @@ class OpenCJListener:
             if self.client is client:
                 self.client = None
                 self.client_task = None
+                if self.discord_client is not None:
+                    self.discord_client.on_game_disconnected()
             LOG.info('Game server disconnected')
 
     def replace_client(self, client):
@@ -175,4 +177,6 @@ class OpenCJListener:
             client, _ = await loop.sock_accept(self.server)
             client.setblocking(False)
             LOG.info('Game server connected')
+            if self.discord_client is not None:
+                self.discord_client.on_game_connected()
             self.replace_client(client)

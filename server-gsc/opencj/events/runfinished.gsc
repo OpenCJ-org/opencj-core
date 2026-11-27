@@ -60,8 +60,8 @@ main(checkpoint, timeOffsetMs, routeName)
     formattedTime = formatTimeString(timePlayedMs, false);
     iprintln(self.name + "^7 finished " + routeName + " [" + categoryLabel + "] in ^2" +
              formattedTime + "^7 (" + explosiveJumpCount + " RPGs)");
+    // Record notices also decide which finishes are notable enough for Discord.
     self thread openCJ\recordNotices::onRunFinished(runID);
-    self thread openCJ\discord::onRunFinished(runID, formattedTime, routeName);
     self openCJ\checkpointPointers::onRunFinished(checkpoint);
     self openCJ\showRecords::onRunFinished(checkpoint);
     self openCJ\huds\hudProgressBar::onRunFinished(checkpoint);

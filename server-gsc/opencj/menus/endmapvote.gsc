@@ -284,6 +284,18 @@ onTimeLimitReached() // Called multiple times due to map vote
         {
             winnerIdx = randomIntRange(0, level.endVote["maps"].size);
         }
+        else if (level.endVote["votes"][winnerIdx] > 0)
+        {
+            // Only a map players voted for is announced as a vote result; a random pick is not.
+            // Votes of players who left are removed, so a leader can be left with none.
+            winnerVoteCount = level.endVote["votes"][winnerIdx];
+            voteText = winnerVoteCount + " votes";
+            if (winnerVoteCount == 1)
+            {
+                voteText = "1 vote";
+            }
+            openCJ\discord::onMapVotePassed(level.endVote["maps"][winnerIdx], voteText);
+        }
 
         changeMap(level.endVote["maps"][winnerIdx]);
     }

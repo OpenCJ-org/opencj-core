@@ -555,6 +555,12 @@ _voteSuccess()
     if(isDefined(level.vote.map))
     {
         iprintln("Vote ^2passed^7: " + level.vote.map);
+        // A vote for the current map only restarts it; Discord announces real map changes only.
+        if (level.vote.map != getCvar("mapname"))
+        {
+            openCJ\discord::onMapVotePassed(level.vote.map,
+                                            level.vote.yesCount + " yes, " + level.vote.noCount + " no");
+        }
         thread _changeMap(level.vote.map);
     }
     else if(isDefined(level.vote.extend))

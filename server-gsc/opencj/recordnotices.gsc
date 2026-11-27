@@ -288,6 +288,61 @@ onRunFinished(runID)
     {
         self iprintln(routeLabel + " | ^2Personal best: ^7" + personalImprovement);
     }
+    // Only a finish with no earlier one in its exact category can be the route's first
+    // finish, so other finishes skip the extra query. Hard TAS stays off Discord.
+    if(!hasEarlierServerFinish(records) && !finishedRun.hardTAS)
+    {
+        self announceFirstRouteFinish(finishedRun, categoryLabel);
+    }
+}
+
+hasEarlierServerFinish(records)
+{
+    for(i = 0; i < records.size; i++)
+    {
+        if(records[i].scope == "server" && isDefined(records[i].priorTimeMs))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Earlier finishes of the route in any category, except tutorial and hard TAS runs, which
+// are never announced. A run that finished at the same moment counts as earlier when its
+// runID is lower, so two simultaneous finishes cannot both be announced as the first.
+firstRouteFinishQuery(runID)
+{
+    return "SELECT EXISTS ( " +
+        "SELECT 1 " +
+        "FROM playerRuns f " +
+        "JOIN checkpoints fc ON fc.cpID=f.finishcpID " +
+        "JOIN checkpoints c ON c.finishRouteID=fc.finishRouteID " +
+        "JOIN playerRuns r ON r.finishcpID=c.cpID " +
+        "WHERE f.runID=" + int(runID) + " " +
+        "AND r.runID<>f.runID " +
+        "AND r.finishTimeStamp IS NOT NULL " +
+        "AND r.tutorial=0 " +
+        "AND r.hardTAS=0 " +
+        "AND (r.finishTimeStamp<f.finishTimeStamp " +
+        "OR (r.finishTimeStamp=f.finishTimeStamp AND r.runID<f.runID)))";
+}
+
+// Post the first finish of a route on this server to Discord.
+announceFirstRouteFinish(finishedRun, categoryLabel)
+{
+    rows = self openCJ\mySQL::mysqlAsyncRead(firstRouteFinishQuery(finishedRun.runID));
+    if(!isDefined(rows) || rows.size != 1 || !isDefined(rows[0][0]))
+    {
+        return;
+    }
+    hasEarlierRouteFinish = int(rows[0][0]) != 0;
+    if(hasEarlierRouteFinish)
+    {
+        return;
+    }
+    openCJ\discord::onFirstRouteFinish(finishedRun.playerName, finishedRun.routeName, categoryLabel,
+                                       finishedRun.timeMs, finishedRun.rpgCount);
 }
 
 checkpointQuery(runID, cpID, fps, ele, any, hb, tas, metric)
