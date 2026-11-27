@@ -67,6 +67,24 @@ to their listed harnesses, not standalone commands.
 | Discord bridge | `discord-socket` |
 | Website generator | `web-unit` |
 
+### Engine protocol and upstream regressions
+
+Run `python3 -B dev-tools/tests/run-snapshot-recovery.py` in an initialized
+Compose development checkout. The `native-protocol` group compiles current
+production functions and headers into temporary 32-bit fixture executables.
+It checks stale-packet/snapshot recovery, selective reliable acknowledgements
+(including truncated and overflowing lengths), known quaternion rotations,
+and matching voice/client layouts across the engine and plugin headers.
+The malformed-length fixture has its own two-second alarm in addition to the
+runner's process deadlines. Inputs stay in memory; no packets, game server,
+database or game assets are used. These checks do not validate real-client
+connectivity, model rendering, plugin behavior or bot weapon selection.
+
+The separate `bot-weapon-selection` fixture uses a real engine and a synthetic
+client to verify `switchToWeapon` and `setSpawnWeapon` retain their selections
+through subsequent bot movement ticks. Run its catalogue command with `--binary`
+and `--scripts` to select an exact candidate engine and deployed-script artifact.
+
 ## Integration prerequisites and isolation
 
 Use a [separate test worktree and database](../setup/development.md#separate-test-installations).

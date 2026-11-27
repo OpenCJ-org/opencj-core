@@ -221,16 +221,32 @@
     {
       "id": "native-protocol",
       "category": "integration",
-      "description": "Snapshot delta and packet acknowledgement recovery.",
+      "description": "Snapshot recovery, reliable-fragment bounds, bone rotations and engine/plugin client layouts.",
       "requires": "Initialized CoD4 submodule; Docker Compose build image and compiler.",
       "effects": "Temporary build containers and local binaries; no network traffic or game server.",
       "files": [
         "dev-tools/tests/run-snapshot-recovery.py",
         "dev-tools/tests/snapshot-recovery.c",
-        "dev-tools/tests/packet-ack-recovery.c"
+        "dev-tools/tests/packet-ack-recovery.c",
+        "dev-tools/tests/reliable-transport.c",
+        "dev-tools/tests/bone-rotation.c",
+        "dev-tools/tests/plugin-client-layout.c"
       ],
       "commands": [
         "python3 -B dev-tools/tests/run-snapshot-recovery.py"
+      ]
+    },
+    {
+      "id": "bot-weapon-selection",
+      "category": "integration",
+      "description": "Bot weapon choices survive movement ticks after script selection.",
+      "requires": "Built engine; initialized Compose development checkout with licensed game/mod assets.",
+      "effects": "One isolated server container and synthetic client; gameplay database callbacks disabled.",
+      "files": [
+        "dev-tools/tests/bot-weapon-selection.gsc"
+      ],
+      "commands": [
+        "python3 -B dev-tools/tests/run-demo-viewing-24.py mp_killhouse --fixture dev-tools/tests/bot-weapon-selection.gsc --completion-marker \"BOT WEAPON COMPLETE\""
       ]
     },
     {
