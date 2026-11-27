@@ -688,19 +688,38 @@ class DiscordBridgeSetupTests(unittest.TestCase):
         bridge = {'enabled': True, 'guild_id': '3' * 18, 'channel_id': '4' * 18, 'token': 'x' * 70}
         self.assertEqual(configuration.validate_discord(bridge)['mention_user_ids'], [],
                          'Existing installations without the list keep working')
+        self.assertEqual(configuration.validate_discord(bridge)['moderation_channel_id'], '',
+                         'Existing installations without a moderation channel keep working')
+        with self.assertRaisesRegex(ValueError, 'must not be the public chat channel'):
+            configuration.validate_discord({**bridge, 'moderation_channel_id': '4' * 18})
 
     def test_config_file_lists_allowed_mentions(self):
         written = {}
         discord = {'enabled': True, 'guild_id': '3' * 18, 'channel_id': '4' * 18, 'token': 'tok',
-                   'mention_user_ids': ['1' * 18, '2' * 18]}
-        settings = {'discord': discord, 'linux_accounts': {'discord': {'uid': 10001, 'gid': 10002}}}
+                   'mention_user_ids': ['1' * 18, '2' * 18], 'moderation_channel_id': '5' * 18}
+        settings = {'name': 'main-eu', 'discord': discord,
+                    'linux_accounts': {'discord': {'uid': 10001, 'gid': 10002}}}
         with tempfile.TemporaryDirectory() as directory, patch.object(install.os, 'chown'), \
                 patch.object(install, 'write_generated',
                              lambda path, text, **options: written.update({path.name: text})):
             (Path(directory) / 'secrets').mkdir()
             install.write_discord_files(Path(directory), settings, replace=True)
         self.assertEqual(written['config_cod4'], 'guildid=' + '3' * 18 + '\nchannelid=' + '4' * 18 + '\ntoken=tok\n'
-                         'mentionuserids=' + '1' * 18 + ',' + '2' * 18 + '\n')
+                         'mentionuserids=' + '1' * 18 + ',' + '2' * 18 + '\nmoderationchannelid=' + '5' * 18
+                         + '\nservername=main-eu\nannounceserverstatus=yes\n')
+
+    def test_test_servers_do_not_announce_their_status(self):
+        written = {}
+        discord = {'enabled': True, 'guild_id': '3' * 18, 'channel_id': '4' * 18, 'token': 'tok'}
+        settings = {'name': 'acceptance', 'discord': discord,
+                    'linux_accounts': {'discord': {'uid': 10001, 'gid': 10002}}}
+        with tempfile.TemporaryDirectory() as directory, patch.object(install.os, 'chown'), \
+                patch.object(install, 'write_generated',
+                             lambda path, text, **options: written.update({path.name: text})):
+            (Path(directory) / 'secrets').mkdir()
+            install.write_discord_files(Path(directory), settings, replace=True)
+        self.assertIn('announceserverstatus=no\n', written['config_cod4'])
+        self.assertNotIn('moderationchannelid', written['config_cod4'])
 
 
 class DiscordChannelTests(unittest.TestCase):
@@ -711,6 +730,17 @@ class DiscordChannelTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'main-eu and acceptance would share'):
             configuration.check_discord_channels([{'name': 'main-eu', 'discord': bridge},
                                                   {'name': 'acceptance', 'discord': dict(bridge)}])
+
+    def test_moderation_channel_may_be_shared_but_not_public(self):
+        main_eu = {'enabled': True, 'guild_id': '1' * 18, 'channel_id': '2' * 18, 'token': 'x',
+                   'moderation_channel_id': '9' * 18}
+        main_us = {**main_eu, 'channel_id': '3' * 18}
+        configuration.check_discord_channels([{'name': 'main-eu', 'discord': main_eu},
+                                              {'name': 'main-us', 'discord': main_us}])
+        leaking = {**main_us, 'moderation_channel_id': '2' * 18}
+        with self.assertRaisesRegex(ValueError, 'moderation channel of main-us is the public chat channel of main-eu'):
+            configuration.check_discord_channels([{'name': 'main-eu', 'discord': main_eu},
+                                                  {'name': 'main-us', 'discord': leaking}])
 
 
 class MapTests(unittest.TestCase):

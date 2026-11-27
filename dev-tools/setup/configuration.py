@@ -151,7 +151,20 @@ def collect_discord(name):
           ' the admins (right-click a user > Copy User ID).', flush=True)
     result['mention_user_ids'] = ask('Discord user IDs players may mention, comma-separated (blank for none)',
                                      '', parse=parse_mention_user_ids)
+    print('Kicks, bans, mutes, permission and name changes can go to a separate private channel for your'
+          ' moderators (several servers may share it). The bot needs permission to send messages there.',
+          flush=True)
+    result['moderation_channel_id'] = ask('Discord channel ID for moderation messages (blank for none)', '',
+                                          parse=parse_optional_discord_id)
     return result
+
+
+def parse_optional_discord_id(value):
+    """A Discord ID, or '' when left blank."""
+    value = str(value or '').strip()
+    if not value:
+        return ''
+    return validate_discord_id(value)
 
 
 def parse_mention_user_ids(text):
@@ -203,11 +216,16 @@ def validate_discord(discord):
         raise ValueError('discord.enabled must be a Boolean')
     if not discord['enabled']:
         return {'enabled': False}
-    return {'enabled': True,
-            'guild_id': validate_discord_id(str(discord.get('guild_id', ''))),
-            'channel_id': validate_discord_id(str(discord.get('channel_id', ''))),
-            'token': validate_discord_token(str(discord.get('token', ''))),
-            'mention_user_ids': parse_mention_user_ids(discord.get('mention_user_ids', []))}
+    result = {'enabled': True,
+              'guild_id': validate_discord_id(str(discord.get('guild_id', ''))),
+              'channel_id': validate_discord_id(str(discord.get('channel_id', ''))),
+              'token': validate_discord_token(str(discord.get('token', ''))),
+              'mention_user_ids': parse_mention_user_ids(discord.get('mention_user_ids', [])),
+              # Installations from before the moderation channel have none.
+              'moderation_channel_id': parse_optional_discord_id(discord.get('moderation_channel_id', ''))}
+    if result['moderation_channel_id'] == result['channel_id']:
+        raise ValueError('The moderation channel must not be the public chat channel')
+    return result
 
 
 def check_discord_channels(instances):
@@ -226,6 +244,13 @@ def check_discord_channels(instances):
             raise ValueError('Servers ' + owners[channel] + ' and ' + settings['name'] + ' would share Discord channel '
                              + channel + '; give each bridge its own channel')
         owners[channel] = settings['name']
+    # Servers may share one moderation channel, but it must not be anyone's public chat channel.
+    for settings in instances:
+        discord = settings.get('discord') or {}
+        moderation_channel = str(discord.get('moderation_channel_id') or '')
+        if discord.get('enabled') and moderation_channel in owners:
+            raise ValueError('The moderation channel of ' + settings['name'] + ' is the public chat channel of '
+                             + owners[moderation_channel])
 
 
 def choose_port(first):

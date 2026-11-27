@@ -23,9 +23,16 @@ class RecordingDiscordModule:
 
     def __init__(self):
         self.events = []
+        self.connection_changes = []
 
     def queue_game_event(self, event):
         self.events.append(event)
+
+    def on_game_connected(self):
+        self.connection_changes.append('connected')
+
+    def on_game_disconnected(self):
+        self.connection_changes.append('disconnected')
 
 
 async def wait_for_listener_state(listener_task, predicate):
@@ -105,6 +112,8 @@ class DiscordListenerTests(unittest.IsolatedAsyncioTestCase):
             wait_for_listener_state(self.listener_task, lambda: self.listener.client is None),
             STATE_TIMEOUT_SECONDS,
         )
+        # The Discord side starts its offline grace period only when the game really leaves.
+        self.assertEqual(self.discord_module.connection_changes, ['connected', 'disconnected'])
 
     async def test_event_split_across_reads_is_reassembled(self):
         client = await self.connect_game_client()
@@ -138,6 +147,8 @@ class DiscordListenerTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(await self.loop.sock_recv(first_client, 1), b"")
         await asyncio.sleep(LISTENER_SETTLE_SECONDS)
         self.assertIs(self.listener.client, second_connection)
+        # A replaced connection is not the server going away.
+        self.assertEqual(self.discord_module.connection_changes, ['connected', 'connected'])
 
     async def test_socket_is_private(self):
         mode = os.stat(self.listener.socket_path).st_mode & 0o777

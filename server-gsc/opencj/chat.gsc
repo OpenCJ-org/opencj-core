@@ -124,6 +124,13 @@ _onCommandmute(args)
     }
     player setMuted(true);
     player unmuteAfterTime(time);
+    // Without a time the mute is not stored, so it ends when the player reconnects.
+    muteLength = "until they reconnect";
+    if(isDefined(time))
+    {
+        muteLength = "for " + openCJ\moderation::formatDuration(time);
+    }
+    self openCJ\moderation::reportAction("muted", player _moderationLabel(), muteLength, "");
 }
 
 _onCommandUnmute(args)
@@ -137,6 +144,13 @@ _onCommandUnmute(args)
     query = "UPDATE playerInformation SET mutedUntil = NULL WHERE playerID = " + player openCJ\login::getPlayerID();
     openCJ\mySQL::mysqlAsyncQueryNosave(query);
     player setMuted(false);
+    self openCJ\moderation::reportAction("unmuted", player _moderationLabel(), "", "");
+}
+
+// "Name (#12)", as moderation messages name their targets.
+_moderationLabel()
+{
+    return self.name + "^7 (#" + self openCJ\login::getPlayerID() + ")";
 }
 
 // An online player for !mute/!unmute: an exact or unique name, or a playerID.

@@ -185,6 +185,20 @@ class NotificationVerification:
             INSERT INTO challenges(
                 challengeKey, tier, points, mapID, routeLabel, routeHint, routeID
             ) VALUES ('notify-fixture', 1, 10, 1, 'Easy', 'easy', 1);
+            INSERT INTO routes(routeID, mapID, routeName) VALUES(2, 1, 'hard');
+            INSERT INTO checkpoints(cpID, mapID, finishRouteID) VALUES(2, 1, 2);
+            INSERT INTO playerRuns(
+                runID, playerID, mapID, instanceNumber, finishcpID,
+                finishTimeStamp, FPSMode, hb, anyPct, hardTAS
+            ) VALUES
+                (3000, 3, 1, 1, 2, NOW() - INTERVAL 2 HOUR, 'mix', 0, 0, 1),
+                (3001, 4, 1, 1, 2, NOW() - INTERVAL 1 HOUR, 'mix', 0, 0, 0);
+            INSERT INTO checkpointStatistics(
+                runID, cpID, timePlayed, saveCount, loadCount,
+                explosiveJumps, explosiveLaunches, doubleExplosives
+            ) VALUES
+                (3000, 2, 5000, 1, 1, 3, 3, 0),
+                (3001, 2, 6000, 1, 1, 4, 4, 0);
         """
         )
 
@@ -219,6 +233,23 @@ class NotificationVerification:
         if count != 1:
             raise RuntimeError("Expected one finish sound output boundary")
         path.write_text(source)
+
+    def observe_discord(self):
+        """Capture Discord announcements at their calls; the fixture has no bridge."""
+        for filename, call, capture in (
+            ("recordnotices.gsc", "onFirstRouteFinish", "captureFirstRouteFinish"),
+            ("challenges.gsc", "onRankUp", "captureRankUp"),
+            ("maps.gsc", "onMapPoolChanged", "captureMapPoolChange"),
+        ):
+            path = self.mod / "opencj" / filename
+            source, count = re.subn(
+                r"\bopenCJ\\discord::" + call + r"\s*\(",
+                lambda match: "openCJ\\platformTest::" + capture + "(",
+                path.read_text(),
+            )
+            if count != 1:
+                raise RuntimeError("Expected one Discord " + call + " call in " + filename)
+            path.write_text(source)
 
     def observe_challenge_boundaries(self):
         path = self.mod / "opencj/challenges.gsc"
@@ -274,6 +305,7 @@ class NotificationVerification:
         (self.mod / "opencj/events/playerlogin.gsc").write_text("main()\n{\n}\n")
         self.observe_messages()
         self.observe_finish_sounds()
+        self.observe_discord()
         self.observe_challenge_boundaries()
         self.observe_sql_replies()
         settings = {

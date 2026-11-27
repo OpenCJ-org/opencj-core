@@ -27,6 +27,8 @@ main()
     verifyResultPriority(player);
     verifyRecordMessages(player);
     verifyChallengeAwards(player);
+    verifyDiscordAnnouncements();
+    verifyMapPoolCommand();
     verifyCheckpointReplies(player);
     verifyRunFeedbackCleanup(player);
     verifyCheckpointQueueLifecycle(player, "menu");
@@ -348,9 +350,6 @@ verifyChallengeAwards(player)
 {
     player openCJ\notifications::cancelFlash();
     player openCJ\notifications::cancelResults();
-    // Production sets challengesReady only after loading the catalogue. The synthetic
-    // award row has no catalogue entry, so no Discord announcement is expected.
-    level.challenges = [];
     level.challengesReady = true;
     level.challengeTierPoints[1] = 100;
     level.challengeTierPoints[2] = 0;
@@ -369,6 +368,136 @@ verifyChallengeAwards(player)
           "already awarded challenge does not repeat celebration");
     player openCJ\notifications::cancelFlash();
     player openCJ\notifications::cancelResults();
+}
+
+// Discord gets the first finish of a route and new challenge levels, never hard TAS results.
+// The runner seeds route "hard" with a hard TAS finish (player 3) before the first ordinary
+// finish (player 4). A later finish (player 5) is added afterwards, as it would be in a real
+// game. Discord output is captured at its calls.
+verifyDiscordAnnouncements()
+{
+    level.n72FirstRouteFinishes = [];
+    level.n72RankUps = [];
+    tasPlayer = level.clients[2];
+    firstPlayer = level.clients[3];
+    laterPlayer = level.clients[4];
+
+    tasPlayer.notificationFinishedRun = undefined;
+    tasPlayer openCJ\recordNotices::onRunFinished(3000);
+    check(level.n72FirstRouteFinishes.size == 0, "hard TAS first finish stays off Discord");
+    firstPlayer.notificationFinishedRun = undefined;
+    firstPlayer openCJ\recordNotices::onRunFinished(3001);
+    check(level.n72FirstRouteFinishes.size == 1, "first ordinary finish of a route is announced");
+    if(level.n72FirstRouteFinishes.size == 1)
+    {
+        check(level.n72FirstRouteFinishes[0] == "Notification fixture 4|hard|6000|4",
+              "first finish names player, route, time and RPGs");
+    }
+    openCJ\mySQL::mysqlAsyncWrite(
+        "INSERT INTO playerRuns(runID,playerID,mapID,instanceNumber,finishcpID,finishTimeStamp,FPSMode,hb,anyPct)" +
+        " VALUES (3002,5,1,1,2,NOW(),'mix',0,0)", "run:3002");
+    openCJ\mySQL::mysqlAsyncWrite(
+        "INSERT INTO checkpointStatistics(runID,cpID,timePlayed,saveCount,loadCount,explosiveJumps," +
+        "explosiveLaunches,doubleExplosives) VALUES (3002,2,7000,1,1,5,5,0)", "run:3002");
+    laterPlayer.notificationFinishedRun = undefined;
+    laterPlayer openCJ\recordNotices::onRunFinished(3002);
+    check(level.n72FirstRouteFinishes.size == 1, "later finish of the route is not a first finish");
+
+    // 60 points reach level 2 when level 1 needs 50.
+    openCJ\mySQL::mysqlAsyncWrite(
+        "INSERT INTO challenges(challengeKey,tier,points,mapID,routeLabel,routeHint,routeID,allowedModes)" +
+        " VALUES ('notify-rankup',6,60,1,'Hard','hard',2,8)", "challenge:notify-rankup");
+    level.challenges = [];
+    openCJ\challenges::add("notify-rankup", 6, "mp_killhouse", "Hard");
+    level.challengeTierPoints[1] = 50;
+    tasPlayer.challengePoints = 0;
+    tasPlayer.challengeRank = 1;
+    tasPlayer openCJ\challenges::awardRun(3000);
+    check(tasPlayer.challengeRank == 2 && level.n72RankUps.size == 0,
+          "level reached by a hard TAS run stays off Discord");
+    firstPlayer.challengePoints = 0;
+    firstPlayer.challengeRank = 1;
+    firstPlayer openCJ\challenges::awardRun(3001);
+    check(level.n72RankUps.size == 1, "new level is announced");
+    if(level.n72RankUps.size == 1)
+    {
+        check(level.n72RankUps[0] == firstPlayer.name + "|2|mp_killhouse|Hard",
+              "level-up names the level and the challenge that reached it");
+    }
+
+    // Leave the challenge catalogue and level steps as the later scenarios expect them.
+    openCJ\mySQL::mysqlAsyncWrite("DELETE FROM challengeCompletions WHERE challengeKey='notify-rankup'",
+                                   "challenge:notify-rankup");
+    openCJ\mySQL::mysqlAsyncWrite("DELETE FROM challenges WHERE challengeKey='notify-rankup'",
+                                   "challenge:notify-rankup");
+    level.challengeTierPoints[1] = 100;
+    level.challenges = [];
+    for(i = 2; i < 5; i++)
+    {
+        level.clients[i].challengePoints = 0;
+        level.clients[i].challengeRank = 1;
+        level.clients[i] openCJ\notifications::cancelFlash();
+        level.clients[i] openCJ\notifications::cancelResults();
+    }
+}
+
+// !map add|remove changes the stored pool and this server's pool, and tells Discord once.
+verifyMapPoolCommand()
+{
+    level.n72PoolChanges = [];
+    admin = level.clients[5];
+    level.poolMapNames = [];
+    admin openCJ\maps::onPoolCommand(poolArguments("add", "mp_killhouse"));
+    check(openCJ\maps::isPoolMap("mp_killhouse") && storedInRotation("mp_killhouse") == 1,
+          "added map joins the stored and loaded pool");
+    admin openCJ\maps::onPoolCommand(poolArguments("add", "mp_killhouse"));
+    check(level.n72PoolChanges.size == 1, "adding a pool map again is not announced again");
+    admin openCJ\maps::onPoolCommand(poolArguments("remove", "mp_killhouse"));
+    check(!openCJ\maps::isPoolMap("mp_killhouse") && storedInRotation("mp_killhouse") == 0,
+          "removed map leaves the stored and loaded pool");
+    admin openCJ\maps::onPoolCommand(poolArguments("add", "mp_n72_not_installed"));
+    check(storedInRotation("mp_n72_not_installed") == -1, "a map that is not installed is refused");
+    check(level.n72PoolChanges.size == 2, "each real pool change is announced once");
+    if(level.n72PoolChanges.size == 2)
+    {
+        check(level.n72PoolChanges[0] == "mp_killhouse|1" && level.n72PoolChanges[1] == "mp_killhouse|0",
+              "pool announcements name the map and the change");
+    }
+}
+
+poolArguments(action, mapName)
+{
+    commandArguments = [];
+    commandArguments[0] = action;
+    commandArguments[1] = mapName;
+    return commandArguments;
+}
+
+// The stored inRotation flag, or -1 when the map has no row.
+storedInRotation(mapName)
+{
+    rows = openCJ\mySQL::mysqlAsyncRead("SELECT inRotation FROM mapids WHERE mapname=" + dbStr(mapName));
+    if(!isDefined(rows) || rows.size == 0)
+    {
+        return -1;
+    }
+    return int(rows[0][0]);
+}
+
+captureMapPoolChange(mapName, wasAdded)
+{
+    level.n72PoolChanges[level.n72PoolChanges.size] = mapName + "|" + wasAdded;
+}
+
+captureFirstRouteFinish(playerName, routeName, categoryLabel, timeMs, rpgCount)
+{
+    level.n72FirstRouteFinishes[level.n72FirstRouteFinishes.size] =
+        playerName + "|" + routeName + "|" + timeMs + "|" + rpgCount;
+}
+
+captureRankUp(playerName, newLevel, mapName, challengeLabels)
+{
+    level.n72RankUps[level.n72RankUps.size] = playerName + "|" + newLevel + "|" + mapName + "|" + challengeLabels;
 }
 
 // Compare exact checkpoint categories and reject obsolete replies.
@@ -770,9 +899,9 @@ verifyConcurrentChallengeAwards(player)
     }
     check(level.n72AwardCallbacksDone == 2, "both duplicate award callbacks settle");
     stats = mysql_async_stats();
-    // One award starts a write, a progress read and a read of the completed challenges
-    // for the Discord announcement. The duplicate callback must start none.
-    sqlJobsForOneAward = 3;
+    // One award starts a write and a progress read; 10 points stay below the next level, so
+    // there is no level-up read for Discord. The duplicate callback must start none.
+    sqlJobsForOneAward = 2;
     check(stats[8] - acceptedBefore == sqlJobsForOneAward,
           "duplicate award skips a second write and progress read");
     check(player.challengePoints == 10, "duplicate award retains one reward");

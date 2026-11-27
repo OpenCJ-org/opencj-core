@@ -4,10 +4,19 @@
 //    PLAYER_COUNT_CHANGED    = 2,
 //    PLAYER_JOINED           = 3,
 //    PLAYER_LEFT             = 4,
-//    PLAYER_FINISHED         = 5,
+//    (5 retired: every finished run)
 //    PLAYER_RENAMED          = 6,
 //    SERVER_RECORD           = 7,
-//    CHALLENGE_COMPLETED     = 8,
+//    (8 retired: every completed challenge)
+//    RANK_UP                 = 9,
+//    FIRST_ROUTE_FINISH      = 10,
+//    MAP_POOL_CHANGED        = 11,
+//    MAP_VOTE_PASSED         = 12,
+//    SERVER_STARTED          = 13,
+//    MODERATION_ACTION       = 14,
+//
+// Discord is public: tutorial, assisted and tool-assisted (hard TAS) results must never be
+// sent. Callers check this before calling the result events below.
 
 #include openCJ\util;
 
@@ -17,9 +26,6 @@ onInit()
 
     // To maintain the Discord connection
     thread checkConnection();
-
-    // Scripts are loaded, so that means a map change and a player count update
-    thread _updateVariables();
 
     // Keep checking for Discord messages
     thread checkForEvents();
@@ -41,8 +47,9 @@ checkConnection()
             if (!level.discordIsConnected)
             {
                 // Wasn't connected before, but now are. Let's send updated values because Discord module may have restarted
-                thread _updateVariables();
                 level.discordIsConnected = true;
+                _announceServerStartOnce();
+                thread _updateVariables();
             }
         }
         else
@@ -51,6 +58,20 @@ checkConnection()
         }
         wait 5; // Doesn't have to be too often
     }
+}
+
+// Tell the bridge once per server process that the server has started. Cvars survive map
+// changes but not a restart, so a reconnect after a map change or a bridge restart is not
+// announced as a server start.
+_announceServerStartOnce()
+{
+    startAnnouncedCvar = "opencj_discord_start_sent";
+    if (getCvar(startAnnouncedCvar) != "")
+    {
+        return;
+    }
+    discord_onEvent(13, getCvar("mapname"));
+    setCvar(startAnnouncedCvar, "1");
 }
 
 // Events from game:
@@ -63,7 +84,7 @@ onMessage(playerName, message)
 
 onMapStart(mapName)
 {
-    // Called from onInit directly, because that's when the script was loaded
+    // Called after every (re)connection, so the bridge also learns the map after it restarts
     discord_onEvent(1, mapName);
 }
 
@@ -89,14 +110,10 @@ onPlayerDisconnect()
     }
 }
 
-onRunFinished(runID, timeStr, route)
-{
-    discord_onEvent(5, self.name, runID, timeStr, getCvar("mapname"), route);
-}
-
 onPlayerRenamed(oldName, newName)
 {
-    // Called from playerNames :: _applyName for logged-in players, matching the join message
+    // Called from playerNames :: _applyName for logged-in players, matching the join message.
+    // The bridge posts renames to its moderation channel, not the public one.
     discord_onEvent(6, oldName, newName);
 }
 
@@ -108,16 +125,43 @@ onServerRecord(playerName, routeName, categoryLabel, timeMs, rpgCount, improveme
                     formatTimeString(timeMs, false), rpgCount, improvementText);
 }
 
-onChallengeCompleted(playerName, challenge)
+onRankUp(playerName, newLevel, mapName, challengeLabels)
 {
-    // Called from challenges :: announceCompletedChallenges for each challenge a run completed.
-    timeLimitText = "";
-    if (challenge.maxTime > 0)
+    // Called from challenges :: announceRankUp; challengeLabels lists the challenges of this
+    // map that the run completed, so readers see what earned the new level.
+    discord_onEvent(9, playerName, newLevel, mapName, challengeLabels);
+}
+
+onFirstRouteFinish(playerName, routeName, categoryLabel, timeMs, rpgCount)
+{
+    // Called from recordNotices :: announceFirstRouteFinish for the first finish of a route.
+    discord_onEvent(10, playerName, getCvar("mapname"), routeName, categoryLabel,
+                    formatTimeString(timeMs, false), rpgCount);
+}
+
+onMapPoolChanged(mapName, wasAdded)
+{
+    // Called from maps :: onPoolCommand after the database accepted the change.
+    poolChange = "removed";
+    if (wasAdded)
     {
-        timeLimitText = formatTimeString(challenge.maxTime, true);
+        poolChange = "added";
     }
-    discord_onEvent(8, playerName, challenge.mapName, challenge.routeLabel, challenge.tier,
-                    challenge.points, timeLimitText);
+    discord_onEvent(11, mapName, poolChange);
+}
+
+onMapVotePassed(mapName, voteText)
+{
+    // The bridge adds voteText to its next map change message when that map loads.
+    discord_onEvent(12, mapName, voteText);
+}
+
+onModerationAction(moderatorName, actionText, targetName, detailText, reasonText)
+{
+    // Read as "<moderator> <action> <target> <detail>: <reason>", for example
+    // "Admin banned Player for 7 days: cheating". Detail and reason may be empty.
+    // The bridge only posts these to its private moderation channel.
+    discord_onEvent(14, moderatorName, actionText, targetName, detailText, reasonText);
 }
 
 _onPlayerCountChanged()

@@ -22,10 +22,15 @@ EVENT_MAP_STARTED = 1
 EVENT_PLAYER_COUNT_CHANGED = 2
 EVENT_PLAYER_JOINED = 3
 EVENT_PLAYER_LEFT = 4
-EVENT_RUN_FINISHED = 5
+# 5 was every finished run and 8 every completed challenge; both are retired and not reused.
 EVENT_PLAYER_RENAMED = 6
 EVENT_SERVER_RECORD = 7
-EVENT_CHALLENGE_COMPLETED = 8
+EVENT_RANK_UP = 9
+EVENT_FIRST_ROUTE_FINISH = 10
+EVENT_MAP_POOL_CHANGED = 11
+EVENT_MAP_VOTE_PASSED = 12
+EVENT_SERVER_STARTED = 13
+EVENT_MODERATION_ACTION = 14
 
 MAP_NAME_MAX_CHARACTERS = 64
 ROUTE_NAME_MAX_CHARACTERS = 64
@@ -34,6 +39,20 @@ RUN_TIME_MAX_CHARACTERS = 32
 RECORD_CATEGORY_MAX_CHARACTERS = 80
 # Both boards together, for example "time: tied, 2 fewer RPGs; RPGs: tied, 0:02.000 faster".
 RECORD_IMPROVEMENT_MAX_CHARACTERS = 120
+# At most five challenge labels of one map, for example "Hard under 1:00:00, Hard".
+CHALLENGE_LABELS_MAX_CHARACTERS = 200
+# How the game names a map pool change.
+MAP_POOL_CHANGES = {'added': True, 'removed': False}
+# "4 yes, 1 no" or "12 votes".
+VOTE_RESULT_MAX_CHARACTERS = 40
+# Moderation messages name players as "Name (#playerID)": a 32-character name plus the ID.
+MODERATION_NAME_MAX_CHARACTERS = 48
+# For example "lifted the temporary ban on" or "granted tempban to".
+MODERATION_ACTION_MAX_CHARACTERS = 60
+# For example "for 6d 23h 59m" or "to <a forced name>".
+MODERATION_DETAIL_MAX_CHARACTERS = 64
+# Kick and ban reasons are at most 150 characters (moderation.gsc).
+MODERATION_REASON_MAX_CHARACTERS = 150
 # Enough of a rejected line to recognise it in the log without flooding it.
 LOGGED_LINE_MAX_CHARACTERS = 80
 
@@ -65,15 +84,6 @@ class PlayerLeftEvent:
 
 
 @dataclass(frozen=True)
-class RunFinishedEvent:
-    player_name: str
-    run_id: int
-    time_text: str
-    map_name: str
-    route_name: str
-
-
-@dataclass(frozen=True)
 class PlayerRenamedEvent:
     old_name: str
     new_name: str
@@ -92,14 +102,58 @@ class ServerRecordEvent:
 
 
 @dataclass(frozen=True)
-class ChallengeCompletedEvent:
-    """A challenge completed for the first time; time_limit_text is None when it has no limit."""
+class RankUpEvent:
+    """A new challenge level, with the challenges of map_name that the run completed."""
+    player_name: str
+    level: int
+    map_name: str
+    challenge_labels: str
+
+
+@dataclass(frozen=True)
+class FirstRouteFinishEvent:
+    """The first finish of a route on this server."""
     player_name: str
     map_name: str
-    route_label: str
-    tier: int
-    points: int
-    time_limit_text: str | None
+    route_name: str
+    category_label: str
+    time_text: str
+    rpg_count: int
+
+
+@dataclass(frozen=True)
+class MapPoolChangedEvent:
+    """An uber-admin added a map to the vote pool (is_added) or removed it."""
+    map_name: str
+    is_added: bool
+
+
+@dataclass(frozen=True)
+class MapVotePassedEvent:
+    """Sent just before the map changes; vote_text is for example "4 yes, 1 no"."""
+    map_name: str
+    vote_text: str
+
+
+@dataclass(frozen=True)
+class ServerStartedEvent:
+    """Sent once per game server process, so a reconnect is not mistaken for a start."""
+    map_name: str
+
+
+@dataclass(frozen=True)
+class ModerationActionEvent:
+    """Read as "<moderator> <action> <target> <detail>: <reason>"; detail and reason may be empty."""
+    moderator_name: str
+    action: str
+    target_name: str
+    detail: str
+    reason: str
+
+
+@dataclass(frozen=True)
+class ServerOfflineEvent:
+    """Made by the bridge, never sent by the game: the game stayed disconnected."""
 
 
 def clean_label(text, max_characters):
@@ -156,20 +210,6 @@ def parse_player_left(fields):
     return PlayerLeftEvent(player_name)
 
 
-def parse_run_finished(fields):
-    if len(fields) != 5:
-        return None
-    player_name = get_clean_name(fields[0])
-    run_id = int(fields[1])
-    time_text = clean_label(fields[2], RUN_TIME_MAX_CHARACTERS)
-    map_name = clean_label(fields[3], MAP_NAME_MAX_CHARACTERS)
-    route_name = clean_label(fields[4], ROUTE_NAME_MAX_CHARACTERS)
-    has_every_label = all(label is not None for label in (player_name, time_text, map_name, route_name))
-    if not has_every_label:
-        return None
-    return RunFinishedEvent(player_name, run_id, time_text, map_name, route_name)
-
-
 def parse_player_renamed(fields):
     if len(fields) != 2:
         return None
@@ -198,20 +238,77 @@ def parse_server_record(fields):
                              improvement_text)
 
 
-def parse_challenge_completed(fields):
+def parse_rank_up(fields):
+    if len(fields) != 4:
+        return None
+    player_name = get_clean_name(fields[0])
+    level = int(fields[1])
+    map_name = clean_label(fields[2], MAP_NAME_MAX_CHARACTERS)
+    challenge_labels = clean_label(fields[3], CHALLENGE_LABELS_MAX_CHARACTERS)
+    has_every_label = all(label is not None for label in (player_name, map_name, challenge_labels))
+    # Everyone starts at level 1, so a level-up reaches at least level 2.
+    if not has_every_label or level < 2:
+        return None
+    return RankUpEvent(player_name, level, map_name, challenge_labels)
+
+
+def parse_first_route_finish(fields):
     if len(fields) != 6:
         return None
     player_name = get_clean_name(fields[0])
     map_name = clean_label(fields[1], MAP_NAME_MAX_CHARACTERS)
-    route_label = clean_label(fields[2], ROUTE_NAME_MAX_CHARACTERS)
-    tier = int(fields[3])
-    points = int(fields[4])
-    # An empty field means the challenge has no time limit.
-    time_limit_text = clean_label(fields[5], RUN_TIME_MAX_CHARACTERS)
-    has_every_label = all(label is not None for label in (player_name, map_name, route_label))
-    if not has_every_label or tier < 1 or points < 0:
+    route_name = clean_label(fields[2], ROUTE_NAME_MAX_CHARACTERS)
+    category_label = clean_label(fields[3], RECORD_CATEGORY_MAX_CHARACTERS)
+    time_text = clean_label(fields[4], RUN_TIME_MAX_CHARACTERS)
+    rpg_count = int(fields[5])
+    labels = (player_name, map_name, route_name, category_label, time_text)
+    has_every_label = all(label is not None for label in labels)
+    if not has_every_label or rpg_count < 0:
         return None
-    return ChallengeCompletedEvent(player_name, map_name, route_label, tier, points, time_limit_text)
+    return FirstRouteFinishEvent(player_name, map_name, route_name, category_label, time_text, rpg_count)
+
+
+def parse_map_pool_changed(fields):
+    if len(fields) != 2:
+        return None
+    map_name = clean_label(fields[0], MAP_NAME_MAX_CHARACTERS)
+    is_added = MAP_POOL_CHANGES.get(fields[1])
+    if map_name is None or is_added is None:
+        return None
+    return MapPoolChangedEvent(map_name, is_added)
+
+
+def parse_map_vote_passed(fields):
+    if len(fields) != 2:
+        return None
+    map_name = clean_label(fields[0], MAP_NAME_MAX_CHARACTERS)
+    vote_text = clean_label(fields[1], VOTE_RESULT_MAX_CHARACTERS)
+    if map_name is None or vote_text is None:
+        return None
+    return MapVotePassedEvent(map_name, vote_text)
+
+
+def parse_server_started(fields):
+    if len(fields) != 1:
+        return None
+    map_name = clean_label(fields[0], MAP_NAME_MAX_CHARACTERS)
+    if map_name is None:
+        return None
+    return ServerStartedEvent(map_name)
+
+
+def parse_moderation_action(fields):
+    if len(fields) != 5:
+        return None
+    moderator_name = clean_label(fields[0], MODERATION_NAME_MAX_CHARACTERS)
+    action = clean_label(fields[1], MODERATION_ACTION_MAX_CHARACTERS)
+    target_name = clean_label(fields[2], MODERATION_NAME_MAX_CHARACTERS)
+    if moderator_name is None or action is None or target_name is None:
+        return None
+    # Detail and reason are optional: an empty field stays an empty string.
+    detail = clean_game_text(fields[3])[:MODERATION_DETAIL_MAX_CHARACTERS]
+    reason = clean_game_text(fields[4])[:MODERATION_REASON_MAX_CHARACTERS]
+    return ModerationActionEvent(moderator_name, action, target_name, detail, reason)
 
 
 FIELD_PARSERS_BY_EVENT_NUMBER = {
@@ -220,10 +317,14 @@ FIELD_PARSERS_BY_EVENT_NUMBER = {
     EVENT_PLAYER_COUNT_CHANGED: parse_player_count_changed,
     EVENT_PLAYER_JOINED: parse_player_joined,
     EVENT_PLAYER_LEFT: parse_player_left,
-    EVENT_RUN_FINISHED: parse_run_finished,
     EVENT_PLAYER_RENAMED: parse_player_renamed,
     EVENT_SERVER_RECORD: parse_server_record,
-    EVENT_CHALLENGE_COMPLETED: parse_challenge_completed,
+    EVENT_RANK_UP: parse_rank_up,
+    EVENT_FIRST_ROUTE_FINISH: parse_first_route_finish,
+    EVENT_MAP_POOL_CHANGED: parse_map_pool_changed,
+    EVENT_MAP_VOTE_PASSED: parse_map_vote_passed,
+    EVENT_SERVER_STARTED: parse_server_started,
+    EVENT_MODERATION_ACTION: parse_moderation_action,
 }
 
 

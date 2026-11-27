@@ -42,6 +42,9 @@ Only `uber` (bit 0) can:
 
 - `!permban <player> <reason>` and `!unpermban <player>`;
 - `!reloadnamerules` and `!sqlstats`;
+- `!map add <map>` and `!map remove <map>`: change the vote pool (`mapids.inRotation`). An
+  added map must be installed on the server. Servers sharing the database use the new
+  pool from their next map;
 - vote for any installed map, not only the map pool, and vote without a cooldown;
 - grant or revoke `perms`;
 - act on another uber-admin. Nobody else can mute, rename, reset the name of, kick,
