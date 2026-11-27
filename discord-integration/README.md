@@ -1,10 +1,23 @@
 # Discord chat bridge
 
-Relays chat between one game server and one Discord channel, and posts joins, leaves,
-renames, finished runs and map changes. It also posts new server records (time or RPGs,
-with the run's FPS mode and other settings) and first-time challenge completions.
-Tutorial, assisted (noclip, speed mode, teleport, paused) and hard TAS runs are never
-announced as records; the game decides this, see `server-gsc/opencj/recordnotices.gsc`.
+Relays chat between one game server and one Discord channel. The public channel also gets:
+
+- joins, leaves and map changes, naming the vote when players voted for the new map;
+- new server records (time or RPGs, with the run's FPS mode and other settings);
+- the first finish of a route on the server;
+- a player reaching a new challenge level, with the challenges that got them there;
+- newly published routes;
+- on main servers only, the server going offline (after 30 seconds without the game)
+  and coming back online.
+
+Ordinary finishes and single challenge completions are not posted. Tutorial, assisted
+(noclip, speed mode, teleport, paused) and hard TAS results never reach Discord; the
+game decides this, see `server-gsc/opencj/recordnotices.gsc` and `challenges.gsc`.
+
+An optional private moderation channel gets kicks, bans and lifted bans, mutes,
+permission changes, forced renames, record-name changes and players' name changes.
+Without that channel these are not posted at all. Player and map names are bold, and
+only notable events start with an emoji.
 
 Installations made with `dev-tools/setup` set this up for you; these notes are for
 running it by hand.
@@ -19,12 +32,23 @@ guildid=<ID of the Discord server>
 channelid=<ID of the channel the bot reads and writes>
 # Optional: Discord users that players may ping from the game by typing @name.
 mentionuserids=<user ID>,<user ID>
+# Optional: private channel for moderation messages; it must not be the chat channel.
+moderationchannelid=<channel ID>
+# Optional: name shown in front of moderation messages, for a channel several servers share.
+servername=main-eu
+# Optional (default no): announce when this server goes offline and comes back online.
+announceserverstatus=yes
 ```
 
 Blank lines and lines starting with `#` are ignored. Players can never ping
 `@everyone`, `@here`, roles, or users missing from `mentionuserids`.
 
-The bot needs the Message Content intent, and permission to view the channel and send messages.
+The bot needs the Message Content intent, and permission to view the channels and send
+messages in them.
+
+The game and the bridge must be updated together: the event numbers in
+`opencj_events.py`, `server-ext/opencj_discord.cpp` and `server-gsc/opencj/discord.gsc`
+must match. Numbers 5 and 8 (every finish, every challenge) are retired and never reused.
 
 ## Socket
 
