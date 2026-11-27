@@ -27,7 +27,7 @@ EVENT_PLAYER_RENAMED = 6
 EVENT_SERVER_RECORD = 7
 EVENT_RANK_UP = 9
 EVENT_FIRST_ROUTE_FINISH = 10
-EVENT_ROUTE_PUBLISHED = 11
+EVENT_MAP_POOL_CHANGED = 11
 EVENT_MAP_VOTE_PASSED = 12
 EVENT_SERVER_STARTED = 13
 EVENT_MODERATION_ACTION = 14
@@ -41,6 +41,8 @@ RECORD_CATEGORY_MAX_CHARACTERS = 80
 RECORD_IMPROVEMENT_MAX_CHARACTERS = 120
 # At most five challenge labels of one map, for example "Hard under 1:00:00, Hard".
 CHALLENGE_LABELS_MAX_CHARACTERS = 200
+# How the game names a map pool change.
+MAP_POOL_CHANGES = {'added': True, 'removed': False}
 # "4 yes, 1 no" or "12 votes".
 VOTE_RESULT_MAX_CHARACTERS = 40
 # Moderation messages name players as "Name (#playerID)": a 32-character name plus the ID.
@@ -120,9 +122,10 @@ class FirstRouteFinishEvent:
 
 
 @dataclass(frozen=True)
-class RoutePublishedEvent:
+class MapPoolChangedEvent:
+    """An uber-admin added a map to the vote pool (is_added) or removed it."""
     map_name: str
-    route_name: str
+    is_added: bool
 
 
 @dataclass(frozen=True)
@@ -265,14 +268,14 @@ def parse_first_route_finish(fields):
     return FirstRouteFinishEvent(player_name, map_name, route_name, category_label, time_text, rpg_count)
 
 
-def parse_route_published(fields):
+def parse_map_pool_changed(fields):
     if len(fields) != 2:
         return None
     map_name = clean_label(fields[0], MAP_NAME_MAX_CHARACTERS)
-    route_name = clean_label(fields[1], ROUTE_NAME_MAX_CHARACTERS)
-    if map_name is None or route_name is None:
+    is_added = MAP_POOL_CHANGES.get(fields[1])
+    if map_name is None or is_added is None:
         return None
-    return RoutePublishedEvent(map_name, route_name)
+    return MapPoolChangedEvent(map_name, is_added)
 
 
 def parse_map_vote_passed(fields):
@@ -318,7 +321,7 @@ FIELD_PARSERS_BY_EVENT_NUMBER = {
     EVENT_SERVER_RECORD: parse_server_record,
     EVENT_RANK_UP: parse_rank_up,
     EVENT_FIRST_ROUTE_FINISH: parse_first_route_finish,
-    EVENT_ROUTE_PUBLISHED: parse_route_published,
+    EVENT_MAP_POOL_CHANGED: parse_map_pool_changed,
     EVENT_MAP_VOTE_PASSED: parse_map_vote_passed,
     EVENT_SERVER_STARTED: parse_server_started,
     EVENT_MODERATION_ACTION: parse_moderation_action,

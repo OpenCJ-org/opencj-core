@@ -6,16 +6,17 @@ Relays chat between one game server and one Discord channel. The public channel 
 - new server records (time or RPGs, with the run's FPS mode and other settings);
 - the first finish of a route on the server;
 - a player reaching a new challenge level, with the challenges that got them there;
-- newly published routes;
+- maps an uber-admin adds to or removes from the vote pool with `!map add|remove <map>`;
 - on main servers only, the server going offline (after 30 seconds without the game)
-  and coming back online.
+  and coming back online, named by `servername`.
 
 Ordinary finishes and single challenge completions are not posted. Tutorial, assisted
 (noclip, speed mode, teleport, paused) and hard TAS results never reach Discord; the
 game decides this, see `server-gsc/opencj/recordnotices.gsc` and `challenges.gsc`.
 
 An optional private moderation channel gets kicks, bans and lifted bans, mutes,
-permission changes, forced renames, record-name changes and players' name changes.
+permission changes, map pool changes (with who made them), forced renames, record-name
+changes and players' name changes.
 Without that channel these are not posted at all. Player and map names are bold, and
 only notable events start with an emoji.
 
@@ -34,7 +35,7 @@ channelid=<ID of the channel the bot reads and writes>
 mentionuserids=<user ID>,<user ID>
 # Optional: private channel for moderation messages; it must not be the chat channel.
 moderationchannelid=<channel ID>
-# Optional: name shown in front of moderation messages, for a channel several servers share.
+# Optional: this server's name in moderation and online/offline messages.
 servername=main-eu
 # Optional (default no): announce when this server goes offline and comes back online.
 announceserverstatus=yes

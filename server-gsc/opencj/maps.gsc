@@ -1,3 +1,5 @@
+#include openCJ\util;
+
 isPoolMap(mapName)
 {
     return isDefined(level.poolMapNames) && isDefined(level.poolMapNames[toLower(mapName)]);
@@ -30,6 +32,125 @@ onInit()
     level.poolMapNames = [];
     level thread fetchAllMaps();
     openCJ\mapRoutes::onInit();
+}
+
+// !map add|remove <mapname>, for uber-admins: change the vote pool (mapids.inRotation).
+// This server uses the new pool at once; servers sharing the database load it at their next map.
+onPoolCommand(commandArguments)
+{
+    action = toLower(commandArguments[0]);
+    if (action != "add" && action != "remove")
+    {
+        self sendLocalChatMessage("Usage: !map add|remove <mapname>", true);
+        return;
+    }
+    mapName = toLower(commandArguments[1]);
+    isAdding = action == "add";
+    // Only an installed map can be played, so only an installed map may join the pool.
+    if (isAdding && !opencjMapExists(mapName))
+    {
+        self sendLocalChatMessage(mapName + " is not installed on this server.", true);
+        return;
+    }
+    poolState = self _readPoolState(mapName, isAdding);
+    if (!isDefined(poolState))
+    {
+        self sendLocalChatMessage("Could not change the map pool; try again later.", true);
+        return;
+    }
+    if (poolState.isInPool == isAdding)
+    {
+        self sendLocalChatMessage(mapName + " is already " + poolStateText(isAdding) + ".", true);
+        return;
+    }
+    if (!self _writePoolState(mapName, poolState.mapID, isAdding))
+    {
+        self sendLocalChatMessage("Could not change the map pool; try again later.", true);
+        return;
+    }
+    if (isAdding)
+    {
+        level.poolMapNames[mapName] = true;
+    }
+    else
+    {
+        level.poolMapNames[mapName] = undefined;
+    }
+    self _reportPoolChange(mapName, isAdding);
+}
+
+// The map's ID and whether it is in the stored pool, or undefined when the database did
+// not answer. A map without a row has never been in the pool; adding creates its row.
+_readPoolState(mapName, isAdding)
+{
+    if (isAdding)
+    {
+        // getMapID creates the row of a map that has never been played on this database.
+        idRows = self openCJ\mySQL::mysqlAsyncWrite("SELECT getMapID(" + dbStr(mapName) + ")",
+                                                     "map-pool:" + mapName);
+        if (!hasResult(idRows))
+        {
+            return undefined;
+        }
+    }
+    rows = self openCJ\mySQL::mysqlAsyncRead("SELECT mapID, inRotation FROM mapids WHERE mapname=" +
+                                             dbStr(mapName));
+    if (!isDefined(rows))
+    {
+        return undefined;
+    }
+    poolState = spawnStruct();
+    poolState.isInPool = false;
+    if (rows.size == 0)
+    {
+        if (isAdding)
+        {
+            // getMapID just created the row, so a missing row means the reads disagree.
+            return undefined;
+        }
+        return poolState;
+    }
+    poolState.mapID = int(rows[0][0]);
+    poolState.isInPool = int(rows[0][1]) == 1;
+    return poolState;
+}
+
+// The inRotation condition makes a repeated or overlapping request change nothing twice.
+_writePoolState(mapName, mapID, isAdding)
+{
+    newRotationValue = 0;
+    if (isAdding)
+    {
+        newRotationValue = 1;
+    }
+    rows = self openCJ\mySQL::mysqlAsyncWrite(
+        "UPDATE mapids SET inRotation=" + newRotationValue + " WHERE mapID=" + mapID +
+        " AND inRotation<>" + newRotationValue, "map-pool:" + mapName);
+    return isDefined(rows);
+}
+
+// Tell the admin, the public Discord channel, and the moderation channel who changed the pool.
+_reportPoolChange(mapName, isAdding)
+{
+    self sendLocalChatMessage(mapName + " is now " + poolStateText(isAdding) + ".");
+    openCJ\discord::onMapPoolChanged(mapName, isAdding);
+    poolActionText = "removed";
+    poolDetailText = "from the map pool";
+    if (isAdding)
+    {
+        poolActionText = "added";
+        poolDetailText = "to the map pool";
+    }
+    self openCJ\moderation::reportAction(poolActionText, mapName, poolDetailText, "");
+}
+
+poolStateText(isInPool)
+{
+    if (isInPool)
+    {
+        return "in the map pool";
+    }
+    return "not in the map pool";
 }
 
 // One catalogue supplies map voting and browser metadata, including admin-only maps.

@@ -8,9 +8,9 @@ emoji, so they stand out between chat lines.
 from dataclasses import dataclass
 import logging
 
-from opencj_events import (FirstRouteFinishEvent, MapStartedEvent, MapVotePassedEvent, ModerationActionEvent,
-                           PlayerCountChangedEvent, PlayerJoinedEvent, PlayerLeftEvent, PlayerMessageEvent,
-                           PlayerRenamedEvent, RankUpEvent, RoutePublishedEvent, ServerOfflineEvent,
+from opencj_events import (FirstRouteFinishEvent, MapPoolChangedEvent, MapStartedEvent, MapVotePassedEvent,
+                           ModerationActionEvent, PlayerCountChangedEvent, PlayerJoinedEvent, PlayerLeftEvent,
+                           PlayerMessageEvent, PlayerRenamedEvent, RankUpEvent, ServerOfflineEvent,
                            ServerRecordEvent, ServerStartedEvent)
 from util import escape_discord_markup, to_discord_text
 
@@ -25,7 +25,7 @@ VOTE_RESULT_MAX_AGE_SECONDS = 120
 RECORD_MARKER = '\U0001F3C6'  # trophy
 FIRST_FINISH_MARKER = '\U0001F947'  # first place medal
 RANK_UP_MARKER = '⭐'  # star
-NEW_ROUTE_MARKER = '\U0001F195'  # NEW button
+NEW_MAP_MARKER = '\U0001F195'  # NEW button
 SERVER_ONLINE_MARKER = '\U0001F7E2'  # green circle
 SERVER_OFFLINE_MARKER = '\U0001F534'  # red circle
 MODERATION_MARKER = '\U0001F6E1️'  # shield
@@ -93,16 +93,26 @@ def format_rank_up(event):
             + ' by completing ' + bold(event.map_name) + ' ' + plain(event.challenge_labels))
 
 
-def format_route_published(event):
-    return NEW_ROUTE_MARKER + ' New route: ' + map_and_route(event.map_name, event.route_name)
+def format_map_pool_changed(event):
+    """Only a new map is marked: players may want to try it, a removal is less of an event."""
+    if event.is_added:
+        return NEW_MAP_MARKER + ' ' + bold(event.map_name) + ' was added to the map pool'
+    return bold(event.map_name) + ' was removed from the map pool'
 
 
-def format_server_online(map_name):
-    return SERVER_ONLINE_MARKER + ' Server is online on ' + bold(map_name)
+def server_label(server_name):
+    """Several servers may post in one channel, so status messages name their server."""
+    if server_name is None:
+        return 'The server'
+    return bold(server_name)
 
 
-def format_server_offline():
-    return SERVER_OFFLINE_MARKER + ' Server is offline'
+def format_server_online(server_name, map_name):
+    return SERVER_ONLINE_MARKER + ' ' + server_label(server_name) + ' is online on ' + bold(map_name)
+
+
+def format_server_offline(server_name):
+    return SERVER_OFFLINE_MARKER + ' ' + server_label(server_name) + ' is offline'
 
 
 def moderation_prefix(server_name):
@@ -165,8 +175,8 @@ class GameEventMessages:
             return [(CHAT_CHANNEL, format_first_route_finish(event))]
         if isinstance(event, RankUpEvent):
             return [(CHAT_CHANNEL, format_rank_up(event))]
-        if isinstance(event, RoutePublishedEvent):
-            return [(CHAT_CHANNEL, format_route_published(event))]
+        if isinstance(event, MapPoolChangedEvent):
+            return [(CHAT_CHANNEL, format_map_pool_changed(event))]
         if isinstance(event, PlayerRenamedEvent):
             return self.moderation_message(format_player_renamed(event, self.server_name))
         if isinstance(event, ModerationActionEvent):
@@ -202,7 +212,7 @@ class GameEventMessages:
         self.is_offline_announced = False
         if not self.announces_server_status and not was_offline_announced:
             return []
-        return [(CHAT_CHANNEL, format_server_online(map_name))]
+        return [(CHAT_CHANNEL, format_server_online(self.server_name, map_name))]
 
     def on_map_started(self, map_name, now_seconds):
         """The game repeats the map after every reconnect; only a real change is announced."""
@@ -227,7 +237,7 @@ class GameEventMessages:
         if not self.announces_server_status or self.is_offline_announced:
             return []
         self.is_offline_announced = True
-        return [(CHAT_CHANNEL, format_server_offline())]
+        return [(CHAT_CHANNEL, format_server_offline(self.server_name))]
 
     def current_status(self):
         """The bot's activity: current map and player count."""

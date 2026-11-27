@@ -3,13 +3,13 @@
 import unittest
 
 from announcements import (CHAT_CHANNEL, MODERATION_CHANNEL, VOTE_RESULT_MAX_AGE_SECONDS, GameEventMessages,
-                           format_first_route_finish, format_moderation_action, format_rank_up,
-                           format_route_published, format_server_record)
+                           format_first_route_finish, format_map_pool_changed, format_moderation_action,
+                           format_rank_up, format_server_record)
 from bridge_config import parse_config
-from opencj_events import (FIELD_SEPARATOR, FirstRouteFinishEvent, MapStartedEvent, MapVotePassedEvent,
-                           ModerationActionEvent, PlayerCountChangedEvent, PlayerJoinedEvent, PlayerLeftEvent,
-                           PlayerMessageEvent, PlayerRenamedEvent, RankUpEvent, RoutePublishedEvent,
-                           ServerOfflineEvent, ServerRecordEvent, ServerStartedEvent, parse_game_event)
+from opencj_events import (FIELD_SEPARATOR, FirstRouteFinishEvent, MapPoolChangedEvent, MapStartedEvent,
+                           MapVotePassedEvent, ModerationActionEvent, PlayerCountChangedEvent, PlayerJoinedEvent,
+                           PlayerLeftEvent, PlayerMessageEvent, PlayerRenamedEvent, RankUpEvent, ServerOfflineEvent,
+                           ServerRecordEvent, ServerStartedEvent, parse_game_event)
 from util import get_clean_name, to_discord_text, to_game_text
 
 SOCKET_ENVIRONMENT = {'OPENCJ_DISCORD_SOCKET': '/run/opencj-discord/events.sock'}
@@ -62,8 +62,10 @@ class GameEventParsingTests(unittest.TestCase):
         self.assertEqual(parse_game_event(game_line(10, 'Runner', 'mp_fixture', 'main', 'Any FPS, any%',
                                                     '0:59.000', 2)),
                          FirstRouteFinishEvent('Runner', 'mp_fixture', 'main', 'Any FPS, any%', '0:59.000', 2))
-        self.assertEqual(parse_game_event(game_line(11, 'mp_fixture', 'secret')),
-                         RoutePublishedEvent('mp_fixture', 'secret'))
+        self.assertEqual(parse_game_event(game_line(11, 'mp_fixture', 'added')),
+                         MapPoolChangedEvent('mp_fixture', True))
+        self.assertEqual(parse_game_event(game_line(11, 'mp_fixture', 'removed')),
+                         MapPoolChangedEvent('mp_fixture', False))
         self.assertEqual(parse_game_event(game_line(12, 'mp_fixture', '4 yes, 1 no')),
                          MapVotePassedEvent('mp_fixture', '4 yes, 1 no'))
         self.assertEqual(parse_game_event(game_line(13, 'mp_fixture')), ServerStartedEvent('mp_fixture'))
@@ -79,6 +81,7 @@ class GameEventParsingTests(unittest.TestCase):
         rank_up_without_challenges = game_line(9, 'Runner', 3, 'mp_fixture', '')
         first_finish_with_text_rpgs = game_line(10, 'Runner', 'mp_fixture', 'main', 'cat', '1:00', 'two')
         moderation_without_target = game_line(14, 'Admin', 'kicked', '', '', 'reason')
+        unknown_pool_change = game_line(11, 'mp_fixture', 'renamed')
         with self.assertLogs('opencj_events', level='WARNING'):
             self.assertIsNone(parse_game_event(record_without_improvement))
             self.assertIsNone(parse_game_event(record_with_negative_rpgs))
@@ -86,6 +89,7 @@ class GameEventParsingTests(unittest.TestCase):
             self.assertIsNone(parse_game_event(rank_up_without_challenges))
             self.assertIsNone(parse_game_event(first_finish_with_text_rpgs))
             self.assertIsNone(parse_game_event(moderation_without_target))
+            self.assertIsNone(parse_game_event(unknown_pool_change))
 
 
 class AnnouncementTests(unittest.TestCase):
@@ -101,7 +105,7 @@ class AnnouncementTests(unittest.TestCase):
         self.assertIn('**mp\\_x** - a\\*\\*b', format_server_record(event))
         self.assertIn('with 0 RPGs', format_server_record(event))
 
-    def test_first_finish_rank_up_and_route_messages(self):
+    def test_first_finish_rank_up_and_map_pool_messages(self):
         first_finish = FirstRouteFinishEvent('Runner', 'mp_x', 'main', 'Any FPS, any%', '0:59.000', 2)
         self.assertEqual(format_first_route_finish(first_finish),
                          '\U0001F947 **Runner** was the first to finish **mp\\_x** - main (Any FPS, any%): '
@@ -109,8 +113,10 @@ class AnnouncementTests(unittest.TestCase):
         rank_up = RankUpEvent('Runner', 4, 'mp_x', 'Hard under 1:00:00, Hard')
         self.assertEqual(format_rank_up(rank_up),
                          '\u2B50 **Runner** reached level 4 by completing **mp\\_x** Hard under 1:00:00, Hard')
-        self.assertEqual(format_route_published(RoutePublishedEvent('mp_x', 'secret')),
-                         '\U0001F195 New route: **mp\\_x** - secret')
+        self.assertEqual(format_map_pool_changed(MapPoolChangedEvent('mp_x', True)),
+                         '\U0001F195 **mp\\_x** was added to the map pool')
+        self.assertEqual(format_map_pool_changed(MapPoolChangedEvent('mp_x', False)),
+                         '**mp\\_x** was removed from the map pool')
 
     def test_moderation_message_names_the_server(self):
         ban = ModerationActionEvent('Admin (#1)', 'banned', 'Player (#12)', 'for 7d 0h 0m', 'cheating')
@@ -165,16 +171,21 @@ class GameEventMessagesTests(unittest.TestCase):
                          [(CHAT_CHANNEL, 'Map changed to **mp\\_d**')])
 
     def test_main_server_announces_online_and_offline_once(self):
-        messages = GameEventMessages(announces_server_status=True)
+        messages = GameEventMessages(server_name='main-eu', announces_server_status=True)
         self.assertEqual(messages.messages_for(ServerStartedEvent('mp_a'), 0),
-                         [(CHAT_CHANNEL, '\U0001F7E2 Server is online on **mp\\_a**')])
+                         [(CHAT_CHANNEL, '\U0001F7E2 **main-eu** is online on **mp\\_a**')])
         self.assertEqual(messages.messages_for(MapStartedEvent('mp_a'), 0), [])
         self.assertEqual(messages.messages_for(ServerOfflineEvent(), 50),
-                         [(CHAT_CHANNEL, '\U0001F534 Server is offline')])
+                         [(CHAT_CHANNEL, '\U0001F534 **main-eu** is offline')])
         self.assertEqual(messages.messages_for(ServerOfflineEvent(), 60), [])
         # The game came back without a new process start (for example after a long hang).
         self.assertEqual(messages.messages_for(MapStartedEvent('mp_a'), 70),
-                         [(CHAT_CHANNEL, '\U0001F7E2 Server is online on **mp\\_a**')])
+                         [(CHAT_CHANNEL, '\U0001F7E2 **main-eu** is online on **mp\\_a**')])
+
+    def test_status_without_a_server_name(self):
+        messages = GameEventMessages(announces_server_status=True)
+        self.assertEqual(messages.messages_for(ServerOfflineEvent(), 0),
+                         [(CHAT_CHANNEL, '\U0001F534 The server is offline')])
 
     def test_other_servers_stay_quiet_about_their_status(self):
         messages = GameEventMessages(announces_server_status=False)

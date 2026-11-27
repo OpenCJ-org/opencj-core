@@ -10,7 +10,7 @@
 //    (8 retired: every completed challenge)
 //    RANK_UP                 = 9,
 //    FIRST_ROUTE_FINISH      = 10,
-//    ROUTE_PUBLISHED         = 11,
+//    MAP_POOL_CHANGED        = 11,
 //    MAP_VOTE_PASSED         = 12,
 //    SERVER_STARTED          = 13,
 //    MODERATION_ACTION       = 14,
@@ -139,10 +139,15 @@ onFirstRouteFinish(playerName, routeName, categoryLabel, timeMs, rpgCount)
                     formatTimeString(timeMs, false), rpgCount);
 }
 
-onRoutePublished(routeName)
+onMapPoolChanged(mapName, wasAdded)
 {
-    // Called from checkpointPublish :: activate for each route name the publication added.
-    discord_onEvent(11, getCvar("mapname"), routeName);
+    // Called from maps :: onPoolCommand after the database accepted the change.
+    poolChange = "removed";
+    if (wasAdded)
+    {
+        poolChange = "added";
+    }
+    discord_onEvent(11, mapName, poolChange);
 }
 
 onMapVotePassed(mapName, voteText)

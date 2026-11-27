@@ -35,7 +35,7 @@ typedef enum
     // 8 was CHALLENGE_COMPLETED (every challenge); retired, replaced by RANK_UP.
     RANK_UP                 = 9,
     FIRST_ROUTE_FINISH      = 10,
-    ROUTE_PUBLISHED         = 11,
+    MAP_POOL_CHANGED        = 11,
     MAP_VOTE_PASSED         = 12,
     SERVER_STARTED          = 13,
     MODERATION_ACTION       = 14,
@@ -447,11 +447,12 @@ static bool buildEventLine(int gameEventType, char *eventLine, size_t eventLineS
             }
         } break;
 
-        case ROUTE_PUBLISHED:
+        case MAP_POOL_CHANGED:
         case MAP_VOTE_PASSED:
         {
             const int expectedTypes[] = {STACK_STRING, STACK_STRING};
-            const char *usageText = "Expected 3 arguments: event (int), map, and route or vote result (strings)";
+            const char *usageText = "Expected 3 arguments: event (int), map, and pool change or vote result "
+                                    "(strings)";
             int expectedTypeCount = (int)(sizeof(expectedTypes) / sizeof(expectedTypes[0]));
             bool hasFields = appendParamFields(expectedTypes, expectedTypeCount, usageText,
                                                eventLine, fieldSpace, &eventLength);

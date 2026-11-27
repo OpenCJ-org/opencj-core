@@ -239,6 +239,7 @@ class NotificationVerification:
         for filename, call, capture in (
             ("recordnotices.gsc", "onFirstRouteFinish", "captureFirstRouteFinish"),
             ("challenges.gsc", "onRankUp", "captureRankUp"),
+            ("maps.gsc", "onMapPoolChanged", "captureMapPoolChange"),
         ):
             path = self.mod / "opencj" / filename
             source, count = re.subn(
