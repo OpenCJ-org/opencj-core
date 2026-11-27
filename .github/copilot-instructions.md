@@ -11,6 +11,10 @@ Before changing permissions, bans, kicks or who may run a command, read the
 [permissions reference](../docs/reference/permissions.md) and follow its
 [maintenance rule](instructions/permissions.instructions.md).
 
+Before substantial work affecting client assets, precaching, HUDs, menus or other
+constrained client resources, follow the [client resource review rule](instructions/client-resources.instructions.md)
+and maintain its linked budget reference and private current report.
+
 When setting or bumping `VERSION`, follow the [release notes rule](instructions/release-notes.instructions.md).
 
 Also follow the active [audit maintenance rules](instructions/audit-maintenance.instructions.md)
