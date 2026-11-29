@@ -4,6 +4,7 @@ import gzip
 import importlib.util
 import json
 import os
+import shutil
 from pathlib import Path
 import sys
 import tempfile
@@ -39,6 +40,113 @@ class MigrationSetupTests(unittest.TestCase):
             'mysql_version': '8.0.46', 'tables': {}, 'files': source.bundle_inventory(self.bundle),
         }
         save_json(self.bundle / 'manifest.json', self.manifest)
+
+    def maps_only_bundle(self):
+        exported = self.root / 'maps-only'
+        source_map = self.bundle / 'game/usermaps/mp_fixture/mp_fixture.ff'
+        source_map.parent.mkdir(parents=True)
+        source_map.write_bytes(b'custom map bytes')
+        selected = {'game': str(self.bundle / 'game'), 'mod': str(self.bundle / 'mod')}
+        source.copy_assets(selected, exported, without_base_game=True)
+        shutil.copytree(self.bundle / 'runtime', exported / 'runtime')
+        (exported / 'database.sql').write_bytes(b'fixture database')
+        manifest = dict(self.manifest, includes_base_game=False, includes_assets=True,
+                        files=source.bundle_inventory(exported))
+        save_json(exported / 'manifest.json', manifest)
+        return exported, manifest
+
+    def test_fresh_game_export_keeps_maps_mod_and_drafts_without_old_stock_files(self):
+        exported, manifest = self.maps_only_bundle()
+        migration.validate_bundle(exported)
+        self.assertEqual((exported / 'game/usermaps/mp_fixture/mp_fixture.ff').read_bytes(),
+                         b'custom map bytes')
+        self.assertEqual((exported / 'mod/mod.ff').read_bytes(), b'fixture bytes')
+        self.assertTrue((exported / 'runtime/mods/opencj/checkpoints/draft.a').is_file())
+        for name in ('main', 'zone', 'steam_api.so', 'steamclient.so'):
+            self.assertFalse((exported / 'game' / name).exists(), name)
+
+    def test_fresh_game_bundle_cannot_smuggle_old_base_game_files(self):
+        exported, manifest = self.maps_only_bundle()
+        (exported / 'game/steam_api.so').write_bytes(b'old library')
+        manifest['files'] = source.bundle_inventory(exported)
+        save_json(exported / 'manifest.json', manifest)
+        with self.assertRaisesRegex(ValueError, 'base-game files'):
+            migration.validate_bundle(exported)
+
+    def test_fresh_game_map_publication_and_retry_preserve_new_stock_files(self):
+        exported, manifest = self.maps_only_bundle()
+        instance = self.root / 'destination'
+        instance.mkdir()
+        target = migration.shared_assets_root(instance) / 'game'
+        shutil.copytree(self.bundle / 'game', target)
+        fresh_library = target / 'steam_api.so'
+        fresh_library.write_bytes(b'fresh Steam support library')
+        (target / 'usermaps/mp_fixture/mp_fixture.ff').unlink()
+        settings = {'migration': {'game_source': 'steamcmd'}}
+
+        def copy_rsync(command, **options):
+            self.assertEqual(command[:3], ['rsync', '-rt', '--no-links'])
+            shutil.copytree(command[3], command[4], dirs_exist_ok=True)
+
+        with patch.object(migration, 'run', side_effect=copy_rsync):
+            migration.publish_shared_assets(instance, settings, exported, manifest)
+        self.assertEqual(fresh_library.read_bytes(), b'fresh Steam support library')
+        self.assertEqual((target / 'usermaps/mp_fixture/mp_fixture.ff').read_bytes(), b'custom map bytes')
+        migration.validate_bundle(exported, published_kinds=settings['migration']['published_kinds'])
+        migration.publish_shared_assets(instance, settings, exported, manifest)
+        self.assertEqual(fresh_library.read_bytes(), b'fresh Steam support library')
+
+    def test_fresh_maps_cannot_replace_missing_base_game(self):
+        exported, manifest = self.maps_only_bundle()
+        instance = self.root / 'destination'
+        instance.mkdir()
+        with self.assertRaises(ValueError):
+            migration.publish_shared_assets(instance, {'migration': {}}, exported, manifest)
+        self.assertTrue((exported / 'game/usermaps/mp_fixture/mp_fixture.ff').is_file())
+
+    def test_source_export_cannot_change_game_selection_on_retry(self):
+        selected = {'directory': str(self.root / 'source'), 'game': str(self.bundle / 'game'),
+                    'mod': str(self.bundle / 'mod')}
+        source_directory = Path(selected['directory'])
+        source_directory.mkdir()
+        exported = self.root / 'exported'
+        with patch.object(source, 'select_source', return_value=selected):
+            source.export_source(source_directory, exported, intent='rehearsal',
+                                 prepare_only=True, without_base_game=True)
+            with self.assertRaisesRegex(ValueError, 'selection changed'):
+                source.export_source(source_directory, exported, intent='rehearsal',
+                                     prepare_only=True, without_base_game=False)
+
+    def test_fresh_game_download_failure_never_stops_source(self):
+        import install
+        import steam_assets
+        settings = {'migration': {'game_source': 'steamcmd'}, 'image': 'fixture-image'}
+        with patch.object(install.database_owner, 'prepare_client'), \
+                patch.object(steam_assets, 'prepare_game_assets', side_effect=RuntimeError('login failed')), \
+                patch.object(migration, 'prepare_bundle') as export:
+            with self.assertRaisesRegex(RuntimeError, 'login failed'):
+                install.prepare_instance(self.root, settings)
+        export.assert_not_called()
+
+    def test_fresh_game_migration_configuration_rejects_incompatible_sources(self):
+        import configuration
+        selected = {'transport': 'local', 'source_root': '/srv/source',
+                    'source_instance': '/srv/source/dev-tools', 'intent': 'rehearsal',
+                    'game_source': 'steamcmd'}
+        configuration.validate_migration(selected, 'fixture-project')
+        self.assertEqual(selected['source_bundle'], '/srv/source/dev-tools/local/transfers/fixture-project')
+        for changes in ({'shared_assets': True}, {'transport': 'bundle'}, {'game_source': 'unknown'}):
+            with self.subTest(changes=changes):
+                with self.assertRaises(ValueError):
+                    configuration.validate_migration(dict(selected, **changes), 'fixture-project')
+
+    def test_export_command_passes_fresh_game_selection(self):
+        arguments = ['migration.py', 'export', '--source-instance', '/srv/source',
+                     '--bundle', '/srv/bundle', '--without-base-game']
+        with patch.object(sys, 'argv', arguments), patch.object(migration, 'export_source') as export:
+            migration.main()
+        self.assertTrue(export.call_args.kwargs['without_base_game'])
+        self.assertFalse(export.call_args.kwargs['without_assets'])
 
     def test_transfer_validates_every_file_before_use(self):
         self.assertEqual(migration.validate_bundle(self.bundle)['database'], 'fixture_cod4')

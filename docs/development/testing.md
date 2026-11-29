@@ -598,3 +598,22 @@ to verify rollback. It removes only its temporary home; no real agent settings
 or SSH connection are used. In an SSH-only administrative workspace, read the
 test and installer into memory and pass the installer as `-InstallerScript`.
 See [agent configuration](agents.md) for the maintained installation procedure.
+
+## Fresh game files during migration
+
+`setup-unit` covers the fresh SteamCMD choice, maps-only export validation,
+source-selection retry rejection, base-file preservation and download failure
+before source maintenance.
+
+Run `sudo python3 -B dev-tools/tests/run-fresh-game-migration.py --game-dir GAME_DIR
+--mod-dir MOD_DIR --map MAP_NAME` on Linux with Docker, rsync and the explicitly
+supplied licensed files. It starts two network-isolated MySQL 8.0 containers
+with synthetic data and copies one real map/mod package into owned staging.
+It verifies the database snapshot/restore, independent subsequent writes,
+unchanged fresh base files, map/draft transfer, repeated import preservation and
+refusal to overwrite a newer editor draft. Containers, volumes, copied files
+and credentials are removed; a private result remains under `dev-tools/local`.
+
+This exercises resume after game-file publication. It does not repeat interactive
+Steam authentication/download, source-server cutover or in-game acceptance. Use
+the existing SteamCMD and server-setup/recovery scenarios for those boundaries.

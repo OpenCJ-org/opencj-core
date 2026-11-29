@@ -241,13 +241,16 @@ def copy_file(source, target, *, public=False):
     os.replace(temporary, target)
 
 
-def copy_assets(source, bundle):
-    """Include game libraries, compiled client files and all installed map binaries."""
+def copy_assets(source, bundle, *, without_base_game=False):
+    """Copy maps and compiled mod assets; optionally retain the destination's fresh base game."""
     game = Path(source['game'])
     mod = Path(source['mod'])
-    for name in ('steam_api.so', 'steamclient.so'):
-        copy_file(game / name, bundle / 'game' / name, public=True)
-    for directory, suffixes in [('main', {'.iwd'}), ('zone', {'.ff'}), ('usermaps', {'.ff', '.iwd'})]:
+    directories = [('usermaps', {'.ff', '.iwd'})]
+    if not without_base_game:
+        for name in ('steam_api.so', 'steamclient.so'):
+            copy_file(game / name, bundle / 'game' / name, public=True)
+        directories.extend([('main', {'.iwd'}), ('zone', {'.ff'})])
+    for directory, suffixes in directories:
         (bundle / 'game' / directory).mkdir(parents=True, exist_ok=True)
         for path in sorted((game / directory).rglob('*')):
             if path.is_file() and path.suffix.lower() in suffixes:
@@ -395,21 +398,26 @@ def bundle_inventory(bundle, *, directories=('game', 'mod', 'runtime', 'source-c
 
 
 def export_source(source_directory, bundle, *, intent, allowed_player='', prepare_only=False,
-                  without_assets=False):
+                  without_assets=False, without_base_game=False):
     # Serialize maintenance across destination machines, not just repeated calls
     # using one bundle. Reuse the installed instance's own setup lock.
     with operation_lock(source_directory.resolve() / '.setup.lock'):
         return export_locked(source_directory, bundle, intent=intent, allowed_player=allowed_player,
-                             prepare_only=prepare_only, without_assets=without_assets)
+                             prepare_only=prepare_only, without_assets=without_assets,
+                             without_base_game=without_base_game)
 
 
 def export_locked(source_directory, bundle, *, intent, allowed_player='', prepare_only=False,
-                  without_assets=False):
+                  without_assets=False, without_base_game=False):
     """Export once; rehearse resumes the source, cutover keeps its writers fenced.
 
     without_assets leaves game files and maps out: a copy on the same host uses the
     host's shared asset folder instead of a second 16 GiB copy.
+    without_base_game copies usermaps and the mod but omits stock game files and
+    Steam libraries, which the destination obtains through SteamCMD first.
     """
+    if without_assets and without_base_game:
+        raise ValueError('Cannot omit all assets while requesting map transfer')
     bundle = bundle.resolve()
     if bundle.exists() and not (bundle / 'journal.json').exists() and any(bundle.iterdir()):
         raise ValueError('Bundle directory is not empty; existing files preserved')
@@ -422,8 +430,11 @@ def export_locked(source_directory, bundle, *, intent, allowed_player='', prepar
                 raise ValueError('Bundle belongs to a different source or migration intent')
         else:
             source = select_source(source_directory)
-            journal = {'source': source, 'intent': intent, 'state': 'copying-assets'}
+            journal = {'source': source, 'intent': intent, 'state': 'copying-assets',
+                       'without_base_game': without_base_game}
             save_json(journal_path, journal)
+        if journal.get('without_base_game', False) != without_base_game:
+            raise ValueError('Source bundle game selection changed; use a new snapshot')
         if journal.get('state') == 'cancelled':
             raise RuntimeError('This cutover was cancelled; create a new migration snapshot')
         if (bundle / 'manifest.json').exists():
@@ -447,7 +458,7 @@ def export_locked(source_directory, bundle, *, intent, allowed_player='', prepar
             resume_source(bundle, journal)
         asset_files = {}
         if not without_assets:
-            copy_assets(source, bundle)
+            copy_assets(source, bundle, without_base_game=without_base_game)
         if prepare_only:
             return {'state': 'assets-ready'}
         if not without_assets:
@@ -489,6 +500,7 @@ def export_locked(source_directory, bundle, *, intent, allowed_player='', prepar
                 'format': FORMAT_VERSION, 'database': source['database'], 'mysql_version': version,
                 'tables': inventory, 'map': journal['active']['map'],
                 'core_revision': source['core_revision'], 'includes_assets': not without_assets,
+                'includes_base_game': not without_base_game,
                 'files': asset_files | bundle_inventory(bundle, directories=('runtime', 'source-config')),
             }
             save_json(bundle / 'manifest.json', manifest)

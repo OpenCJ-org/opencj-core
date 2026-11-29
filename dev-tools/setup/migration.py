@@ -44,6 +44,15 @@ def validate_bundle(bundle, *, published_kinds=()):
         raise ValueError('Invalid migration map')
     if len(manifest['files']) > MAX_BUNDLE_FILES:
         raise ValueError('Migration file inventory is too large')
+    includes_base_game = manifest.get('includes_base_game', True)
+    if type(includes_base_game) is not bool:
+        raise ValueError('Invalid migration base-game selection')
+    if not includes_base_game:
+        if not manifest.get('includes_assets', True):
+            raise ValueError('Fresh-game migration must include maps and mod assets')
+        for name in manifest['files']:
+            if name.startswith('game/') and not name.startswith('game/usermaps/'):
+                raise ValueError('Fresh-game migration contains base-game files')
     asset_kinds = []
     if manifest.get('includes_assets', True):
         asset_kinds = [kind for kind in ('game', 'mod') if kind not in published_kinds]
@@ -69,7 +78,11 @@ def validate_bundle(bundle, *, published_kinds=()):
         if path.stat().st_size != expected['bytes'] or sha256_file(path) != expected['sha256']:
             raise ValueError('Migration checksum mismatch; existing installation preserved')
     for kind in asset_kinds:
-        validate_assets(bundle / kind, kind)
+        if kind == 'game' and not includes_base_game:
+            if not (bundle / 'game/usermaps').is_dir():
+                raise ValueError('Fresh-game migration is missing its usermaps directory')
+        else:
+            validate_assets(bundle / kind, kind)
     return manifest
 
 
@@ -103,6 +116,8 @@ def prepare_bundle(instance, settings):
                 '--source-instance', migration['source_instance'], '--bundle', source_bundle,
                 '--intent', migration['intent'], '--allow-player', migration.get('allowed_player', ''),
             ]
+            if migration.get('game_source') == 'steamcmd':
+                arguments.append('--without-base-game')
             if migration.get('shared_assets'):
                 # Same host: the copy uses the shared asset folder, so only data moves.
                 arguments.append('--without-assets')
@@ -144,6 +159,9 @@ def prepare_bundle(instance, settings):
             raise RuntimeError('Migration manifest changed; preserved without using it')
         reconcile_asset_publication(instance, settings, bundle)
         manifest = validate_bundle(bundle, published_kinds=migration.get('published_kinds', []))
+    expects_base_game = migration.get('game_source', 'copy') == 'copy'
+    if manifest.get('includes_base_game', True) != expects_base_game:
+        raise ValueError('Migration bundle does not match the chosen game-file source')
     publish_shared_assets(instance, settings, bundle, manifest)
     return manifest
 
@@ -190,6 +208,9 @@ def publish_shared_assets(instance, settings, bundle, manifest):
     root.chmod(0o755)
     migration = settings['migration']
     published = migration.setdefault('published_kinds', [])
+    if not manifest.get('includes_base_game', True):
+        # Never publish the maps-only tree as a complete game installation.
+        validate_assets(root / 'game', 'game')
     for kind in ('game', 'mod'):
         target = root / kind
         if manifest.get('includes_assets', True) and kind not in published:
@@ -316,6 +337,7 @@ def main():
     export.add_argument('--allow-player', default='')
     export.add_argument('--prepare-only', action='store_true')
     export.add_argument('--without-assets', action='store_true')
+    export.add_argument('--without-base-game', action='store_true')
     resume = commands.add_parser('resume-source')
     resume.add_argument('--bundle', type=Path, required=True)
     for action in ('check-fenced', 'accept-cutover'):
@@ -326,7 +348,7 @@ def main():
     if args.action == 'export':
         export_source(args.source_instance, args.bundle, intent=args.intent,
                       allowed_player=args.allow_player, prepare_only=args.prepare_only,
-                      without_assets=args.without_assets)
+                      without_assets=args.without_assets, without_base_game=args.without_base_game)
         print('Migration snapshot is complete.')
     else:
         bundle = args.bundle.resolve()

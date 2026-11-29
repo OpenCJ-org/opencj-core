@@ -52,7 +52,7 @@ The suggested topology is:
 
 | Instance | Database choice | Result |
 | --- | --- | --- |
-| main-eu | migrate | Production database, maps, compiled assets and runtime drafts transferred from the old installation |
+| main-eu | migrate | Database, usermaps, compiled mod and runtime drafts transferred; base game copied or downloaded fresh with SteamCMD |
 | acceptance | copy from main-eu | Independent database initialized from a consistent main snapshot |
 | map-test | new; assets from main-eu | Empty player database with its own runtime, sharing only read-only asset files |
 | later main region | owner (switched off, see below) | Shared production database through a restricted SSH tunnel, with separately revocable SQL credentials |
@@ -179,6 +179,43 @@ inside the established Ubuntu builder. It does not initialize nested submodules,
 replace local engine work or compile Windows client assets. The private runtime
 mounts are separate from the source checkout; gameplay cannot write source files
 or read database administration secrets.
+
+## Fresh game files with an existing database and maps
+
+Choose **migrate** for the database in the host wizard, identify the source
+installation, and choose **steamcmd** at the migration game-file question. The
+single-instance wizard offers the same choice. The default **copy** retains the
+previous complete-migration behavior.
+
+SteamCMD downloads and validates fresh base-game files and the maintained CoD4x
+support libraries before source maintenance starts. Login or download failure
+therefore leaves the source game running. After the download, setup transfers:
+
+- the consistent application database snapshot;
+- custom `usermaps` fastfiles and IWDs;
+- the existing compiled OpenCJ mod package;
+- persistent runtime files, including checkpoint-editor drafts and snapshots.
+
+The old stock game files and Steam libraries are omitted from this transfer;
+they cannot overwrite the fresh installation. Old configuration is retained as
+private reference rather than applied over the new settings. Steam does not
+provide compiled OpenCJ assets; choose a source mod package compatible with the
+selected release. The source checkout must include this migration option too.
+
+In a private JSON plan, set `"game_source": "steamcmd"` inside the `migration`
+object. This option requires a local or SSH migration source; importing an old
+complete bundle or copying between instances that share asset files retains
+its existing workflow. Source maintenance, player guards, rehearsal/cutover
+semantics and checksum verification remain in force. Rerun the same installation
+after an interruption: completed game downloads and verified transfers are
+reused, restored databases are not replaced and newer editor drafts are preserved.
+
+A database copy alone does not include draft files. Draft filenames identify
+their original player IDs; after an explicitly requested account reset, keep
+those files and arrange a deliberate ownership transfer to the new account.
+Before reusing player IDs, remap the intended drafts and archive other retired
+owners' drafts outside the active runtime, so new accounts cannot inherit them.
+Account resets are separate administration, never an implicit migration step.
 
 ## Database choices
 

@@ -10,6 +10,7 @@ import sys
 
 from configuration import ask, ask_int, ask_on_demand, ask_port, ask_yes_no, choose_port, collect_database
 from configuration import collect_asset_input, collect_auth_token, collect_discord
+from configuration import collect_migration_game_source
 from configuration import collect_downloads, collect_ssh, prompt, REMOTE_DATABASE_ENABLED, validate_port
 from operations import operation_lock, read_json, save_json
 
@@ -50,6 +51,7 @@ def collect_migration():
     if not local:
         result['ssh'] = collect_ssh()
         result['sudo'] = ask_yes_no('Use sudo for source administration?', result['ssh']['user'] != 'root')
+    result['game_source'] = collect_migration_game_source()
     return result
 
 

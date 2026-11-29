@@ -324,6 +324,13 @@ def collect_asset_input(kind):
     return prompt(kind.title() + ' assets directory/archive/HTTPS URL')
 
 
+def collect_migration_game_source():
+    """Choose base-game files independently of the database, maps and editor drafts."""
+    return ask(
+        'Migration game files: copy / steamcmd (fresh download; keep database, maps, mod and drafts)',
+        'copy', choices=('copy', 'steamcmd'))
+
+
 def validate_auth_token(token):
     if not isinstance(token, str) or (token and not re.fullmatch(r'[A-Za-z0-9]{32}', token)):
         raise ValueError('CoD4x auth token must be 32 letters/digits, or empty for no master-list registration')
@@ -387,6 +394,7 @@ def collect_configuration(instance_dir):
                 migration['ssh'] = collect_ssh()
                 migration['sudo'] = ask_yes_no('Use sudo for source administration?',
                                                migration['ssh']['user'] != 'root')
+            migration['game_source'] = collect_migration_game_source()
             result['migration'] = migration
     if ask_yes_no('Run the OpenCJ website?', False):
         from website import collect_website
@@ -440,6 +448,11 @@ def validate_ssh(ssh):
 
 def validate_migration(migration, project):
     transport = migration.get('transport')
+    game_source = migration.get('game_source', 'copy')
+    if game_source not in ('copy', 'steamcmd'):
+        raise ValueError('Migration game_source must be copy or steamcmd')
+    if game_source == 'steamcmd' and (transport == 'bundle' or migration.get('shared_assets')):
+        raise ValueError('Fresh SteamCMD migration requires a local or SSH source without shared assets')
     if transport == 'bundle':
         path = Path(migration['bundle']).expanduser().resolve()
         if not (path / 'manifest.json').is_file():

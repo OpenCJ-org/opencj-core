@@ -888,6 +888,19 @@
       "commands": [
         "powershell -NoProfile -File dev-tools/tests/test_agent_loaders.ps1"
       ]
+    },
+    {
+      "id": "fresh-game-migration",
+      "category": "integration",
+      "description": "Fresh-game migration SQL, actual map/mod file integrity and editor draft preservation on retry.",
+      "requires": "sudo, Python 3, Docker with mysql:8.0, rsync and explicitly supplied licensed game/mod/map files.",
+      "effects": "Two network-isolated MySQL containers, owned temporary file copies and credentials; removed after execution.",
+      "files": [
+        "dev-tools/tests/run-fresh-game-migration.py"
+      ],
+      "commands": [
+        "sudo python3 -B dev-tools/tests/run-fresh-game-migration.py --game-dir GAME_DIR --mod-dir MOD_DIR --map MAP_NAME"
+      ]
     }
   ]
 }

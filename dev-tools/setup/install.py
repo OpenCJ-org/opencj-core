@@ -642,6 +642,11 @@ def initialize_instance(instance, supplied):
 def prepare_instance(instance, settings):
     database_owner.prepare_client(instance, settings)
     if settings.get('migration'):
+        if settings['migration'].get('game_source') == 'steamcmd':
+            # Complete interactive downloads before stopping any source writer.
+            from steam_assets import prepare_game_assets
+            settings['game_dir'] = str(prepare_game_assets(instance, settings['image']))
+            save_installation(instance, settings)
         migration.prepare_bundle(instance, settings)
         save_installation(instance, settings)
     else:
