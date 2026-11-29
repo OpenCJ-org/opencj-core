@@ -22,3 +22,7 @@ not blocked by a failed lookup. The DB query has a five-second deadline.
 
 Setup and maintenance: [updater](../../../server-db/tools/geoip/README.md) and
 [flag pipeline](../../../client-mod/assets/flags/README.md).
+
+The [server browser](server-browser.md) uses the same atlas with the configured
+two-letter country code in opencj_server_location. Server country flags are
+configured by the operator; they do not invoke the player GeoIP lookup.

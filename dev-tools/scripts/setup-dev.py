@@ -103,6 +103,10 @@ def collect_inputs(args):
     if args.game_dir and args.download_game:
         raise ValueError("Choose --game-dir or --download-game, not both.")
     if saved:
+        if not getattr(args, "server_country", ""):
+            args.server_country = saved.get("server_country", "")
+        if not getattr(args, "server_address", None):
+            args.server_address = saved.get("server_address")
         if not args.game_dir and not args.download_game:
             args.game_dir = saved.get("game_dir")
             args.download_game = saved.get("download_game", False)
@@ -158,7 +162,8 @@ def collect_inputs(args):
     plan_path.parent.mkdir(parents=True, exist_ok=True)
     plan_path.write_text(json.dumps({
         "game_dir": args.game_dir, "mod_dir": args.mod_dir, "download_game": args.download_game,
-        "usermaps_dir": args.usermaps_dir,
+        "usermaps_dir": args.usermaps_dir, "server_address": getattr(args, "server_address", None),
+        "server_country": getattr(args, "server_country", ""),
     }, indent=2) + "\n")
     plan_path.chmod(0o600)
     return args

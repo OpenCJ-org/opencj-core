@@ -1,7 +1,7 @@
 # Server browser
 
 The Escape menu's **Servers** button opens a list of OpenCJ servers that share
-this server's database: up to ten rows with name, location, map and players.
+this server's database: up to ten rows with name, country flag, map and players.
 Select a row and press **Join**; **Refresh** reads the list again.
 
 ## How servers appear
@@ -15,11 +15,20 @@ Each server keeps one row in `gameServers` (migration 031) up to date:
   server therefore drops out within three minutes without any cleanup.
 - A server with a join password (`g_password`) keeps its row but marks it
   unlisted; it never appears in any browser.
-- A server only publishes when it has both `opencj_server_id` (setup passes the
-  instance name, for example `main-eu`) and `opencj_server_address`. Setup sets
-  the address from the server's DNS name and game port; a server without a DNS
-  name can still browse but is not listed.
-- `opencj_server_location` is the optional location text asked by setup.
+- Setup fills `opencj_server_id` and `opencj_server_address` automatically.
+  Installed servers use their instance name as the ID; development servers use
+  their Compose project name (long names get a bounded, distinct suffix).
+- The address uses the chosen DNS name or IPv4 address and published game port.
+  Without an explicit host, setup uses the concrete bind IP or the host's default
+  IPv4 route for `0.0.0.0`. A host plan's supplied `public_ipv4` takes precedence
+  over route detection for wildcard binds. Automatic selection is saved for retries.
+  Behind NAT, supply the public hostname/IP if players connect from outside the LAN.
+- `opencj_server_location` is an optional two-letter country code, such as `NL`,
+  collected by the production setup wizard. The browser uses the scoreboard flag
+  atlas; blank or unknown codes show a question mark. It is not inferred from IP
+  addresses. Development setup accepts `--server-country NL`; an existing server
+  can set the cvar in its private configuration for the next map start. Old free-text
+  locations must be changed to country codes to display their flags.
 
 Servers with their own database do not see each other.
 

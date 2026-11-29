@@ -196,7 +196,7 @@ publishServerRows(rows)
         {
             entry.name += " ^3(this server)";
         }
-        entry.location = _displayText(row[locationColumn]);
+        entry.flag = openCJ\flagAtlas::resolve(row[locationColumn]);
         entry.mapName = _displayText(row[mapColumn]);
         entry.players = row[playerCountColumn] + "/" + row[maxPlayersColumn];
         self.serverListRows[self.serverListRows.size] = entry;
@@ -207,19 +207,22 @@ publishServerRows(rows)
     for (rowIndex = 0; rowIndex < level.serverList.maxRows; rowIndex++)
     {
         name = "";
-        location = "";
+        flagMaterial = "default";
+        flagSelector = 0;
         mapName = "";
         players = "";
         if (rowIndex < self.serverListRows.size)
         {
             entry = self.serverListRows[rowIndex];
             name = entry.name;
-            location = entry.location;
+            flagMaterial = entry.flag.material;
+            flagSelector = entry.flag.selector;
             mapName = entry.mapName;
             players = entry.players;
         }
         clientValues[prefix + "name" + rowIndex] = name;
-        clientValues[prefix + "location" + rowIndex] = location;
+        clientValues[prefix + "flag" + rowIndex] = flagMaterial;
+        clientValues[prefix + "flagSelector" + rowIndex] = flagSelector;
         clientValues[prefix + "map" + rowIndex] = mapName;
         clientValues[prefix + "players" + rowIndex] = players;
     }

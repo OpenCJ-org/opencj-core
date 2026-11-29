@@ -2,6 +2,7 @@
 """OpenCJ development environment; Python standard library only."""
 
 import argparse
+import hashlib
 import ipaddress
 import json
 import os
@@ -13,6 +14,9 @@ import subprocess
 import sys
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE / "setup"))
+import server_browser
+
 MIN_UNPRIVILEGED_PORT = 1024
 MAX_PORT = 65535
 CREDENTIAL_BYTES = 24
@@ -147,6 +151,15 @@ def initialize(args):
         )
     root, game_dir, mod_dir = validate_installation(args)
     project, volume = development_identity()
+    browser_host = server_browser.resolve_host(getattr(args, "server_address", None), args.bind_ip)
+    browser_address = server_browser.join_address(browser_host, args.port)
+    country = server_browser.validate_country(getattr(args, "server_country", ""))
+    server_id = project
+    if len(server_id) > 32:
+        # Compose names may exceed the database ID limit; retain a readable prefix
+        # and distinguish projects whose names differ beyond that prefix.
+        suffix = hashlib.sha256(project.encode()).hexdigest()[:8]
+        server_id = project[:23] + "-" + suffix
     supplied_maps = getattr(args, "usermaps_dir", None)
     if supplied_maps:
         usermaps_dir = Path(supplied_maps).expanduser().resolve()
@@ -194,6 +207,9 @@ def initialize(args):
     # Game scripts append the CoD version (4) to this database base name.
     config.write_text(
         'set sv_hostname "OpenCJ Development"\n'
+        f'set opencj_server_id "{server_id}"\n'
+        f'set opencj_server_address "{browser_address}"\n'
+        f'set opencj_server_location "{country}"\n'
         'set sv_punkbuster "0"\nset sv_allowDownload "1"\n'
         'set db_host "db"\nset db_port "3306"\nset db_user "opencj"\n'
         f'set db_pass "{database_password}"\nset db_base "openCJ_cod"\n',
@@ -220,6 +236,11 @@ def add_initialization_arguments(parser, *, required=True):
     parser.add_argument(
         "--usermaps-dir", help="Player's existing usermaps directory, mounted read-only"
     )
+    parser.add_argument(
+        "--server-address",
+        help="Advertised DNS name or IPv4 address; defaults to the bind IP or default-route address",
+    )
+    parser.add_argument("--server-country", default="", help="Optional country flag code, such as NL")
     parser.add_argument("--map", default="mp_killhouse")
     parser.add_argument("--port", default=28961, type=int)
     parser.add_argument(

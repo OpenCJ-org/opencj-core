@@ -4,7 +4,7 @@
     {
       "id": "setup-unit",
       "category": "portable",
-      "description": "Guided Docker/Steam development setup, private acquisition, manual lifecycle, configuration preservation and migration recovery.",
+      "description": "Guided Docker/Steam development setup, automatic browser registration, private acquisition, manual lifecycle, configuration preservation and migration recovery.",
       "requires": "Python 3 standard library; no initialized installation.",
       "effects": "Temporary files and bounded synthetic subprocesses; mocked external administration commands.",
       "files": [
@@ -18,7 +18,8 @@
         "dev-tools/tests/test_setup_recovery.py",
         "dev-tools/tests/test_steam_setup.py",
         "dev-tools/tests/test_development_setup.py",
-        "dev-tools/tests/test_guided_development.py"
+        "dev-tools/tests/test_guided_development.py",
+        "dev-tools/tests/test_server_browser_setup.py"
       ],
       "commands": [],
       "mode": "unit"
@@ -673,7 +674,7 @@
     {
       "id": "focused-gsc",
       "category": "integration",
-      "description": "Checkpoint contact/landing selection and bounded ancestor traversal, panel states, bounded indicators/travel, route-choice labels and merge suppression, moving-marker cancellation and draft validation; client startup, graphics menu, HUD, native-helper and numeric-input boundary, save-history, map-hint, route catalogue, map-pool and map-browser, voting lifecycle, leaderboard and unfinished-run decoding, tutorial badges and demo-selection regressions; beta hardening (credential random numbers, grenade cleanup, unavailable account lookup, run restart decision, speedometer hiding, archived progress bar, chat server ID); server browser address checks, row decoding, selection and join; checkpoint editor visuals for spectators.",
+      "description": "Checkpoint contact/landing selection and bounded ancestor traversal, panel states, bounded indicators/travel, route-choice labels and merge suppression, moving-marker cancellation and draft validation; client startup, graphics menu, HUD, native-helper and numeric-input boundary, save-history, map-hint, route catalogue, map-pool and map-browser, voting lifecycle, leaderboard and unfinished-run decoding, tutorial badges and demo-selection regressions; beta hardening (credential random numbers, grenade cleanup, unavailable account lookup, run restart decision, speedometer hiding, archived progress bar, chat server ID); server browser address checks, row decoding, selection and join; checkpoint editor visuals for spectators; server-browser country flags, cleared rows and join decisions.",
       "requires": "Initialized Compose, current engine, licensed game/compiled mod; each command selects its fixture and completion marker. Checkpoint contact requires mp_futile_fixed; other listed fixtures use mp_killhouse.",
       "effects": "Isolated servers and synthetic clients; private logs/drafts, no gameplay database.",
       "files": [

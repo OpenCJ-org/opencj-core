@@ -168,7 +168,7 @@ class GuidedDevelopmentTests(unittest.TestCase):
             self.assertIsNone(result.game_dir)
             self.assertEqual(prompt.call_count, 3)
             saved = json.loads((here / "local/development-setup.json").read_text())
-            self.assertEqual(set(saved), {"game_dir", "mod_dir", "download_game", "usermaps_dir"})
+            self.assertEqual(set(saved), {"game_dir", "mod_dir", "download_game", "usermaps_dir", "server_address", "server_country"})
 
     def test_existing_game_prompt_finds_its_compiled_opencj_mod(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -201,6 +201,7 @@ class GuidedDevelopmentTests(unittest.TestCase):
             (mod / "mod.iwd").touch()
             (here / "local/development-setup.json").write_text(json.dumps({
                 "download_game": True, "game_dir": None, "mod_dir": str(mod),
+                "server_address": "dev.example.org",
             }))
             arguments = argparse.Namespace(game_dir=None, mod_dir=None, download_game=False)
             with patch.object(setup.dev, "HERE", here), patch("builtins.input") as prompt:
@@ -208,6 +209,7 @@ class GuidedDevelopmentTests(unittest.TestCase):
             prompt.assert_not_called()
             self.assertTrue(result.download_game)
             self.assertEqual(result.mod_dir, str(mod))
+            self.assertEqual(result.server_address, "dev.example.org")
 
 
 if __name__ == "__main__":

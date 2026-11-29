@@ -103,6 +103,17 @@ Use `--port` to change 28961 and `--bind-ip` to publish on a LAN/VPN address.
 Setup initializes only a missing pinned `cod4x-server` submodule. Existing
 engine work is preserved; optional nested submodules are not initialized.
 
+Setup also writes the server-browser ID and address. The ID comes from the
+Compose project name. The address uses `--bind-ip` and the published `--port`;
+for `0.0.0.0`, setup selects the host address used by its default IPv4 route.
+Use `--server-address dev.example.org` to advertise a DNS name or a public IPv4
+address behind NAT. The default local setup advertises `127.0.0.1:28961`.
+An unavailable route requires an explicit address before configuration is created.
+The browser only lists servers sharing a database. To label a development server,
+use `--server-country NL` on first setup, or add
+`set opencj_server_location "NL"` to its private configuration and restart it.
+Use the two-letter code for its actual country; blank or unknown codes show a question mark.
+
 Setup creates ignored `dev-tools/.env` and
 `dev-tools/local/runtime/mods/opencj/opencj-dev.cfg`, with generated credentials.
 Keep both files. It builds the images and missing engine, prepares a dedicated

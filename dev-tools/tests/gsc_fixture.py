@@ -216,6 +216,10 @@ def install_observation_hooks(mod, fixture_name):
             "opencj/serverlist.gsc",
             (
                 (
+                    r"\bself\s+thread\s+setALotOfCvars\s*\(",
+                    r"self openCJ\platformTest::recordClientValues(",
+                ),
+                (
                     r"\bself\s+execClientCmd\s*\(",
                     r"self openCJ\platformTest::recordClientCommand(",
                 ),
