@@ -1,0 +1,4 @@
+interface:
+  display_name: "Checkpoint OpenCJ Routes"
+  short_description: "Author consistent, evidence-backed OpenCJ checkpoints"
+  default_prompt: "Use $checkpoint-opencj-routes to checkpoint the selected map route and ask about unclear landings."

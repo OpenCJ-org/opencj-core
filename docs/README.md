@@ -14,7 +14,9 @@ states another working directory. Machine locations come from local arguments
 or configuration.
 
 Agent instructions live in [.github](../.github/copilot-instructions.md), with a
-small root [AGENTS.md](../AGENTS.md) entry point. The active
+small root [AGENTS.md](../AGENTS.md) entry point. See
+[shared agent configuration](development/agents.md) for Codex/Claude discovery,
+canonical skills and private SSH loaders. The active
 [coding guidelines](../dev-tools/agent-guidelines/coding-guidelines.md) are maintained separately. Investigation diaries, private policy data,
 recordings, deployment receipts and personal setup notes do not belong in these
 public folders.

@@ -1,12 +1,23 @@
 # OpenCJ agent entry point
 
-Read the repository instructions in
-[.github/copilot-instructions.md](.github/copilot-instructions.md).
-They contain project navigation and build/test guidance shared by agents.
+Before work, read the shared instructions in
+[.github/copilot-instructions.md](.github/copilot-instructions.md), including
+[file placement and privacy](.github/instructions/repository-content.instructions.md)
+and [audit maintenance](.github/instructions/audit-maintenance.instructions.md).
+Markdown links are reading requirements, not automatic imports.
 
-Before environment, deployment or game-control work, also read private operator
-instructions when present at the path returned by
-`git rev-parse --git-path info/opencj-local.md`.
+Before writing, changing or reviewing first-party code, read the complete active
+[coding guidelines](dev-tools/agent-guidelines/coding-guidelines.md). Apply the
+shared entry point's task conditions for permissions, client resources, native
+interfaces and release notes; read nested component instructions too. Copilot's
+`applyTo` metadata does not provide scoping for other agents.
 
-Follow the active [coding guidelines](dev-tools/agent-guidelines/coding-guidelines.md)
-for all first-party code, including tests and tools.
+Before environment, deployment or game-control work, read private operator
+instructions when present at `git rev-parse --git-path info/opencj-local.md`.
+For an isolated worktree without those notes, use the authoritative checkout
+identified by the operator. Public examples do not identify a live installation.
+
+Reusable skills have one maintained body in [.agents/skills](.agents/skills).
+Use relevant skills and read their current bodies before applying them; mandatory
+repository rules apply even when no skill is selected. See
+[agent configuration](docs/development/agents.md) for discovery and remote loaders.

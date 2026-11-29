@@ -862,6 +862,31 @@
       "commands": [
         "sudo python3 -B dev-tools/tests/run-setup-recovery.py --disposable-host --game-dir GAME_DIR --mod-dir MOD_DIR --image RELEASE_IMAGE"
       ]
+    },
+    {
+      "id": "agent-skills-unit",
+      "category": "portable",
+      "description": "Shared Codex/Claude skill discovery and instruction import integrity.",
+      "requires": "Python 3 and filesystem symlinks on Linux.",
+      "effects": "Temporary synthetic skill directories; no services or network.",
+      "files": [
+        "dev-tools/tests/test_agent_skills.py"
+      ],
+      "commands": [],
+      "mode": "unit"
+    },
+    {
+      "id": "agent-loaders-windows",
+      "category": "manual",
+      "description": "Private SSH loader installation, preservation, retry and rollback.",
+      "requires": "Windows PowerShell 5.1 or later.",
+      "effects": "Creates and removes an owned temporary home; no SSH or real user settings.",
+      "files": [
+        "dev-tools/tests/test_agent_loaders.ps1"
+      ],
+      "commands": [
+        "powershell -NoProfile -File dev-tools/tests/test_agent_loaders.ps1"
+      ]
     }
   ]
 }
