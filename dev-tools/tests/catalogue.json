@@ -20,7 +20,8 @@
         "dev-tools/tests/test_development_setup.py",
         "dev-tools/tests/test_guided_development.py",
         "dev-tools/tests/test_server_browser_setup.py",
-        "dev-tools/tests/test_recovery_export.py"
+        "dev-tools/tests/test_recovery_export.py",
+        "dev-tools/tests/test_backup_encryption.py"
       ],
       "commands": [],
       "mode": "unit"
@@ -936,8 +937,8 @@
     {
       "id": "encrypted-recovery",
       "category": "integration",
-      "description": "Actual encrypted credential/configuration/draft export, SQL restore and on-demand state preservation.",
-      "requires": "Linux root/sudo, Python 3, Docker Compose with mysql:8.0, GnuPG and gzip; no game assets or live installation.",
+      "description": "Manual encrypted recovery and public-only scheduled backups, legacy conversion, receiver ciphertext and offline-key SQL restore.",
+      "requires": "Linux root/sudo, Python 3, Docker Compose with mysql:8.0, GnuPG, gzip and rsync; no game assets or live installation.",
       "effects": "Generated disposable installation, isolated database network/volume and network-none restore container; synthetic credentials and exports removed.",
       "files": [
         "dev-tools/tests/run-encrypted-recovery.py"

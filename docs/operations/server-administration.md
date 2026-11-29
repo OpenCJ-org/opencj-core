@@ -9,7 +9,9 @@ After installation, complete the [credentials and encrypted recovery step](../se
 Save the generated operator credentials and a separate recovery password in your
 password manager, then keep the complete encrypted export off the server. Refresh
 it with `sudo opencj recovery NAME` after changing configuration or credentials.
-Nightly SQL backups do not include secrets or checkpoint draft files.
+Nightly SQL backups include player login credentials, so local and off-site copies
+are encrypted. They exclude service passwords and checkpoint drafts. Save the
+automatic-backup private key and its password off-machine during setup.
 
 ## How it fits together
 
@@ -115,7 +117,7 @@ on the new servers. When you are ready to move for real, migrate again with
 | `/srv/opencj/host-setup.json` | The plan for this machine: servers, firewall, SSH, updates, alert channel |
 | `/srv/opencj/<server>/` | One folder per server: settings (`installation.json`), generated files, runtime files, backups |
 | `/srv/opencj/<server>/join-password`, `rcon-password` | The server's join and administration passwords |
-| `/srv/opencj/<server>/automatic-backups/` | Nightly database backups (the newest 7, within 2 GiB) |
+| `/srv/opencj/<server>/automatic-backups/` | Encrypted nightly database backups (the newest 7, within 2 GiB) |
 | `/srv/opencj/<server>/upgrade-backups/` | Full backups taken before every upgrade and restore |
 | `/srv/opencj/assets/` | Game files, maps (`game/usermaps/`) and compiled mod files, shared by all servers |
 | `/srv/opencj-offsite/.kept/<server>/` | On the external backup server: received copies of the backups (root only; new uploads arrive in `/srv/opencj-offsite/<server>/` and move here within an hour) |
@@ -141,7 +143,8 @@ Everything under `/srv/opencj` is readable only by root. Never share
 | Website pages rebuilt, HTTPS certificate renewed | Every minute / by itself | The website |
 
 A test server that is off is left alone: the watchdog does not report it, and its
-backup and pruning jobs (if switched on) skip it, since its data cannot change.
+backup jobs skip new snapshots and pruning jobs skip it, since its data cannot change.
+Existing backup conversion and pending off-site uploads can still finish while it is off.
 All times are Europe/Amsterdam. Failed jobs and watchdog findings are sent to
 the alert channel (see below) and always written to the system journal.
 
@@ -177,7 +180,8 @@ alert channel.
 **Every month:**
 
 - Test that a backup really restores, on the acceptance server (never on main):
-  `sudo opencj restore acceptance /srv/opencj/main-eu/automatic-backups/<newest>.sql.gz`.
+  decrypt the latest `.sql.gz.gpg` with the saved private key as described below,
+  then use `sudo opencj restore acceptance /absolute/path/database.sql.gz`.
   If acceptance is off, the command starts it for the restore and switches it off
   again. If the restore finishes without an error, the backup works; acceptance then
   simply holds main's data from that night. A backup you have never restored is
@@ -305,15 +309,24 @@ Upgrade the machine that owns a shared database before machines that use it.
 
 ## Restore a backup
 
+First download the encrypted `.sql.gz.gpg` snapshot to a trusted machine and follow
+`backup-encryption/README.txt`: import the saved private key into a private GnuPG
+keyring, then decrypt with the automatic-backup key password. Wait for successful
+GnuPG completion; never import partial output after a decryption error. Transfer the
+decrypted dump securely to the intended instance and keep it owner-only:
+
 ```sh
-sudo opencj restore main-eu /srv/opencj/main-eu/automatic-backups/<file>.sql.gz
+sudo opencj restore main-eu /absolute/path/database.sql.gz
 ```
+
+Remove the decrypted copy after verification. The private key/password are needed
+only for recovery; nightly backups use the public key alone.
 
 Everything played after that backup is lost, so only restore after real data loss
 or damage. The command first saves the current data in `upgrade-backups/`
 (`before-restore-…`), so a restore can itself be undone. To restore from the
 external backup server, copy the file back first, for example
-`sudo cp /srv/opencj-offsite/.kept/main-eu/<file>.sql.gz /tmp/` on that machine, then
+`sudo cp /srv/opencj-offsite/.kept/main-eu/<file>.sql.gz.gpg /tmp/` on that machine, then
 `scp` it to the game host.
 
 ## Refresh acceptance from main

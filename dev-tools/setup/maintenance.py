@@ -73,7 +73,7 @@ GAME_LOG_NAME = 'games_mp.log'
 GAME_LOG_ARCHIVE_DIRECTORY = 'game-logs'
 # Long enough to look into a recent incident; the log holds player names, GUIDs and chat.
 GAME_LOG_RETENTION_DAYS = 28
-BACKUP_NAME_PATTERN = r'\d{8}T\d{6}Z\.sql\.gz'
+BACKUP_NAME_PATTERN = r'\d{8}T\d{6}Z\.sql\.gz(?:\.gpg)?'
 SENDER_NAME_PATTERN = r'[a-z][a-z0-9-]{0,30}'
 # On the receiver, finished uploads move here, out of the senders' reach (root only).
 RECEIVER_KEPT_DIRECTORY = '.kept'
@@ -194,6 +194,8 @@ def backup_policy(settings):
         policy.setdefault(field, default)
         if type(policy[field]) is not int or not 1 <= policy[field] <= maximum:
             raise ValueError('Invalid backup limit: ' + field)
+    if not isinstance(policy.get('recipient_file', ''), str):
+        raise ValueError('backups.recipient_file must be a public-key file path')
     policy.setdefault('time', '03:30')
     calendar(policy['time'])
     policy['offsite'] = offsite_policy(policy.get('offsite', {'enabled': False}))
@@ -307,6 +309,9 @@ def install_alert_unit(host):
 
 def configure_instance_jobs(instance, settings):
     """Schedule this database owner's backup and pruning jobs; remove disabled ones."""
+    from backup_encryption import ensure_backup_key
+    if backup_policy(settings)['enabled']:
+        ensure_backup_key(instance, backup_policy(settings))
     executable = ROOT / 'dev-tools/setup/maintenance.py'
     jobs = {
         settings['project'] + '-backup': backup_policy(settings),
@@ -528,49 +533,126 @@ def dump_database(instance, settings, target, *, byte_limit, reserve_bytes):
     compress_dump(command, target, byte_limit=byte_limit, reserve_bytes=reserve_bytes, cleanup=cleanup)
 
 
+def publish_backup(temporary, target):
+    """Make the ciphertext rename durable before removing a plaintext original or old backup."""
+    os.replace(temporary, target)
+    descriptor = os.open(target.parent, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)
+
+
+def encrypt_legacy_backups(instance, directory, policy, recipient):
+    """Convert retained plaintext copies with a receipt so a crash between publish/unlink is resumable."""
+    from assets import sha256_file
+    from backup_encryption import encrypt_backup
+    if directory.is_symlink():
+        raise RuntimeError('Automatic backup directory must not be a link')
+    receipt = instance / 'backup-conversion.json'
+    temporary = instance / '.backup-conversion.partial'
+    if receipt.exists():
+        record = read_json(receipt)
+        name = record['source']
+        if not re.fullmatch(r'\d{8}T\d{6}Z\.sql\.gz', name):
+            raise RuntimeError('Invalid backup conversion receipt; preserved')
+        source = directory / name
+        target = directory / (name + '.gpg')
+        ciphertext = target if target.exists() else temporary
+        if ciphertext.is_symlink() or sha256_file(ciphertext) != record['encrypted_sha256']:
+            raise RuntimeError('Interrupted backup conversion changed; preserved')
+        if source.exists():
+            if source.is_symlink() or sha256_file(source) != record['source_sha256']:
+                raise RuntimeError('Original backup changed during conversion; preserved')
+        if not target.exists():
+            publish_backup(temporary, target)
+        source.unlink(missing_ok=True)
+        receipt.unlink()
+    temporary.unlink(missing_ok=True)
+    for source in retained_backups(directory):
+        if source.name.endswith('.gpg'):
+            continue
+        target = directory / (source.name + '.gpg')
+        if target.exists():
+            raise RuntimeError('Both legacy and encrypted backup exist without a conversion receipt; preserved')
+        retained_bytes = sum(path.stat().st_size for path in retained_backups(directory))
+        try:
+            encrypt_backup([['cat', str(source)]], temporary, recipient,
+                           byte_limit=policy['max_gib'] * GIB - retained_bytes,
+                           reserve_bytes=policy['reserve_gib'] * GIB)
+            save_json(receipt, {'source': source.name, 'source_sha256': sha256_file(source),
+                                'encrypted_sha256': sha256_file(temporary)})
+            publish_backup(temporary, target)
+            source.unlink()
+            receipt.unlink()
+        finally:
+            # A receipt owns the temporary ciphertext until the next invocation finishes publishing it.
+            if not receipt.exists():
+                temporary.unlink(missing_ok=True)
+
+
+def create_scheduled_backup(instance, settings, policy, recipient):
+    """Publish encrypted SQL only after every pipeline stage succeeds; preserve the newest good copy."""
+    from assets import sha256_file
+    from backup_encryption import encrypt_backup
+    directory = instance / 'automatic-backups'
+    directory.mkdir(mode=0o700, exist_ok=True)
+    if directory.is_symlink():
+        raise RuntimeError('Automatic backup directory must not be a link')
+    temporary = instance / '.automatic-backup.partial'
+    temporary.unlink(missing_ok=True)
+    # Complete an interrupted conversion before retention can remove its inputs.
+    encrypt_legacy_backups(instance, directory, policy, recipient)
+    retained_bytes = prune_backups(directory, policy)
+    backups = retained_backups(directory)
+    expected_bytes = backups[-1].stat().st_size if backups else 0
+    while len(backups) > 1 and retained_bytes + expected_bytes > policy['max_gib'] * GIB:
+        oldest = backups.pop(0)
+        retained_bytes -= oldest.stat().st_size
+        oldest.unlink()
+    command, cleanup = prepare_database_dump(instance, settings)
+    try:
+        encrypt_backup([command, ['gzip', '-c']], temporary, recipient,
+                       byte_limit=policy['max_gib'] * GIB - retained_bytes,
+                       reserve_bytes=policy['reserve_gib'] * GIB)
+        target = directory / (datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '.sql.gz.gpg')
+        if target.exists():
+            raise RuntimeError('Backup timestamp already exists; preserved')
+        publish_backup(temporary, target)
+        prune_backups(directory, policy)
+        save_json(instance / 'last-backup.json', {
+            'path': str(target), 'bytes': target.stat().st_size, 'sha256': sha256_file(target),
+            'encryption': 'OpenPGP', 'recipient': recipient[1],
+            'scope': 'SQL schema/data/routines/triggers/events; assets and runtime are in migration exports',
+        })
+        print('Encrypted database backup completed: ' + target.name)
+    finally:
+        temporary.unlink(missing_ok=True)
+        cleanup()
+
+
 def run_backup(instance):
     from install import load_installation, switched_off, verify_managed_files
-    from assets import sha256_file
+    from backup_encryption import backup_recipient
     settings = load_installation(instance)
     policy = backup_policy(settings)
     if not policy['enabled'] or settings['state'] != 'ready':
         raise RuntimeError('Automatic backups require an enabled, ready database owner')
-    if switched_off(instance, settings):
-        # Nothing changes while it is off; the last backup still holds its current data.
-        print(settings['name'] + ' is off (on demand); no backup needed.')
-        return
     with operation_lock(instance / '.setup.lock'):
         from service_control import require_available
         require_available(instance)
         verify_managed_files(instance, settings)
-        directory = instance / 'automatic-backups'
-        directory.mkdir(mode=0o700, exist_ok=True)
-        temporary = instance / '.automatic-backup.partial'
-        temporary.unlink(missing_ok=True)
-        retained_bytes = prune_backups(directory, policy)
-        backups = retained_backups(directory)
-        expected_bytes = backups[-1].stat().st_size if backups else 0
-        while len(backups) > 1 and retained_bytes + expected_bytes > policy['max_gib'] * GIB:
-            oldest = backups.pop(0)
-            retained_bytes -= oldest.stat().st_size
-            oldest.unlink()
-        try:
-            dump_database(instance, settings, temporary, byte_limit=policy['max_gib'] * GIB - retained_bytes,
-                          reserve_bytes=policy['reserve_gib'] * GIB)
-            target = directory / (datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '.sql.gz')
-            if target.exists():
-                raise RuntimeError('Backup timestamp already exists; preserved')
-            os.replace(temporary, target)
-            prune_backups(directory, policy)
-            save_json(instance / 'last-backup.json', {
-                'path': str(target), 'bytes': target.stat().st_size, 'sha256': sha256_file(target),
-                'scope': 'SQL schema/data/routines/triggers/events; assets and runtime are in migration exports',
-            })
-            print('Database backup completed: ' + target.name)
-        finally:
-            temporary.unlink(missing_ok=True)
-    if policy['offsite']['enabled']:
-        upload_offsite(instance, policy['offsite'])
+        with backup_recipient(instance) as recipient:
+            if switched_off(instance, settings):
+                directory = instance / 'automatic-backups'
+                if directory.exists():
+                    encrypt_legacy_backups(instance, directory, policy, recipient)
+                print(settings['name'] + ' is off (on demand); no new snapshot needed.')
+            else:
+                create_scheduled_backup(instance, settings, policy, recipient)
+        if policy['offsite']['enabled'] and (instance / 'automatic-backups').exists():
+            # Keep uploads under the same lock so another run cannot prune their input files.
+            upload_offsite(instance, policy['offsite'])
 
 
 def offsite_ssh_command(instance):
@@ -605,6 +687,8 @@ def upload_offsite(instance, offsite):
     # A new receiver has none of them yet.
     uploaded = set(receipt.get('uploaded', [])) if receipt.get('host') == offsite['host'] else set()
     backups = retained_backups(instance / 'automatic-backups')
+    if any(not path.name.endswith('.gpg') for path in backups):
+        raise RuntimeError('Refusing to upload plaintext backups; run the encrypted backup job first')
     pending = [path for path in backups if path.name not in uploaded]
     if pending:
         ssh = offsite_ssh_command(instance)
@@ -1005,7 +1089,7 @@ def rotate_game_log(instance, now):
 
 
 def backup_time(path):
-    # Names are YYYYMMDDTHHMMSSZ.sql.gz; the first 15 characters are the UTC time.
+    # Names are YYYYMMDDTHHMMSSZ.sql.gz[.gpg]; the first 15 characters are the UTC time.
     return datetime.strptime(path.name[:15], '%Y%m%dT%H%M%S').replace(tzinfo=timezone.utc)
 
 

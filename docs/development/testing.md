@@ -660,12 +660,21 @@ bounded subprocess failures and database-state restoration. These tests mock
 external encryption/administration and do not establish cryptographic correctness.
 
 Run `sudo python3 -B dev-tools/tests/run-encrypted-recovery.py` on Linux with Docker
-Compose, a cached `mysql:8.0` image, GnuPG and gzip. It generates a disposable
+Compose, a cached `mysql:8.0` image, GnuPG, gzip and rsync. It generates a disposable
 installation with synthetic secrets, website credentials and checkpoint drafts.
 Root is required to reproduce production secret-file ownership. Only its database service starts; no licensed game assets, game engine, host
 service or live installation is used. An internal Docker network and distinct
 volume isolate the fixture. A second, network-isolated MySQL container restores
 the decrypted dump and checks rows, a view and a stored procedure.
+
+It also generates a protected automatic-backup key, removes that private key from
+the installation, and executes the nightly dump with no password prompt. It checks
+legacy gzip conversion, repeat key preservation, public-key import for unattended
+setup, rejection of private-key inputs, encrypted local rsync transport, receiver
+retention and restoration of the received ciphertext with the offline key. SSH
+authentication is not exercised by this local transport fixture. The portable
+`setup-unit` checks cover missing/replaced recipients, plaintext-upload refusal,
+failed dumps, interrupted conversion and stream time/space/size limits.
 
 The integration checks actual GnuPG encryption/decryption, rejection of wrong
 passwords and modified ciphertext, file permissions, exact recovered files,

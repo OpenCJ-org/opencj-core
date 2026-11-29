@@ -40,7 +40,7 @@ def collect_files(instance):
     for name in OPTIONAL_FILES:
         if (instance / name).exists():
             files.append(name)
-    for name in ('secrets', 'website', 'runtime'):
+    for name in ('secrets', 'website', 'runtime', 'backup-encryption'):
         tree = instance / name
         if not tree.exists():
             continue
@@ -135,6 +135,8 @@ def password_manager_guide(instance, settings):
         '- Database administrator: schema ' + settings['database']['name'] +
         '; root password in secrets/root-password on its owning instance.\n'
         '- Supplied CoD4x token, Discord bot token/webhook, SSH key recovery and personal sudo password.\n'
+        '- Automatic-backup key password and backup-encryption/private-key.asc (when generated here).\n'
+        '  Copy the key off-machine; this password is separate from each recovery-export password.\n'
         '- A NEW random recovery-export password, at least 20 characters, and where the export is stored.\n'
         'Keep that export password in your vault, not on this server or alongside an unprotected export.\n'
         'Internal game/website/GeoIP SQL passwords and upload keys are in the encrypted configuration;\n'
@@ -224,7 +226,7 @@ def export_recovery(instance, settings, destination, passphrase):
     destination.mkdir(mode=0o700)
     complete = False
     try:
-        with encryption_session(destination, passphrase) as gpg:
+        with encryption_session(passphrase) as gpg:
             with tempfile.TemporaryDirectory(prefix='.inventory-', dir=destination) as temporary:
                 inventory = Path(temporary) / 'files.json'
                 save_json(inventory, files)
@@ -260,15 +262,15 @@ def export_recovery(instance, settings, destination, passphrase):
     return fingerprint
 
 
-def read_export_password():
+def read_export_password(purpose='Recovery export'):
     if not sys.stdin.isatty():
         raise ValueError('Recovery export needs an interactive SSH terminal for its hidden password prompt')
     print('Save a new random recovery password in your password manager first (at least 20 characters).')
     with warnings.catch_warnings():
         warnings.simplefilter('error', getpass.GetPassWarning)
-        password = getpass.getpass('Recovery export password (hidden): ')
+        password = getpass.getpass(purpose + ' password (hidden): ')
         validate_passphrase(password)
-        if getpass.getpass('Repeat recovery export password (hidden): ') != password:
+        if getpass.getpass('Repeat ' + purpose.lower() + ' password (hidden): ') != password:
             raise ValueError('Recovery passwords did not match')
     return password
 

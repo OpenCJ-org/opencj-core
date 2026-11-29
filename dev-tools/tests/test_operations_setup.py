@@ -30,7 +30,7 @@ from operations import save_json
 
 
 def backup_name(moment):
-    return moment.strftime('%Y%m%dT%H%M%SZ') + '.sql.gz'
+    return moment.strftime('%Y%m%dT%H%M%SZ') + '.sql.gz.gpg'
 
 
 class GameLogRotationTests(unittest.TestCase):
@@ -195,18 +195,18 @@ class OffsiteUploadTests(unittest.TestCase):
             (instance / 'secrets').mkdir()
             (instance / 'automatic-backups').mkdir()
             for day in (1, 2):
-                (instance / 'automatic-backups' / f'2027060{day}T033000Z.sql.gz').write_bytes(b'x')
+                (instance / 'automatic-backups' / f'2027060{day}T033000Z.sql.gz.gpg').write_bytes(b'x')
             commands = []
             with patch.object(maintenance, 'run', lambda command, **options: commands.append(command)), \
                     patch('builtins.print'):
                 maintenance.upload_offsite(instance, offsite)
-                (instance / 'automatic-backups' / '20270603T033000Z.sql.gz').write_bytes(b'x')
+                (instance / 'automatic-backups' / '20270603T033000Z.sql.gz.gpg').write_bytes(b'x')
                 maintenance.upload_offsite(instance, offsite)
                 maintenance.upload_offsite(instance, offsite)
                 maintenance.upload_offsite(instance, {**offsite, 'host': 'new-backup.example.net'})
-        sent = [[Path(part).name for part in command if part.endswith('.sql.gz')] for command in commands]
-        self.assertEqual(sent, [['20270601T033000Z.sql.gz', '20270602T033000Z.sql.gz'], ['20270603T033000Z.sql.gz'],
-                                ['20270601T033000Z.sql.gz', '20270602T033000Z.sql.gz', '20270603T033000Z.sql.gz']])
+        sent = [[Path(part).name for part in command if part.endswith('.sql.gz.gpg')] for command in commands]
+        self.assertEqual(sent, [['20270601T033000Z.sql.gz.gpg', '20270602T033000Z.sql.gz.gpg'], ['20270603T033000Z.sql.gz.gpg'],
+                                ['20270601T033000Z.sql.gz.gpg', '20270602T033000Z.sql.gz.gpg', '20270603T033000Z.sql.gz.gpg']])
 
 
 class DownloadAndWebsiteTests(unittest.TestCase):

@@ -24,12 +24,13 @@ def validate_passphrase(passphrase):
 
 
 @contextmanager
-def encryption_session(parent, passphrase):
-    """Isolate GnuPG state and disable its symmetric password cache for every operation."""
-    validate_passphrase(passphrase)
+def gpg_session():
+    """Isolate GnuPG state and remove its agents and keyring after every operation."""
     if not shutil.which('gpg') or not shutil.which('gpgconf'):
         raise RuntimeError('Install gnupg first: sudo apt-get install gnupg')
-    with tempfile.TemporaryDirectory(prefix='.opencj-gpg-', dir=parent) as directory:
+    # GnuPG agent sockets must fit Linux's short Unix-socket path limit, even for deep installs.
+    # TemporaryDirectory is owner-only; systemd also isolates /tmp for scheduled jobs.
+    with tempfile.TemporaryDirectory(prefix='ocj-gpg-', dir='/tmp') as directory:
         command = ['gpg', '--no-options', '--homedir', directory, '--batch', '--no-tty',
                    '--pinentry-mode', 'loopback', '--no-symkey-cache']
         try:
@@ -37,6 +38,13 @@ def encryption_session(parent, passphrase):
         finally:
             subprocess.run(['gpgconf', '--homedir', directory, '--kill', 'gpg-agent'],
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15, check=True)
+
+
+@contextmanager
+def encryption_session(passphrase):
+    validate_passphrase(passphrase)
+    with gpg_session() as command:
+        yield command
 
 
 @contextmanager
@@ -61,8 +69,9 @@ def stop_process(process):
             process.wait(timeout=5)
 
 
-def stream_commands(commands, output, *, password_fd, target_directory,
-                    byte_limit=EXPORT_MAX_BYTES, timeout=EXPORT_TIMEOUT_SECONDS):
+def stream_commands(commands, output, *, password_fd=None, target_directory,
+                    byte_limit=EXPORT_MAX_BYTES, timeout=EXPORT_TIMEOUT_SECONDS,
+                    reserve_bytes=FREE_RESERVE_BYTES):
     """Bound an owned pipeline, checking every exit code and reaping it on any failure."""
     processes = []
     previous = None
@@ -73,7 +82,7 @@ def stream_commands(commands, output, *, password_fd, target_directory,
             process = subprocess.Popen(
                 command, stdin=previous if previous is not None else subprocess.DEVNULL,
                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-                pass_fds=(password_fd,) if index == len(commands) - 1 else ())
+                pass_fds=(password_fd,) if password_fd is not None and index == len(commands) - 1 else ())
             processes.append(process)
             if previous is not None:
                 previous.close()
@@ -92,7 +101,7 @@ def stream_commands(commands, output, *, password_fd, target_directory,
                 if total > byte_limit:
                     raise RuntimeError('Recovery export exceeded its size limit')
                 if output is not None:
-                    if shutil.disk_usage(target_directory).free - len(chunk) < FREE_RESERVE_BYTES:
+                    if shutil.disk_usage(target_directory).free - len(chunk) < reserve_bytes:
                         raise RuntimeError('Recovery export would consume the free-space reserve')
                     output.write(chunk)
         for index, process in enumerate(processes):

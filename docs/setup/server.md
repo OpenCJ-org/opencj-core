@@ -517,8 +517,49 @@ not affected, and the watchdog reports it.
 
 For each owned database the wizard asks about nightly backups: **yes for main/main-*
 instances, no for others**. Shared clients use the database owner's schedule.
-Defaults are 03:30 Europe/Amsterdam, up to seven compressed SQL snapshots, a **2 GiB
+Defaults are 03:30 Europe/Amsterdam, up to seven encrypted, compressed SQL snapshots, a **2 GiB
 combined storage limit** and **2 GiB minimum free space**. All are configurable.
+
+**Encryption and recovery key.** SQL includes players' bearer login UIDs in
+`playerLogin`, even though service/configuration passwords are excluded. Every
+scheduled snapshot is streamed through gzip and GnuPG public-key encryption into
+`automatic-backups/YYYYMMDDTHHMMSSZ.sql.gz.gpg`. No plaintext SQL copy is staged.
+The same ciphertext is uploaded off-site; neither nightly jobs nor the receiver
+need the private key or its password.
+
+When enabling backups, setup asks for an existing exported GnuPG **public** key,
+or generates a new key (blank default). For a new key, save a random password of
+at least 20 characters in your password manager and enter it twice, hidden.
+Setup verifies the protected key by a decryption round trip. This is a one-time
+backup-key password, separate from each manual recovery-export password.
+The generated `backup-encryption/` folder contains:
+
+- `recipient.asc` and `key.json`: the public key and pinned fingerprint used nightly;
+- `private-key.asc`: the password-protected private key; save it as a vault
+  attachment or another off-machine copy, and retain its password in your vault;
+- `README.txt`: decryption and restore instructions, with the fingerprint.
+
+The private key is included in the next encrypted configuration recovery export
+if still present. After verifying an off-machine key copy, you may remove
+`private-key.asc` from the game host; nightly backups continue with only the public
+key. Never store its password on the host. Losing the private key or password makes
+its backups unrecoverable. Keep older keys while their backups still exist.
+For unattended plans, set `backups.recipient_file` to an existing public-key file;
+setup copies and pins it. A missing, invalid or replaced recipient fails closed
+before dumping/pruning; it never falls back to plaintext or silently replaces a key.
+This uses standard [GnuPG public-key encryption](https://www.gnupg.org/documentation/manuals/gnupg/Operational-GPG-Commands.html).
+
+On upgrade, rerun setup/configure interactively to provision the key before the
+next scheduled job. Existing retained local `.sql.gz` files are encrypted on the
+next job, preserving originals until encrypted publication succeeds. A conversion
+receipt resumes interruption safely. Conversion needs room for both copies within
+the configured storage/free-space limits; if it cannot fit, increase the budget
+or deliberately retire older copies first. Off-site upload refuses plaintext.
+Already-uploaded plaintext history remains on the write-only receiver; convert or
+retire it there separately. Removing a plaintext file is not secure disk erasure.
+Update the receiver checkout before new `.gpg` uploads so retention recognizes them;
+retention still recognizes old `.sql.gz` history. No decryption key belongs on the
+receiver.
 
 **Off-site copies.** The wizard can also copy each night's backups to another machine
 (default yes for `main-*`). It shows that machine's SSH host-key fingerprint for you to
@@ -739,7 +780,8 @@ By default, a new timestamped directory is created under the instance's
 It contains:
 
 - `configuration.tar.gz.gpg`: installation records, service credentials, website
-  configuration and persistent runtime files, including checkpoint drafts;
+  configuration, the protected automatic-backup key when present, and persistent runtime
+  files, including checkpoint drafts;
 - `database.sql.gz.gpg`: a transaction-consistent application database dump for
   a database-owning instance, including routines, triggers and events;
 - `SHA256SUMS`, decryption/recovery instructions and a password-manager checklist
@@ -765,6 +807,7 @@ Save these items in your password manager, labelled by host and instance:
 | Item | Where to find it |
 | --- | --- |
 | Recovery password and off-machine export location | The password you chose; it cannot be recovered from the server |
+| Automatic-backup key password and private-key attachment | The password chosen once; `<instance>/backup-encryption/private-key.asc` (or your supplied key) |
 | RCON password | `<instance>/rcon-password` |
 | Private join password | `<instance>/join-password`, when enabled |
 | Database administrator credentials | Schema in `installation.json`; root password in `<owner-instance>/secrets/root-password` |
@@ -807,7 +850,10 @@ are excluded. Keep map/mod assets through migration or separate backups and reta
 host access in your vault. SQL and runtime files are copied separately, not as
 one atomic gameplay snapshot. Exports verify decryption, not a database restore;
 periodically rehearse recovery on a disposable installation. Scheduled SQL backups
-remain separate and do not include these credentials/configuration/drafts.
+remain separate: they include player login UIDs, but exclude service credentials,
+configuration and checkpoint drafts. They use the automatic-backup public key
+described above. Manual operational safety copies in `upgrade-backups/` retain
+their existing restricted plaintext format; they are not scheduled off-site copies.
 
 ### Why running services still use secret files
 
