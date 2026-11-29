@@ -58,9 +58,6 @@ main()
     setdvar("r_glowskybleedintensity0",".1");
     setdvar("compassmaxrange","1900");
     setdvar( "r_specularcolorscale", "1.86" );
-    setdvar("jump_slowdownenable","0");
-    setDvar("bg_fallDamageMaxHeight", 9999);
-    setDvar("bg_fallDamageMinHeight", 9998);
 
     maps\mp\mp_glados_easy::init();
     maps\mp\mp_glados_hard::init();
@@ -99,54 +96,32 @@ onPlayerConnect() {
     }
 }
 
-initPlayerStuff() {
+initPlayerStuff()
+{
     self endon("disconnect");
-
-    // check if route already finished
-    self.FinishedWay = [];
-    self.FinishedWay[0] = true;  // Easy way
-    self.FinishedWay[1] = true;  // Inter way
-    self.FinishedWay[2] = true;  // Hard way
-    self.FinishedWay[3] = true;  // Advanced way
-    self.FinishedWay[4] = true;  // Secret way
-    self.FinishedWay[5] = true;  // Challenge way
-    self.FinishedWay[6] = true;  // vertex way
-    // check if top is landed or not
-    self.top = [];
-    self.top[0] = false; // Easy way
-    self.top[1] = false; // Inter way
-    self.top[2] = false; // Hard way
-    self.top[3] = false; // Advanced way
-    self.top[4] = false; // 2nd inter
-    self.top[6] = false; // vertex
-    // check if player directly landed top 
-    self.bot = [];
-    self.bot[0] = false; // Easy way
-    self.bot[1] = false; // Inter way
-    self.bot[2] = false; // Hard way
-    self.bot[3] = false; // Advanced way
-    self.bot[4] = false; // 2nd inter
-    // if player i getting teleported (important for getWalkedDistance)
-    self.tpState = false;
-
-    // also necessary without achievemnt system
-    self.takenGun = [];
-    self.takenGun[0] = false;
-    self.takenGun[1] = false;
-    self.takenGun[2] = false;
-    self.trapSecret = 0;
-    self.speedSecret = 0;
-    self.edgeSecret = 0;
-
-    //artifact script
-    self.foundArt = [];
-    self.foundArt[0] = false;
-    self.foundArt[1] = false;
-
+    self ensurePlayerState();
     wait 10;
-    self iprintlnbold("Welcome to ^5mp_GLaDOS");
-    wait 2;
-    self iprintlnbold("Visit^5 Rextrus.com^7 to contact the mapper");
+    self iPrintLn("Welcome to ^5mp_GLaDOS^7, by Rextrus (Rextrus.com)");
+}
+
+// Triggers can precede the connection listener; never reset an existing route timer.
+ensurePlayerState()
+{
+    if (isDefined(self.FinishedWay))
+    {
+        return;
+    }
+    self.FinishedWay = [];
+    self.waytime = [];
+    self.top = [];
+    self.bot = [];
+    routeCount = 7;
+    for (i = 0; i < routeCount; i++)
+    {
+        self.FinishedWay[i] = true;
+        self.top[i] = false;
+        self.bot[i] = false;
+    }
 }
 
 finishWay(trigger, way, var, finishName, finishdvar, finishdvarvalue, speedName, speeddvar, speeddvarvalue, achievementTime) {
@@ -168,15 +143,21 @@ finishWay(trigger, way, var, finishName, finishdvar, finishdvarvalue, speedName,
     for(i = 0; i < parameters.size; i++) {
         if(!isdefined(parameters[i])) {
             //iPrintLn(parameters[i] + " is not defined, could not print timer");
-            return; 
+            return;
         }
     }
 
     trig = getent(trigger, "targetname");
-    
+
     while(1) {
         trig waittill("trigger", player);
-        if(isdefined(player.FinishedWay[var]) && !player.FinishedWay[var]) {
+        if (!maps\mp\_opencj_map::isPlayerActor(player))
+        {
+            continue;
+        }
+        player ensurePlayerState();
+        if(isdefined(player.FinishedWay[var]) && !player.FinishedWay[var]
+            && isDefined(player.waytime[var])) {
             number = getTime() - player.waytime[var];
             iprintln("^5" + player.name + " ^7has finished " + way + " ^7way in ^5" + realtime(number));
             player.FinishedWay[var] = true;
@@ -189,12 +170,19 @@ startWay(trigger, way, var) {
     level endon("game_ended");
 
     if(!isDefined(trigger) || !isDefined(way) || !isdefined(var))
+    {
         return;
+    }
 
     trig = getent(trigger, "targetname");
 
     while(1) {
         trig waittill("trigger", player);
+        if (!maps\mp\_opencj_map::isPlayerActor(player))
+        {
+            continue;
+        }
+        player ensurePlayerState();
         if(isdefined(player.FinishedWay[var]) && player.FinishedWay[var] == true) {
             player iprintln("You have chosen " + way + "^7 way");
             player iprintln("Have ^5Fun^7");
@@ -205,7 +193,7 @@ startWay(trigger, way, var) {
 }
 
 lobbySecretDoor() {
-    trigger = getent("lobbySecTrigger", "targetname"); 
+    trigger = getent("lobbySecTrigger", "targetname");
 
     while(1) {
         trigger waittill("trigger");
@@ -257,11 +245,14 @@ addstairs(trigger, stair, steps, time, cooldown, up, down, stair_number) {
 
 triggerCustomFX(fxid, origin, angle, delay) {
     wait 0.05;
-    if(delay > 0) wait delay;
- 
+    if (delay > 0)
+    {
+        wait delay;
+    }
+
     up = AnglesToUp(angle);
     forward = AnglesToForward(angle);
- 
+
     level.fx = SpawnFX(level._effect[fxid], origin, forward, up);
     TriggerFX(level.fx);
 }
@@ -270,25 +261,15 @@ teleporter() {
     tele = getentarray("teleport", "targetname");
     if(isdefined(tele)) {
         for(i=0;i<tele.size;i++)
+        {
             tele[i] thread portMe();
+        }
     }
 }
 
-portMe() {
-    while(1) {
-        self waittill("trigger", player);
-        targ = getent(self.target,"targetname");
-        player.tpState = true;
-        player freezecontrols(1);
-        player setorigin(targ.origin);
-        player setplayerangles(targ.angles);
-        wait .01;
-        if (isDefined(player))
-            player freezecontrols(0);
-        wait 1.5;
-        if (isDefined(player))
-            player.tpState = false;
-    }
+portMe()
+{
+    maps\mp\_opencj_map::transporter(0.1, false);
 }
 
 realtime(number) {
@@ -296,22 +277,28 @@ realtime(number) {
         playertime = "???";
         return playertime;
     }
- 
+
     seconds = int(number/1000);
     hours = int(seconds/3600);
     seconds = seconds%3600;
     minutes = int(seconds/60);
     seconds = seconds%60;
- 
+
     if(seconds <= 9)
+    {
         seconds = "0" + seconds;
+    }
     if(minutes <= 9)
+    {
         minutes = "0" + minutes;
+    }
     if(hours <= 9)
+    {
         hours = "0" + hours;
- 
+    }
+
      playertime =  "" + hours + ":" + minutes + ":" + seconds;
- 
+
     return playertime;
 }
 
@@ -320,9 +307,16 @@ topLandPreset(trigger, var) {
 
     while(1) {
         trig waittill("trigger", player);
+        if (!maps\mp\_opencj_map::isPlayerActor(player))
+        {
+            continue;
+        }
 
+        player ensurePlayerState();
         if(isdefined(player.bot[var]) && player.bot[var])
+        {
             player.bot[var] = false;
+        }
     }
 }
 
@@ -331,9 +325,16 @@ topLandCheck(trigger, var) {
 
     while(1) {
         trig waittill("trigger", player);
+        if (!maps\mp\_opencj_map::isPlayerActor(player))
+        {
+            continue;
+        }
 
+        player ensurePlayerState();
         if(isdefined(player.bot[var]) && !player.bot[var])
+        {
             player.bot[var] = true;
+        }
     }
 }
 
@@ -342,7 +343,12 @@ topLand(trigger, var, way, achievementName, dvar, dvarvalue) {
 
     while(1) {
         trig waittill("trigger", player);
+        if (!maps\mp\_opencj_map::isPlayerActor(player))
+        {
+            continue;
+        }
 
+        player ensurePlayerState();
         if(isDefined(player.top[var]) && !player.top[var] && !player.bot[var]) {
             iPrintLn("^5" + player.name + "^7 has landed " + way + "^7 roof");
             player.top[var] = true;
@@ -355,7 +361,12 @@ topLandNoAchievement(trigger, var, way) {
 
     while(1) {
         trig waittill("trigger", player);
+        if (!maps\mp\_opencj_map::isPlayerActor(player))
+        {
+            continue;
+        }
 
+        player ensurePlayerState();
         if(isDefined(player.top[var]) && !player.top[var]) {
             iPrintLn("^5" + player.name + "^7 has landed " + way + "^7 roof");
             player.top[var] = true;

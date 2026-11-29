@@ -867,6 +867,34 @@
       ]
     },
     {
+      "id": "map-script-cleanup",
+      "category": "integration",
+      "description": "Ten map initializations, invalid trigger actors, contact-only teleports and later-load safety, native boost impulse parity, five-key secret and owned ride mover cleanup.",
+      "requires": "Initialized Compose, matching engine and compiled mod; all ten named map assets. Supports --binary and --scripts.",
+      "effects": "Isolated fixture containers and synthetic clients; gameplay database callbacks disabled; private engine/source hash evidence. No checkpoint simulation.",
+      "files": [
+        "dev-tools/tests/run-map-script-cleanup.py",
+        "dev-tools/tests/map-script-cleanup.gsc"
+      ],
+      "commands": [
+        "python3 -B dev-tools/tests/run-map-script-cleanup.py"
+      ]
+    },
+    {
+      "id": "map-trigger-ownership",
+      "category": "integration",
+      "description": "Two-player teleport/hint/finish concurrency, per-player cooldown admission, shared door serialization, native rotation parity and Rift movement-history cancellation. GLaDOS is excluded.",
+      "requires": "Initialized Compose, matching engine and compiled mod, nine named map assets. Supports --binary and --scripts.",
+      "effects": "Isolated servers with two synthetic clients; no gameplay database callbacks. Fixture-only hint observation and deterministic Rift button inputs; actual native positions, velocities and map handlers.",
+      "files": [
+        "dev-tools/tests/run-map-trigger-ownership.py",
+        "dev-tools/tests/map-trigger-ownership.gsc"
+      ],
+      "commands": [
+        "python3 -B dev-tools/tests/run-map-trigger-ownership.py"
+      ]
+    },
+    {
       "id": "agent-skills-unit",
       "category": "portable",
       "description": "Shared Codex/Claude skill discovery and instruction import integrity.",

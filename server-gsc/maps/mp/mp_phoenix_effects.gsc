@@ -16,7 +16,7 @@ main()
 	level._effect[ "race2_pilar_orange" ] = loadfx( "customfx/race2_pilar_orange");
 	level._effect[ "phoenix_finish" ] = loadfx( "customfx/phoenix_finish");
 	level._effect[ "furi_effect3" ] = loadfx( "customfx/furi_effect3");
-	
+
 	thread advEffects();
 	thread interEffects();
 	thread hardEffects();
@@ -37,9 +37,9 @@ interEffects()
 	dest9 = getEnt("lazercutterorange6", "targetname");
 	dest10 = getEnt("pilarorange", "targetname");
 	dest11 = getEnt("pilarorange2", "targetname");
-	
+
 	wait 0.5;
-	
+
 	fx1 = SpawnFX( level._effect[ "furi_effect2_orange" ], dest1.origin);
 	TriggerFX(fx1);
 	fx2 = SpawnFX( level._effect[ "furi_effect2_orange" ], dest2.origin);
@@ -62,7 +62,7 @@ interEffects()
 	TriggerFX(fx10);
 	fx11 = SpawnFX( level._effect[ "race2_pilar_orange" ], dest11.origin);
 	TriggerFX(fx11);
-	
+
 	interFX = [];
 	interFX[0] = fx1;
 	interFX[1] = fx2;
@@ -75,37 +75,15 @@ interEffects()
 	interFX[8] = fx9;
 	interFX[9] = fx10;
 	interFX[10] = fx11;
-	
-	for(i = 0; i < interFX.size; i++)
-        interFX[i] hide();
-	
-	inter_trigger = getEnt("inter_trigger", "targetname");
-	
-	while(1) 
-	{
-		inter_trigger waittill ("trigger", player);
-		
-		if(!isDefined(player.touching) || player.touching == false)
-			player thread outsideInter(inter_trigger, interFX);
-	}
-}
 
-outsideInter(inter_trigger, interFX)
-{
-    self endon("disconnect");
-	self.touching = true;
-	while(isDefined(self) && isDefined(inter_trigger) && self isTouching(inter_trigger)) {
-		for(i = 0; i < interFX.size; i++)
-			interFX[i] showtoplayer(self);
-		wait 1;
+	for(i = 0; i < interFX.size; i++)
+	{
+	    interFX[i] hide();
 	}
-	
-    if(isDefined(self))
-    {
-        self.touching = false;
-        for(i = 0; i < interFX.size; i++)
-            interFX[i] hide();
-    }
+
+	inter_trigger = getEnt("inter_trigger", "targetname");
+
+	inter_trigger updateRoomEffects(interFX);
 }
 
 hardEffects()
@@ -121,9 +99,9 @@ hardEffects()
 	dest9 = getEnt("lazercutterpurple6", "targetname");
 	dest10 = getEnt("pilarpurple", "targetname");
 	dest11 = getEnt("pilarpurple2", "targetname");
-	
+
 	wait 0.5;
-	
+
 	fx1 = SpawnFX( level._effect[ "furi_effect2_purple" ], dest1.origin);
 	TriggerFX(fx1);
 	fx2 = SpawnFX( level._effect[ "furi_effect2_purple" ], dest2.origin);
@@ -146,7 +124,7 @@ hardEffects()
 	TriggerFX(fx10);
 	fx11 = SpawnFX( level._effect[ "race2_pilar_purple" ], dest11.origin);
 	TriggerFX(fx11);
-	
+
 	hardFX = [];
 	hardFX[0] = fx1;
 	hardFX[1] = fx2;
@@ -159,37 +137,15 @@ hardEffects()
 	hardFX[8] = fx9;
 	hardFX[9] = fx10;
 	hardFX[10] = fx11;
-	
-	for(i = 0; i < hardFX.size; i++)
-        hardFX[i] hide();
-	
-	hard_trigger = getEnt("hard_trigger", "targetname");
-	
-	while(1) 
-	{
-		hard_trigger waittill ("trigger", player);
-		
-		if(!isDefined(player.touching) || player.touching == false)
-			player thread outsideHard(hard_trigger, hardFX);
-	}
-}
 
-outsideHard(hard_trigger, hardFX)
-{
-    self endon("disconnect");
-	self.touching = true;
-	while(isDefined(self) && isDefined(hard_trigger) && self isTouching(hard_trigger)) {
-		for(i = 0; i < hardFX.size; i++)
-			hardFX[i] showtoplayer(self);
-		wait 1;
+	for(i = 0; i < hardFX.size; i++)
+	{
+	    hardFX[i] hide();
 	}
-	
-    if (isDefined(self))
-    {
-        self.touching = false;
-        for(i = 0; i < hardFX.size; i++)
-            hardFX[i] hide();
-    }
+
+	hard_trigger = getEnt("hard_trigger", "targetname");
+
+	hard_trigger updateRoomEffects(hardFX);
 }
 
 advEffects()
@@ -207,7 +163,7 @@ advEffects()
 	dest11 = getEnt("pilar2", "targetname");
 
 	wait 0.5;
-	
+
 	fx1 = SpawnFX( level._effect[ "furi_effect2" ], dest1.origin);
 	TriggerFX(fx1);
 	fx2 = SpawnFX( level._effect[ "furi_effect2" ], dest2.origin);
@@ -230,7 +186,7 @@ advEffects()
 	TriggerFX(fx10);
 	fx11 = SpawnFX( level._effect[ "race2_pilar" ], dest11.origin);
 	TriggerFX(fx11);
-	
+
 	advFX = [];
 	advFX[0] = fx1;
 	advFX[1] = fx2;
@@ -243,37 +199,15 @@ advEffects()
 	advFX[8] = fx9;
 	advFX[9] = fx10;
 	advFX[10] = fx11;
-	
-	for(i = 0; i < advFX.size; i++)
-        advFX[i] hide();
-	
-	adv_trigger = getEnt("adv_trigger", "targetname");
-	
-	while(1) 
-	{
-		adv_trigger waittill ("trigger", player);
-		
-		if(!isDefined(player.touching) || player.touching == false)
-			player thread outsideAdv(adv_trigger, advFX);
-	}
-}
 
-outsideAdv(adv_trigger, advFX)
-{
-    self endon("disconnect");
-	self.touching = true;
-	while(isDefined(self) && isDefined(adv_trigger) && self isTouching(adv_trigger)) {
-		for(i = 0; i < advFX.size; i++)
-			advFX[i] showtoplayer(self);
-		wait 1;
+	for(i = 0; i < advFX.size; i++)
+	{
+	    advFX[i] hide();
 	}
-	
-    if (isDefined(self))
-    {
-        self.touching = false;
-        for(i = 0; i <advFX.size; i++)
-            advFX[i] hide();
-    }
+
+	adv_trigger = getEnt("adv_trigger", "targetname");
+
+	adv_trigger updateRoomEffects(advFX);
 }
 
 spawnEffects()
@@ -289,10 +223,9 @@ spawnEffects()
 	dest9 = getEnt("endlight4", "targetname");
 	dest10 = getEnt("endlight5", "targetname");
 	dest11 = getEnt("endlight6", "targetname");
-	
-	
+
 	wait 0.5;
-	
+
 	fx1 = SpawnFX( level._effect[ "furi_effect2" ], dest1.origin);
 	TriggerFX(fx1);
 	fx2 = SpawnFX( level._effect[ "furi_effect2" ], dest2.origin);
@@ -315,7 +248,7 @@ spawnEffects()
 	TriggerFX(fx10);
 	fx11 = SpawnFX( level._effect[ "phoenix_finish" ], dest11.origin);
 	TriggerFX(fx11);
-	
+
 	spotlightFX = [];
 	spotlightFX[0] = fx1;
 	spotlightFX[1] = fx2;
@@ -328,47 +261,24 @@ spawnEffects()
 	spotlightFX[8] = fx9;
 	spotlightFX[9] = fx10;
 	spotlightFX[10] = fx11;
-	
+
 	for(i = 0; i < spotlightFX.size; i++)
-        spotlightFX[i] hide();
-	
-	spotlight_trigger = getEnt("spotlight_trigger", "targetname");
-	
-	while(1) 
 	{
-		spotlight_trigger waittill ("trigger", player);
-		
-		if(!isDefined(player.touching) || player.touching == false)
-			player thread outsideSpawn(spotlight_trigger, spotlightFX);
-	}
-}
-
-outsideSpawn(spotlight_trigger, spotlightFX)
-{
-    self endon("disconnect");
-
-	self.touching = true;
-	while(isDefined(self) && isDefined(spotlight_trigger) && self isTouching(spotlight_trigger)) {
-		for(i = 0; i < spotlightFX.size; i++)
-			spotlightFX[i] showtoplayer(self);
-		wait 1;
+	    spotlightFX[i] hide();
 	}
 
-    if (isDefined(self))
-    {
-        self.touching = false;
-        for(i = 0; i < spotlightFX.size; i++)
-            spotlightFX[i] hide();
-    }
+	spotlight_trigger = getEnt("spotlight_trigger", "targetname");
+
+	spotlight_trigger updateRoomEffects(spotlightFX);
 }
 
 discoEffects()
 {
 	dest1 = getEnt("discoeffect", "targetname");
 	dest2 = getEnt("discoeffect2", "targetname");
-		
+
 	wait 0.5;
-	
+
 	fx1 = SpawnFX( level._effect[ "furi_effect3" ], dest1.origin);
 	TriggerFX(fx1);
 	fx2 = SpawnFX( level._effect[ "furi_effect3" ], dest2.origin);
@@ -379,35 +289,40 @@ discoEffects()
 	discoFX[1] = fx2;
 
 	for(i = 0; i < discoFX.size; i++)
-        discoFX[i] hide();
-	
-	discoroom_trigger = getEnt("discoroom_trigger", "targetname");
-	
-	while(1) 
 	{
-		discoroom_trigger waittill ("trigger", player);
-		
-		if(!isDefined(player.touching) || player.touching == false)
-			player thread outsideDisco(discoroom_trigger, discoFX);
+	    discoFX[i] hide();
 	}
+
+	discoroom_trigger = getEnt("discoroom_trigger", "targetname");
+
+	discoroom_trigger updateRoomEffects(discoFX);
 }
 
-
-outsideDisco(discoroom_trigger, discoFX)
+// Recompute the whole audience once per room, so one departure cannot hide it for another.
+updateRoomEffects(effects)
 {
-    self endon("disconnect");
-
-	self.touching = true;
-	while(isDefined(self) && isDefined(discoroom_trigger) && self isTouching(discoroom_trigger)) {
-		for(i = 0; i < discoFX.size; i++)
-			discoFX[i] showtoplayer(self);
-		wait 1;
-	}
-
-    if(isDefined(self))
+    if (!isDefined(self))
     {
-        self.touching = false;
-        for(i = 0; i < discoFX.size; i++)
-            discoFX[i] hide();
+        return;
+    }
+    for (;;)
+    {
+        for (i = 0; i < effects.size; i++)
+        {
+            effects[i] hide();
+        }
+        players = getEntArray("player", "classname");
+        for (i = 0; i < players.size; i++)
+        {
+            player = players[i];
+            if (isAlive(player) && player isTouching(self))
+            {
+                for (j = 0; j < effects.size; j++)
+                {
+                    effects[j] showToPlayer(player);
+                }
+            }
+        }
+        wait 1;
     }
 }
