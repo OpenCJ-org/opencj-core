@@ -181,6 +181,14 @@ unowned/nonempty data. Run `setup-unit` and an isolated fresh/repeat/lifecycle
 exercise from the test guide; distinguish Linux Docker checks from a real
 Windows Docker Desktop run.
 
+Guided dependency installation must preserve existing Docker resources and
+never reboot the host automatically. Pin and verify downloaded installers and
+server support archives. Keep Steam authentication in its own terminal/container,
+exclude the checkout and Docker socket from its mounts, disable Docker log
+capture, and remove Steam login state on success and failure. Validate host
+installers on disposable hosts; report mocked Windows/elevation checks separately
+from real installation or authenticated Steam acquisition.
+
 ## Release setup and dependencies
 
 Keep `opencj.sh`, `VERSION`, the release image and the server-installation guide

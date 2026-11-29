@@ -1,0 +1,11 @@
+{
+  "docker-desktop": {
+    "version": "4.100.1",
+    "url": "https://desktop.docker.com/win/main/amd64/247138/Docker%20Desktop%20Installer.exe",
+    "sha256": "98b24fd6f56313899953ca4d2ed05645d69963b598143b75c6585fa4f7f639b2",
+    "upstream": "https://docs.docker.com/desktop/release-notes/#41001",
+    "checksum_source": "https://desktop.docker.com/win/main/amd64/247138/checksums.txt",
+    "terms": "https://www.docker.com/legal/docker-subscription-service-agreement/",
+    "note": "Downloaded directly from Docker; not distributed by OpenCJ. The installer and first launch present Docker's agreement. Existing Docker installations are preserved."
+  }
+}
