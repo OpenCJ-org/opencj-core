@@ -1,7 +1,7 @@
 main()
 {
 	maps\mp\_load::main();
-	
+
 	game["allies"] = "marines";
 	game["axis"] = "opfor";
 	game["attackers"] = "axis";
@@ -10,7 +10,7 @@ main()
 	game["axis_soldiertype"] = "desert";
 
 	thread connectListener();
-	
+
 	thread remake_end();
     thread hard_end();
     thread hardplus_end();
@@ -29,10 +29,12 @@ main()
     thread bonusinter_roof();
     thread bonushard_end();
     thread bonushard_roof();
-	
+
 	teles = GetEntArray("teleport", "targetname");
     for(i = 0; i < teles.size; i++)
+    {
         teles[i] thread teleporter();
+    }
 }
 
 connectListener()
@@ -50,8 +52,8 @@ onPlayerSpawned()
     while (1)
     {
         self waittill("spawned_player");
-        self iprintln("Welcome to ^3mp_sunset_v2, created by ^2Toxic!"); 
-        self iprintln("^7Special thanks to: ^1Sycotic, Sep, toXijeE, Skazy, Treaxer, Straub, Funk^7"); 
+        self iprintln("Welcome to ^3mp_sunset_v2, created by ^2Toxic!");
+        self iprintln("^7Special thanks to: ^1Sycotic, Sep, toXijeE, Skazy, Treaxer, Straub, Funk^7");
     }
 }
 
@@ -61,6 +63,10 @@ remake_end()
     while(1)
     {
         trigger waittill ("trigger", player);
+        if (!maps\mp\_opencj_map::isPlayerActor(player))
+        {
+            continue;
+        }
         if (!isDefined(player.sunFinishedRemake))
         {
             iprintln("^5"+player.name+"^7 finished ^3Remake^7!");
@@ -75,6 +81,10 @@ hard_end()
     while(1)
     {
         trigger waittill ("trigger", player);
+        if (!maps\mp\_opencj_map::isPlayerActor(player))
+        {
+            continue;
+        }
         if (!isDefined(player.sunFinishedHard))
         {
             iprintln("^5"+player.name+"^7 finished ^1Hard^7!");
@@ -89,6 +99,10 @@ hardplus_end()
     while(1)
     {
         trigger waittill ("trigger", player);
+        if (!maps\mp\_opencj_map::isPlayerActor(player))
+        {
+            continue;
+        }
         if (!isDefined(player.sunFinishedHardPlus))
         {
             iprintln("^5"+player.name+"^7 finished ^1Hard+^7!");
@@ -103,6 +117,10 @@ int_end()
     while(1)
     {
         trigger waittill ("trigger", player);
+        if (!maps\mp\_opencj_map::isPlayerActor(player))
+        {
+            continue;
+        }
         if (!isDefined(player.sunFinishedInter))
         {
             iprintln("^5"+player.name+"^7 finished ^4Inter^7!");
@@ -117,6 +135,10 @@ intplus_end()
     while(1)
     {
         trigger waittill ("trigger", player);
+        if (!maps\mp\_opencj_map::isPlayerActor(player))
+        {
+            continue;
+        }
         if (!isDefined(player.sunFinishedInterPlus))
         {
             iprintln("^5"+player.name+"^7 finished ^4Inter+^7!");
@@ -131,6 +153,10 @@ ez_end()
     while(1)
     {
         trigger waittill ("trigger", player);
+        if (!maps\mp\_opencj_map::isPlayerActor(player))
+        {
+            continue;
+        }
         if (!isDefined(player.sunFinishedEasy))
         {
             iprintln("^5"+player.name+"^7 finished ^2Easy^7!");
@@ -145,6 +171,10 @@ adv_end()
     while(1)
     {
         trigger waittill ("trigger", player);
+        if (!maps\mp\_opencj_map::isPlayerActor(player))
+        {
+            continue;
+        }
         if (!isDefined(player.sunFinishedAdvanced))
         {
             iprintln("^5"+player.name+"^7 finished ^6Advanced!!");
@@ -159,6 +189,10 @@ adv_roof()
     while(1)
     {
         trigger waittill ("trigger", player);
+        if (!maps\mp\_opencj_map::isPlayerActor(player))
+        {
+            continue;
+        }
         if (!isDefined(player.sunLandedAdvancedRoof))
         {
             iprintln("^5"+player.name+"^7 landed ^6Advanced Roof!!");
@@ -173,6 +207,10 @@ beamed_end()
     while(1)
     {
         trigger waittill ("trigger", player);
+        if (!maps\mp\_opencj_map::isPlayerActor(player))
+        {
+            continue;
+        }
         if (!isDefined(player.sunFinishedBeamed))
         {
             iprintln("^5"+player.name+"^7 finished ^6Beamed!!");
@@ -187,6 +225,10 @@ beamed_roof()
     while(1)
     {
         trigger waittill ("trigger", player);
+        if (!maps\mp\_opencj_map::isPlayerActor(player))
+        {
+            continue;
+        }
         if (!isDefined(player.sunFinishedBeamedRoof))
         {
             iprintln("^5"+player.name+"^7 landed ^6Beamed Roof!!");
@@ -201,6 +243,10 @@ beamedplus_end()
     while(1)
     {
         trigger waittill ("trigger", player);
+        if (!maps\mp\_opencj_map::isPlayerActor(player))
+        {
+            continue;
+        }
         if (!isDefined(player.sunFinishedBeamedPlus))
         {
             iprintln("^5"+player.name+"^7 finished ^6Beamed+");
@@ -215,6 +261,10 @@ bonuseasy_end()
     while(1)
     {
         trigger waittill ("trigger", player);
+        if (!maps\mp\_opencj_map::isPlayerActor(player))
+        {
+            continue;
+        }
         if (!isDefined(player.sunFinishedBonusEasy))
         {
             iprintln("^5"+player.name+"^7 finished ^2Bonus Easy^7!");
@@ -229,6 +279,10 @@ bonuseasy_roof()
     while(1)
     {
         trigger waittill ("trigger", player);
+        if (!maps\mp\_opencj_map::isPlayerActor(player))
+        {
+            continue;
+        }
         if (!isDefined(player.sunLandedBonusEasyRoof))
         {
             iprintln("^5"+player.name+"^7 landed ^2Bonus Easy Roof^7!");
@@ -243,6 +297,10 @@ bonuseasy_rooftop()
     while(1)
     {
         trigger waittill ("trigger", player);
+        if (!maps\mp\_opencj_map::isPlayerActor(player))
+        {
+            continue;
+        }
         if (!isDefined(player.sunLandedBonusEasyRoofTop))
         {
             iprintln("^5"+player.name+"^7 landed ^2Bonus Easy Roof Top^7!");
@@ -257,6 +315,10 @@ bonusinter_end()
     while(1)
     {
         trigger waittill ("trigger", player);
+        if (!maps\mp\_opencj_map::isPlayerActor(player))
+        {
+            continue;
+        }
         if (!isDefined(player.sunFinishedBonusInter))
         {
             iprintln("^5"+player.name+"^7 finished ^4Bonus Inter^7!");
@@ -271,6 +333,10 @@ bonusinter_roof()
     while(1)
     {
         trigger waittill ("trigger", player);
+        if (!maps\mp\_opencj_map::isPlayerActor(player))
+        {
+            continue;
+        }
         if (!isDefined(player.sunLandedBonusInterRoof))
         {
             iprintln("^5"+player.name+"^7 landed ^4Bonus Inter Roof^7!");
@@ -285,6 +351,10 @@ bonushard_end()
     while(1)
     {
         trigger waittill ("trigger", player);
+        if (!maps\mp\_opencj_map::isPlayerActor(player))
+        {
+            continue;
+        }
         if (!isDefined(player.sunFinishedBonusHard))
         {
             iprintln("^5"+player.name+"^7 finished ^1Bonus Hard^7!");
@@ -299,6 +369,10 @@ bonushard_roof()
     while(1)
     {
         trigger waittill ("trigger", player);
+        if (!maps\mp\_opencj_map::isPlayerActor(player))
+        {
+            continue;
+        }
         if (!isDefined(player.sunLandedBonusHardRoof))
         {
             iprintln("^5"+player.name+"^7 landed ^1Bonus Hard Roof^7!");
@@ -307,15 +381,7 @@ bonushard_roof()
     }
 }
 
-
 teleporter()
 {
-    target = getent(self.target, "targetname");
-    while(true)
-    {
-        self waittill("trigger", player);
-        player setorigin(target.origin);
-        player setplayerangles(target.angles);
-        wait 0.1;
-    }
+    maps\mp\_opencj_map_players::transporter(0.1, false);
 }

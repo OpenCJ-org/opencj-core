@@ -1,10 +1,10 @@
 #include maps\mp\mp_glados;
 // map + scripts by Rextrus (steam: "/id/rextrus")
 // Rextrus.com
-init() {   
+init() {
 
     // effects
-    
+
     level.portal_adv_way = getEnt("circle_adv_way", "targetname");
     level.portal_adv_end = getEnt("portal_adv_end", "targetname");
 
@@ -14,7 +14,7 @@ init() {
     triggerCustomFX("laser_blue", (16264, 10088, 2920), (0,90,0), 0);
     triggerCustomFX("laser_small_blue", (11298, 10828, 78), (0,90,0), 0);
 
-    // stairs 
+    // stairs
     thread addstairs("hardStair_trig", "hardStair", 10, 30, 7, 16, -16, 0);
 
     // easy way
@@ -30,7 +30,6 @@ init() {
     thread topLandCheck("Advanced_bot", 3);
     thread topLand("Advanced_top", 3, "^1Advanced", "Over the Clouds", "", 1);
 
-
     // the launcher into the big tube
     thread flyUp();
 
@@ -43,39 +42,64 @@ init() {
     thread AdvancedWayRotatingCircle();
     thread sinusWaveInit();
 
-    // secrets 
+    // secrets
     thread smileySecret();
 }
 
-flyUp() {
-    trigger = getent ("flyup","targetname");
-    glow = getent ("pos1_jump","targetname");
-    air1 = getent ("air1_jump","targetname");
-    air2 = getent ("air2_jump","targetname");
-    air3 = getent ("air3_jump","targetname");
-    air4 = getent ("air4_jump","targetname");
+flyUp()
+{
+    trigger = getEnt("flyup", "targetname");
+    if (!isDefined(trigger))
+    {
+        return;
+    }
+    waypoints = [];
+    for (i = 1; i <= 4; i++)
+    {
+        point = getEnt("air" + i + "_jump", "targetname");
+        if (!isDefined(point))
+        {
+            return;
+        }
+        waypoints[waypoints.size] = point.origin;
+    }
+    for (;;)
+    {
+        trigger waittill("trigger", player);
+        if (!maps\mp\_opencj_map::isPlayerActor(player))
+        {
+            continue;
+        }
+        trigger ride(player, waypoints);
+        wait 1;
+    }
+}
 
-    time = 1;
-    for(;;) {
-        trigger waittill ("trigger",player);
-        if (player istouching(trigger)) {
-            //throw = user.origin + (100, 100, 0);
-            air = spawn("script_model",(0,0,0));
-            air.origin = player.origin;
-            air.angles = player.angles;
-            player linkto(air);
-            air moveto (air1.origin, time);
-            wait time;
-            air moveto (air2.origin, time);
-            wait time;
-            air moveto (air3.origin, time);
-            wait time;
-            air moveto (air4.origin, time);
-            if (isDefined(player))
-                player unlink();
-            wait 1;
+// The mover owns cleanup; never unlink an old player after a load or respawn.
+ride(player, waypoints)
+{
+    if (!maps\mp\_opencj_map::isPlayerActor(player) || !isAlive(player)
+        || !(player isTouching(self)) || waypoints.size != 4)
+    {
+        return;
+    }
+    player setOriginAndAngles(player.origin, player getPlayerAngles());
+    mover = spawn("script_model", player.origin);
+    mover.angles = player.angles;
+    player linkTo(mover);
+    legSeconds = 1;
+    for (i = 0; i < waypoints.size; i++)
+    {
+        mover moveTo(waypoints[i], legSeconds);
+        if (i < waypoints.size - 1)
+        {
+            wait legSeconds;
         }
     }
+    mover waittill("movedone");
+    // One server frame applies the final linked transform before detaching.
+    wait 0.05;
+    mover delete();
 }
 
 brushMoveZ(brush, height, timeup, timedown, acc) {
@@ -88,7 +112,6 @@ brushMoveZ(brush, height, timeup, timedown, acc) {
         brush waittill("movedone");
     }
 }
-
 
 rotateSquareLower(brushLower, rotationDirection) {
     brushLower = getent(brushLower, "targetname");
@@ -132,7 +155,6 @@ rotateSquareUpper(brushUpper, rotationDirection) {
     }
 }
 
-
 AdvancedWayRotatingCircle() {
     brush = getent("AdvancedWayRotatingCircle", "targetname");
     ball_origin = getent("ball_origin","targetname");
@@ -151,7 +173,6 @@ AdvancedWayRotatingCircle() {
     }
 
 }
-
 
 sinElemMove(distance, time) {
     halfDist = distance * 0.5;
@@ -181,7 +202,6 @@ sinusWaveInit() {
     }
 }
 
-
 smileySecret() {
     brushLip = getent("smileyLip", "targetname");
     brushCheeks = getent("smileyCheeks", "targetname");
@@ -189,12 +209,16 @@ smileySecret() {
 
     while(1) {
         trigger waittill("trigger", player);
+        if (!maps\mp\_opencj_map::isPlayerActor(player))
+        {
+            continue;
+        }
         if(isDefined(level.smiley) && !level.smiley) {
             level.smiley = true;
             player iprintlnbold("^5sad ^7 life, isnt it?");
             brushLip movez(32, 1);
             brushCheeks movez(-32, 1);
-            wait 5; 
+            wait 5;
             brushLip movez(-32, 1);
             brushCheeks movez(32, 1);
             wait 1;

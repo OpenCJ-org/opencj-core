@@ -2,14 +2,14 @@
 // map + scripts by Rextrus (steam: "/id/rextrus")
 // Rextrus.com
 init() {
-    
+
     level.Easy = "implemented";
-    
+
     // Smoke between gears
-    thread initSmokeOrigins("gear_smoke0"); 
-    thread initSmokeOrigins("gear_smoke1"); 
-    thread initSmokeOrigins("gear_smoke2"); 
-    thread initSmokeOrigins("gear_smoke3"); 
+    thread initSmokeOrigins("gear_smoke0");
+    thread initSmokeOrigins("gear_smoke1");
+    thread initSmokeOrigins("gear_smoke2");
+    thread initSmokeOrigins("gear_smoke3");
 
     // Script for lights in the end floor
     //thread lightsOn("lightsOn0", "red_light1_", "red_light", 0);
@@ -47,20 +47,20 @@ initSmokeOrigins(origin) {
     triggerCustomFX("gear_smoke", placement.origin, (0,90,0), 0);
 }
 
-bouncer(trigger, height) {
-    trigger = getEnt (trigger, "targetname");
-
-    while(1) {
-        trigger waittill ("trigger", player);
-
-        oldpos = player.origin;
-        strenght = height;
-        //player setClientDvars( "bg_viewKickMax", 0, "bg_viewKickMin", 0, "bg_viewKickRandom", 0, "bg_viewKickScale", 0, "ui_hardcore_hud", 1 );
-
-        for(i=0;i<strenght;i++) {
-            player.health += 1000000;
-            player.maxhealth += 1000000;
-            player finishPlayerDamage(player, player, 160, 0, "MOD_UNKNOWN", "bounce", player.origin, AnglesToForward((-90,0,0)), "none", 0);
+bouncer(triggerName, pulseCount)
+{
+    trigger = getEnt(triggerName, "targetname");
+    if (!isDefined(trigger))
+    {
+        return;
+    }
+    for (;;)
+    {
+        trigger waittill("trigger", player);
+        if (maps\mp\_opencj_map::isPlayerActor(player) && isAlive(player)
+            && player isTouching(trigger))
+        {
+            player maps\mp\_opencj_map::damageBoost(pulseCount, (-90, 0, 0));
         }
     }
 }
@@ -74,4 +74,3 @@ rotateGear(brush, direction, time) {
         wait time;
     }
 }
-

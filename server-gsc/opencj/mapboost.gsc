@@ -36,6 +36,12 @@ start(boostScale)
 
 cancel()
 {
+    // Opt-in map restrictions must discard old samples at the same travel boundary.
+    // Maps without a registered callback, including GLaDOS, keep their behavior.
+    if (isDefined(self.mapMovementReset))
+    {
+        self [[self.mapMovementReset]]();
+    }
     if(!isDefined(self.mapBoostOwned))
     {
         return;
