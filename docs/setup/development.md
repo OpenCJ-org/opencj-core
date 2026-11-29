@@ -95,6 +95,8 @@ there. A separate explicit folder can be used when game and map files are on
 different drives. If no custom-map folder is selected, setup creates an empty
 development map folder. The saved setting is `USERMAPS_DIR`; `USERMAPS_GID`
 provides the matching read access on Linux.
+Migration exports use this selected map folder too, including when obtaining
+fresh base game files for the destination.
 
 The initial map is `mp_killhouse`; select another installed map with `--map`.
 Use `--port` to change 28961 and `--bind-ip` to publish on a LAN/VPN address.

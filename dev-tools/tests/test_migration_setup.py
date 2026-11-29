@@ -65,6 +65,26 @@ class MigrationSetupTests(unittest.TestCase):
         for name in ('main', 'zone', 'steam_api.so', 'steamclient.so'):
             self.assertFalse((exported / 'game' / name).exists(), name)
 
+    def test_export_copies_selected_usermaps_instead_of_hidden_game_directory(self):
+        player_maps = self.root / 'player maps'
+        selected_map = player_maps / 'mp_selected/mp_selected.ff'
+        selected_map.parent.mkdir(parents=True)
+        selected_map.write_bytes(b'player map bytes')
+        hidden_map = self.bundle / 'game/usermaps/mp_hidden/mp_hidden.ff'
+        hidden_map.parent.mkdir(parents=True)
+        hidden_map.write_bytes(b'hidden map bytes')
+        selected = {'game': str(self.bundle / 'game'), 'mod': str(self.bundle / 'mod'),
+                    'usermaps': str(player_maps)}
+
+        for without_base_game in (False, True):
+            with self.subTest(without_base_game=without_base_game):
+                exported = self.root / ('export-' + str(without_base_game))
+                source.copy_assets(selected, exported, without_base_game=without_base_game)
+                self.assertEqual((exported / 'game/usermaps/mp_selected/mp_selected.ff').read_bytes(),
+                                 b'player map bytes')
+                self.assertFalse((exported / 'game/usermaps/mp_hidden').exists())
+                self.assertEqual(selected_map.read_bytes(), b'player map bytes')
+
     def test_fresh_game_bundle_cannot_smuggle_old_base_game_files(self):
         exported, manifest = self.maps_only_bundle()
         (exported / 'game/steam_api.so').write_bytes(b'old library')

@@ -77,6 +77,7 @@ def select_source(directory):
         'directory': str(directory), 'runtime': str(runtime.resolve()), 'database': database,
         'server': containers['server']['Id'], 'db': containers['db']['Id'],
         'game': mounts['/game'], 'mod': mounts['/mod-assets'],
+        'usermaps': mounts.get('/game/usermaps', str(Path(mounts['/game']) / 'usermaps')),
         'core_revision': settings['source_revision'] if record.is_file() else
                          run(['git', '-C', str(directory.parent), 'rev-parse', 'HEAD']),
     }
@@ -245,16 +246,18 @@ def copy_assets(source, bundle, *, without_base_game=False):
     """Copy maps and compiled mod assets; optionally retain the destination's fresh base game."""
     game = Path(source['game'])
     mod = Path(source['mod'])
-    directories = [('usermaps', {'.ff', '.iwd'})]
+    usermaps = Path(source.get('usermaps', str(game / 'usermaps')))
+    directories = [('usermaps', usermaps, {'.ff', '.iwd'})]
     if not without_base_game:
         for name in ('steam_api.so', 'steamclient.so'):
             copy_file(game / name, bundle / 'game' / name, public=True)
-        directories.extend([('main', {'.iwd'}), ('zone', {'.ff'})])
-    for directory, suffixes in directories:
+        directories.extend([('main', game / 'main', {'.iwd'}), ('zone', game / 'zone', {'.ff'})])
+    for directory, source_directory, suffixes in directories:
         (bundle / 'game' / directory).mkdir(parents=True, exist_ok=True)
-        for path in sorted((game / directory).rglob('*')):
+        for path in sorted(source_directory.rglob('*')):
             if path.is_file() and path.suffix.lower() in suffixes:
-                copy_file(path, bundle / 'game' / path.relative_to(game), public=True)
+                target = bundle / 'game' / directory / path.relative_to(source_directory)
+                copy_file(path, target, public=True)
     for path in [mod / 'mod.ff', *sorted(mod.glob('*.iwd'))]:
         copy_file(path, bundle / 'mod' / path.name, public=True)
 
