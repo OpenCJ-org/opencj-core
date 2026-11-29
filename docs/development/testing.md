@@ -703,3 +703,15 @@ on-demand database's stopped state. It removes its containers, network, volumes,
 credentials and generated files, retaining only a private result under
 `dev-tools/local/`. It does not test a rented-host rebuild, user password-manager
 integration, or real gameplay; these remain operator acceptance steps.
+
+
+### Protected fast downloads
+
+`python3 -B dev-tools/tests/run_fast_downloads.py --tomcrypt-library /path/to/pinned-engine/lib/libtomcrypt.a`
+compiles the production native signer and runs an isolated nginx service on a
+loopback port. Supply the 32-bit library produced by the pinned engine build;
+Linux, gcc multilib and Docker Compose are required. It checks the native HMAC
+against Python, HTTP byte ranges, invalid/expired/wrong-IP tickets, path restrictions,
+32 simultaneous synthetic transfers, readiness failure on key mismatch, and rotation.
+Owned containers, networks and temporary files are removed on success or failure.
+This proves the native/HTTP contract, not real client download UX or internet throughput.
