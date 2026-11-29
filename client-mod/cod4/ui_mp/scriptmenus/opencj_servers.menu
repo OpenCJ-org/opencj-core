@@ -45,6 +45,19 @@
 #define WHEN_ROW_SELECTED(_idx) (dvarString(ADDPREFIX("selected")) == #_idx)
 #define WHEN_ANY_SELECTED       (dvarString(ADDPREFIX("selected")) != "")
 
+// Shared text origin: generic label and dvar macros use different default insets.
+#define COLUMN_INSET            5
+
+#define COLUMN_HEADER(_text, _x, _width) \
+    FIXED_RECT_TXT(1, _text, UI_FONT_NORMAL, ITEM_TEXTSTYLE_NORMAL, 0.22, \
+        ITEM_ALIGN_MIDDLE_LEFT, COLUMN_INSET, 0, NO_COLOR, LIGHTGREY_COLOR, \
+        _x, LIST_Y, _width, HEADER_SIZE_Y)
+
+#define COLUMN_VALUE(_dvar, _scale, _color, _x, _y, _width) \
+    FIXED_RECT_DVAR(_dvar, UI_FONT_NORMAL, ITEM_TEXTSTYLE_NORMAL, _scale, \
+        ITEM_ALIGN_MIDDLE_LEFT, COLUMN_INSET, 0, NO_COLOR, _color, \
+        _x, _y, _width, ROW_SIZE_Y)
+
 // One clickable row: selection highlight, country flag and three text columns.
 // Decorations let clicks reach the row button. Atlas alpha encodes the cell;
 // unknown countries draw the existing placeholder without that encoding.
@@ -52,12 +65,12 @@
     FIXED_RECT_WHEN(WHEN_ROW_SELECTED(_idx), BRIGHT_BLUE_COLOR_01, LIST_X, ROW_ORG_Y(_idx), LIST_SIZE_X, ROW_SIZE_Y) \
     BUTTON_RECT_BORDER_WHEN(_name, WHEN_ROW_USED(_idx), BT_COLOR, WHITE_COLOR, UI_FONT_NORMAL, 0.23, \
         LIST_X, ROW_ORG_Y(_idx), LIST_SIZE_X, ROW_SIZE_Y, WHITE_TRANSPARENT_COLOR, 0) \
-    FIXED_RECT_DVARLEFT_SCALED(ADDPREFIX("name"#_idx), NO_COLOR, WHITE_COLOR, 0.23, \
-        NAME_X, ROW_ORG_Y(_idx), NAME_SIZE_X, ROW_SIZE_Y) \
+    COLUMN_VALUE(ADDPREFIX("name"#_idx), 0.23, WHITE_COLOR, \
+        NAME_X, ROW_ORG_Y(_idx), NAME_SIZE_X) \
     itemDef \
     { \
         name serverFlag##_idx \
-        rect DEFAULT_RECT(COUNTRY_X (ROW_ORG_Y(_idx) + 2) FLAG_SIZE FLAG_SIZE) \
+        rect DEFAULT_RECT((COUNTRY_X + COLUMN_INSET) (ROW_ORG_Y(_idx) + 2) FLAG_SIZE FLAG_SIZE) \
         style WINDOW_STYLE_DVAR_SHADER \
         dvar ADDPREFIX("flag"#_idx) \
         forecolor 1 1 1 1 \
@@ -68,17 +81,17 @@
     itemDef \
     { \
         name unknownServerFlag##_idx \
-        rect DEFAULT_RECT(COUNTRY_X (ROW_ORG_Y(_idx) + 2) FLAG_SIZE FLAG_SIZE) \
+        rect DEFAULT_RECT((COUNTRY_X + COLUMN_INSET) (ROW_ORG_Y(_idx) + 2) FLAG_SIZE FLAG_SIZE) \
         style WINDOW_STYLE_SHADER \
         background "default" \
         forecolor 1 1 1 1 \
         visible when (WHEN_ROW_USED(_idx) && dvarInt(ADDPREFIX("flagSelector"#_idx)) == 0) \
         decoration \
     } \
-    FIXED_RECT_DVARLEFT_SCALED(ADDPREFIX("map"#_idx), NO_COLOR, LIGHTGREY_COLOR, 0.21, \
-        MAP_X, ROW_ORG_Y(_idx), MAP_SIZE_X, ROW_SIZE_Y) \
-    FIXED_RECT_DVARLEFT_SCALED(ADDPREFIX("players"#_idx), NO_COLOR, WHITE_COLOR, 0.21, \
-        PLAYERS_X, ROW_ORG_Y(_idx), PLAYERS_SIZE_X, ROW_SIZE_Y)
+    COLUMN_VALUE(ADDPREFIX("map"#_idx), 0.21, LIGHTGREY_COLOR, \
+        MAP_X, ROW_ORG_Y(_idx), MAP_SIZE_X) \
+    COLUMN_VALUE(ADDPREFIX("players"#_idx), 0.21, WHITE_COLOR, \
+        PLAYERS_X, ROW_ORG_Y(_idx), PLAYERS_SIZE_X)
 
 {
     menuDef
@@ -118,10 +131,10 @@
         FIXED_RECT(BG_NAVSEP_COLOR, OUTER_FRAME_ORG_X, (OUTER_FRAME_ORG_Y + H_SEP_ORG_Y), OUTER_FRAME_SIZE_X, 1)
 
         // Column headers
-        FIXED_RECT_TXTLEFT_SCALED("Server", 0.22, NO_COLOR, LIGHTGREY_COLOR, NAME_X, LIST_Y, NAME_SIZE_X, HEADER_SIZE_Y)
-        FIXED_RECT_TXTLEFT_SCALED("Country", 0.22, NO_COLOR, LIGHTGREY_COLOR, COUNTRY_X, LIST_Y, COUNTRY_SIZE_X, HEADER_SIZE_Y)
-        FIXED_RECT_TXTLEFT_SCALED("Map", 0.22, NO_COLOR, LIGHTGREY_COLOR, MAP_X, LIST_Y, MAP_SIZE_X, HEADER_SIZE_Y)
-        FIXED_RECT_TXTLEFT_SCALED("Players", 0.22, NO_COLOR, LIGHTGREY_COLOR, PLAYERS_X, LIST_Y, PLAYERS_SIZE_X, HEADER_SIZE_Y)
+        COLUMN_HEADER("Server", NAME_X, NAME_SIZE_X)
+        COLUMN_HEADER("Country", COUNTRY_X, COUNTRY_SIZE_X)
+        COLUMN_HEADER("Map", MAP_X, MAP_SIZE_X)
+        COLUMN_HEADER("Players", PLAYERS_X, PLAYERS_SIZE_X)
         FIXED_RECT(BG_NAVSEP_COLOR, LIST_X, (LIST_Y + HEADER_SIZE_Y + 1), LIST_SIZE_X, 1)
 
         SERVER_ROW(server0, 0)
