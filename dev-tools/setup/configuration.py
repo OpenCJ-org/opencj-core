@@ -1,5 +1,6 @@
 """Collect and validate one independent OpenCJ installation's settings."""
 
+import csv
 import getpass
 import ipaddress
 import json
@@ -82,6 +83,13 @@ def ask_on_demand(name, current=None):
     return ask_yes_no('Keep ' + name + ' off until you start it (sudo opencj start ' + name + ')?', default)
 
 
+def collect_public_access(name):
+    print('Access for ' + name + ': no creates a private server with a generated join password; '
+          'setup shows where to find it. You can change or remove it later with sudo opencj configure '
+          + name + '.', flush=True)
+    return ask_yes_no('Allow public access to ' + name + ' without a join password?', False)
+
+
 def validate_on_demand(settings):
     """An on-demand server stops completely, its own database included.
 
@@ -118,6 +126,17 @@ def collect_downloads(name, *, public, website_url=''):
              so a password-protected server keeps its test maps private.
     off: players must already have the maps.
     """
+    print('How should missing maps download while a player joins this game server?\n'
+          '  in-game: send files directly through the game (slower); a join password also protects downloads.\n'
+          '    Recommended for a private initial setup. This does not disable website downloads.\n'
+          '  website: try fast HTTP downloads first, with in-game fallback if HTTP fails.\n'
+          '    Requires a configured download website and its http:// address.\n'
+          '  off: no automatic downloads while joining; players must install the maps themselves.\n'
+          'Website publishing is configured separately later. The OpenCJ website publishes only maps\n'
+          'in the selected server database pool. Select your main server there for main-pool maps only.\n'
+          'Those website files are public regardless of the game join password. This choice changes\n'
+          'neither the pool nor server listing. Change it later with sudo opencj configure ' + name + '.',
+          flush=True)
     default = 'website' if public and website_url else 'in-game'
     mode = ask('Map downloads for ' + name + ': ' + ' / '.join(DOWNLOAD_MODES), default,
                choices=DOWNLOAD_MODES)
@@ -286,7 +305,8 @@ def collect_database(mode=None):
         return {'mode': 'owner', 'ssh': ssh, 'owner_remote': {
             'root': prompt('Database owner opencj-core checkout'),
             'instance': prompt('Database owner installation directory'),
-            'sudo': ask_yes_no('Use sudo for source administration?', ssh['user'] != 'root'),
+            'sudo': ask_yes_no('Use passwordless sudo on the SOURCE for Docker and administration?',
+                               ssh['user'] != 'root'),
         }}
     if mode != 'existing':
         raise ValueError('Database choice must be new, instance, owner, or existing')
@@ -307,27 +327,111 @@ def collect_database(mode=None):
 
 
 def collect_ssh():
-    return {
-        'host': prompt('Source SSH hostname'), 'port': ask_port('Source SSH port', 22),
-        'user': prompt('Source SSH user'), 'key': prompt('SSH private-key file'),
-        'known_hosts': prompt('Verified SSH known_hosts file'),
+    print('Connect FROM this machine TO the existing/source server. Use an account that can administer '
+          'that source.\n'
+          'The private key must be a file on THIS machine. Enter its path, never key contents.\n'
+          'For a password-protected private key, first unlock it with ssh-add in an SSH agent available '
+          'to setup. SSH runs non-interactively and cannot ask for its passphrase.\n'
+          'When using sudo, preserve that agent with: sudo --preserve-env=SSH_AUTH_SOCK bash opencj.sh install\n'
+          'Setup will fetch the source host key and ask you to verify its fingerprint.',
+          flush=True)
+    ssh = {
+        'host': ask('SOURCE SSH hostname or IP address', parse=validate_host),
+        'port': ask_port('SOURCE SSH port', 22),
+        'user': prompt('Administrator SSH username on the SOURCE machine'),
+        'key': prompt('Path to SSH private-key file on THIS machine (for example /root/.ssh/migration_key)'),
     }
+    from maintenance import scan_host_key
+    ssh['verified_host_keys'] = scan_host_key(ssh['host'], ssh['port'])
+    return ssh
 
 
 def collect_asset_input(kind):
     if kind == 'game':
-        choice = ask('Game files: steamcmd / supplied directory, archive or URL', 'steamcmd',
+        choice = ask('Base CoD4 files: steamcmd (download with Steam login) / supplied (existing files)', 'steamcmd',
                      choices=('steamcmd', 'supplied'))
         if choice == 'steamcmd':
             print('SteamCMD will ask you to sign into an account owning CoD4 (2007) during installation.', flush=True)
             return 'steamcmd'
-    return prompt(kind.title() + ' assets directory/archive/HTTPS URL')
+    if kind == 'mod':
+        print('Compiled OpenCJ assets means the mod.ff and IWD files, not the Git source files.', flush=True)
+    return prompt(kind.title() + ' assets: directory/archive path on THIS machine, or HTTPS download URL')
+
+
+def source_directory(text):
+    """Validate a source-machine path without resolving it on the destination."""
+    if not isinstance(text, str) or not text.startswith('/') or any(char in text for char in '\n\r\x00'):
+        raise ValueError('enter a full path on the source machine, starting with /')
+    return text
+
+
+def collect_migration_paths():
+    """Explain the two source locations and derive the development instance directory."""
+    print('The SOURCE is the existing server you are copying FROM. These paths belong to that machine.\n'
+          'Its OpenCJ checkout contains opencj.sh and the tools used to export its data.', flush=True)
+    root = ask('OpenCJ checkout directory on the SOURCE machine', parse=source_directory)
+    print('Source setup type:\n'
+          '  development: the older manual/development setup (for example, started with dev.py).\n'
+          '  installed: a server created using opencj.sh, with its own server folder.', flush=True)
+    kind = ask('How was the SOURCE server set up? development / installed', 'installed',
+               choices=('development', 'installed'))
+    if kind == 'development':
+        instance = root.rstrip('/') + '/dev-tools'
+        print('Using the development server configuration at ' + instance, flush=True)
+    else:
+        print('Choose the SOURCE server folder containing installation.json, for example '
+              '/srv/opencj/main-eu. This identifies which server to copy; it is not the MySQL data folder.',
+              flush=True)
+        instance = ask('Existing server folder on the SOURCE machine', parse=source_directory)
+    return {'source_root': root, 'source_instance': instance}
+
+
+def collect_migration_intent():
+    print('Migration intent:\n'
+          '  rehearsal: make a complete independent copy, then resume the original server.\n'
+          '    The new server starts private; you can open it later with opencj configure.\n'
+          '  cutover: move service to this machine, leaving the original game and database stopped.\n'
+          'Both pause the original game and freeze database writes while copying a consistent snapshot.\n'
+          'Files and database volumes on the original machine are preserved. Neither option keeps '
+          'the two databases in sync.\n'
+          'After a successful cutover, you may restart the old development server as a separate '
+          'environment; wait until destination setup has finished successfully.', flush=True)
+    return ask('Migration intent: rehearsal / cutover', 'rehearsal', choices=('rehearsal', 'cutover'))
+
+
+def parse_player_allowlist(text):
+    """Read exact player names from one CSV row; blank permits only an empty server."""
+    if not isinstance(text, str) or any(char in text for char in '\n\r\x00'):
+        raise ValueError('use one CSV line of player names')
+    if not text.strip():
+        return set()
+    try:
+        names = next(csv.reader([text], skipinitialspace=True, strict=True))
+    except csv.Error as error:
+        raise ValueError('invalid CSV; quote a name containing a comma with double quotes') from error
+    players = {name.strip() for name in names}
+    if '' in players:
+        raise ValueError('each CSV entry must contain a player name; omit trailing commas')
+    return players
+
+
+def collect_migration_players():
+    def validate(text):
+        parse_player_allowlist(text)
+        return text
+
+    print('Example: Alice, Bob. Use exact names; quote a name containing a comma as "Alice, Jr".\n'
+          'Any connected player not listed here prevents the source from being stopped.', flush=True)
+    return ask('Connected player(s) allowed to be disconnected (CSV; blank requires an empty source)',
+               parse=validate)
 
 
 def collect_migration_game_source():
     """Choose base-game files independently of the database, maps and editor drafts."""
+    print('This choice changes only the base game files. Both options import the database, usermaps, '
+          'compiled OpenCJ mod and checkpoint drafts.', flush=True)
     return ask(
-        'Migration game files: copy / steamcmd (fresh download; keep database, maps, mod and drafts)',
+        'Base CoD4 files: copy from source / steamcmd for a fresh download (enter copy or steamcmd)',
         'copy', choices=('copy', 'steamcmd'))
 
 
@@ -361,17 +465,19 @@ def validate_server_host(text):
 
 
 def collect_configuration(instance_dir):
-    name = prompt('Instance name', instance_dir.name)
+    name = prompt('Server instance name (used in opencj commands)', instance_dir.name)
+    print('Installation: new starts with a clean database; migrate copies an existing server; '
+          'restore imports an already exported migration bundle.', flush=True)
     mode = ask('Installation: new / migrate / restore', 'new', choices=('new', 'migrate', 'restore'))
     result = {
         'name': name, 'hostname': prompt('Server display name', f'OpenCJ {name}'),
         'port': ask_port('Game port', choose_port(28960)),
-        'bind_ip': prompt('Game bind address', '0.0.0.0'),
+        'bind_ip': prompt('Local game bind IPv4 address (0.0.0.0 listens on all interfaces; usual choice)', '0.0.0.0'),
         'address': ask('Address players connect to (DNS name or IPv4; blank: automatic)', '',
                        parse=validate_server_host),
         'location': ask('Country code for the server browser, for example NL (blank: unknown)', '', parse=validate_location),
         'slots': ask_int('Player slots', 32, 1, 32),
-        'public': ask_yes_no('Public access without a join password?', False),
+        'public': collect_public_access(name),
     }
     if result['public']:
         result['auth_token'] = collect_auth_token()
@@ -382,26 +488,27 @@ def collect_configuration(instance_dir):
         for kind in ('game', 'mod'):
             result[kind + '_assets'] = collect_asset_input(kind)
             if result[kind + '_assets'].startswith('https://'):
-                result[kind + '_sha256'] = prompt(kind.title() + ' archive SHA-256')
+                result[kind + '_sha256'] = prompt(
+                    kind.title() + ' archive SHA-256 checksum (64 hex characters from its provider)')
         result['database'] = collect_database()
     elif mode in ('migrate', 'restore'):
         result['database'] = {'mode': 'new', 'publish_port': 0}
         if mode == 'restore':
-            result['migration'] = {'transport': 'bundle', 'bundle': prompt('Complete migration bundle directory')}
+            result['migration'] = {
+                'transport': 'bundle',
+                'bundle': prompt('Migration bundle directory on THIS machine (containing manifest.json, SQL and assets)'),
+            }
         else:
-            local = ask_yes_no('Is the source on this machine?', False)
+            local = ask_yes_no('Is the existing/source server on this machine?', False)
+            paths = collect_migration_paths()
             migration = {
+                **paths,
                 'transport': 'local' if local else 'ssh',
-                'source_root': prompt('Source opencj-core checkout directory'),
-                'source_instance': prompt('Source installation directory (or development dev-tools directory)'),
-                'intent': ask('Migration: rehearsal (resume source) / cutover (leave source stopped)', 'rehearsal',
-                              choices=('rehearsal', 'cutover')),
-                'allowed_player': prompt('Only this connected player may be interrupted (blank requires empty server)'),
+                'intent': collect_migration_intent(),
+                'allowed_player': collect_migration_players(),
             }
             if not local:
                 migration['ssh'] = collect_ssh()
-                migration['sudo'] = ask_yes_no('Use sudo for source administration?',
-                                               migration['ssh']['user'] != 'root')
             migration['game_source'] = collect_migration_game_source()
             result['migration'] = migration
     if ask_yes_no('Run the OpenCJ website?', False):
@@ -445,7 +552,13 @@ def validate_ssh(ssh):
     validate_port(ssh['port'])
     if not re.fullmatch(r'[a-z_][a-z0-9_-]*', ssh['user']):
         raise ValueError('Invalid SSH user')
-    for key in ('key', 'known_hosts'):
+    files = ['key']
+    if 'verified_host_keys' in ssh:
+        from ssh_trust import validate_host_keys
+        validate_host_keys(ssh)
+    else:
+        files.append('known_hosts')
+    for key in files:
         path = Path(ssh[key]).expanduser().resolve()
         if not path.is_file():
             raise ValueError(f'Missing SSH {key} file')
@@ -471,6 +584,7 @@ def validate_migration(migration, project):
         value = migration[key]
         if not isinstance(value, str) or not value.startswith('/') or any(char in value for char in '\n\r\x00'):
             raise ValueError('Source paths must be absolute paths without control characters')
+    parse_player_allowlist(migration.get('allowed_player', ''))
     migration['source_bundle'] = migration['source_root'] + '/dev-tools/local/transfers/' + project
     if transport == 'ssh':
         validate_ssh(migration['ssh'])

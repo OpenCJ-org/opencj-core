@@ -25,6 +25,7 @@ def ssh_arguments(settings):
     return ['ssh', '-p', str(ssh['port']), '-i', ssh['key'],
             '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes',
             '-o', 'UserKnownHostsFile=' + ssh['known_hosts'],
+            '-o', 'GlobalKnownHostsFile=/dev/null', '-o', 'UpdateHostKeys=no',
             '-o', 'ConnectTimeout=15', '-o', 'ServerAliveInterval=30',
             '-o', 'ServerAliveCountMax=3']
 
@@ -334,7 +335,8 @@ def main():
     export.add_argument('--source-instance', type=Path, required=True)
     export.add_argument('--bundle', type=Path, required=True)
     export.add_argument('--intent', choices=('rehearsal', 'cutover'), default='rehearsal')
-    export.add_argument('--allow-player', default='')
+    export.add_argument('--allow-player', default='',
+                        help='CSV of exact connected player names allowed to be disconnected; blank requires no players')
     export.add_argument('--prepare-only', action='store_true')
     export.add_argument('--without-assets', action='store_true')
     export.add_argument('--without-base-game', action='store_true')

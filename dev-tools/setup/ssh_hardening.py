@@ -187,7 +187,7 @@ def create_admin_account():
         if len(status) < 2 or status[1] != 'P':
             set_password(name)
     run(['usermod', '--append', '--groups', 'sudo', name])
-    if has_authorized_key(pwd.getpwnam('root')) and ask_yes_no('Use root\'s SSH key(s) for ' + name + ' too?', True):
+    if has_authorized_key(pwd.getpwnam('root')) and ask_yes_no('Authorize root\'s existing SSH PUBLIC login key(s) for ' + name + ' too?', True):
         copy_root_keys(account)
     started = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
     wait_for_key_login(account)

@@ -112,7 +112,21 @@ database, backups (with an off-site copy), pruning of abandoned runs and IP-coun
 updates; production-like defaults apply to `main-*` servers. For the machine it asks
 about the website (default no), security updates, the firewall, SSH hardening and an
 alert channel. Invalid answers are asked again, and a summary must be confirmed
-before anything is created.
+before game services are created. Host prerequisites may already be installed, and
+SSH hardening can create and verify your administrator account during the questions.
+
+The first server's import question covers its **database, usermaps, compiled OpenCJ
+assets and persistent files, including checkpoint drafts**. Choose `migrate` to
+transfer these from an existing installation. The later `copy / steamcmd` choice
+controls only the base CoD4 files, so a fresh SteamCMD download still keeps the
+imported database, maps, mod and drafts. Reusing installed assets for other local
+servers is separate from choosing whether their databases are independent or shared.
+
+Migration source paths belong to the **existing server being copied from**. The
+source checkout contains `opencj.sh` and the export tools. The source instance
+identifies the existing server to copy: an installed instance directory, or the
+source checkout's `dev-tools` directory for a development server. Enter these
+paths explicitly; the destination checkout's location does not identify a remote source.
 
 The suggested topology is:
 
@@ -391,11 +405,62 @@ A separate maptesting database avoids publishing experimental layouts into main.
 
 ## Migrate the old installation
 
-Choose `migrate` and identify the old checkout and installation directory. The
-current development installation is also supported by selecting its `dev-tools`
-directory. Use SSH for another machine or a local path for the same host. Select
-**rehearsal** to resume the source after snapshotting, or **cutover** to leave its
-game and database stopped. Rehearsal targets must remain private.
+Choose `migrate` and enter the checkout directory on the **source machine** (the
+old server you are copying from). Setup uses its export tools. For a `development`
+source, setup derives `<source checkout>/dev-tools`. For an `installed` source,
+enter the old server's installation folder containing `installation.json`, for
+example `/srv/opencj/main-eu`; this is not its MySQL data folder.
+
+Use SSH for another machine or a local path for the same host. Select:
+
+- **rehearsal**: make a complete independent copy and resume the source afterwards.
+  The destination must be private during setup; you can open it later with
+  `sudo opencj configure NAME`. This is a real copy, with no ongoing synchronization.
+- **cutover**: move service to the destination and leave the selected source game
+  and database containers stopped. Their files, containers and volumes are preserved.
+
+Both choices temporarily stop source gameplay and freeze database writes while
+capturing the snapshot. The connected-player question accepts **CSV**, such as
+`Alice, Bob` (quote names containing commas: `"Alice, Jr", Bob`). Names match
+exactly. A blank answer requires an empty server; any unlisted connected player
+blocks shutdown. Saved plans keep the existing `allowed_player` string field,
+and `export --allow-player` accepts the same CSV format. Update the source
+checkout too so its export helper understands multiple names.
+
+The SSH private-key question expects a **file path on the destination machine**,
+not key contents. Setup fetches the source host key and shows its fingerprint.
+Compare it with `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` on the source
+through an already trusted session or provider console. Confirm only when they
+match. Setup saves the confirmed key with the installation and uses it on retries;
+a changed key stops the connection. You do not need to prepare a `known_hosts`
+file. Older saved plans with an explicit verified `known_hosts` path still work.
+This is SSH access to the source server, separate from GitHub access.
+
+SSH runs with `BatchMode=yes`: it cannot ask for a login password or private-key
+passphrase. A password-protected private key works when its matching identity is
+already unlocked in an SSH agent accessible to setup. On the destination, in your
+administrator shell, before starting setup:
+
+```sh
+eval "$(ssh-agent -s)"
+ssh-add /path/to/migration_key
+sudo --preserve-env=SSH_AUTH_SOCK bash opencj.sh install
+```
+
+Enter the key passphrase only at the `ssh-add` terminal prompt. If already root,
+run setup without `sudo`. If an agent is already running, reuse it instead of
+starting another. Keep it available until migration finishes, including retries.
+A setup process already running without that agent must be restarted to inherit
+it; unlocking a key in an unrelated terminal does not update its environment.
+When finished, remove this identity with `ssh-add -d /path/to/migration_key` and
+stop a dedicated agent you started for the migration with `ssh-agent -k`.
+For a new SSH migration, setup checks source access before exporting or stopping
+anything. It tries passwordless sudo first (`sudo -n`), then direct access as the
+SSH user; a root SSH account is checked directly. The check inspects the selected
+Docker services and filesystem permissions. If neither works, setup stops with an
+access explanation and a private diagnostic log. The selected mode is saved for
+retries; setup never retries a partially completed export under different privileges.
+Explicit `sudo` choices in older saved plans are preserved.
 
 Setup builds the candidate before maintenance and pre-copies game files, all
 installed map binaries and compiled mod assets, and hashes that fixed asset copy
@@ -422,7 +487,20 @@ sudo bash opencj.sh resume-source --bundle /path/to/the/recorded/source-bundle
 
 After acceptance, automatic rollback is refused because the destination may have
 newer writes. Stop all writers and reconcile those writes before a planned rollback.
-Never run old and new independent production copies concurrently for public play.
+Once destination setup has finished successfully, the preserved old development
+installation can be started as a separate development environment with its own
+database. In the old checkout, run:
+
+```sh
+python3 dev-tools/scripts/setup-dev.py
+python3 dev-tools/dev.py up
+```
+
+Development setup preserves its existing configuration and database; it does not
+create an empty replacement. Wait until destination setup has finished before
+starting it, because cutover verification requires the old source to remain
+stopped. Use `dev.py up` for this separate environment, not `resume-source` after
+an accepted cutover. Do not treat the two diverging copies as one production database.
 
 The source bundle path is recorded in the private installation record. Local or
 uploaded complete bundles can also be selected with `restore`. An interrupted
@@ -468,6 +546,16 @@ Answer yes to use the actual [website project](../../web/README.md) shipped in
 public game address and Discord invite. Setup applies the complete migrations, including 028, then uses the
 maintained website grant helper's table policy to provision a unique account.
 The game runtime policy includes the `mapPlays` insert permission.
+
+Website map publishing is separate from the game's download method. To allow
+in-game downloads and publish only the main pool on the website, choose `in-game`
+for the game, enable the website, and select the main server as its database source.
+The website publishes only `mapids.inRotation = 1` maps from that database and removes
+maps that leave the pool on its next build. Choosing game download mode `website`
+also redirects joining players to fast HTTP first, with in-game fallback when HTTP
+fails; it does not publish additional maps. Website files are public even if the
+game has a join password.
+
 
 Each installation has private website configuration and a password file; the source
 `web/.env` remains untouched. The generator and HTTP container run in a separate

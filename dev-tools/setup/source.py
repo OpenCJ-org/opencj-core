@@ -13,6 +13,7 @@ import sys
 import time
 
 from assets import sha256_file
+from configuration import parse_player_allowlist
 from operations import inspect_container, operation_lock, read_json, run, save_json
 from operations import TRANSFER_TIMEOUT_SECONDS, require_migration_space
 
@@ -419,6 +420,7 @@ def export_locked(source_directory, bundle, *, intent, allowed_player='', prepar
     without_base_game copies usermaps and the mod but omits stock game files and
     Steam libraries, which the destination obtains through SteamCMD first.
     """
+    allowed_players = parse_player_allowlist(allowed_player)
     if without_assets and without_base_game:
         raise ValueError('Cannot omit all assets while requesting map transfer')
     bundle = bundle.resolve()
@@ -471,7 +473,7 @@ def export_locked(source_directory, bundle, *, intent, allowed_player='', prepar
         try:
             if not journal.get('game_stopped'):
                 active = source_status(source)
-                if any(player != allowed_player for player in active['players']):
+                if any(player not in allowed_players for player in active['players']):
                     raise RuntimeError('Other players are connected; source was not stopped')
                 journal['active'] = active
                 journal['game_stopped'] = True

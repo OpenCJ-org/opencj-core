@@ -102,7 +102,7 @@ def offsite_account(name):
 
 
 def scan_host_key(host, port):
-    """Fetch the receiver's SSH host key and let the operator confirm its fingerprint once."""
+    """Fetch the selected server's SSH host key and let the operator confirm its fingerprint once."""
     keys = run(['ssh-keyscan', '-T', '10', '-t', 'ed25519', '-p', str(port), host], timeout=30)
     if not keys:
         raise ValueError('No SSH host key received from ' + host)
@@ -111,17 +111,19 @@ def scan_host_key(host, port):
     print('Host key of ' + host + ': ' + fingerprint, flush=True)
     print('Compare it with `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` on that machine.', flush=True)
     if not ask_yes_no('Is this the correct fingerprint?', False):
-        raise ValueError('Host key not confirmed; off-site backups were not configured')
+        raise ValueError('SSH host key not confirmed; connection was not configured')
     return keys + '\n'
 
 
 def collect_offsite(name):
     if not ask_yes_no('Also copy backups to another machine (off-site)?', is_main_instance(name)):
         return {'enabled': False}
-    host = ask('Off-site machine hostname', parse=validate_host)
+    print('Use another machine you administer. Setup will print a backup-receiver command to run '
+          'there from its OpenCJ checkout; that command creates the restricted receiving account.', flush=True)
+    host = ask('Other machine hostname or IP address for off-site backups', parse=validate_host)
     port = ask_port('Off-site SSH port', 22)
     return {'enabled': True, 'host': host, 'port': port,
-            'user': ask('Receiving account on that machine', offsite_account(name)),
+            'user': ask('Restricted receiving account name to create on that machine', offsite_account(name)),
             'known_hosts': scan_host_key(host, port)}
 
 
@@ -133,10 +135,15 @@ def collect_database_maintenance(name, *, owns_database):
     main = is_main_instance(name)
     backups = {'enabled': ask_yes_no('Enable automatic database backups?', main)}
     if backups['enabled']:
-        backups.update(time=ask('Nightly backup time (Europe/Amsterdam)', '03:30', parse=validate_time),
-                       keep=ask_int('Maximum retained backups', 7, 1, 365),
-                       max_gib=ask_int('Maximum backup storage in GiB', 2, 1, 10000),
-                       reserve_gib=ask_int('Minimum free disk space in GiB', 2, 1, 10000))
+        print('These are encrypted database backups. Retention limits below apply to this database on '
+              'THIS machine; off-site storage has its own limits. These backups do not include game/map '
+              'files or checkpoint drafts. The separate recovery export includes drafts.', flush=True)
+        backups.update(time=ask('Nightly backup time (HH:MM, Europe/Amsterdam)', '03:30', parse=validate_time),
+                       keep=ask_int('Maximum number of local backups to retain', 7, 1, 365),
+                       max_gib=ask_int('Total local backup storage limit for this database (GiB)', 2, 1, 10000),
+                       reserve_gib=ask_int(
+                           'Disk space to leave free during backup (GiB; backup stops before using this reserve)',
+                           2, 1, 10000))
         backups['offsite'] = collect_offsite(name)
     months = ask_int('Delete unfinished runs not played for this many months (0 keeps them)', 6, 0, PRUNE_MAX_MONTHS)
     pruning = {'enabled': months > 0, 'months': months}
@@ -148,12 +155,14 @@ def collect_updates():
     enabled = ask_yes_no('Configure automatic host security updates?', True)
     result = {'enabled': enabled}
     if enabled:
-        result['time'] = ask('Daily update time (Europe/Amsterdam)', '05:00', parse=validate_time)
+        result['time'] = ask('Daily security update time (HH:MM, Europe/Amsterdam, including daylight saving)',
+                             '05:00', parse=validate_time)
         print('Some security updates (for example the kernel) only take effect after a reboot.'
-              ' All OpenCJ services start again by themselves afterwards.', flush=True)
+              ' A reboot interrupts every service on this machine. Running OpenCJ services restart afterwards; '
+              'servers explicitly stopped for on-demand use stay stopped.', flush=True)
         result['reboot'] = ask_yes_no('Reboot automatically when an update requires it?', True)
         if result['reboot']:
-            result['reboot_time'] = ask('Reboot check time (Europe/Amsterdam)', '05:30', parse=validate_time)
+            result['reboot_time'] = ask('Daily time to reboot if required (HH:MM, Europe/Amsterdam)', '05:30', parse=validate_time)
     return result
 
 

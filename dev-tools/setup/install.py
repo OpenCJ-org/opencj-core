@@ -653,6 +653,13 @@ def initialize_instance(instance, supplied):
 
 
 def prepare_instance(instance, settings):
+    from ssh_trust import prepare_host_keys
+    for connection in ('migration', 'database'):
+        ssh = settings.get(connection, {}).get('ssh')
+        if ssh:
+            prepare_host_keys(instance / (connection + '-known_hosts'), ssh)
+    from source_access import detect_source_privileges
+    detect_source_privileges(instance, settings)
     database_owner.prepare_client(instance, settings)
     if settings.get('migration'):
         if settings['migration'].get('game_source') == 'steamcmd':

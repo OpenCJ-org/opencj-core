@@ -1,6 +1,7 @@
 """Migration boundaries: corrupted transfers, retry preservation, topology and website grants."""
 
 import gzip
+from contextlib import ExitStack
 import importlib.util
 import json
 import os
@@ -221,19 +222,52 @@ class MigrationSetupTests(unittest.TestCase):
                 migration.reset_incomplete_restore(self.root, settings)
         docker.assert_not_called()
 
-    def test_player_guard_prevents_source_shutdown(self):
-        bundle = self.root / 'export'
+    def test_player_allowlist_controls_source_shutdown(self):
+        cases = (
+            ('Operator', ['AnotherPlayer'], False),
+            ('Alice, Bob', ['Alice', 'Unlisted'], False),
+            ('Alice, Bob', ['Alice', 'Bob'], True),
+            ('Operator', ['Operator'], True),
+            ('"Alice, Jr", Bob', ['Alice, Jr', 'Bob'], True),
+            ('', ['Alice'], False),
+            ('', [], True),
+        )
+        for index, (allowed, connected, may_stop) in enumerate(cases):
+            with self.subTest(allowed=allowed, connected=connected):
+                bundle = self.root / ('export-' + str(index))
+                source_directory = self.root / ('source-' + str(index))
+                source_directory.mkdir()
+                selected = {'directory': str(source_directory), 'server': 'fixture-server',
+                            'db': 'fixture-db', 'database': 'fixture_cod4'}
+                with ExitStack() as mocks:
+                    mocks.enter_context(patch.object(source, 'select_source', return_value=selected))
+                    mocks.enter_context(patch.object(source, 'copy_assets'))
+                    mocks.enter_context(patch.object(source, 'source_status',
+                                                     return_value={'map': 'mp_killhouse', 'players': connected}))
+                    docker = mocks.enter_context(patch.object(source, 'run'))
+                    # Stop at the database boundary after observing the real player guard and stop command.
+                    database = mocks.enter_context(patch.object(source, 'MySQL',
+                                                                 side_effect=RuntimeError('fixture database boundary')))
+                    expected = 'fixture database boundary' if may_stop else 'players'
+                    with self.assertRaisesRegex(RuntimeError, expected):
+                        source.export_source(source_directory, bundle, intent='cutover', allowed_player=allowed)
+                if may_stop:
+                    docker.assert_called_once_with(['docker', 'stop', '--time', '60', 'fixture-server'], timeout=90)
+                    database.assert_called_once()
+                else:
+                    docker.assert_not_called()
+                    database.assert_not_called()
+
+    def test_invalid_player_csv_is_rejected_before_export_work(self):
         source_directory = self.root / 'source'
         source_directory.mkdir()
-        selected = {'directory': str(source_directory), 'server': 'fixture-server', 'db': 'fixture-db'}
-        with patch.object(source, 'select_source', return_value=selected), \
-                patch.object(source, 'copy_assets'), \
-                patch.object(source, 'source_status',
-                             return_value={'map': 'mp_killhouse', 'players': ['AnotherPlayer']}), \
-                patch.object(source, 'run') as docker:
-            with self.assertRaisesRegex(RuntimeError, 'players'):
-                source.export_source(source_directory, bundle, intent='rehearsal', allowed_player='Operator')
-        docker.assert_not_called()
+        bundle = self.root / 'invalid-export'
+        with patch.object(source, 'select_source') as select, patch.object(source, 'run') as commands:
+            with self.assertRaises(ValueError):
+                source.export_source(source_directory, bundle, intent='cutover', allowed_player='Alice,')
+        self.assertFalse(bundle.exists())
+        select.assert_not_called()
+        commands.assert_not_called()
 
     def test_host_plan_requires_distinct_ports_and_prior_dependencies(self):
         host_plan.validate_plan({'instances': [

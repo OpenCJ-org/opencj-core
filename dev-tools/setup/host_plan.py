@@ -9,8 +9,9 @@ import subprocess
 import sys
 
 from configuration import ask, ask_int, ask_on_demand, ask_port, ask_yes_no, choose_port, collect_database
-from configuration import collect_asset_input, collect_auth_token, collect_discord
-from configuration import collect_migration_game_source
+from configuration import collect_asset_input, collect_auth_token, collect_discord, collect_public_access
+from configuration import collect_migration_players
+from configuration import collect_migration_game_source, collect_migration_intent, collect_migration_paths
 from configuration import collect_downloads, collect_ssh, prompt, REMOTE_DATABASE_ENABLED, validate_port
 from operations import operation_lock, read_json, save_json
 
@@ -40,17 +41,16 @@ def validate_instance_name(name):
 
 
 def collect_migration():
-    local = ask_yes_no('Is the source on this machine?', False)
+    local = ask_yes_no('Is the existing/source server on this machine?', False)
+    paths = collect_migration_paths()
     result = {
+        **paths,
         'transport': 'local' if local else 'ssh',
-        'source_root': prompt('Source opencj-core checkout directory'),
-        'source_instance': prompt('Source instance directory (or development dev-tools directory)'),
-        'intent': ask('Migration intent: rehearsal / cutover', 'rehearsal', choices=('rehearsal', 'cutover')),
-        'allowed_player': prompt('Connected player allowed during maintenance (blank requires empty server)'),
+        'intent': collect_migration_intent(),
+        'allowed_player': collect_migration_players(),
     }
     if not local:
         result['ssh'] = collect_ssh()
-        result['sudo'] = ask_yes_no('Use sudo for source administration?', result['ssh']['user'] != 'root')
     result['game_source'] = collect_migration_game_source()
     return result
 
@@ -63,33 +63,52 @@ def collect_instance(index, name, instances, used_ports):
         default_port = choose_port(default_port + 1)
     settings = {
         'name': name, 'hostname': prompt('Server display name', 'OpenCJ ' + name),
-        'port': ask_port('Game port', default_port),
+        'port': ask_port('Game port (each server on this machine needs a different port)', default_port),
         'address': ask('Address players connect to, for example eu.opencj.org (blank: the IP address)', '',
                        parse=parse_address),
         'location': ask('Country code for the server browser, for example NL (blank: unknown)',
                         '', parse=validate_location_text),
-        'bind_ip': prompt('Game bind address', '0.0.0.0'),
+        'bind_ip': prompt('Local game bind IPv4 address (0.0.0.0 listens on all interfaces; usual choice)', '0.0.0.0'),
         'slots': ask_int('Player slots', 32, 1, 32),
-        'public': ask_yes_no('Public access without a join password?', False),
+        'public': collect_public_access(name),
         'on_demand': ask_on_demand(name),
     }
     if settings['public']:
         settings['auth_token'] = collect_auth_token()
-    default = 'migrate' if index == 0 else 'copy' if name == 'acceptance' else 'new'
-    if index == 0 and default == 'migrate' and not ask_yes_no('Migrate this server from an existing installation?', True):
-        default = 'new'
-    choice = ask('Database: ' + ' / '.join(DATABASE_CHOICES), default, choices=DATABASE_CHOICES)
+    default = 'new'
+    if index == 0:
+        default = 'migrate'
+    elif name == 'acceptance':
+        default = 'copy'
+    if index == 0:
+        print('Migration copies the database, usermaps, compiled OpenCJ assets and persistent files '
+              '(including checkpoint drafts) into a new installation.\n'
+              'You choose later whether to copy the base CoD4 files or download them fresh with SteamCMD.\n'
+              'Other servers on this machine can reuse the installed assets; database sharing is a '
+              'separate choice.', flush=True)
+        if not ask_yes_no('Import this server\'s database and assets from an existing installation?', True):
+            default = 'new'
+    print('Database choices:\n'
+          '  new: a separate, empty database.\n'
+          '  migrate: copy an existing server, including its database, maps, mod and drafts.\n'
+          '  restore: import a migration bundle already stored on this machine.\n'
+          '  copy: an independent copy of an earlier server in this list (database and runtime files).\n'
+          '  share: use the same live database as an earlier server; standings and player data are shared.',
+          flush=True)
+    choice = ask('Database or migration: ' + ' / '.join(DATABASE_CHOICES), default, choices=DATABASE_CHOICES)
     if choice in ('copy', 'share'):
         if not instances:
             raise ValueError('Place the database owner before instances that copy/share it')
         owners = [item['name'] for item in instances]
-        reference = ask('Source instance name', owners[0], choices=owners)
+        reference = ask('Earlier server in this list whose data to ' + choice, owners[0], choices=owners)
         settings['copy_from' if choice == 'copy' else 'share_with'] = reference
         keep_running(instances, reference, name + ' uses its data')
     elif choice in ('migrate', 'restore'):
         settings['database'] = {'mode': 'new', 'publish_port': 0}
         settings['migration'] = collect_migration() if choice == 'migrate' else {
-            'transport': 'bundle', 'bundle': prompt('Complete migration bundle directory')}
+            'transport': 'bundle',
+            'bundle': prompt('Migration bundle directory on THIS machine (containing manifest.json, SQL and assets)'),
+        }
     elif choice in ('existing', 'owner'):
         print('Enter the existing restricted database connection.', flush=True)
         settings['database'] = collect_database(choice)
@@ -103,12 +122,15 @@ def collect_instance(index, name, instances, used_ports):
         settings['map'] = prompt('Initial map', 'mp_killhouse')
         if instances:
             owners = [item['name'] for item in instances]
-            settings['assets_from'] = ask('Instance providing installed maps/mod assets', owners[0], choices=owners)
+            settings['assets_from'] = ask(
+                'Earlier server whose game/map/mod files to reuse (independent of database choice)',
+                owners[0], choices=owners)
         else:
             for kind in ('game', 'mod'):
                 settings[kind + '_assets'] = collect_asset_input(kind)
                 if settings[kind + '_assets'].startswith('https://'):
-                    settings[kind + '_sha256'] = prompt(kind.title() + ' SHA-256')
+                    settings[kind + '_sha256'] = prompt(
+                        kind.title() + ' archive SHA-256 checksum (64 hex characters from its provider)')
     settings['downloads'] = collect_downloads(name, public=settings['public'])
     settings['discord'] = collect_discord(name)
     from maintenance import collect_database_maintenance
@@ -128,8 +150,11 @@ def keep_running(instances, name, reason):
 def collect_website_choice(instances):
     if not ask_yes_no('Run the OpenCJ website on this machine?', False):
         return
+    print('The website publishes downloads only for maps in the selected server database pool. '
+          'Choose your main server for main-pool maps only. This works even when game downloads '
+          'use in-game mode.', flush=True)
     names = [item['name'] for item in instances]
-    selected = ask('Website game instance', names[0], choices=names)
+    selected = ask('Server whose database and statistics the website will show', names[0], choices=names)
     settings = next(item for item in instances if item['name'] == selected)
     keep_running(instances, selected, 'the website reads its database')
     from website import collect_website
@@ -204,7 +229,10 @@ def print_summary(plan):
 
 
 def collect_plan():
-    """Ask for topology before creating any resource, then confirm the summary."""
+    """Collect topology and host choices, then confirm before creating game services."""
+    print('Press Enter to keep a value shown in [brackets]. Questions under each server name apply '
+          'to that server; machine-wide questions come afterwards.\n'
+          'An instance is one named game server and its configuration folder.', flush=True)
     names = ask('Servers to create (comma-separated)', 'main-eu,acceptance,map-test',
                 parse=lambda text: [validate_instance_name(name.strip()) for name in text.split(',')])
     if len(names) != len(set(names)):
@@ -225,7 +253,8 @@ def collect_plan():
     # Shown now, so the records can spread while the servers are installed.
     dns_guide.print_records(plan)
     if not ask_yes_no('Install with these choices?', True):
-        raise SystemExit('Nothing was installed. Run setup again to choose differently.')
+        raise SystemExit('Game server installation cancelled. Host prerequisites or an administrator created during '
+                         'SSH setup remain in place. Run setup again to choose differently.')
     return plan
 
 

@@ -167,7 +167,7 @@ def ensure_backup_key(instance, policy):
                              'or rerun setup/configure from an interactive SSH terminal')
         print('Nightly backups are encrypted with a public key, without a nightly password.\n'
               'Keep the private recovery key and its password off-machine in your password manager.')
-        supplied = ask('Existing GnuPG PUBLIC key file (blank generates a protected recovery key)', '')
+        supplied = ask('Path to GnuPG PUBLIC key file on THIS machine (blank generates a protected recovery key)', '')
     if supplied:
         create_backup_key(instance, public_key=read_public_key(Path(supplied).expanduser()))
     else:
