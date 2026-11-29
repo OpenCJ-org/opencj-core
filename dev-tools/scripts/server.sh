@@ -3,6 +3,10 @@ set -euo pipefail
 runtime=/workspace/dev-tools/local/runtime
 mod="$runtime/mods/opencj"
 mkdir -p "$mod"
+# Windows keeps Linux symlinks in a Docker volume, with config edited on the host.
+if [[ -n "${OPENCJ_DEV_CONFIG:-}" ]]; then
+    cp "$OPENCJ_DEV_CONFIG" "$mod/opencj-dev.cfg"
+fi
 [[ -f /mod-assets/mod.ff ]] || {
     echo 'Missing mod.ff in MOD_DIR.' >&2
     exit 1

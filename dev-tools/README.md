@@ -1,8 +1,8 @@
 # OpenCJ development tools
 
 These tools belong to `opencj-core`; do not clone the former component
-repositories as siblings. Build and test on a Linux development host. Windows
-CoD4 Mod Tools is required separately for client fastfiles.
+repositories as siblings. Use the development setup on Windows or Linux with Linux Docker containers.
+Windows CoD4 Mod Tools is required separately for client fastfiles.
 
 Start with [getting started](../docs/setup/development.md), then the
 [test guide](../docs/development/testing.md). Browse the [documentation index](../docs/README.md)
@@ -15,7 +15,7 @@ map binaries, private configuration and player data are not included.
 
 ## Everyday development
 
-Open `opencj.code-workspace` in the configured Linux development environment. Core components share one Git
+Open `opencj.code-workspace` in the configured development environment. Core components share one Git
 history; CoD4 and CoD2 engines appear as separate submodule repositories.
 
 From this directory:

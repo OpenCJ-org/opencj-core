@@ -67,6 +67,33 @@ class BootstrapTargetTests(unittest.TestCase):
         select.assert_called_once_with()
         mysql.assert_called_once_with("isolated-db", "openCJ_cod4")
 
+    def test_repeat_setup_checks_nonempty_schema_without_bootstrap(self):
+        with patch.object(
+            bootstrap.sys, "argv", ["bootstrap-db.py", "--host", "db", "--initialize-if-empty"]
+        ), patch.object(bootstrap, "MySQL"), patch.object(
+            bootstrap.migrate, "lock_database"
+        ), patch.object(bootstrap, "is_empty", return_value=False), patch.object(
+            bootstrap, "check", side_effect=RuntimeError("incomplete ledger")
+        ), patch.object(bootstrap, "bootstrap") as initialize:
+            with self.assertRaisesRegex(RuntimeError, "incomplete ledger"):
+                bootstrap.main()
+        initialize.assert_not_called()
+
+    def test_empty_owned_database_is_initialized(self):
+        with patch.object(
+            bootstrap.sys, "argv", ["bootstrap-db.py", "--host", "db", "--initialize-if-empty"]
+        ), patch.object(bootstrap, "MySQL") as mysql, patch.object(
+            bootstrap.migrate, "lock_database"
+        ), patch.object(bootstrap, "is_empty", return_value=True), patch.object(
+            bootstrap, "check"
+        ) as check, patch.object(bootstrap, "bootstrap", return_value=31) as initialize:
+            bootstrap.main()
+        initialize.assert_called_once()
+        check.assert_not_called()
+        self.assertEqual(mysql.call_args.kwargs["command"][:4], [
+            "mysql", "--protocol=TCP", "--host", "db"
+        ])
+
     def test_explicit_container_does_not_require_compose(self):
         with patch.object(
             bootstrap.sys, "argv", ["bootstrap-db.py", "--container", "fixture-db", "--check"]

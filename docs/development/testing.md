@@ -488,6 +488,27 @@ does not exercise the Discord client, a real channel, the compiled engine native
 or the game scripts. The `notifications-engine` group checks which first finishes
 and level-ups the game sends, with hard TAS runs left out.
 
+### Development setup
+
+The `setup-unit` group includes development setup checks for Windows identity
+and Compose settings, independent project/volume defaults, volume ownership,
+configuration preservation, database-before-server ordering, failed schema
+checks and restoration of the database's previous running state.
+
+For actual setup validation, use a disposable worktree and project as described
+in [development setup](../setup/development.md#separate-test-installations).
+Run the new setup, verify both services are stopped, then exercise `up`,
+`down`, and `restart` with the database initially stopped. Insert a synthetic
+marker in that disposable database and verify it survives repeat setup and
+down/up. Check that configuration hashes stay unchanged. Also reject an
+incomplete migration ledger without starting gameplay. Remove only that test
+project's containers, network and explicitly selected volumes afterward.
+
+On Windows, additionally verify Docker Desktop bind paths containing spaces and
+the runtime volume's Linux symlinks. Simulating Windows configuration in Linux
+unit tests or running the Windows Compose overlay on Linux is not an actual
+Windows/Docker Desktop pass. Neither check establishes a human game connection.
+
 ### Release installer
 
 The `server-setup` group launches actual independent installations using the

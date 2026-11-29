@@ -1,0 +1,20 @@
+# Linux runtime files need Linux filesystem semantics, even with an NTFS checkout.
+services:
+  server:
+    environment:
+      OPENCJ_DEV_CONFIG: /run/opencj-dev.cfg
+    volumes:
+      - type: volume
+        source: runtime
+        target: /workspace/dev-tools/local/runtime
+        volume:
+          nocopy: true
+      - type: bind
+        source: ./local/runtime/mods/opencj/opencj-dev.cfg
+        target: /run/opencj-dev.cfg
+        read_only: true
+        bind:
+          create_host_path: false
+
+volumes:
+  runtime:

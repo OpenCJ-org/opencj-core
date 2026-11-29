@@ -55,12 +55,33 @@ class SetupTests(unittest.TestCase):
             if line.startswith("DB_PASSWORD=")
         )
         self.assertIn(f'set db_pass "{password}"', config)
+        self.assertIn('set db_base "openCJ_cod"', config)
         self.assertIn("SERVER_PORT='28961'", env)
         self.assertFalse((self.game / "mods").exists())
         with self.assertRaisesRegex(ValueError, "Already initialized"):
             dev.initialize(self.args)
         self.assertEqual(config_path.read_text(), config)
         self.assertEqual((self.here / ".env").read_text(), env)
+
+    def test_windows_initialization_does_not_require_posix_identity(self):
+        with patch.object(dev.sys, "platform", "win32"), patch.object(
+            dev.os, "getuid", side_effect=AttributeError("Windows")
+        ), patch.object(dev.os, "getgid", side_effect=AttributeError("Windows")), patch.object(
+            dev, "run"
+        ):
+            dev.initialize(self.args)
+        environment = (self.here / ".env").read_text()
+        self.assertIn("DEV_UID='0'", environment)
+        self.assertIn("COMPOSE_FILE='compose.yaml|compose.windows.yaml'", environment)
+        self.assertIn("COMPOSE_PATH_SEPARATOR='|'", environment)
+
+    def test_custom_project_persists_an_independent_volume(self):
+        with patch.dict(dev.os.environ, {"COMPOSE_PROJECT_NAME": "test-second"}, clear=True):
+            with patch.object(dev, "run"):
+                dev.initialize(self.args)
+        environment = (self.here / ".env").read_text()
+        self.assertIn("COMPOSE_PROJECT_NAME='test-second'", environment)
+        self.assertIn("DATABASE_VOLUME='test-second_database'", environment)
 
     def test_existing_engine_work_is_preserved(self):
         engine = self.root / "cod4x-server"
