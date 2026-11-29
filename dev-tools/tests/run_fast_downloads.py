@@ -42,6 +42,7 @@ def main():
         fixture = Path(temporary)
         source = fixture / 'ticket.c'
         source.write_text('''#include <stdio.h>
+    #include <assert.h>
     #include <stdlib.h>
     #include "sv_fastdownload.h"
     #include "tomcrypt/tomcrypt.h"
@@ -52,6 +53,16 @@ def main():
             return 2;
         }
         char url[256];
+        const char *secret = "0000000000000000000000000000000000000000000000000000000000000000";
+        assert(!SV_SignedDownloadURL(argv[1], secret, argv[2], argv[3], UINT64_MAX, url, sizeof(url)));
+        assert(url[0] == '\\0');
+        assert(!SV_SignedDownloadURL(NULL, secret, argv[2], argv[3], 1, url, sizeof(url)));
+        assert(url[0] == '\\0');
+        assert(!SV_SignedDownloadURL(argv[1], secret, argv[2], argv[3], 1, url, 4));
+        assert(url[0] == '\\0');
+        assert(!SV_SignedDownloadURL(argv[1], secret, argv[2], "", 1, url, sizeof(url)));
+        assert(!SV_DownloadPathAllowed(NULL, "mp_fixture"));
+        assert(!SV_DownloadPathAllowed(argv[2], NULL));
         if (!SV_DownloadPathAllowed(argv[2], "mp_fixture") ||
             !SV_SignedDownloadURL(argv[1], "0000000000000000000000000000000000000000000000000000000000000000",
                                   argv[2], argv[3], strtoull(argv[4], NULL, 10), url, sizeof(url)))
