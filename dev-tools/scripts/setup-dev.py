@@ -10,7 +10,10 @@ import subprocess
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import dev
+import development_download
+import development_host
 
 VOLUME_OWNER_LABEL = "io.opencj.development-source"
 
@@ -53,20 +56,16 @@ def check_new_target():
         )
 
 
-def validate_assets(game_dir, mod_dir, map_name):
+def validate_assets(game_dir, mod_dir, map_name, usermaps_dir=None):
     """Check inputs that Windows game installations commonly lack before building."""
     for folder in (game_dir / "main", game_dir / "zone"):
         if not folder.is_dir():
             raise ValueError(f"Required directory is missing: {folder}")
     if not (mod_dir / "mod.ff").is_file() or not list(mod_dir.glob("*.iwd")):
         raise ValueError("MOD_DIR must contain matching compiled OpenCJ mod.ff and IWD assets.")
-    if not (game_dir / "steamclient.so").is_file():
-        raise ValueError(
-            "GAME_DIR needs the Linux CoD4x steamclient.so and its matching support files. "
-            "See docs/setup/development.md."
-        )
     stock_maps = list((game_dir / "zone").glob(f"*/{map_name}.ff"))
-    custom_map = game_dir / "usermaps" / map_name / f"{map_name}.ff"
+    maps = usermaps_dir if usermaps_dir is not None else game_dir / "usermaps"
+    custom_map = maps / map_name / f"{map_name}.ff"
     if not stock_maps and not custom_map.is_file():
         raise ValueError(f"Starting map {map_name} is missing from GAME_DIR.")
 
@@ -95,16 +94,88 @@ def prepare_volume(configuration):
     return (metadata.get("Labels") or {}).get(VOLUME_OWNER_LABEL) == owner
 
 
+def collect_inputs(args):
+    """Save nonsecret choices so a prerequisite reboot or interrupted download can resume."""
+    if (dev.HERE / ".env").exists():
+        return args
+    plan_path = dev.HERE / "local/development-setup.json"
+    saved = json.loads(plan_path.read_text()) if plan_path.exists() else {}
+    if args.game_dir and args.download_game:
+        raise ValueError("Choose --game-dir or --download-game, not both.")
+    if saved:
+        if not args.game_dir and not args.download_game:
+            args.game_dir = saved.get("game_dir")
+            args.download_game = saved.get("download_game", False)
+        if not args.mod_dir:
+            args.mod_dir = saved.get("mod_dir")
+        if not getattr(args, "usermaps_dir", None):
+            args.usermaps_dir = saved.get("usermaps_dir")
+    if not args.game_dir and not args.download_game:
+        if not sys.stdin.isatty():
+            raise ValueError("Run setup in a terminal for the Steam login, or supply --game-dir and --mod-dir.")
+        answer = input("Download CoD4 using SteamCMD? [Y/n]: ").strip().lower()
+        if answer in ("", "y", "yes"):
+            args.download_game = True
+        elif answer in ("n", "no"):
+            args.game_dir = input("Existing CoD4 game directory: ").strip().strip('"')
+        else:
+            raise ValueError("Answer yes or no.")
+    if args.game_dir:
+        game = Path(args.game_dir).expanduser().resolve()
+        for folder in ("main", "zone"):
+            if not (game / folder).is_dir():
+                raise ValueError("Game directory must contain main/ and zone/.")
+        args.game_dir = str(game)
+        candidate = game / "mods/opencj"
+        if not args.mod_dir and (candidate / "mod.ff").is_file():
+            args.mod_dir = str(candidate)
+    if not args.mod_dir:
+        if not sys.stdin.isatty():
+            raise ValueError("Supply --mod-dir with the compiled OpenCJ mod.ff and IWD files.")
+        args.mod_dir = input("Compiled OpenCJ mod directory (mod.ff and IWD files): ").strip().strip('"')
+    mod = Path(args.mod_dir).expanduser().resolve()
+    if not (mod / "mod.ff").is_file() or not list(mod.glob("*.iwd")):
+        raise ValueError("The OpenCJ mod directory needs mod.ff and an IWD file.")
+    args.mod_dir = str(mod)
+    if not getattr(args, "usermaps_dir", None):
+        game_root = Path(args.game_dir) if args.game_dir else None
+        if game_root is None and mod.parent.name.lower() == "mods":
+            game_root = mod.parent.parent
+        candidate = game_root / "usermaps" if game_root else None
+        if candidate is not None and candidate.is_dir():
+            args.usermaps_dir = str(candidate)
+        elif sys.stdin.isatty():
+            args.usermaps_dir = input(
+                "Existing CoD4 usermaps directory (Enter for an empty development map folder): "
+            ).strip().strip('"') or None
+        else:
+            args.usermaps_dir = None
+    if args.usermaps_dir:
+        maps = Path(args.usermaps_dir).expanduser().resolve()
+        if not maps.is_dir():
+            raise ValueError("The selected usermaps directory does not exist.")
+        args.usermaps_dir = str(maps)
+    plan_path.parent.mkdir(parents=True, exist_ok=True)
+    plan_path.write_text(json.dumps({
+        "game_dir": args.game_dir, "mod_dir": args.mod_dir, "download_game": args.download_game,
+        "usermaps_dir": args.usermaps_dir,
+    }, indent=2) + "\n")
+    plan_path.chmod(0o600)
+    return args
+
+
 def setup(args):
     """Prepare dependencies and schema, restoring the previous database running state."""
     check_prerequisites()
     env_path = dev.HERE / ".env"
     if not env_path.exists():
-        if not args.game_dir:
-            raise ValueError("First setup requires --game-dir; optionally supply --mod-dir.")
-        _, game_dir, mod_dir = dev.validate_installation(args)
-        validate_assets(game_dir, mod_dir, args.map)
         check_new_target()
+        supplied_game = Path(args.game_dir).resolve() if args.game_dir else None
+        prepared_game = development_download.acquire_game(supplied_game)
+        args.game_dir = str(prepared_game)
+        _, game_dir, mod_dir = dev.validate_installation(args)
+        maps = Path(args.usermaps_dir) if getattr(args, "usermaps_dir", None) else None
+        validate_assets(game_dir, mod_dir, args.map, maps)
         dev.initialize(args)
     else:
         print("Keeping existing .env and server configuration; setup options apply only on first run.")
@@ -112,7 +183,11 @@ def setup(args):
     configuration = dev.compose_configuration()
     server = configuration["services"]["server"]
     mounts = {mount["target"]: mount["source"] for mount in server["volumes"]}
-    validate_assets(Path(mounts["/game"]), Path(mounts["/mod-assets"]), server["environment"]["START_MAP"])
+    maps = Path(mounts["/game/usermaps"]) if "/game/usermaps" in mounts else None
+    validate_assets(
+        Path(mounts["/game"]), Path(mounts["/mod-assets"]),
+        server["environment"]["START_MAP"], maps,
+    )
     owned_volume = prepare_volume(configuration)
     # Build images without stopping an existing development session.
     dev.compose("build", "build", "server", "database-tools")
@@ -138,10 +213,13 @@ def setup(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     dev.add_initialization_arguments(parser, required=False)
+    parser.add_argument("--download-game", action="store_true", help="Obtain game files through interactive SteamCMD")
     args = parser.parse_args()
     try:
+        args = collect_inputs(args)
+        development_host.ensure_docker(dev.HERE / "local/downloads")
         setup(args)
-    except (ValueError, OSError, subprocess.SubprocessError) as error:
+    except (ValueError, RuntimeError, OSError, subprocess.SubprocessError) as error:
         print(f"Setup failed: {error}", file=sys.stderr)
         print("Existing configuration and data were preserved; fix the cause and rerun.", file=sys.stderr)
         return 1

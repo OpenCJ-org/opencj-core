@@ -4,7 +4,7 @@
     {
       "id": "setup-unit",
       "category": "portable",
-      "description": "Windows/Linux development setup, manual lifecycle, configuration preservation, migration recovery and explicit database selection.",
+      "description": "Guided Docker/Steam development setup, private acquisition, manual lifecycle, configuration preservation and migration recovery.",
       "requires": "Python 3 standard library; no initialized installation.",
       "effects": "Temporary files and bounded synthetic subprocesses; mocked external administration commands.",
       "files": [
@@ -17,7 +17,8 @@
         "dev-tools/tests/test_management_setup.py",
         "dev-tools/tests/test_setup_recovery.py",
         "dev-tools/tests/test_steam_setup.py",
-        "dev-tools/tests/test_development_setup.py"
+        "dev-tools/tests/test_development_setup.py",
+        "dev-tools/tests/test_guided_development.py"
       ],
       "commands": [],
       "mode": "unit"

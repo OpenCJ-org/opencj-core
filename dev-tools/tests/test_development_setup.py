@@ -74,15 +74,16 @@ class DevelopmentSetupTests(unittest.TestCase):
             setup.VOLUME_OWNER_LABEL + "=test-dev:/checkout", "test-dev_database",
         )
 
-    def test_missing_linux_assets_fail_before_any_docker_command(self):
+    def test_stock_windows_game_is_accepted_without_linux_libraries(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             (root / "main").mkdir()
             (root / "zone").mkdir()
             (root / "mod.ff").touch()
             (root / "mod.iwd").touch()
-            with self.assertRaisesRegex(ValueError, "steamclient.so"):
-                setup.validate_assets(root, root, "mp_killhouse")
+            (root / "zone/english").mkdir()
+            (root / "zone/english/mp_killhouse.ff").touch()
+            setup.validate_assets(root, root, "mp_killhouse")
 
     def test_stopped_database_is_stopped_again_after_setup_failure(self):
         self.assert_database_state_restored(was_running=False)

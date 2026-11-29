@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import re
 import secrets
+import shutil
 import subprocess
 import sys
 
@@ -34,6 +35,19 @@ def prepare_engine(root):
     run("git", "-C", str(root), "submodule", "update", "--init", "--", "cod4x-server")
 
 
+def docker_executable():
+    if shutil.which("docker") or sys.platform != "win32":
+        return "docker"
+    for base in (
+        Path(os.environ.get("LOCALAPPDATA", "")) / "Programs/DockerDesktop",
+        Path(os.environ.get("ProgramFiles", "C:/Program Files")) / "Docker/Docker",
+    ):
+        executable = base / "resources/bin/docker.exe"
+        if executable.is_file():
+            return str(executable)
+    return "docker"
+
+
 def run(*args):
     subprocess.run(args, cwd=HERE, check=True)
 
@@ -41,7 +55,7 @@ def run(*args):
 def compose_command(*args):
     if not (HERE / ".env").is_file():
         raise ValueError("Run init first.")
-    return ["docker", "compose", "--env-file", str(HERE / ".env"), *args]
+    return [docker_executable(), "compose", "--env-file", str(HERE / ".env"), *args]
 
 
 def compose(*args):
@@ -133,6 +147,16 @@ def initialize(args):
         )
     root, game_dir, mod_dir = validate_installation(args)
     project, volume = development_identity()
+    supplied_maps = getattr(args, "usermaps_dir", None)
+    if supplied_maps:
+        usermaps_dir = Path(supplied_maps).expanduser().resolve()
+        if not usermaps_dir.is_dir():
+            raise ValueError("The selected usermaps directory does not exist.")
+    elif (game_dir / "usermaps").is_dir():
+        usermaps_dir = game_dir / "usermaps"
+    else:
+        usermaps_dir = HERE / "local/usermaps"
+    dotenv(usermaps_dir)
     # Validate paths and options before initialization can fetch engine files.
     prepare_engine(root)
     runtime_dir = HERE / "local" / "runtime"
@@ -140,12 +164,16 @@ def initialize(args):
     (runtime_dir / "plugins").mkdir(exist_ok=True)
     (runtime_dir / "mods" / "opencj").mkdir(parents=True, exist_ok=True)
     (HERE / "local" / "sockets").mkdir(exist_ok=True)
+    if usermaps_dir == HERE / "local/usermaps":
+        usermaps_dir.mkdir(exist_ok=True)
     database_password = secrets.token_hex(CREDENTIAL_BYTES)
     # Both configurations must use the same fresh gameplay database credential.
     settings = {
         "SOURCE_ROOT": root.as_posix(),
         "GAME_DIR": game_dir.as_posix(),
         "MOD_DIR": mod_dir.as_posix(),
+        "USERMAPS_DIR": usermaps_dir.as_posix(),
+        "USERMAPS_GID": usermaps_dir.stat().st_gid if sys.platform != "win32" else 0,
         "DEV_UID": os.getuid() if sys.platform != "win32" else 0,
         "DEV_GID": os.getgid() if sys.platform != "win32" else 0,
         "GAME_GID": game_dir.stat().st_gid if sys.platform != "win32" else 0,
@@ -188,6 +216,9 @@ def add_initialization_arguments(parser, *, required=True):
     )
     parser.add_argument(
         "--mod-dir", help="Compiled assets directory; defaults to GAME_DIR/mods/opencj"
+    )
+    parser.add_argument(
+        "--usermaps-dir", help="Player's existing usermaps directory, mounted read-only"
     )
     parser.add_argument("--map", default="mp_killhouse")
     parser.add_argument("--port", default=28961, type=int)

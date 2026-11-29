@@ -45,6 +45,7 @@ services:
 
   server:
     <<: *development
+    user: "${DEV_UID}:${USERMAPS_GID:-${DEV_GID}}"
     group_add: ["${GAME_GID}"]
     command: ["bash", "/workspace/dev-tools/scripts/server.sh"]
     working_dir: /workspace/dev-tools/local/runtime
@@ -70,6 +71,12 @@ services:
       - type: bind
         source: ${GAME_DIR}
         target: /game
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${USERMAPS_DIR:-${GAME_DIR}/usermaps}
+        target: /game/usermaps
         read_only: true
         bind:
           create_host_path: false

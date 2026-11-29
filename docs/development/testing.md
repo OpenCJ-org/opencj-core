@@ -493,7 +493,23 @@ and level-ups the game sends, with hard TAS runs left out.
 The `setup-unit` group includes development setup checks for Windows identity
 and Compose settings, independent project/volume defaults, volume ownership,
 configuration preservation, database-before-server ordering, failed schema
-checks and restoration of the database's previous running state.
+checks and restoration of the database's previous running state. Guided setup
+checks additionally cover Docker reuse, unsupported host refusal, WSL reboot
+handling, published installer metadata, narrow Steam container mounts, login
+cache cleanup, incomplete download refusal and asset/notice publication.
+
+A real SteamCMD bootstrap can be exercised with
+`development_download.acquire_game(bootstrap_only=True)` from the scripts
+directory in a disposable checkout/project. It downloads the verified bootstrap,
+runs SteamCMD's self-update and quit without an account, and cleans its container
+and volume. This does not prove authenticated game acquisition. A full download
+requires an interactive terminal and an authorized Steam account; never put
+its password or Steam Guard code in a test fixture or captured setup log.
+
+Docker host installation must be tested on a disposable Windows or Ubuntu host.
+Mocked commands do not establish successful WSL/elevation/reboot handling or a
+real Docker Desktop installation. Do not exercise host installation on the live
+server merely to test the setup script.
 
 For actual setup validation, use a disposable worktree and project as described
 in [development setup](../setup/development.md#separate-test-installations).
@@ -504,7 +520,9 @@ down/up. Check that configuration hashes stay unchanged. Also reject an
 incomplete migration ledger without starting gameplay. Remove only that test
 project's containers, network and explicitly selected volumes afterward.
 
-On Windows, additionally verify Docker Desktop bind paths containing spaces and
+Verify a selected external usermaps directory is mounted read-only, that a newly
+added map file is visible without copying, and that a custom starting map resolves
+from that directory. On Windows, additionally verify bind paths containing spaces and
 the runtime volume's Linux symlinks. Simulating Windows configuration in Linux
 unit tests or running the Windows Compose overlay on Linux is not an actual
 Windows/Docker Desktop pass. Neither check establishes a human game connection.

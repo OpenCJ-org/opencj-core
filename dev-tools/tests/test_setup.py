@@ -83,6 +83,19 @@ class SetupTests(unittest.TestCase):
         self.assertIn("COMPOSE_PROJECT_NAME='test-second'", environment)
         self.assertIn("DATABASE_VOLUME='test-second_database'", environment)
 
+    def test_explicit_player_usermaps_are_referenced_without_copying(self):
+        maps = self.root / "player maps"
+        (maps / "mp_example").mkdir(parents=True)
+        fastfile = maps / "mp_example/mp_example.ff"
+        fastfile.write_bytes(b"player map")
+        self.args.usermaps_dir = str(maps)
+        with patch.object(dev, "run"):
+            dev.initialize(self.args)
+        environment = (self.here / ".env").read_text()
+        self.assertIn("USERMAPS_DIR='" + maps.as_posix() + "'", environment)
+        self.assertEqual(fastfile.read_bytes(), b"player map")
+        self.assertFalse((self.here / "local/usermaps").exists())
+
     def test_existing_engine_work_is_preserved(self):
         engine = self.root / "cod4x-server"
         engine.mkdir()
