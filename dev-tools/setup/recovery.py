@@ -60,6 +60,14 @@ def collect_files(instance):
             for child in names:
                 path = base / child
                 relative = path.relative_to(instance).as_posix()
+                # Container-only directory links look like files to os.walk on the host.
+                if relative in OMITTED_RUNTIME_DIRS:
+                    continue
+                if relative == 'runtime/mods/opencj/server.cfg' and path.is_symlink():
+                    if os.readlink(path) != '/run/opencj/server.cfg':
+                        raise ValueError('Unexpected runtime configuration link: ' + relative)
+                    # runtime.py recreates this link; the real configuration is already required above.
+                    continue
                 if name == 'runtime' and path.suffix.lower() in ('.log', '.ff', '.iwd', '.so'):
                     continue
                 files.append(relative)

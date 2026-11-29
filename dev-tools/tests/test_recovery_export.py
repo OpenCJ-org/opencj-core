@@ -55,6 +55,38 @@ class RecoveryExportTests(unittest.TestCase):
                 self.assertEqual(member.mode, 0o600)
                 self.assertEqual(archive.extractfile(member).read(), (self.instance / member.name).read_bytes())
 
+    def test_container_only_runtime_links_are_recreated_not_archived(self):
+        mod = self.instance / 'runtime/mods/opencj'
+        (mod / 'server.cfg').symlink_to('/run/opencj/server.cfg')
+        for name in ('maps', 'opencj'):
+            (mod / name).symlink_to(self.root / 'missing-container-scripts' / name,
+                                   target_is_directory=True)
+        (self.instance / 'runtime/usermaps').symlink_to(self.root / 'missing-container-maps',
+                                                       target_is_directory=True)
+        files = recovery.collect_files(self.instance)
+        self.assertIn('server.cfg', files)
+        self.assertNotIn('runtime/mods/opencj/server.cfg', files)
+        self.assertNotIn('runtime/mods/opencj/maps', files)
+        self.assertNotIn('runtime/mods/opencj/opencj', files)
+        self.assertNotIn('runtime/usermaps', files)
+        output = io.BytesIO()
+        recovery.pack_files(self.instance, files, output)
+        with tarfile.open(fileobj=io.BytesIO(output.getvalue()), mode='r:gz') as archive:
+            self.assertEqual(archive.extractfile('server.cfg').read(),
+                             (self.instance / 'server.cfg').read_bytes())
+            self.assertIn('runtime/mods/opencj/checkpoints/drafts/1_mp_fixture_easy.a', archive.getnames())
+
+    def test_runtime_configuration_link_to_another_secret_is_rejected(self):
+        link = self.instance / 'runtime/mods/opencj/server.cfg'
+        link.symlink_to(self.instance / 'secrets/runtime-password')
+        with self.assertRaisesRegex(ValueError, 'Unexpected runtime configuration link'):
+            recovery.collect_files(self.instance)
+
+    def test_operator_runtime_configuration_file_is_preserved(self):
+        relative = 'runtime/mods/opencj/server.cfg'
+        (self.instance / relative).write_text('operator runtime configuration')
+        self.assertIn(relative, recovery.collect_files(self.instance))
+
     def test_secret_symlinks_and_fifo_are_rejected_without_reading_them(self):
         candidate = self.instance / 'secrets/unexpected'
         candidate.symlink_to(self.instance / 'server.cfg')
