@@ -55,7 +55,7 @@ def restrict_receiver_ssh(account, target, public_key):
     """The key may only run rrsync in write-only mode inside target: no shell, no reading, no deleting."""
     rrsync = shutil.which('rrsync')
     if not rrsync:
-        raise RuntimeError('rrsync is missing; install the rsync package (Ubuntu 22.04 or newer ships it)')
+        raise RuntimeError('rrsync is missing; install the rsync package on a supported Ubuntu or Debian host')
     KEY_DIRECTORY.mkdir(mode=0o755, exist_ok=True)
     # sshd reads the key as the receiving user, who must be able to enter this
     # folder; mkdir alone would leave it root-only under setup's strict umask.

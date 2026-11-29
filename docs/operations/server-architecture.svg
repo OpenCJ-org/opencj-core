@@ -132,7 +132,7 @@
   <text x="582" y="446" font-size="13" font-weight="600" fill="#633806">Scheduled jobs <tspan font-weight="400" fill="#854F0B">(Europe/Amsterdam)</tspan></text>
   <text x="582" y="466" font-size="11.5" fill="#854F0B">backups 03:30 · pruning 04:15 · updates 05:00 · watchdog every 2 min</text>
 
-  <text x="60" y="499" font-size="14" font-weight="600" fill="#2C2C2A">Game host <tspan font-weight="400" fill="#5F5E5A">· rented Ubuntu 24.04 server · /srv/opencj</tspan></text>
+  <text x="60" y="499" font-size="14" font-weight="600" fill="#2C2C2A">Game host <tspan font-weight="400" fill="#5F5E5A">· rented Linux server · /srv/opencj</tspan></text>
   <text x="1060" y="499" text-anchor="end" font-size="11.5" fill="#5F5E5A">every server: own containers, Linux users and database account</text>
 
   <!-- Bottom firewall strip: what each crossing is allowed through -->

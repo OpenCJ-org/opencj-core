@@ -8,7 +8,7 @@ release=beta-0.1.0
 script_dir=$(cd -- "$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")" && pwd)
 
 usage() {
-    printf '%s\n' "OpenCJ $release server administration (Ubuntu 24.04 x86-64)" '' \
+    printf '%s\n' "OpenCJ $release server administration (Ubuntu 24.04 / Debian 13, x86-64)" '' \
         'First installation (from the release checkout):' \
         '  sudo bash opencj.sh install                 Ask which servers to create, then install them' \
         '  sudo bash opencj.sh install --plan FILE     Unattended, from a private JSON plan' \
@@ -58,18 +58,32 @@ case "$command" in
 esac
 
 source /etc/os-release
-if [[ "$ID" != ubuntu || "$VERSION_ID" != 24.04 || "$(uname -m)" != x86_64 ]]; then
-    echo 'This release supports Ubuntu 24.04 LTS on x86-64.' >&2
+case "${ID:-}:${VERSION_ID:-}" in
+    ubuntu:24.04|debian:13)
+        ;;
+    *)
+        echo 'This release supports Ubuntu 24.04 LTS and Debian 13 (trixie) on x86-64.' >&2
+        exit 1
+        ;;
+esac
+if [[ "$(uname -m)" != x86_64 ]]; then
+    echo 'An x86-64 host is required.' >&2
     exit 1
 fi
 privilege=()
 if [[ $(id -u) != 0 ]]; then
     privilege=(sudo)
 fi
-if ! command -v git >/dev/null || ! command -v python3 >/dev/null || ! command -v rsync >/dev/null \
-    || ! command -v gpg >/dev/null || ! command -v gpgconf >/dev/null; then
+missing_prerequisites=false
+for prerequisite in git python3 rsync gpg gpgconf sudo curl ssh adduser; do
+    if ! command -v "$prerequisite" >/dev/null; then
+        missing_prerequisites=true
+        break
+    fi
+done
+if [[ "$missing_prerequisites" == true || ! -f /usr/share/zoneinfo/Europe/Amsterdam ]]; then
     "${privilege[@]}" apt-get update
-    "${privilege[@]}" apt-get install -y git python3 ca-certificates curl rsync openssh-client passwd gnupg
+    "${privilege[@]}" apt-get install -y git python3 ca-certificates curl rsync openssh-client passwd adduser gnupg sudo tzdata
 fi
 if [[ -f "$script_dir/dev-tools/setup/install.py" ]]; then
     source_dir=$script_dir

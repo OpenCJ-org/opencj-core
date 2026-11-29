@@ -45,8 +45,8 @@ The [installation guide](../setup/server.md) explains every option in detail. In
 
 **Before you start**
 
-1. Rent a server with **Ubuntu 24.04 LTS (x86-64)**: at least 4 CPU cores, 8 GiB RAM
-   and **120 GiB disk** (16 GiB game files and maps, Docker images, backups, and a
+1. Rent a server with **Ubuntu 24.04 LTS or Debian 13 (trixie), x86-64**:
+   at least 4 CPU cores, 8 GiB RAM and **120 GiB disk** (16 GiB game files and maps, Docker images, backups, and a
    temporary second copy of everything during a migration).
 2. Log in as root (a fresh rented server) or as a user that can use `sudo`. As root,
    setup offers to create your **personal administrator account** and switch root
@@ -134,7 +134,7 @@ Everything under `/srv/opencj` is readable only by root. Never share
 | Watchdog: restart a hung game server; report crashes, stopped services, low disk | Every 2 minutes | Alerts |
 | Database backup, then copy to the external backup server | Nightly 03:30 | `opencj status`, alert on failure |
 | Delete unfinished runs not played for 6 months | Nightly 04:15 | `opencj status` (`last-prune.json`) |
-| Ubuntu security updates | Daily 05:00 | `journalctl -u apt-daily-upgrade` |
+| Host security updates | Daily 05:00 | `journalctl -u apt-daily-upgrade` |
 | Reboot, only when an update needs it | 05:30 | Servers start by themselves |
 | Housekeeping: old images, caches, old copies, game log | Sundays 04:30 | `journalctl -u opencj-housekeeping` |
 | Off-site: secure new uploads, then retention (on the receiver) | Hourly | `journalctl -u opencj-offsite-retention` |
@@ -363,4 +363,4 @@ acceptance is off, it is started for the refresh and switched off again.
   it with `configure` when someone should lose access.
 - Keep the alert channel private: logs are masked, but they still describe your
   servers.
-- Upgrade when a release is published; Ubuntu security updates install themselves.
+- Upgrade when a release is published; host security updates install themselves.

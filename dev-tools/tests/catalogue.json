@@ -4,7 +4,7 @@
     {
       "id": "setup-unit",
       "category": "portable",
-      "description": "Guided setup, configuration/migration preservation, root/sudo SSH hardening, idle Bash logout and backup recovery.",
+      "description": "Guided setup, configuration/migration preservation, Ubuntu/Debian host policies, root/sudo SSH hardening, idle Bash logout and recovery with running-container links.",
       "requires": "Python 3, Git and Bash with PTYs on Linux; no initialized installation.",
       "effects": "Temporary files and bounded synthetic subprocesses, including real Bash prompt timeout tests; mocked external administration commands.",
       "files": [
@@ -21,7 +21,8 @@
         "dev-tools/tests/test_guided_development.py",
         "dev-tools/tests/test_server_browser_setup.py",
         "dev-tools/tests/test_recovery_export.py",
-        "dev-tools/tests/test_backup_encryption.py"
+        "dev-tools/tests/test_backup_encryption.py",
+        "dev-tools/tests/test_host_platform_setup.py"
       ],
       "commands": [],
       "mode": "unit"
@@ -846,7 +847,7 @@
       "id": "server-setup",
       "category": "integration",
       "description": "Real release installation, repeat preservation, separate/shared databases, SSH forwarding and optional website.",
-      "requires": "Root on a disposable Ubuntu 24.04 host, Docker, Git, SSH keygen, network and supplied licensed CoD4/compiled mod assets.",
+      "requires": "Root on a disposable Ubuntu 24.04 or Debian 13 host, Docker, Git, SSH keygen, network and supplied licensed CoD4/compiled mod assets.",
       "effects": "Creates restricted fixture Linux users, images and owned Compose projects with synthetic databases; removes owned users, containers, volumes and credentials.",
       "files": [
         "dev-tools/tests/run-server-setup.py"
@@ -859,7 +860,7 @@
       "id": "setup-recovery",
       "category": "integration",
       "description": "Real configuration deferral/recreation, shared-database restore/refresh, interrupted schema upgrades and bounded receiver storage.",
-      "requires": "Root on a disposable Ubuntu 24.04 host with Docker, systemd, rsync, e2fsprogs, a prebuilt reviewed release image and supplied licensed assets.",
+      "requires": "Root on a disposable Ubuntu 24.04 or Debian 13 host with Docker, systemd, rsync, e2fsprogs, a prebuilt reviewed release image and supplied licensed assets.",
       "effects": "Creates and cleans owned Linux accounts, Compose projects, synthetic databases and a temporary 1 GiB receiver filesystem/mount unit. Updates the opencj command symlink on the disposable host.",
       "files": [
         "dev-tools/tests/run-setup-recovery.py"

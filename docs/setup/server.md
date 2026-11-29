@@ -8,23 +8,23 @@ each installation records its core revision, pinned engine revision, image ID an
 migration state. A release name in source does not mean its Git tag or compiled
 assets have already been published.
 
-The supported host is **Ubuntu 24.04 LTS, x86-64**, with root access or an account
-that can install prerequisites and use Docker. ARM and CoD2 are not supported by
-this installer. The existing development helper remains available for source
+Supported hosts are **Ubuntu 24.04 LTS or Debian 13 (trixie), x86-64**, with root
+access or an account that can install prerequisites and use Docker. ARM and CoD2
+are not supported by this installer. The existing development helper remains available for source
 work; this installer creates separate operational instances.
 
 ## Start from the provider's root login
 
-Use Ubuntu 24.04 LTS on x86-64. The public core and engine repositories can be
-cloned over HTTPS without a GitHub account, token or SSH private key. A production
-server that only downloads releases does not need GitHub write access.
+Use Ubuntu 24.04 LTS or Debian 13 (trixie) on x86-64. The public core and engine
+repositories can be cloned over HTTPS without a GitHub account, token or SSH
+private key. A production server that only downloads releases does not need GitHub write access.
 
 Create your personal administrator first (replace `operator` consistently with
 your chosen name). In the provider's root session:
 
 ```sh
 apt-get update
-apt-get install -y sudo git openssh-client ca-certificates nano
+apt-get install -y sudo adduser git openssh-client ca-certificates nano
 adduser operator
 usermod -aG sudo operator
 install -d -m 700 -o operator -g operator ~operator/.ssh
@@ -79,8 +79,8 @@ submodules. Do not copy your personal GitHub private key into root's home. See
 
 ## One entry point
 
-On a fresh **Ubuntu 24.04 LTS x86-64** host, configure your administrator's SSH
-access as above, then clone the reviewed release and run its entry point:
+On a fresh **Ubuntu 24.04 LTS or Debian 13 (trixie), x86-64** host, configure your
+administrator's SSH access as above, then clone the reviewed release and run its entry point:
 
 ```sh
 git clone https://github.com/OpenCJ-org/opencj-core.git
@@ -93,8 +93,10 @@ Use your configured Git SSH URL instead when needed. Git is the only tool needed
 to obtain the checkout (`sudo apt-get update && sudo apt-get install -y git` if
 missing). Do not initialize submodules recursively: setup initializes the exact
 engine pin it needs and builds inside Docker. It installs Python, rsync and Docker
-Engine/Compose using the existing host prerequisite helper. Your administrator
-uses sudo; runtime users never join the Docker group.
+Engine/Compose using the existing host prerequisite helper. Docker packages come
+from the matching Ubuntu/noble or Debian/trixie repository. Minimal hosts also
+receive administrator-account tools and timezone data; the game build/runtime remains in its Ubuntu container.
+Your administrator uses sudo; runtime users never join the Docker group.
 
 The standalone script from a **published** release clones its exact tag into
 `/opt/opencj/releases/beta-0.1.0`. Until that tag exists, use a reviewed checkout.
@@ -310,7 +312,8 @@ forwarding from another machine. Use a distinct port for each local database;
 zero disables host publication. No public MySQL port is opened automatically.
 Docker publishing can bypass ordinary host firewall expectations; use the cloud
 provider firewall as well. See the official
-[Docker Ubuntu installation guidance](https://docs.docker.com/engine/install/ubuntu/).
+[Docker Ubuntu installation guidance](https://docs.docker.com/engine/install/ubuntu/)
+or [Debian installation guidance](https://docs.docker.com/engine/install/debian/).
 
 ### Share another instance on the same machine
 
@@ -680,7 +683,7 @@ configuration and map assets; use the full migration export for relocation and t
 manual verified backup below for SQL plus runtime/configuration recovery. Periodically
 restore a backup into a disposable database. A successful dump is not a restore test.
 
-The host wizard separately offers **Ubuntu security updates** (default yes), at
+The host wizard separately offers **host security updates** (default yes), at
 **05:00 Europe/Amsterdam**, with package metadata refreshed 15 minutes earlier.
 Explicit timezone scheduling follows daylight saving without changing the host's
 timezone. Missed timers do not unexpectedly run maintenance immediately at boot.
@@ -688,11 +691,19 @@ Updates can restart affected services. Automatic reboot (default **yes**) happen
 when an update requires it, at a 05:30 check that skips while APT jobs are active. All
 OpenCJ services start again by themselves after a reboot.
 
-Only Ubuntu security origins are enabled by this policy. Pinned Docker images,
+Only the selected distribution's security origins are enabled by this policy.
+On Debian this selects `Debian-Security` rather than ordinary release or third-party
+updates. Pinned Docker images,
 OpenCJ releases and other third-party packages need their own reviewed upgrade
 procedure; unattended host updates do not rebuild containers. This configuration
-uses Ubuntu's [unattended-upgrades](https://ubuntu.com/server/docs/how-to/software/automatic-updates/)
+uses [unattended-upgrades](https://wiki.debian.org/UnattendedUpgrades)
 and timezone-aware [systemd timers](https://www.freedesktop.org/software/systemd/man/latest/systemd.time.html).
+
+Ubuntu's reboot check uses `/run/reboot-required`. Debian also checks pending kernel
+upgrades with `needrestart` in batch mode because that marker is not always supplied.
+The check itself never restarts services. An unknown/failed kernel probe fails the
+reboot unit visibly instead of guessing; inspect `journalctl -u opencj-security-reboot`.
+The scheduled reboot remains optional and runs only when required.
 
 ## Firewall and SSH
 
@@ -875,7 +886,7 @@ iterated password derivation, then fully decrypts each stream to discard to
 verify its password and integrity. No additional plaintext SQL dump or archive
 is written. The password reaches GnuPG through a private pipe; its symmetric
 password cache is disabled and its temporary state is removed. GnuPG is installed
-by the Ubuntu host setup. Encryption failure, disk exhaustion or interruption
+by the host setup. Encryption failure, disk exhaustion or interruption
 never replaces an earlier completed export; ordinary failures remove only that
 attempt's output. A forcibly killed process can leave an incomplete directory;
 keep prior complete exports and use a new destination on retry.

@@ -1,5 +1,5 @@
 """Scheduled maintenance: database backups (local and off-site), pruning of abandoned runs,
-a health watchdog with alerts, weekly housekeeping and Ubuntu security updates."""
+a health watchdog with alerts, weekly housekeeping and host security updates."""
 
 import argparse
 from datetime import datetime, timedelta, timezone
@@ -23,6 +23,7 @@ from configuration import DISCORD_WEBHOOK_GUIDE, MYSQL_IMAGE, ask, ask_int, ask_
 from configuration import prompt
 from configuration import validate_host, validate_port
 from operations import operation_lock, read_json, run, save_json, write_private
+from security_updates import host_distribution, security_origins
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'server-db/tools'))
@@ -144,7 +145,7 @@ def collect_database_maintenance(name, *, owns_database):
 
 
 def collect_updates():
-    enabled = ask_yes_no('Configure automatic Ubuntu security updates?', True)
+    enabled = ask_yes_no('Configure automatic host security updates?', True)
     result = {'enabled': enabled}
     if enabled:
         result['time'] = ask('Daily update time (Europe/Amsterdam)', '05:00', parse=validate_time)
@@ -388,19 +389,20 @@ def validate_updates(policy):
 
 
 def configure_updates(policy):
-    """Apply Ubuntu's security-only policy with timers in the requested timezone."""
+    """Apply the supported host's security-only policy with timezone-aware timers."""
     policy = validate_updates(policy)
     if not policy.get('enabled', False):
         return
     schedule = calendar(policy.get('time', '05:00'))
-    run(['apt-get', 'install', '-y', 'unattended-upgrades', 'tzdata'], timeout=1800)
+    distribution = host_distribution()
+    packages = ['unattended-upgrades', 'tzdata']
+    if distribution == 'debian' and policy.get('reboot'):
+        packages.append('needrestart')
+    run(['apt-get', 'install', '-y', *packages], timeout=1800)
     # Clear inherited origin lists so opting in does not silently enable all package upgrades.
     config = ('#clear Unattended-Upgrade::Allowed-Origins;\n'
               '#clear Unattended-Upgrade::Origins-Pattern;\n'
-              'Unattended-Upgrade::Allowed-Origins {\n'
-              '  "${distro_id}:${distro_codename}-security";\n'
-              '  "${distro_id}ESMApps:${distro_codename}-apps-security";\n'
-              '  "${distro_id}ESM:${distro_codename}-infra-security";\n};\n'
+              + security_origins(distribution) +
               'APT::Periodic::Enable "1";\nAPT::Periodic::Update-Package-Lists "1";\n'
               'APT::Periodic::Unattended-Upgrade "1";\n'
               'Unattended-Upgrade::Automatic-Reboot "false";\n')
@@ -421,9 +423,11 @@ def configure_updates(policy):
     # Unattended-upgrades' own reboot option reboots right after installing; a separate
     # timer reboots later and only while no APT job is still running.
     if policy.get('reboot'):
+        reboot_check = ' '.join(systemd_argument(argument) for argument in [
+            '/usr/bin/python3', '-B', ROOT / 'dev-tools/setup/security_updates.py', '--reboot-required'])
         managed_file(SYSTEMD / 'opencj-security-reboot.service',
                      '[Unit]\nDescription=Reboot after security updates when required\n'
-                     '[Service]\nType=oneshot\nExecCondition=/usr/bin/test -e /run/reboot-required\n'
+                     '[Service]\nType=oneshot\nTimeoutStartSec=3min\nExecCondition=' + reboot_check + '\n'
                      'ExecCondition=/bin/sh -c "! systemctl is-active --quiet apt-daily.service apt-daily-upgrade.service"\n'
                      'ExecStart=/usr/bin/systemctl reboot\n')
         managed_file(SYSTEMD / 'opencj-security-reboot.timer',
