@@ -4,7 +4,7 @@
     {
       "id": "setup-unit",
       "category": "portable",
-      "description": "Setup/migration preservation, deferred settings, fenced recovery, backup limits and explicit database selection.",
+      "description": "Windows/Linux development setup, manual lifecycle, configuration preservation, migration recovery and explicit database selection.",
       "requires": "Python 3 standard library; no initialized installation.",
       "effects": "Temporary files and bounded synthetic subprocesses; mocked external administration commands.",
       "files": [
@@ -16,7 +16,8 @@
         "dev-tools/tests/test_operations_setup.py",
         "dev-tools/tests/test_management_setup.py",
         "dev-tools/tests/test_setup_recovery.py",
-        "dev-tools/tests/test_steam_setup.py"
+        "dev-tools/tests/test_steam_setup.py",
+        "dev-tools/tests/test_development_setup.py"
       ],
       "commands": [],
       "mode": "unit"

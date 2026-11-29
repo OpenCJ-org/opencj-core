@@ -171,6 +171,16 @@ they do not replace review when dependencies, deployment methods or project
 requirements change.
 
 
+## Development setup
+
+Keep the Windows/Linux development setup separate from production provisioning:
+no OpenCJ host services or automatic startup. Lifecycle changes must start and
+check the selected database before gameplay, preserve volumes on ordinary
+shutdown, and keep repeat setup from rewriting configuration or bootstrapping
+unowned/nonempty data. Run `setup-unit` and an isolated fresh/repeat/lifecycle
+exercise from the test guide; distinguish Linux Docker checks from a real
+Windows Docker Desktop run.
+
 ## Release setup and dependencies
 
 Keep `opencj.sh`, `VERSION`, the release image and the server-installation guide

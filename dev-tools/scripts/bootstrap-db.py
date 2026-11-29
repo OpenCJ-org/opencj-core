@@ -39,13 +39,9 @@ def baseline_sql():
     return sql
 
 
-def bootstrap(db, database=DATABASE, runtime_account="opencj"):
-    """Refuse existing data; a partial failure requires deliberate recovery."""
-    if not re.fullmatch(r"[A-Za-z0-9_]+", database + runtime_account):
-        raise ValueError("Invalid database or runtime account")
-    if db.query("SELECT DATABASE();") != database:
-        raise RuntimeError("Selected database differs from bootstrap target")
-    existing_object_count = db.query(
+def is_empty(db):
+    """Include routines and events when deciding whether bootstrap is safe."""
+    return db.query(
         """
         SELECT
             (SELECT COUNT(*)
@@ -58,8 +54,16 @@ def bootstrap(db, database=DATABASE, runtime_account="opencj"):
              FROM information_schema.events
              WHERE event_schema = DATABASE());
         """
-    )
-    if existing_object_count != "0":
+    ) == "0"
+
+
+def bootstrap(db, database=DATABASE, runtime_account="opencj"):
+    """Refuse existing data; a partial failure requires deliberate recovery."""
+    if not re.fullmatch(r"[A-Za-z0-9_]+", database + runtime_account):
+        raise ValueError("Invalid database or runtime account")
+    if db.query("SELECT DATABASE();") != database:
+        raise RuntimeError("Selected database differs from bootstrap target")
+    if not is_empty(db):
         raise RuntimeError("Bootstrap requires an empty database; existing data was preserved.")
     if db.query(
         "SELECT COUNT(*) FROM mysql.user WHERE User="
@@ -114,19 +118,39 @@ def main():
         "--container",
         help="Explicit database container; otherwise use the selected Compose project",
     )
-    parser.add_argument("--confirm-empty", action="store_true")
-    parser.add_argument(
+    parser.add_argument("--host", help="MySQL host when running inside the Linux tools container")
+    modes = parser.add_mutually_exclusive_group(required=True)
+    modes.add_argument("--confirm-empty", action="store_true")
+    modes.add_argument(
+        "--initialize-if-empty", action="store_true",
+        help="Initialize an owned development volume, or verify its existing migration ledger",
+    )
+    modes.add_argument(
         "--check", action="store_true", help="Only validate the existing migration ledger"
     )
     options = parser.parse_args()
-    if not options.check and not options.confirm_empty:
-        parser.error(
-            "Creation requires --confirm-empty; this command never replaces an existing schema."
+    if options.host and options.container:
+        parser.error("Choose --host or --container, not both.")
+    if options.host:
+        session = MySQL(
+            None, DATABASE,
+            command=[
+                "mysql", "--protocol=TCP", "--host", options.host, "--user=root",
+                "--batch", "--raw", "--skip-column-names", "--unbuffered",
+                "--binary-as-hex", DATABASE,
+            ],
         )
-    container = options.container or compose_database_container()
-    with MySQL(container, DATABASE) as db:
+    else:
+        container = options.container or compose_database_container()
+        session = MySQL(container, DATABASE)
+    with session as db:
         migrate.lock_database(db, DATABASE)
-        migration_count = check(db) if options.check else bootstrap(db)
+        if options.check:
+            migration_count = check(db)
+        elif options.initialize_if_empty and not is_empty(db):
+            migration_count = check(db)
+        else:
+            migration_count = bootstrap(db)
     print(f"Database verified: {migration_count} recorded migrations.")
 
 

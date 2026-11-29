@@ -18,6 +18,14 @@ services:
     <<: *development
     command: ["bash", "/workspace/dev-tools/scripts/build.sh"]
 
+  database-tools:
+    <<: *development
+    profiles: ["tools"]
+    entrypoint: ["python3", "/workspace/dev-tools/scripts/bootstrap-db.py", "--host", "db"]
+    environment:
+      HOME: /tmp
+      MYSQL_PWD: ${DB_ROOT_PASSWORD}
+
   db:
     image: mysql:8.0
     environment:

@@ -3,6 +3,7 @@
 
 import argparse
 import ipaddress
+import json
 import os
 from pathlib import Path
 import re
@@ -37,10 +38,46 @@ def run(*args):
     subprocess.run(args, cwd=HERE, check=True)
 
 
-def compose(*args):
+def compose_command(*args):
     if not (HERE / ".env").is_file():
         raise ValueError("Run init first.")
-    run("docker", "compose", "--env-file", str(HERE / ".env"), *args)
+    return ["docker", "compose", "--env-file", str(HERE / ".env"), *args]
+
+
+def compose(*args):
+    run(*compose_command(*args))
+
+
+def compose_configuration():
+    """Read resolved settings without printing credentials."""
+    output = subprocess.check_output(
+        compose_command("config", "--format", "json"), cwd=HERE, text=True
+    )
+    return json.loads(output)
+
+
+def start_database():
+    compose("up", "-d", "--wait", "--wait-timeout", "330", "db")
+
+
+def check_database():
+    # The SQL transport uses POSIX pipes; run it inside Linux on both host platforms.
+    compose("run", "--rm", "--no-deps", "-T", "database-tools", "--check")
+
+
+def start_server(*, restart=False):
+    start_database()
+    check_database()
+    if restart:
+        compose("up", "-d", "--wait", "--force-recreate", "server")
+    else:
+        compose("up", "-d", "--wait", "server")
+
+
+def build_engine():
+    compose("stop", "server")
+    compose("build", "build", "server", "database-tools")
+    compose("run", "--rm", "--no-deps", "-T", "build")
 
 
 def dotenv(value):
@@ -76,6 +113,16 @@ def validate_installation(args):
     return root, game_dir, mod_dir
 
 
+def development_identity():
+    project = os.environ.get("COMPOSE_PROJECT_NAME", "opencj-dev")
+    volume = os.environ.get("DATABASE_VOLUME", project + "_database")
+    if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", project):
+        raise ValueError("Invalid COMPOSE_PROJECT_NAME.")
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]+", volume):
+        raise ValueError("Invalid DATABASE_VOLUME.")
+    return project, volume
+
+
 def initialize(args):
     """Validate the checkout and create private configuration for a new installation."""
     if HERE.name != "dev-tools":
@@ -85,6 +132,7 @@ def initialize(args):
             "Already initialized. Edit .env and local/runtime/mods/opencj/opencj-dev.cfg to adjust settings; existing configuration was preserved."
         )
     root, game_dir, mod_dir = validate_installation(args)
+    project, volume = development_identity()
     # Validate paths and options before initialization can fetch engine files.
     prepare_engine(root)
     runtime_dir = HERE / "local" / "runtime"
@@ -95,21 +143,27 @@ def initialize(args):
     database_password = secrets.token_hex(CREDENTIAL_BYTES)
     # Both configurations must use the same fresh gameplay database credential.
     settings = {
-        "SOURCE_ROOT": root,
-        "GAME_DIR": game_dir,
-        "MOD_DIR": mod_dir,
-        "DEV_UID": os.getuid(),
-        "DEV_GID": os.getgid(),
-        "GAME_GID": game_dir.stat().st_gid,
+        "SOURCE_ROOT": root.as_posix(),
+        "GAME_DIR": game_dir.as_posix(),
+        "MOD_DIR": mod_dir.as_posix(),
+        "DEV_UID": os.getuid() if sys.platform != "win32" else 0,
+        "DEV_GID": os.getgid() if sys.platform != "win32" else 0,
+        "GAME_GID": game_dir.stat().st_gid if sys.platform != "win32" else 0,
         "DB_PASSWORD": database_password,
         "DB_ROOT_PASSWORD": secrets.token_hex(CREDENTIAL_BYTES),
         "SERVER_PORT": args.port,
         "BIND_IP": args.bind_ip,
         "START_MAP": args.map,
+        "COMPOSE_PROJECT_NAME": project,
+        "DATABASE_VOLUME": volume,
     }
+    if sys.platform == "win32":
+        settings["COMPOSE_PATH_SEPARATOR"] = "|"
+        settings["COMPOSE_FILE"] = "compose.yaml|compose.windows.yaml"
     config = runtime_dir / "mods" / "opencj" / "opencj-dev.cfg"
     if config.exists():
         raise ValueError(f"Existing server configuration preserved: {config}")
+    # Game scripts append the CoD version (4) to this database base name.
     config.write_text(
         'set sv_hostname "OpenCJ Development"\n'
         'set sv_punkbuster "0"\nset sv_allowDownload "1"\n'
@@ -124,7 +178,23 @@ def initialize(args):
     )
     env_file.chmod(0o600)
     print(
-        "Initialized. Follow ../docs/setup/development.md: create the external volume, start db, bootstrap the empty schema, then build and start the server."
+        "Initialized. Run python scripts/setup-dev.py to prepare the database and build tools."
+    )
+
+
+def add_initialization_arguments(parser, *, required=True):
+    parser.add_argument(
+        "--game-dir", required=required, help="Existing CoD4 directory containing main/ and zone/"
+    )
+    parser.add_argument(
+        "--mod-dir", help="Compiled assets directory; defaults to GAME_DIR/mods/opencj"
+    )
+    parser.add_argument("--map", default="mp_killhouse")
+    parser.add_argument("--port", default=28961, type=int)
+    parser.add_argument(
+        "--bind-ip",
+        default="127.0.0.1",
+        help="Host IP to publish; use a LAN/VPN IP for remote play",
     )
 
 
@@ -135,39 +205,23 @@ def main():
     init_parser = commands.add_parser(
         "init", help="Initialize the CoD4 submodule and create local configuration"
     )
-    init_parser.add_argument(
-        "--game-dir", required=True, help="Existing CoD4 directory containing main/ and zone/"
-    )
-    init_parser.add_argument(
-        "--mod-dir", help="Compiled assets directory; defaults to GAME_DIR/mods/opencj"
-    )
-    init_parser.add_argument("--map", default="mp_killhouse")
-    init_parser.add_argument("--port", default=28961, type=int)
-    init_parser.add_argument(
-        "--bind-ip",
-        default="127.0.0.1",
-        help="Host IP to publish; use the server's LAN/VPN IP for remote play",
-    )
-    for command in ("build", "up", "down", "logs", "restart", "check", "db-shell"):
+    add_initialization_arguments(init_parser)
+    for command in ("build", "up", "down", "logs", "restart", "check", "status", "db-shell"):
         commands.add_parser(command)
     args = parser.parse_args()
     try:
         if args.command == "init":
-            if sys.platform != "linux":
-                raise ValueError("Run init on the Ubuntu server through SSH.")
             initialize(args)
         elif args.command == "build":
-            compose("stop", "server")
-            compose("build", "build", "server")
-            compose("run", "--rm", "--no-deps", "build")
+            build_engine()
         elif args.command == "up":
-            compose("up", "-d", "--wait", "db")
-            run(sys.executable, str(HERE / "scripts/bootstrap-db.py"), "--check")
-            compose("up", "-d", "--wait", "server")
+            start_server()
         elif args.command == "restart":
-            compose("restart", "server")
+            start_server(restart=True)
         elif args.command == "down":
             compose("down")
+        elif args.command == "status":
+            compose("ps", "--all")
         elif args.command == "logs":
             compose("logs", "-f", "server")
         elif args.command == "db-shell":

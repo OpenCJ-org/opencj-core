@@ -1,93 +1,132 @@
-# Getting started
+# Development setup
 
-For operational servers, use the [single-script server installer](server.md).
-The commands below remain the development workflow.
+Use the separate development setup for Windows or Linux. It builds the Linux
+engine in Docker and prepares a private local database. OpenCJ has no host
+service, scheduled task or automatic restart policy; you control it with
+`dev.py`. For an operational server, use the [server installer](server.md).
 
-Use an Ubuntu 24.04 x86_64 development host with Docker Engine, Compose v2,
-Git and Python 3. The container build supplies the 32-bit compiler toolchain.
-The optional host helper is `dev-tools/scripts/install-host.sh`; review it before use.
+## Prerequisites
 
-Obtain the complete core checkout and initialize only the needed engine:
+- An x86_64 Windows or Linux machine, Git and Python 3.10 or later on PATH.
+- Docker Engine with Compose v2.20 or later on Linux, or
+  [Docker Desktop with Linux containers](https://docs.docker.com/desktop/setup/install/windows-install/)
+  on Windows. Start Docker before running setup. Setup checks these dependencies;
+  it does not install host packages or change system services.
+- A complete core checkout. Setup initializes only a missing pinned
+  `cod4x-server` submodule and preserves an existing engine checkout and changes.
+  Do not initialize optional nested engine submodules with `--recursive`.
+- Licensed CoD4 assets: `main/`, `zone/`, matching CoD4x support IWDs and
+  **Linux** Steam bridge libraries, including `steamclient.so`. A Windows game
+  installation alone does not supply those Linux libraries. Supply the authorized
+  server assets separately; setup does not download proprietary game files.
+- Matching compiled OpenCJ `mod.ff` and IWD files. Windows CoD4 Mod Tools remains
+  a separate prerequisite for rebuilding client fastfiles.
 
-```sh
-git submodule update --init -- cod4x-server
+Keep checkout shell scripts as LF (the repository attributes specify this).
+The container provides the 32-bit compiler and MySQL client; neither needs to be
+installed on the host. Only the game port is published, on loopback by default.
+
+## Prepare once
+
+From the core root, on Windows PowerShell:
+
+```powershell
+python dev-tools/scripts/setup-dev.py --game-dir "D:/Games/CoD4-server" --mod-dir "D:/Games/OpenCJ-assets"
 ```
 
-Do not add `--recursive`: optional inherited engine gitlinks are not part of the
-supported build. CoD2 developers can initialize `libcod` separately. The core commit pins compatible engine revisions; do not replace those pins
-with a branch's latest revision as an initialization step.
-
-## External assets
-
-Provide a licensed CoD4 game installation with `main/`, `zone/`, the matching
-CoD4x support IWDs and Steam bridge libraries. Provide matching compiled OpenCJ
-`mod.ff` and IWD assets. Stock game files and Windows Mod Tools are separate
-prerequisites; source checkout does not supply them.
-
-## Empty development database
-
-Run from `dev-tools`. Set `GAME_DIR` and `MOD_DIR` in your shell to your own
-licensed game installation and compiled OpenCJ mod directory:
+On Linux:
 
 ```sh
-python3 dev.py init --game-dir "$GAME_DIR" --mod-dir "$MOD_DIR"
-docker volume create opencj-dev_database
-docker compose up -d --wait db
-python3 scripts/bootstrap-db.py --confirm-empty
-python3 dev.py build
-python3 dev.py up
+python3 dev-tools/scripts/setup-dev.py --game-dir "$GAME_DIR" --mod-dir "$MOD_DIR"
 ```
 
-Initialization preserves existing configuration and engine work. It creates
-private credentials in `.env` and `local/runtime/mods/opencj/opencj-dev.cfg`.
-Keep both files. The default game bind address is loopback; choose a reachable
-LAN/VPN address with `--bind-ip` and a suitable `--port` for remote play.
+If omitted, `--mod-dir` defaults to `GAME_DIR/mods/opencj`. The initial map is
+`mp_killhouse`; select another installed map with `--map`. Use `--port` to change
+the default 28961 and `--bind-ip` to publish on a LAN/VPN address.
 
-The database bootstrap refuses any existing tables, routines or events. It
-imports the versioned baseline, applies every numbered migration with checksums,
-and narrows gameplay permissions. A partial failure is not replayed blindly:
-inspect the disposable database and its ledger before deliberate recovery.
-It creates no player accounts, player runs or private moderation rules.
+Setup creates ignored `dev-tools/.env` and
+`dev-tools/local/runtime/mods/opencj/opencj-dev.cfg`, with generated credentials.
+Keep both files. It builds the images and missing engine, prepares a dedicated
+database volume, and initializes an empty owned schema with every numbered
+migration and the gameplay permission policy. It creates no player data.
 
-Compose's database healthcheck tests connectivity only. `dev.py up` also checks
-that the full migration ledger matches the checkout before starting gameplay.
-The named database volume is external: normal Compose teardown preserves it.
-Backups are still necessary.
+When setup finishes, a database that was stopped is stopped again. A running
+database stays running; the game server is not started or restarted by setup.
+Rerunning without arguments preserves configuration, credentials and data,
+checks the migration ledger and builds a missing engine. Existing engine output
+is kept; use `dev.py build` after source changes. Setup arguments apply only to
+a fresh installation; edit the private configuration for later changes.
+
+An existing volume without this checkout/project's ownership label is only
+verified, never bootstrapped. A partial or outdated schema fails with its data
+preserved: use the documented migration/recovery procedure instead of retrying
+destructive initialization.
+
+On Windows, runtime files and Linux symlinks live in a project-specific Docker
+volume. The server reads the editable host configuration on each start.
+Source and asset directories remain bind mounts. The development containers
+use container UID 0 on Windows to write the Linux volume; no Windows
+administrator account or OpenCJ service is created.
+
+## Daily commands
+
+Run from `dev-tools`, using `python3` on Linux or `python` on Windows:
+
+| Command | Effect |
+| --- | --- |
+| `python dev.py up` | Starts the database, waits for health, verifies migrations, then starts the server. |
+| `python dev.py down` | Stops/removes this project's containers and network, preserving volumes and data. |
+| `python dev.py restart` | Starts/checks the database before recreating the game server. |
+| `python dev.py build` | Stops the game server and clean-builds the native engine; run `up` afterward. |
+| `python dev.py status` | Shows running and stopped containers without starting anything. |
+| `python dev.py logs` | Follows the server log; Ctrl+C stops following. |
+| `python dev.py check` | Checks Compose configuration and the running database's tables/routines. |
+| `python dev.py db-shell` | Opens a shell using the gameplay database account. |
+
+Connect your game client to `127.0.0.1:28961` for the defaults. For a remote
+client, select a reachable bind address and handle your own firewall settings.
+No automatic backups or schema upgrades are performed. Ordinary `down` retains
+the database and Windows runtime volume; do not use `down --volumes` or remove
+volumes to stop development. See [database safety](../operations/database.md).
+
+For an existing development checkout, run `scripts/setup-dev.py` once to build
+the database-tools image before using the updated lifecycle commands.
+The lower-level `dev.py init` remains available for configuration-only setup.
 
 ## Separate test installations
 
-Each installation needs its own source worktree, generated configuration,
-Compose project, database volume and host port. Before running the same setup
-commands in a separate worktree, select unique names in that shell:
+Use a separate source worktree, project, database volume and port. Set
+`COMPOSE_PROJECT_NAME` before first setup; the generated `.env` records it and
+defaults `DATABASE_VOLUME` to `PROJECT_database`.
+
+Linux:
 
 ```sh
-export COMPOSE_PROJECT_NAME=opencj-test
-export DATABASE_VOLUME=opencj-test_database
-python3 dev.py init --game-dir "$GAME_DIR" --mod-dir "$MOD_DIR" --port 28962
-docker volume create "$DATABASE_VOLUME"
-docker compose up -d --wait db
-python3 scripts/bootstrap-db.py --confirm-empty
-python3 dev.py build
-python3 dev.py up
+COMPOSE_PROJECT_NAME=opencj-test python3 dev-tools/scripts/setup-dev.py --game-dir "$GAME_DIR" --mod-dir "$MOD_DIR" --port 28962
 ```
 
-Run these commands from that worktree's `dev-tools` directory. Keep both variables
-set for later commands against that installation; changing only the project name
-would still use the default database volume. The bootstrap/check helper selects
-the running `db` service from the same Compose project. Its optional
-`--container` argument is for explicitly selected standalone test containers.
+Windows PowerShell:
 
-## Existing databases
+```powershell
+$env:COMPOSE_PROJECT_NAME = "opencj-test"
+python dev-tools/scripts/setup-dev.py --game-dir "D:/Games/CoD4-server" --mod-dir "D:/Games/OpenCJ-assets" --port 28962
+Remove-Item Env:COMPOSE_PROJECT_NAME
+```
 
-Do not run bootstrap against an existing installation. Back up first, stop
-writers and use `server-db/tools/migrate.py status` and the documented upgrade
-procedure. `adopt-020` only recognizes the specifically supported post-020 legacy
-schema; it is not a general upgrade shortcut. See [database safety](../operations/database.md).
+For later commands the saved settings are sufficient. Shell environment values
+override `.env`; clear stale project/volume overrides before switching checkouts.
+Changing only the project on an older installation does not change its
+explicitly named external database volume. Never point disposable tests at
+a live volume.
 
-## Verification limits
+## Existing databases and verification
 
-The automated fresh-database test requires no private backups or game files.
-Game/client verification additionally requires the external assets and a player
-connection. A successful container start is not proof that every map, client
-build, or Windows Mod Tools installation works. Record those checks for your
-installation instead of copying someone else's acceptance log.
+Back up first, stop writers and use `server-db/tools/migrate.py status` and the
+[database upgrade procedure](../operations/database.md). The supported
+`adopt-020` operation recognizes only its specific historical schema.
+
+Portable setup tests cover generated Windows settings and failure/preservation
+behavior. Docker integration on Linux is separate from end-to-end Docker
+Desktop validation. A successful container start is not proof of a human client
+connection, map compatibility or a Windows Mod Tools build. See the
+[test guide](../development/testing.md) for the checks and their limits.
