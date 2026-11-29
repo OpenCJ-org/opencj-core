@@ -4,9 +4,9 @@
     {
       "id": "setup-unit",
       "category": "portable",
-      "description": "Guided Docker/Steam development setup, automatic browser registration, private acquisition, manual lifecycle, configuration preservation and migration recovery.",
-      "requires": "Python 3 standard library; no initialized installation.",
-      "effects": "Temporary files and bounded synthetic subprocesses; mocked external administration commands.",
+      "description": "Guided setup, configuration/migration preservation, root/sudo SSH hardening, idle Bash logout and backup recovery.",
+      "requires": "Python 3, Git and Bash with PTYs on Linux; no initialized installation.",
+      "effects": "Temporary files and bounded synthetic subprocesses, including real Bash prompt timeout tests; mocked external administration commands.",
       "files": [
         "dev-tools/tests/test_setup.py",
         "dev-tools/tests/test_bootstrap_target.py",
