@@ -13,7 +13,15 @@ game assets or network access. SQL-client and backup-stream tests use short-live
 Discord uses a temporary Unix socket. Failures,
 empty unit suites and skipped unit tests produce a nonzero exit status.
 
-The setup tests check root-versus-sudo hardening defaults and refusal without
+Migration preservation tests also exercise the real 2 GiB free-space reserve.
+If `/tmp` is a smaller memory-backed filesystem, as on a small Debian VM, run
+with `TMPDIR=/var/tmp` to use disk-backed temporary storage with more than 2 GiB free.
+This changes test scratch storage, not the installer's asset staging directory.
+
+The setup tests check Ubuntu/Debian Docker repository selection, security-only
+APT policies and required/current/unknown kernel reboot states with mocked host commands.
+Recovery checks cover a running release's container-only links, preserved drafts and rejection
+of unexpected configuration links. They also check root-versus-sudo hardening defaults and refusal without
 administrator login/sudo proof. They also run real Bash processes: the idle timer
 is present only in interactive SSH login shells, is not exported to child scripts,
 and expires at a prompt after a foreground command finishes. The PTY expiry check
@@ -570,7 +578,7 @@ preservation. They do not establish live network behavior.
 
 ## Operational setup and migration checks
 
-Run `server-setup` as root only on a disposable Ubuntu 24.04 host. It creates
+Run `server-setup` as root only on a disposable Ubuntu 24.04 or Debian 13 host. It creates
 restricted Linux service accounts as well as isolated Docker resources; running
 it against an administrator's workstation does not prove fresh-host provisioning.
 The `setup-unit` group (including `test_operations_setup.py`: off-site retention,
@@ -598,7 +606,7 @@ prefixes, damaged gzip input, interrupted asset publication, shared-writer fenci
 Steam download completion/privacy and receiver mount refusal. These are offline
 checks with synthetic files and mocked administrative commands.
 
-On a disposable Ubuntu 24.04 host, after building a reviewed release image and
+On a disposable Ubuntu 24.04 or Debian 13 host, after building a reviewed release image and
 supplying licensed game/client assets, run:
 
 ```sh
