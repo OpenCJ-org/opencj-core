@@ -35,13 +35,15 @@ class ServerSetupTests(unittest.TestCase):
         self.answers = {'name': 'main', 'bind_ip': '127.0.0.1', 'game_assets': str(self.game), 'mod_assets': str(self.mod),
                         'database': {'mode': 'new'}, 'backups': {'enabled': False},
                         'geoip': {'enabled': False}, 'pruning': {'enabled': False}}
+        self.answers['downloads'] = {'mode': 'managed', 'port': 38081}
         self.instance = self.root / 'instance'
         self.instance.mkdir()
 
     def prepared(self):
         settings = install.initialize_instance(self.instance, self.answers)
+        settings['linux_accounts'] = {'downloads': {'uid': os.getuid(), 'gid': os.getgid()}}
         if settings['database'].get('transport') == 'ssh':
-            settings['linux_accounts'] = {'tunnel': {'uid': os.getuid(), 'gid': os.getgid()}}
+            settings['linux_accounts']['tunnel'] = {'uid': os.getuid(), 'gid': os.getgid()}
         install.prepare_instance(self.instance, settings)
         return settings
 
@@ -179,6 +181,7 @@ class ServerSetupTests(unittest.TestCase):
             output.writestr('mod.ff', b'fixture')
             output.writestr('mod.iwd', b'fixture')
         recovered = install.load_installation(self.instance)
+        recovered['linux_accounts'] = {'downloads': {'uid': os.getuid(), 'gid': os.getgid()}}
         install.prepare_instance(self.instance, recovered)
         self.assertEqual(recovered['database']['password'], original_password)
         self.assertEqual(recovered['state'], 'prepared')
@@ -288,6 +291,7 @@ class ServerSetupTests(unittest.TestCase):
             settings = install.initialize_instance(self.instance, self.answers)
         self.assertEqual(settings['browser_host'], '192.0.2.20')
         saved = install.load_installation(self.instance)
+        saved['linux_accounts'] = {'downloads': {'uid': os.getuid(), 'gid': os.getgid()}}
         with patch('server_browser.socket.socket', side_effect=AssertionError('Must reuse saved host')):
             install.prepare_instance(self.instance, saved)
             original = (self.instance / 'server.cfg').read_bytes()

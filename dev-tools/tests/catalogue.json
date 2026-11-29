@@ -948,6 +948,19 @@
       "commands": [
         "sudo python3 -B dev-tools/tests/run-encrypted-recovery.py"
       ]
+    },
+    {
+      "id": "fast-downloads",
+      "category": "integration",
+      "description": "Native HMAC tickets with real nginx: access denial, range/concurrent downloads, readiness and key rotation.",
+      "requires": "Linux, Docker Compose, gcc with 32-bit development support, initialized engine, its built libtomcrypt.a, nginx image.",
+      "effects": "Builds a temporary native fixture and starts an isolated loopback HTTP container/network; deletes owned files and containers in finally.",
+      "files": [
+        "dev-tools/tests/run_fast_downloads.py"
+      ],
+      "commands": [
+        "python3 -B dev-tools/tests/run_fast_downloads.py --tomcrypt-library /path/to/pinned-engine/lib/libtomcrypt.a"
+      ]
     }
   ]
 }

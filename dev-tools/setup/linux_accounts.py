@@ -11,6 +11,8 @@ def ensure_accounts(settings):
     if os.geteuid() != 0:
         raise RuntimeError('Run with sudo: setup provisions restricted Linux service accounts')
     roles = ['game']
+    if settings.get('downloads', {}).get('mode') == 'managed':
+        roles.append('downloads')
     if settings['database'].get('transport') == 'ssh':
         roles.append('tunnel')
     if settings['database']['mode'] == 'new':

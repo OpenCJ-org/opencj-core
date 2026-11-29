@@ -17,7 +17,7 @@ RULE_COMMENT = 'opencj-setup'
 
 def collect_firewall():
     print('A firewall blocks all incoming connections except SSH, the game servers and the website.', flush=True)
-    return {'enabled': ask_yes_no('Configure the host firewall (ufw)?', True)}
+    return {'enabled': ask_yes_no('Configure the host firewall (allow SSH and selected OpenCJ services; block other incoming connections)?', True)}
 
 
 def ssh_ports():
@@ -40,6 +40,8 @@ def wanted_rules(plan, installations, extra_ssh_ports=()):
         if settings.get('bind_ip', '0.0.0.0') != '127.0.0.1':
             rules.append((settings['port'], 'udp', 'allow'))
             rules.append((settings['port'], 'tcp', 'allow'))
+        if settings.get('downloads', {}).get('mode') == 'managed' and settings.get('bind_ip') != '127.0.0.1':
+            rules.append((settings['downloads']['port'], 'tcp', 'allow'))
         if settings.get('website', {}).get('domain'):
             rules.append((80, 'tcp', 'allow'))
             rules.append((443, 'tcp', 'allow'))

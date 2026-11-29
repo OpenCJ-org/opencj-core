@@ -110,6 +110,8 @@ def compose_document(settings, instance):
         })
         document['services']['db-tunnel'] = tunnel
         server['depends_on'] = {'db-tunnel': {'condition': 'service_started'}}
+    from fast_downloads import add_service
+    add_service(document, settings, instance)
     return document
 
 

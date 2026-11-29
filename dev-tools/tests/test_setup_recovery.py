@@ -2,6 +2,7 @@
 
 from contextlib import ExitStack
 import gzip
+import os
 from pathlib import Path
 import tempfile
 import shutil
@@ -40,6 +41,7 @@ class RecoveryTests(unittest.TestCase):
             'name': 'main', 'game_assets': str(game), 'mod_assets': str(mod),
             'database': {'mode': 'new'}, 'backups': {'enabled': False},
             'pruning': {'enabled': False}, 'geoip': {'enabled': False}})
+        self.settings['linux_accounts'] = {'downloads': {'uid': os.getuid(), 'gid': os.getgid()}}
         install.prepare_instance(self.instance, self.settings)
         self.settings['state'] = 'ready'
         install.save_installation(self.instance, self.settings)

@@ -11,7 +11,7 @@ import secrets
 from accounts import provision_owned_account
 from assets import sha256_file
 from compose_config import bind, connection_host, database_network, LOGGING
-from configuration import ask, ask_port, choose_port, safe_cvar, validate_port
+from configuration import ask, choose_port, safe_cvar, validate_port
 from operations import run, save_json, write_private
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -59,7 +59,7 @@ def parse_aliases(text):
     return aliases
 
 
-def collect_website(game_port, *, current=None, game_address=''):
+def collect_website(game_port, *, current=None, game_address='', reserved_ports=()):
     """Ask for the public website; with a domain it is served over HTTPS on ports 80/443.
 
     current holds the existing website settings when they are being changed; they
@@ -73,16 +73,23 @@ def collect_website(game_port, *, current=None, game_address=''):
                  current.get('domain', ''), parse=validate_domain)
     result = {'domain': domain, 'aliases': [], 'bind_ip': current.get('bind_ip', '127.0.0.1')}
     if domain:
-        aliases = parse_aliases(ask('Other domains that open the same website, comma-separated, for example'
+        def validate_aliases(text):
+            aliases = parse_aliases(text)
+            if domain in aliases:
+                raise ValueError('the main domain cannot also be an extra domain')
+            return aliases
+
+        aliases = ask('Other domains that open the same website, comma-separated, for example'
                                     ' opencj.net (they redirect to ' + domain + '; "none" for none)',
-                                    ', '.join(current.get('aliases', [])) or 'none'))
-        if domain in aliases:
-            raise ValueError('The main domain cannot also be an extra domain')
+                                    ', '.join(current.get('aliases', [])) or 'none', parse=validate_aliases)
         result['aliases'] = aliases
-    result['port'] = current.get('port') or ask_port('Local website port (for checks and tunnels)', choose_port(8090))
-    default_address = (game_address or domain or 'localhost') + ':' + str(game_port)
-    result['connect_address'] = ask('Game address shown on the website', current.get('connect_address')
-                                    or default_address)
+    result['port'] = current.get('port') or choose_port(8090, reserved_ports=reserved_ports)
+    print('Local website port: ' + str(result['port']) + ' (selected automatically). The website will show '
+          'this game server\'s connection address.', flush=True)
+    result['connect_address'] = game_address + ':' + str(game_port) if game_address else ''
+    if current:
+        result['connect_address'] = ask('Game connection shown on website (hostname:port or IPv4:port)',
+                                        current['connect_address'])
     result['discord_invite'] = ask('Discord invite URL, or disabled',
                                    current.get('discord_invite', DEFAULT_DISCORD_INVITE) or 'disabled',
                                    parse=validate_invite)

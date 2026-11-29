@@ -26,6 +26,7 @@ import source as source_export
 import service_control
 from database_maintenance import DatabaseMaintenance
 import website as managed_website
+import fast_downloads
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'server-db/tools'))
@@ -63,6 +64,7 @@ def start_services(instance, settings, *, recreate=False, active_map=''):
     """
     if recreate and owns_database(settings):
         install.compose(instance, settings, 'up', '-d', '--wait', 'db', timeout=360)
+    fast_downloads.start(instance, settings, recreate=recreate)
     recreation = ['--force-recreate', '--no-deps'] if recreate else []
     install.compose(instance, settings, 'up', '-d', *recreation, '--remove-orphans', '--wait', '--wait-timeout',
                     str(SERVICE_START_TIMEOUT_SECONDS), 'server', log=instance / 'setup.log',
@@ -163,6 +165,7 @@ def ask_map(current):
 
 def collect_changes(settings, other_ports, *, can_be_on_demand=True):
     """Ask each changeable setting with its current value as the default."""
+    from configuration import configured_ports
     changed = dict(settings)
 
     def parse_hostname(text):
@@ -170,7 +173,8 @@ def collect_changes(settings, other_ports, *, can_be_on_demand=True):
 
     def parse_port(text):
         port = int(text)
-        if port in other_ports:
+        own_support_ports = set(configured_ports(settings)) - {settings['port']}
+        if port in other_ports | own_support_ports:
             raise ValueError('another server on this machine uses that port')
         if not 1024 <= port <= 65535:
             raise ValueError('use a port from 1024 to 65535')
@@ -185,9 +189,12 @@ def collect_changes(settings, other_ports, *, can_be_on_demand=True):
     if changed['public']:
         changed['auth_token'] = collect_auth_token(settings.get('auth_token', ''))
     changed['map'] = ask_map(settings['map'])
-    print('Map downloads are currently: ' + settings['downloads']['mode'], flush=True)
-    if ask_yes_no('Change map downloads?', False):
-        changed['downloads'] = validate_downloads(collect_downloads(settings['name'], public=changed['public']))
+    changed['downloads'] = dict(settings['downloads'])
+    if settings['downloads']['mode'] != 'managed' and ask_yes_no(
+            'Replace this existing download configuration with automatic protected fast downloads?', False):
+        fast_downloads.require_engine(settings)
+        changed['downloads'] = collect_downloads(
+            settings['name'], reserved_ports=other_ports | set(configured_ports(settings)) | {changed['port']})
     print('Discord bridge is currently: ' + ('on' if settings['discord']['enabled'] else 'off'), flush=True)
     if ask_yes_no('Change the Discord bridge?', False):
         changed['discord'] = validate_discord(collect_discord(settings['name']))
@@ -196,6 +203,9 @@ def collect_changes(settings, other_ports, *, can_be_on_demand=True):
         changed['join_password'] = '' if changed['public'] else os.urandom(12).hex()
     if not changed['public']:
         changed['join_password'] = ask_password('Join password', changed['join_password'])
+    if fast_downloads.enabled(changed) and changed['join_password'] != settings['join_password']:
+        changed['downloads']['key'] = os.urandom(32).hex()
+    fast_downloads.configure(changed)
     changed['rcon_password'] = ask_password('Administration (rcon) password', settings['rcon_password'])
     on_demand = ask_on_demand(settings['name'], settings.get('on_demand', False)) if can_be_on_demand else False
     if on_demand != settings.get('on_demand', False):
@@ -252,7 +262,9 @@ def configure_instance(host, name, *, apply_pending=False):
     settings = install.load_installation(instance)
     service_control.require_available(instance)
     plan = host_plan(host)
-    other_ports = {item['port'] for item in plan['instances'] if item['name'] != name}
+    from configuration import configured_ports
+    other_ports = {port for item in plan['instances'] if item['name'] != name
+                   for port in configured_ports(item)}
     with operation_lock(instance / '.setup.lock'):
         pending = instance / 'pending-configuration.json'
         record = read_json(pending) if pending.exists() else {}
@@ -277,7 +289,8 @@ def configure_instance(host, name, *, apply_pending=False):
         else:
             changed = collect_changes(
                 defaults, other_ports, can_be_on_demand=on_demand_allowed(plan, defaults))
-        if changed['port'] in other_ports:
+        candidate_ports = configured_ports(changed)
+        if len(candidate_ports) != len(set(candidate_ports)) or other_ports.intersection(candidate_ports):
             raise RuntimeError('Another server now uses the requested port; review pending configuration')
         if changed == settings and not pending.exists():
             print('Nothing changed.')
@@ -326,6 +339,7 @@ def configure_instance(host, name, *, apply_pending=False):
         if 'geoip' in newly_enabled:
             install.compose(instance, changed, 'up', '-d', '--wait', 'db', timeout=360)
             install.provision_geoip(instance, changed)
+        fast_downloads.ensure_image(instance, changed)
         install.write_instance_files(instance, changed, replace=True)
         if changed.get('website') and changed['website'] != settings.get('website'):
             managed_website.prepare(instance, changed, replace=True)

@@ -9,8 +9,8 @@ import subprocess
 import sys
 
 from configuration import ask, ask_int, ask_on_demand, ask_port, ask_yes_no, choose_port, collect_database
-from configuration import collect_asset_input, collect_auth_token, collect_discord, collect_public_access
-from configuration import collect_migration_players
+from configuration import collect_asset_input, collect_discord, collect_new_access
+from configuration import collect_migration_players, ask_game_port, configured_ports, validate_map, safe_cvar, archive_checksum, migration_bundle
 from configuration import collect_migration_game_source, collect_migration_intent, collect_migration_paths
 from configuration import collect_downloads, collect_ssh, prompt, REMOTE_DATABASE_ENABLED, validate_port
 from operations import operation_lock, read_json, save_json
@@ -62,19 +62,16 @@ def collect_instance(index, name, instances, used_ports):
     while default_port in used_ports:
         default_port = choose_port(default_port + 1)
     settings = {
-        'name': name, 'hostname': prompt('Server display name', 'OpenCJ ' + name),
-        'port': ask_port('Game port (each server on this machine needs a different port)', default_port),
+        'name': name, 'hostname': ask('Server display name (shown to players)', 'OpenCJ ' + name, parse=safe_cvar),
+        'port': ask_game_port('Game port for ' + name + ' (TCP and UDP)', default_port, reserved_ports=used_ports),
         'address': ask('Address players connect to, for example eu.opencj.org (blank: the IP address)', '',
                        parse=parse_address),
         'location': ask('Country code for the server browser, for example NL (blank: unknown)',
                         '', parse=validate_location_text),
-        'bind_ip': prompt('Local game bind IPv4 address (0.0.0.0 listens on all interfaces; usual choice)', '0.0.0.0'),
+        'bind_ip': '0.0.0.0',
         'slots': ask_int('Player slots', 32, 1, 32),
-        'public': collect_public_access(name),
         'on_demand': ask_on_demand(name),
     }
-    if settings['public']:
-        settings['auth_token'] = collect_auth_token()
     default = 'new'
     if index == 0:
         default = 'migrate'
@@ -86,19 +83,18 @@ def collect_instance(index, name, instances, used_ports):
               'You choose later whether to copy the base CoD4 files or download them fresh with SteamCMD.\n'
               'Other servers on this machine can reuse the installed assets; database sharing is a '
               'separate choice.', flush=True)
-        if not ask_yes_no('Import this server\'s database and assets from an existing installation?', True):
-            default = 'new'
+    choices = DATABASE_CHOICES if instances else tuple(
+        value for value in DATABASE_CHOICES if value not in ('copy', 'share'))
     print('Database choices:\n'
           '  new: a separate, empty database.\n'
-          '  migrate: copy an existing server, including its database, maps, mod and drafts.\n'
-          '  restore: import a migration bundle already stored on this machine.\n'
-          '  copy: an independent copy of an earlier server in this list (database and runtime files).\n'
-          '  share: use the same live database as an earlier server; standings and player data are shared.',
-          flush=True)
-    choice = ask('Database or migration: ' + ' / '.join(DATABASE_CHOICES), default, choices=DATABASE_CHOICES)
+          '  migrate: copy an existing server, including database, maps, mod and checkpoint drafts.\n'
+          '  restore: import a migration bundle already stored on THIS machine.', flush=True)
+    if instances:
+        print('  copy: independent snapshot of an earlier server in this list; later changes do not sync.\n'
+              '  share: use an earlier server\'s LIVE database; players, standings and admin permissions '
+              'remain shared.', flush=True)
+    choice = ask('Database or migration: ' + ' / '.join(choices), default, choices=choices)
     if choice in ('copy', 'share'):
-        if not instances:
-            raise ValueError('Place the database owner before instances that copy/share it')
         owners = [item['name'] for item in instances]
         reference = ask('Earlier server in this list whose data to ' + choice, owners[0], choices=owners)
         settings['copy_from' if choice == 'copy' else 'share_with'] = reference
@@ -107,7 +103,8 @@ def collect_instance(index, name, instances, used_ports):
         settings['database'] = {'mode': 'new', 'publish_port': 0}
         settings['migration'] = collect_migration() if choice == 'migrate' else {
             'transport': 'bundle',
-            'bundle': prompt('Migration bundle directory on THIS machine (containing manifest.json, SQL and assets)'),
+            'bundle': ask('Migration bundle directory on THIS machine (containing manifest.json, SQL and assets)',
+                          parse=migration_bundle),
         }
     elif choice in ('existing', 'owner'):
         print('Enter the existing restricted database connection.', flush=True)
@@ -119,7 +116,7 @@ def collect_instance(index, name, instances, used_ports):
             'Loopback database port for future servers in other countries (0 disables)', choose_port(3306),
             allow_disabled=True)
     if choice not in ('migrate', 'restore', 'copy'):
-        settings['map'] = prompt('Initial map', 'mp_killhouse')
+        settings['map'] = ask('Starting map folder name (not its display title)', 'mp_killhouse', parse=validate_map)
         if instances:
             owners = [item['name'] for item in instances]
             settings['assets_from'] = ask(
@@ -129,9 +126,11 @@ def collect_instance(index, name, instances, used_ports):
             for kind in ('game', 'mod'):
                 settings[kind + '_assets'] = collect_asset_input(kind)
                 if settings[kind + '_assets'].startswith('https://'):
-                    settings[kind + '_sha256'] = prompt(
-                        kind.title() + ' archive SHA-256 checksum (64 hex characters from its provider)')
-    settings['downloads'] = collect_downloads(name, public=settings['public'])
+                    settings[kind + '_sha256'] = ask(
+                        kind.title() + ' archive SHA-256 checksum (64 hex characters from its provider)',
+                        parse=archive_checksum)
+    collect_new_access(settings)
+    settings['downloads'] = collect_downloads(name, reserved_ports=used_ports | {settings['port']})
     settings['discord'] = collect_discord(name)
     from maintenance import collect_database_maintenance
     owns_database = choice in ('new', 'migrate', 'restore', 'copy')
@@ -151,20 +150,19 @@ def collect_website_choice(instances):
     if not ask_yes_no('Run the OpenCJ website on this machine?', False):
         return
     print('The website publishes downloads only for maps in the selected server database pool. '
-          'Choose your main server for main-pool maps only. This works even when game downloads '
-          'use in-game mode.', flush=True)
+          'Choose your main server for main-pool maps only. Fast downloads while joining a game '
+          'are configured separately and always available.', flush=True)
     names = [item['name'] for item in instances]
     selected = ask('Server whose database and statistics the website will show', names[0], choices=names)
     settings = next(item for item in instances if item['name'] == selected)
     keep_running(instances, selected, 'the website reads its database')
     from website import collect_website
-    settings['website'] = collect_website(settings['port'], game_address=settings.get('address', ''))
+    reserved_ports = {port for item in instances for port in configured_ports(item)}
+    settings['website'] = collect_website(settings['port'], game_address=settings.get('address', ''),
+                                           reserved_ports=reserved_ports)
     if settings.get('database', {}).get('mode') == 'existing':
         settings['website']['user'] = prompt('Dedicated external read-only website account')
         settings['website']['password'] = getpass.getpass('Website database password: ')
-    if settings['website']['domain'] and settings['downloads']['mode'] == 'in-game' and settings['public']:
-        if ask_yes_no('Serve this public server\'s map downloads from the website (faster)?', True):
-            settings['downloads'] = {'mode': 'website', 'base_url': 'http://' + settings['website']['domain']}
 
 
 def collect_host_settings(plan):
@@ -192,6 +190,8 @@ def print_summary(plan):
     print('\nSummary', flush=True)
     for settings in plan['instances']:
         extras = []
+        if settings.get('downloads', {}).get('mode') == 'managed':
+            extras.append('fast downloads TCP ' + str(settings['downloads']['port']))
         if settings.get('backups', {}).get('enabled'):
             offsite = settings['backups'].get('offsite', {})
             extras.append('backups' + (' + off-site' if offsite.get('enabled') else ''))
@@ -228,20 +228,25 @@ def print_summary(plan):
               + (', move to port ' + str(hardening['new_port']) if hardening.get('new_port') else ''), flush=True)
 
 
+
+def parse_instance_names(text):
+    names = [validate_instance_name(name.strip()) for name in text.split(',')]
+    if len(names) != len(set(names)):
+        raise ValueError('list each server name only once')
+    return names
+
 def collect_plan():
     """Collect topology and host choices, then confirm before creating game services."""
     print('Press Enter to keep a value shown in [brackets]. Questions under each server name apply '
           'to that server; machine-wide questions come afterwards.\n'
           'An instance is one named game server and its configuration folder.', flush=True)
-    names = ask('Servers to create (comma-separated)', 'main-eu,acceptance,map-test',
-                parse=lambda text: [validate_instance_name(name.strip()) for name in text.split(',')])
-    if len(names) != len(set(names)):
-        raise ValueError('Instance names must be unique')
+    names = ask('Server names to create (CSV: lowercase letters, digits, hyphens; main-* gets production defaults)', 'main-eu,acceptance,map-test',
+                parse=parse_instance_names)
     instances = []
     used_ports = set()
     for index, name in enumerate(names):
         settings = collect_instance(index, name, instances, used_ports)
-        used_ports.add(settings['port'])
+        used_ports.update(configured_ports(settings))
         instances.append(settings)
     collect_website_choice(instances)
     plan = {'instances': instances}
@@ -262,24 +267,21 @@ def validate_plan(plan):
     """Reject ambiguous ownership and dependency cycles before the first installation."""
     previous = set()
     ports = set()
+    # Reserve explicit choices first so inferred HTTP ports cannot collide with a later server.
+    reserved = {port for item in plan['instances'] for port in configured_ports(item)}
+    for settings in plan['instances']:
+        if 'downloads' not in settings:
+            settings['downloads'] = collect_downloads(settings['name'], reserved_ports=reserved)
+            reserved.add(settings['downloads']['port'])
     for settings in plan['instances']:
         name = validate_instance_name(settings['name'])
         if name in previous:
             raise ValueError('Instance names must be unique')
-        port = settings.get('port', 28960)
-        validate_port(port)
-        if port in ports:
-            raise ValueError('Each instance needs a distinct game port')
-        ports.add(port)
-        extra_ports = [settings.get('database', {}).get('publish_port', 0)]
-        if settings.get('website'):
-            extra_ports.append(settings['website'].get('port', 8090))
-        for extra_port in extra_ports:
-            validate_port(extra_port, allow_disabled=True)
-            if extra_port:
-                if extra_port in ports:
-                    raise ValueError('Game, website and published database ports must be distinct')
-                ports.add(extra_port)
+        for port in configured_ports(settings):
+            validate_port(port)
+            if port in ports:
+                raise ValueError('Game, fast downloads, website and database ports must be distinct')
+            ports.add(port)
         for dependency in ('copy_from', 'share_with', 'assets_from'):
             if dependency in settings and settings[dependency] not in previous:
                 raise ValueError('Place referenced instances before their dependents')
@@ -387,7 +389,7 @@ def add_server(host, plan, record):
     name = ask('Name of the new server', parse=validate_instance_name)
     if name in names:
         raise ValueError('A server with that name already exists')
-    used_ports = {item['port'] for item in plan['instances']}
+    used_ports = {port for item in plan['instances'] for port in configured_ports(item)}
     # Copies: an installed server's settings change only through `opencj configure`.
     existing = [dict(item) for item in plan['instances']]
     settings = collect_instance(len(existing), name, existing, used_ports)

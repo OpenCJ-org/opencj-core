@@ -24,7 +24,7 @@ from operations import inspect_container, operation_lock, read_json, run, save_j
 from recovery_crypto import encryption_session, encrypt_stream, validate_passphrase, EXPORT_MAX_BYTES
 
 REQUIRED_FILES = ('installation.json', 'compose.json', 'server.cfg', 'runtime.json')
-OPTIONAL_FILES = ('join-password', 'rcon-password')
+OPTIONAL_FILES = ('join-password', 'rcon-password', 'download-key', 'downloads-nginx.conf', 'fast_downloads.js')
 MAX_FILES = 100000
 OMITTED_RUNTIME_DIRS = {'runtime/mods/opencj/maps', 'runtime/mods/opencj/opencj', 'runtime/usermaps'}
 ROOT = Path(__file__).resolve().parents[2]

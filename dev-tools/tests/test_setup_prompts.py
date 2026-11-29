@@ -91,11 +91,13 @@ class SetupPromptTests(unittest.TestCase):
         self.assertIn('UserKnownHostsFile=' + str(target), command)
 
     def test_unconfirmed_source_host_key_does_not_produce_ssh_settings(self):
-        with patch('builtins.input', side_effect=['source.example', '22', 'operator', '/tmp/fixture-key']), \
+        key = self.root / 'key'
+        key.touch()
+        with patch('builtins.input', side_effect=['source.example', '22', 'operator', str(key)]), \
                 patch.object(maintenance, 'scan_host_key', side_effect=ValueError('not confirmed')):
             with self.assertRaisesRegex(ValueError, 'not confirmed'):
                 configuration.collect_ssh()
-        self.assertEqual(list(self.root.iterdir()), [])
+        self.assertEqual(list(self.root.iterdir()), [key])
 
     def test_host_key_refuses_changed_host_port_encoding_and_existing_file(self):
         confirmed = 'source.example ' + HOST_KEY + '\n'
@@ -127,6 +129,113 @@ class SetupPromptTests(unittest.TestCase):
         ssh_trust.prepare_host_keys(unused, ssh)
         self.assertFalse(unused.exists())
         self.assertEqual(ssh['known_hosts'], str(known_hosts))
+
+
+    def test_only_available_server_is_selected_without_a_question(self):
+        with patch('builtins.input') as answer:
+            self.assertEqual(configuration.ask('Source server', choices=['main-eu']), 'main-eu')
+        answer.assert_not_called()
+
+    def test_duplicate_names_and_reserved_game_ports_reprompt(self):
+        with patch('builtins.input', side_effect=['main-eu,main-eu', 'main-eu,acceptance']):
+            names = configuration.ask('Servers', parse=host_plan.parse_instance_names)
+        self.assertEqual(names, ['main-eu', 'acceptance'])
+        with patch('builtins.input', side_effect=['80', '8081', '28961']):
+            port = configuration.ask_game_port('Game port', 28960, reserved_ports={8081})
+        self.assertEqual(port, 28961)
+
+    def test_bad_secret_reprompts_without_echoing_it(self):
+        with patch.object(configuration.getpass, 'getpass', side_effect=['bad secret', 'fixture-token']):
+            token = configuration.ask_secret('Token', parse=configuration.validate_discord_token)
+        self.assertEqual(token, 'fixture-token')
+        self.assertNotIn('bad secret', self.output.getvalue())
+        self.assertNotIn('fixture-token', self.output.getvalue())
+
+    def test_fresh_first_server_does_not_offer_copy_or_need_bind_or_download_answers(self):
+        prompts = []
+        def answer(label):
+            prompts.append(label)
+            if label.startswith('Database or migration:'):
+                self.assertNotIn('copy', label)
+                self.assertNotIn('share', label)
+                return 'new'
+            if label.startswith('Connect main-eu to Discord'):
+                return 'no'
+            if label.startswith('Mod assets:'):
+                return str(self.root)
+            return ''
+        with patch('builtins.input', side_effect=answer), \
+                patch.object(maintenance, 'collect_database_maintenance', return_value={}), \
+                patch.object(configuration, 'choose_port', side_effect=lambda port, **kwargs: port), \
+                patch.object(host_plan, 'choose_port', side_effect=lambda port, **kwargs: port):
+            settings = host_plan.collect_instance(0, 'main-eu', [], set())
+        self.assertEqual(settings['bind_ip'], '0.0.0.0')
+        self.assertEqual(settings['slots'], 32)
+        self.assertFalse(settings['public'])
+        self.assertEqual(settings['game_assets'], 'steamcmd')
+        self.assertEqual(settings['downloads'], {'mode': 'managed', 'port': 8081})
+        self.assertEqual(settings['database']['mode'], 'new')
+        self.assertFalse(any('bind' in text.lower() or 'known_hosts' in text for text in prompts))
+        self.assertEqual(sum('Database or migration:' in text for text in prompts), 1)
+
+    def test_multi_server_plan_assigns_distinct_http_ports_before_installing(self):
+        settings = [{'name': 'main-eu', 'port': 28960, 'database': {'mode': 'new'}},
+                    {'name': 'acceptance', 'port': 28961, 'copy_from': 'main-eu'},
+                    {'name': 'map-test', 'port': 8081, 'database': {'mode': 'new'}}]
+        plan = {'instances': settings}
+        host_plan.validate_plan(plan)
+        ports = [port for item in settings for port in configuration.configured_ports(item)]
+        self.assertEqual(len(ports), len(set(ports)))
+        settings[1]['downloads']['port'] = settings[0]['downloads']['port']
+        with self.assertRaisesRegex(ValueError, 'distinct'):
+            host_plan.validate_plan(plan)
+
+
+    def test_three_server_migration_wizard_with_optional_website(self):
+        key = self.root / 'migration-key'
+        key.touch()
+        prompts = []
+        answers = {
+            'OpenCJ checkout directory on the SOURCE': '/opt/source/opencj-core',
+            'How was the SOURCE': 'development',
+            'Migration intent': 'cutover',
+            'SOURCE SSH hostname': 'source.example',
+            'Administrator SSH username': 'operator',
+            'Path to SSH private-key file': str(key),
+            'Base CoD4 files: copy': 'steamcmd',
+            'Connect main-eu to Discord': 'no',
+            'Also copy backups': 'no',
+            'Run the OpenCJ website on this machine': 'yes',
+        }
+        def answer(label):
+            prompts.append(label)
+            for prefix, value in answers.items():
+                if label.startswith(prefix):
+                    return value
+            return ''
+        def host_settings(plan):
+            plan.update(security_updates={'enabled': False}, firewall={'enabled': False},
+                        alerts={'discord_webhook': ''})
+        with patch('builtins.input', side_effect=answer), \
+                patch.object(host_plan, 'collect_host_settings', side_effect=host_settings), \
+                patch.object(maintenance, 'scan_host_key', return_value='source.example ' + HOST_KEY + '\n'):
+            plan = host_plan.collect_plan()
+        host_plan.validate_plan(plan)
+        main, acceptance, map_test = plan['instances']
+        self.assertEqual(main['migration']['game_source'], 'steamcmd')
+        self.assertEqual(main['migration']['source_instance'], '/opt/source/opencj-core/dev-tools')
+        self.assertEqual(acceptance['copy_from'], main['name'])
+        self.assertFalse(acceptance['public'])
+        self.assertEqual(map_test['database']['mode'], 'new')
+        self.assertEqual(map_test['assets_from'], main['name'])
+        self.assertTrue(main['backups']['enabled'])
+        self.assertFalse(acceptance['backups']['enabled'])
+        self.assertIn('website', main)
+        self.assertTrue(all(item['downloads']['mode'] == 'managed' for item in plan['instances']))
+        obsolete = ('Local game bind', 'Local website port', 'Map downloads for', 'Use sudo',
+                    'Verified SSH known_hosts', 'Import this server')
+        self.assertFalse(any(label.startswith(obsolete) for label in prompts))
+        self.assertFalse(any('Allow public access to acceptance' in label for label in prompts))
 
 
     def source_access_settings(self, **changes):

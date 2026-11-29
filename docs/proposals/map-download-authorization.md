@@ -1,6 +1,10 @@
 # Map download authorization
 
-Status: proposed; the HTTP gateway and download-grant flow are not implemented.
+Status: superseded by the [implemented setup download policy](../setup/server.md#maps-and-map-downloads).
+The original proposal below is retained as design context. The implementation uses
+file/IP/expiry-bound HMAC tickets over the existing client's HTTP transport, with a
+15-minute revocation window; it does not implement the opaque-grant store, HTTPS
+or public active-map exception proposed here. The website publishes only pool maps.
 
 ## Required behavior
 

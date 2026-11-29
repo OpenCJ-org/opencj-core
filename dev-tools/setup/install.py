@@ -16,6 +16,7 @@ import time
 from operations import run, write_private
 from accounts import provision_owned_account, provision_game_account, GAME_CONNECTION_LIMIT
 import linux_accounts
+import fast_downloads
 import database_owner
 import migration
 import website as managed_website
@@ -68,6 +69,9 @@ def write_generated(path, text, *, owner=None, replace=False):
 
 def download_cvars(downloads):
     """Server settings for the chosen map-download mode (see configuration.collect_downloads)."""
+    if downloads['mode'] == 'managed':
+        return {'sv_allowDownload': '1', 'sv_wwwDownload': '1', 'sv_wwwBaseURL': downloads['base_url'],
+                'sv_wwwDownloadKey': downloads['key'], 'sv_wwwDlDisconnected': '0'}
     if downloads['mode'] == 'website':
         return {'sv_allowDownload': '1', 'sv_wwwDownload': '1', 'sv_wwwBaseURL': downloads['base_url'],
                 'sv_wwwDlDisconnected': '0'}
@@ -269,15 +273,8 @@ def provision_geoip(instance, settings):
 
 
 def browser_address(settings):
-    """Preserve automatic host selection across setup retries; honor later explicit choices."""
-    host = settings.get('address')
-    if not host:
-        host = settings.get('browser_host')
-        if not host and settings['bind_ip'] == '0.0.0.0':
-            host = settings.get('public_ipv4')
-        host = resolve_host(host, settings['bind_ip'])
-        settings['browser_host'] = host
-    return join_address(host, settings['port'])
+    from server_browser import resolve_settings_host
+    return join_address(resolve_settings_host(settings), settings['port'])
 
 
 def write_instance_files(instance, settings, *, replace=False):
@@ -286,6 +283,8 @@ def write_instance_files(instance, settings, *, replace=False):
     replace=True rewrites the files that follow from operator choices (opencj
     configure and upgrade); generated credentials never change.
     """
+    fast_downloads.configure(settings)
+    fast_downloads.prepare(instance, settings, replace=replace)
     runtime = instance / 'runtime'
     runtime.mkdir(exist_ok=True)
     owner = (settings['uid'], settings['gid'])
@@ -336,8 +335,10 @@ def write_instance_files(instance, settings, *, replace=False):
     write_generated(instance / 'rcon-password', settings['rcon_password'] + '\n', replace=replace)
     if settings.get('website'):
         write_generated(instance / 'secrets/website.cnf', client_config(settings, website=True))
-    settings['managed_hashes'] = {name: sha256_file(instance / name)
-                                  for name in ('server.cfg', 'runtime.json', 'compose.json')}
+    managed_files = ['server.cfg', 'runtime.json', 'compose.json']
+    if fast_downloads.enabled(settings):
+        managed_files.extend(['download-key', 'downloads-nginx.conf', 'fast_downloads.js'])
+    settings['managed_hashes'] = {name: sha256_file(instance / name) for name in managed_files}
 
 
 def verify_managed_files(instance, settings):
@@ -534,6 +535,7 @@ def stop_services(instance, settings):
 
 def check_ready(instance, settings):
     linux_accounts.verify_accounts(settings)
+    fast_downloads.check(instance, settings)
     if settings.get('website'):
         managed_website.check(instance, settings)
         with database_client(instance, settings, website=True) as db:
@@ -577,6 +579,7 @@ def install(instance, settings):
         configure_instance_jobs(instance, settings)
         return
     ensure_database_image(instance)
+    fast_downloads.ensure_image(instance, settings)
     if settings['state'] == 'configured':
         linux_accounts.ensure_accounts(settings)
         save_installation(instance, settings)

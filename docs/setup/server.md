@@ -107,7 +107,8 @@ The default host wizard asks which servers to create, initially suggesting
 `main-eu,acceptance,map-test`. It collects each instance's display name, distinct
 ports, 32-player limit, private/public access, whether it runs only on demand and
 database choice before creating services. Private is the default: unlisted/LAN mode plus a generated join password.
-Per server it also asks for map downloads, the Discord bridge and, for each owned
+Fast downloads are configured automatically for every server. Per server it asks
+about the Discord bridge and, for each owned
 database, backups (with an off-site copy), pruning of abandoned runs and IP-country
 updates; production-like defaults apply to `main-*` servers. For the machine it asks
 about the website (default no), security updates, the firewall, SSH hardening and an
@@ -115,7 +116,7 @@ alert channel. Invalid answers are asked again, and a summary must be confirmed
 before game services are created. Host prerequisites may already be installed, and
 SSH hardening can create and verify your administrator account during the questions.
 
-The first server's import question covers its **database, usermaps, compiled OpenCJ
+The `migrate` database choice covers the server's **database, usermaps, compiled OpenCJ
 assets and persistent files, including checkpoint drafts**. Choose `migrate` to
 transfer these from an existing installation. The later `copy / steamcmd` choice
 controls only the base CoD4 files, so a fresh SteamCMD download still keeps the
@@ -125,8 +126,10 @@ servers is separate from choosing whether their databases are independent or sha
 Migration source paths belong to the **existing server being copied from**. The
 source checkout contains `opencj.sh` and the export tools. The source instance
 identifies the existing server to copy: an installed instance directory, or the
-source checkout's `dev-tools` directory for a development server. Enter these
-paths explicitly; the destination checkout's location does not identify a remote source.
+source checkout's `dev-tools` directory for a development server. Enter the
+source checkout explicitly; the destination checkout's location does not identify a remote
+source. For a development source, setup derives `dev-tools` from that checkout and
+does not ask for it separately.
 
 The suggested topology is:
 
@@ -533,29 +536,27 @@ Website SQL privileges are SELECT-only on its maintained table allowlist. Gamepl
 uses the reviewed runtime policy; migrations and backup orchestration are separate
 administrative operations. Docker administrators remain host administrators.
 
-Use the provider firewall to expose only intended game ports, administrator SSH
-and a public reverse proxy. MySQL binds only loopback when published; the website
-binds loopback by default. Setup does not guess provider rules, replace your SSH
-login policy or issue HTTPS certificates. Restricted service accounts and updates
+Use the provider firewall to allow the game ports, the fast-download TCP ports
+printed in the summary, administrator SSH and website ports 80/443 when enabled.
+MySQL binds only loopback when published; the internal website port binds loopback.
+Setup configures the local firewall, offers SSH hardening and obtains website HTTPS
+certificates, but cannot change your provider firewall. Restricted service accounts and updates
 are part of host security, not a guarantee against every application vulnerability.
 
 ## Optional website
 
 Answer yes to use the actual [website project](../../web/README.md) shipped in
-`web/`. Select its game instance, its main domain and any extra domains, local port,
-public game address and Discord invite. Setup applies the complete migrations, including 028, then uses the
+`web/`. Select its game instance (automatic when there is only one), its main domain
+and any extra domains, and Discord invite. Setup selects a free local port and uses
+the selected game server's connection address. Setup applies the complete migrations, including 028, then uses the
 maintained website grant helper's table policy to provision a unique account.
 The game runtime policy includes the `mapPlays` insert permission.
 
-Website map publishing is separate from the game's download method. To allow
-in-game downloads and publish only the main pool on the website, choose `in-game`
-for the game, enable the website, and select the main server as its database source.
-The website publishes only `mapids.inRotation = 1` maps from that database and removes
-maps that leave the pool on its next build. Choosing game download mode `website`
-also redirects joining players to fast HTTP first, with in-game fallback when HTTP
-fails; it does not publish additional maps. Website files are public even if the
-game has a join password.
-
+Website map publishing is independent of game downloads. Enable the website and
+select the main server as its database source: only `mapids.inRotation = 1` maps
+from that database are published. Maps that leave the pool are removed on the next
+website build. Published files are public even if the game has a join password.
+Other installed maps remain available through protected game downloads only.
 
 Each installation has private website configuration and a password file; the source
 `web/.env` remains untouched. The generator and HTTP container run in a separate
@@ -619,20 +620,38 @@ sudo opencj maps list
 to the live folder and swaps them in at once. Servers load a new map on the next map
 change; offering it on a server is done through that server's map pool in the game.
 
-Each server has a download mode, chosen in the wizard or with `configure`:
+Every new server gets **automatic fast HTTP downloads while joining**, including
+private acceptance and map-test servers. No download-mode question is needed and
+the website is optional. Setup chooses a free TCP port starting at 8081 for each
+server and prints it in the summary. Allow these ports in your provider firewall;
+the local firewall is configured when enabled. The game normally listens on all
+interfaces (`0.0.0.0`); advanced JSON plans can select a particular `bind_ip`.
 
-| Mode | Who can download | Typical server |
-| --- | --- | --- |
-| `website` | Anyone, over fast HTTP, for maps in the main database's pool | Public main servers |
-| `in-game` | Only players who joined (on a private server: with the password), slowly through the game | map-test, acceptance |
-| `off` | Nobody; players need the maps already | Special cases |
+The game issues a signed link only after connection admission and, on a private
+server, actual join-password validation. Both HTTP and direct game-protocol fallback
+allow only the current map directory and permitted OpenCJ mod files. Knowing a
+private map's filename or another server's URL does not authorize a download.
+A locked Linux user runs each HTTP service, with read-only assets and no database
+credentials or database network access.
 
-A map that is not in the main server's pool is never published on the website, even
-though its files sit in the shared folder. A password-protected server reports its
-map as `Hidden` to server browsers and query tools (`getstatus`, `getinfo` and the
-Source-engine queries) unless the asking client joined with the password. Fast HTTP
-downloads for private servers need the not-yet-built
-[download grants](../proposals/map-download-authorization.md).
+Links use HMAC-SHA256 and are bound to one file, the requesting IP and a 15-minute
+expiry. They support retries and byte ranges. New requests after expiry are refused;
+already-running transfers may complete. Changing the join password through
+`opencj configure` rotates the signing key when applied and restarts downloads along
+with the game. A map change stops new tickets for the old map; previously issued
+links remain valid until expiry. Players behind the same NAT share an IP, and an
+authorized player can retain or redistribute downloaded files. CoD4 compatibility
+requires plain HTTP here; this is access control, not encrypted transport.
+
+The website independently publishes only its selected database's pool. Playing a
+map outside that pool does not add it to the website. A private server reports its
+map as `Hidden` to unauthenticated browser/query requests.
+
+Existing saved installations retain their old download settings. `sudo opencj
+configure NAME` offers an explicit upgrade to protected fast downloads; rerunning
+setup alone does not silently change an existing server's download policy. This
+opt-in refuses older installed engine binaries that cannot enforce signed downloads;
+those need a supporting release upgrade first.
 
 ## Discord chat bridge
 
@@ -796,12 +815,12 @@ The scheduled reboot remains optional and runs only when required.
 ## Firewall and SSH
 
 The wizard configures `ufw` (default yes): all incoming connections are refused except
-SSH, the game ports and, with a website domain, 80/443. SSH is rate-limited: an address
+SSH, the game ports, each fast-download TCP port and, with a website domain, 80/443. SSH is rate-limited: an address
 opening 6 or more connections within 30 seconds waits 30 seconds (scripts that open
 many SSH sessions should reuse one connection). The SSH port is
 read from the running SSH server and allowed before the firewall is switched on.
 Docker publishes container ports with its own rules, which `ufw` does not filter;
-setup therefore publishes only the game ports and 80/443 publicly and binds the
+setup therefore publishes only the selected game/download ports and website 80/443 publicly and binds the
 database and local website port to `127.0.0.1`.
 
 **Personal administrator.** When setup runs as root, it offers (default yes) to

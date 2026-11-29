@@ -338,6 +338,20 @@ class ConfigureTests(unittest.TestCase):
         # on demand
         self.assertEqual(self.collect([''] * 11), self.settings)
 
+    def test_managed_defaults_keep_key_and_password_change_rotates_it(self):
+        self.settings = {**self.settings, 'bind_ip': '127.0.0.1', 'browser_host': '127.0.0.1',
+                         'downloads': {'mode': 'managed', 'port': 8081, 'key': '0' * 64,
+                                       'base_url': 'http://127.0.0.1:8081'}}
+        self.assertEqual(self.collect([''] * 10), self.settings)
+        # The obsolete download-mode question is absent for managed installations.
+        changed = self.collect(['', '', '', '', '', '', '', 'UpdatedJoinPassword', '', ''])
+        self.assertNotEqual(changed['downloads']['key'], self.settings['downloads']['key'])
+        self.assertEqual(self.settings['downloads']['key'], '0' * 64, 'Saved settings were mutated in memory')
+        self.assertEqual(changed['join_password'], 'UpdatedJoinPassword')
+        changed = self.collect(['', '8081', '28963'] + [''] * 8)
+        self.assertEqual(changed['port'], 28963, 'The HTTP port was not rejected and re-prompted')
+
+
     def test_port_of_another_server_is_refused_and_asked_again(self):
         changed = self.collect(['', '28960', '28963', '', '', '', '', '', '', '', '', ''])
         self.assertEqual(changed['port'], 28963)

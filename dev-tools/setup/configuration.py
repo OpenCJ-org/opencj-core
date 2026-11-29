@@ -14,7 +14,7 @@ RELEASE = 'beta-0.1.0'
 MYSQL_IMAGE = 'mysql:8.0@sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b'
 
 
-DOWNLOAD_MODES = ('website', 'in-game', 'off')
+DOWNLOAD_MODES = ('managed', 'website', 'in-game', 'off')
 DISCORD_SNOWFLAKE_PATTERN = r'[0-9]{15,22}'
 DISCORD_TOKEN_MAX_CHARACTERS = 200
 # The bridge accepts at most this many users that players may mention.
@@ -30,13 +30,15 @@ DISCORD_MESSAGE_CONTENT_GUIDE = 'https://docs.discord.com/developers/events/gate
 DISCORD_ID_GUIDE = 'https://support.discord.com/hc/en-us/articles/206346498'
 DISCORD_WEBHOOK_GUIDE = 'https://support.discord.com/hc/en-us/articles/228383668'
 
-
 def ask(label, default='', *, parse=None, choices=None):
     """Ask until the answer is valid, so one typo does not discard all earlier answers.
 
     parse converts the text and raises ValueError for an invalid answer; choices
     limits the answer to fixed words. End of input still stops setup (EOFError).
     """
+    if choices and len(choices) == 1:
+        print(label + ': ' + str(choices[0]) + ' (only available choice)', flush=True)
+        return parse(choices[0]) if parse else choices[0]
     while True:
         answer = input(f'{label} [{default}]: ').strip() or str(default)
         if choices and answer not in choices:
@@ -50,14 +52,49 @@ def ask(label, default='', *, parse=None, choices=None):
             print('Invalid answer: ' + str(error), flush=True)
 
 
+def ask_secret(label, *, parse):
+    """Validate a hidden answer without discarding the rest of the questionnaire."""
+    while True:
+        answer = getpass.getpass(label + ' (hidden): ').strip()
+        try:
+            return parse(answer)
+        except ValueError as error:
+            print('Invalid answer: ' + str(error), flush=True)
+
+def ask_game_port(label, default, *, reserved_ports=()):
+    def parse(text):
+        port = int(text)
+        if not 1024 <= port <= 65535:
+            raise ValueError('use a whole number from 1024 to 65535')
+        if port in reserved_ports:
+            raise ValueError('that port is already reserved by another OpenCJ service')
+        return port
+    return ask(label + ' (1024-65535)', default, parse=parse)
+
+def configured_ports(settings):
+    """Host ports reserved by one installation, including its supporting services."""
+    ports = [settings.get('port', 28960), settings.get('database', {}).get('publish_port', 0)]
+    if settings.get('downloads', {}).get('mode') == 'managed':
+        ports.append(settings['downloads']['port'])
+    if settings.get('website'):
+        ports.append(settings['website'].get('port', 8090))
+        if settings['website'].get('domain'):
+            ports.extend((80, 443))
+    return [port for port in ports if port]
+
+def local_file(text):
+    path = Path(text).expanduser()
+    if not path.is_absolute() or not path.is_file() or not os.access(path, os.R_OK):
+        raise ValueError('enter the full path to a readable file on THIS machine, starting with / or ~/')
+    return str(path.resolve())
+
+
 def prompt(label, default=''):
     return ask(label, default)
-
 
 def ask_yes_no(label, default):
     answer = ask(label + ' yes/no', 'yes' if default else 'no', choices=('yes', 'no'))
     return answer == 'yes'
-
 
 def ask_int(label, default, minimum, maximum):
     def parse(text):
@@ -67,21 +104,17 @@ def ask_int(label, default, minimum, maximum):
         return value
     return ask(label, default, parse=parse)
 
-
 def ask_port(label, default, *, allow_disabled=False):
     return ask_int(label, default, 0 if allow_disabled else 1, 65535)
-
 
 def is_main_instance(name):
     """Main/production servers get production defaults (backups, Discord, GeoIP)."""
     return name == 'main' or name.startswith('main-')
 
-
 def ask_on_demand(name, current=None):
     """Test servers (acceptance, map-test) are normally off and started only when needed."""
     default = not is_main_instance(name) if current is None else current
     return ask_yes_no('Keep ' + name + ' off until you start it (sudo opencj start ' + name + ')?', default)
-
 
 def collect_public_access(name):
     print('Access for ' + name + ': no creates a private server with a generated join password; '
@@ -89,6 +122,18 @@ def collect_public_access(name):
           + name + '.', flush=True)
     return ask_yes_no('Allow public access to ' + name + ' without a join password?', False)
 
+
+def collect_new_access(settings):
+    """Independent copies start private; do not ask for a public choice setup must reject."""
+    copied = settings.get('copy_from') or settings.get('migration', {}).get('intent') == 'rehearsal'
+    if copied:
+        settings['public'] = False
+        print(settings['name'] + ' is an independent copy and starts private with a generated join password. '
+              'Open it later with sudo opencj configure ' + settings['name'] + '.', flush=True)
+    else:
+        settings['public'] = collect_public_access(settings['name'])
+    if settings['public']:
+        settings['auth_token'] = collect_auth_token()
 
 def validate_on_demand(settings):
     """An on-demand server stops completely, its own database included.
@@ -101,7 +146,6 @@ def validate_on_demand(settings):
     if on_demand and settings.get('website'):
         raise ValueError(settings['name'] + ' runs the website, so it cannot be switched off on demand')
     return on_demand
-
 
 def check_on_demand(instances):
     """Refuse on-demand servers that other servers need running: database shared with or copied by another."""
@@ -117,35 +161,13 @@ def check_on_demand(instances):
             raise ValueError(settings['name'] + ' cannot be switched off on demand: '
                              + needed[settings['name']])
 
-
-def collect_downloads(name, *, public, website_url=''):
-    """Choose how players obtain missing maps on this server.
-
-    website: fast HTTP downloads of pool maps from the OpenCJ website.
-    in-game: the game sends files itself (slow), only to players who can join,
-             so a password-protected server keeps its test maps private.
-    off: players must already have the maps.
-    """
-    print('How should missing maps download while a player joins this game server?\n'
-          '  in-game: send files directly through the game (slower); a join password also protects downloads.\n'
-          '    Recommended for a private initial setup. This does not disable website downloads.\n'
-          '  website: try fast HTTP downloads first, with in-game fallback if HTTP fails.\n'
-          '    Requires a configured download website and its http:// address.\n'
-          '  off: no automatic downloads while joining; players must install the maps themselves.\n'
-          'Website publishing is configured separately later. The OpenCJ website publishes only maps\n'
-          'in the selected server database pool. Select your main server there for main-pool maps only.\n'
-          'Those website files are public regardless of the game join password. This choice changes\n'
-          'neither the pool nor server listing. Change it later with sudo opencj configure ' + name + '.',
-          flush=True)
-    default = 'website' if public and website_url else 'in-game'
-    mode = ask('Map downloads for ' + name + ': ' + ' / '.join(DOWNLOAD_MODES), default,
-               choices=DOWNLOAD_MODES)
-    result = {'mode': mode}
-    if mode == 'website':
-        result['base_url'] = ask('Website address for map downloads (http://, CoD4 clients cannot use https)',
-                                 website_url or 'http://', parse=validate_download_url)
-    return result
-
+def collect_downloads(name, *, reserved_ports=()):
+    from fast_downloads import DEFAULT_PORT
+    port = choose_port(DEFAULT_PORT, reserved_ports=reserved_ports)
+    print('Fast game downloads for ' + name + ' will be configured automatically on TCP port ' + str(port)
+          + '. The game authorizes each file for players allowed to join. The optional website publishes '
+          'its selected main pool separately.', flush=True)
+    return {'mode': 'managed', 'port': port}
 
 def collect_discord(name):
     """Optional chat bridge between this server and one Discord channel."""
@@ -164,7 +186,7 @@ def collect_discord(name):
         'enabled': True,
         'guild_id': ask('Discord server (guild) ID', parse=validate_discord_id),
         'channel_id': ask('Discord channel ID for server chat', parse=validate_discord_id),
-        'token': validate_discord_token(getpass.getpass('Discord bot token (hidden): ').strip()),
+        'token': ask_secret('Discord bot token', parse=validate_discord_token),
     }
     print('Players can never ping @everyone, @here or roles. You may allow pings of a few people, for example'
           ' the admins (right-click a user > Copy User ID).', flush=True)
@@ -177,14 +199,12 @@ def collect_discord(name):
                                           parse=parse_optional_discord_id)
     return result
 
-
 def parse_optional_discord_id(value):
     """A Discord ID, or '' when left blank."""
     value = str(value or '').strip()
     if not value:
         return ''
     return validate_discord_id(value)
-
 
 def parse_mention_user_ids(text):
     """Comma-separated Discord user IDs; duplicates dropped, at most DISCORD_MENTION_USERS_MAX."""
@@ -201,18 +221,15 @@ def parse_mention_user_ids(text):
         raise ValueError('at most ' + str(DISCORD_MENTION_USERS_MAX) + ' users')
     return result
 
-
 def validate_download_url(url):
     if not re.fullmatch(r'http://[A-Za-z0-9][A-Za-z0-9.-]{0,252}(:[0-9]{1,5})?', url):
         raise ValueError('use http://hostname without a path; the game appends usermaps/<map>/<file>')
     return url
 
-
 def validate_discord_id(value):
     if not re.fullmatch(DISCORD_SNOWFLAKE_PATTERN, value):
         raise ValueError('Discord IDs are 15-22 digits (enable Developer Mode, then Copy ID)')
     return value
-
 
 def validate_discord_token(token):
     # The bridge reads key=value lines, so a token must be one line without spaces.
@@ -220,15 +237,22 @@ def validate_discord_token(token):
         raise ValueError('Invalid Discord bot token')
     return token
 
-
 def validate_downloads(downloads):
     if not isinstance(downloads, dict) or downloads.get('mode') not in DOWNLOAD_MODES:
         raise ValueError('downloads.mode must be one of: ' + ', '.join(DOWNLOAD_MODES))
     result = {'mode': downloads['mode']}
+    if result['mode'] == 'managed':
+        validate_port(downloads.get('port'))
+        if downloads['port'] < 1024:
+            raise ValueError('Fast download port must be at least 1024')
+        result['port'] = downloads['port']
+        if 'key' in downloads:
+            if not re.fullmatch(r'[a-f0-9]{64}', downloads['key']):
+                raise ValueError('Invalid fast download signing key')
+            result['key'] = downloads['key']
     if result['mode'] == 'website':
         result['base_url'] = validate_download_url(downloads.get('base_url', ''))
     return result
-
 
 def validate_discord(discord):
     if not isinstance(discord, dict) or type(discord.get('enabled')) is not bool:
@@ -245,7 +269,6 @@ def validate_discord(discord):
     if result['moderation_channel_id'] == result['channel_id']:
         raise ValueError('The moderation channel must not be the public chat channel')
     return result
-
 
 def check_discord_channels(instances):
     """Each bridge relays one server's chat; two servers in one channel would mix their chat.
@@ -271,10 +294,11 @@ def check_discord_channels(instances):
             raise ValueError('The moderation channel of ' + settings['name'] + ' is the public chat channel of '
                              + owners[moderation_channel])
 
-
-def choose_port(first):
+def choose_port(first, *, reserved_ports=()):
     """Suggest an unused TCP/UDP port without modifying firewall or unrelated services."""
     for port in range(first, min(first + 1000, 65536)):
+        if port in reserved_ports:
+            continue
         try:
             with socket.socket() as tcp, socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as udp:
                 tcp.bind(('0.0.0.0', port))
@@ -284,11 +308,12 @@ def choose_port(first):
             continue
     raise ValueError('No free suggested port; specify a port explicitly')
 
-
 def collect_database(mode=None):
     """Keep existing-database credentials separate from new local administration."""
     choices = ('new', 'instance', 'owner', 'existing') if REMOTE_DATABASE_ENABLED else ('new', 'instance')
     if mode is None:
+        print('new creates an independent empty database; instance shares the live database of an existing '
+              'OpenCJ server on THIS machine, including players, standings and permissions.', flush=True)
         mode = ask('Database: ' + ' / '.join(choices), 'new', choices=choices)
     if mode not in choices:
         raise ValueError('Sharing a database with another machine is switched off until it has been tested')
@@ -299,7 +324,8 @@ def collect_database(mode=None):
                                     allow_disabled=True)
         return {'mode': 'new', 'name': 'openCJ_cod4', 'publish_port': publish_port}
     if mode == 'instance':
-        return {'mode': 'instance', 'instance_dir': prompt('Existing OpenCJ instance directory')}
+        return {'mode': 'instance', 'instance_dir': ask('Existing server folder on THIS machine (contains installation.json, e.g. /srv/opencj/main-eu)',
+                                                       parse=source_directory)}
     if mode == 'owner':
         ssh = collect_ssh()
         return {'mode': 'owner', 'ssh': ssh, 'owner_remote': {
@@ -325,7 +351,6 @@ def collect_database(mode=None):
         }
     return database
 
-
 def collect_ssh():
     print('Connect FROM this machine TO the existing/source server. Use an account that can administer '
           'that source.\n'
@@ -338,13 +363,13 @@ def collect_ssh():
     ssh = {
         'host': ask('SOURCE SSH hostname or IP address', parse=validate_host),
         'port': ask_port('SOURCE SSH port', 22),
-        'user': prompt('Administrator SSH username on the SOURCE machine'),
-        'key': prompt('Path to SSH private-key file on THIS machine (for example /root/.ssh/migration_key)'),
+        'user': ask('Administrator SSH username on the SOURCE machine', parse=validate_ssh_user),
+        'key': ask('Path to SSH private-key file on THIS machine (for example /root/.ssh/migration_key)',
+                   parse=local_file),
     }
     from maintenance import scan_host_key
     ssh['verified_host_keys'] = scan_host_key(ssh['host'], ssh['port'])
     return ssh
-
 
 def collect_asset_input(kind):
     if kind == 'game':
@@ -355,15 +380,40 @@ def collect_asset_input(kind):
             return 'steamcmd'
     if kind == 'mod':
         print('Compiled OpenCJ assets means the mod.ff and IWD files, not the Git source files.', flush=True)
-    return prompt(kind.title() + ' assets: directory/archive path on THIS machine, or HTTPS download URL')
+    return ask(kind.title() + ' assets: full directory/archive path on THIS machine, or HTTPS download URL',
+               parse=asset_location)
 
+
+def asset_location(text):
+    if text.startswith('https://'):
+        from urllib.parse import urlsplit
+        address = urlsplit(text)
+        if not address.hostname or address.username or address.password:
+            raise ValueError('use an HTTPS archive URL without embedded credentials')
+        return text
+    path = Path(text).expanduser()
+    if not path.is_absolute() or not path.exists() or not os.access(path, os.R_OK):
+        raise ValueError('use a readable full directory/archive path on THIS machine, or an HTTPS archive URL')
+    return str(path.resolve())
+
+
+def archive_checksum(text):
+    if not re.fullmatch(r'[a-fA-F0-9]{64}', text):
+        raise ValueError('enter exactly 64 hexadecimal characters from the archive provider')
+    return text.lower()
+
+
+def migration_bundle(text):
+    path = Path(asset_location(text))
+    if not path.is_dir() or not (path / 'manifest.json').is_file():
+        raise ValueError('enter a directory on THIS machine containing the exported manifest.json, SQL and assets')
+    return str(path)
 
 def source_directory(text):
     """Validate a source-machine path without resolving it on the destination."""
     if not isinstance(text, str) or not text.startswith('/') or any(char in text for char in '\n\r\x00'):
         raise ValueError('enter a full path on the source machine, starting with /')
     return text
-
 
 def collect_migration_paths():
     """Explain the two source locations and derive the development instance directory."""
@@ -385,7 +435,6 @@ def collect_migration_paths():
         instance = ask('Existing server folder on the SOURCE machine', parse=source_directory)
     return {'source_root': root, 'source_instance': instance}
 
-
 def collect_migration_intent():
     print('Migration intent:\n'
           '  rehearsal: make a complete independent copy, then resume the original server.\n'
@@ -397,7 +446,6 @@ def collect_migration_intent():
           'After a successful cutover, you may restart the old development server as a separate '
           'environment; wait until destination setup has finished successfully.', flush=True)
     return ask('Migration intent: rehearsal / cutover', 'rehearsal', choices=('rehearsal', 'cutover'))
-
 
 def parse_player_allowlist(text):
     """Read exact player names from one CSV row; blank permits only an empty server."""
@@ -414,7 +462,6 @@ def parse_player_allowlist(text):
         raise ValueError('each CSV entry must contain a player name; omit trailing commas')
     return players
 
-
 def collect_migration_players():
     def validate(text):
         parse_player_allowlist(text)
@@ -425,7 +472,6 @@ def collect_migration_players():
     return ask('Connected player(s) allowed to be disconnected (CSV; blank requires an empty source)',
                parse=validate)
 
-
 def collect_migration_game_source():
     """Choose base-game files independently of the database, maps and editor drafts."""
     print('This choice changes only the base game files. Both options import the database, usermaps, '
@@ -434,12 +480,10 @@ def collect_migration_game_source():
         'Base CoD4 files: copy from source / steamcmd for a fresh download (enter copy or steamcmd)',
         'copy', choices=('copy', 'steamcmd'))
 
-
 def validate_auth_token(token):
     if not isinstance(token, str) or (token and not re.fullmatch(r'[A-Za-z0-9]{32}', token)):
         raise ValueError('CoD4x auth token must be 32 letters/digits, or empty for no master-list registration')
     return token
-
 
 def collect_auth_token(current=''):
     """The operator obtains this per-server token; never echo it or request Steam credentials."""
@@ -458,11 +502,9 @@ def collect_auth_token(current=''):
         except ValueError as error:
             print(str(error), flush=True)
 
-
 def validate_server_host(text):
     from server_browser import validate_host
     return validate_host(text.strip())
-
 
 def collect_configuration(instance_dir):
     name = prompt('Server instance name (used in opencj commands)', instance_dir.name)
@@ -470,33 +512,32 @@ def collect_configuration(instance_dir):
           'restore imports an already exported migration bundle.', flush=True)
     mode = ask('Installation: new / migrate / restore', 'new', choices=('new', 'migrate', 'restore'))
     result = {
-        'name': name, 'hostname': prompt('Server display name', f'OpenCJ {name}'),
-        'port': ask_port('Game port', choose_port(28960)),
-        'bind_ip': prompt('Local game bind IPv4 address (0.0.0.0 listens on all interfaces; usual choice)', '0.0.0.0'),
+        'name': name, 'hostname': ask('Server display name (shown to players)', f'OpenCJ {name}', parse=safe_cvar),
+        'port': ask_game_port('Game port (TCP and UDP)', choose_port(28960)),
+        'bind_ip': '0.0.0.0',
         'address': ask('Address players connect to (DNS name or IPv4; blank: automatic)', '',
                        parse=validate_server_host),
         'location': ask('Country code for the server browser, for example NL (blank: unknown)', '', parse=validate_location),
         'slots': ask_int('Player slots', 32, 1, 32),
-        'public': collect_public_access(name),
     }
-    if result['public']:
-        result['auth_token'] = collect_auth_token()
-    result['downloads'] = collect_downloads(name, public=result['public'])
+    result['downloads'] = collect_downloads(name, reserved_ports={result['port']})
     result['discord'] = collect_discord(name)
     if mode == 'new':
-        result['map'] = prompt('Initial installed map', 'mp_killhouse')
+        result['map'] = ask('Starting map folder name (not its display title)', 'mp_killhouse', parse=validate_map)
         for kind in ('game', 'mod'):
             result[kind + '_assets'] = collect_asset_input(kind)
             if result[kind + '_assets'].startswith('https://'):
-                result[kind + '_sha256'] = prompt(
-                    kind.title() + ' archive SHA-256 checksum (64 hex characters from its provider)')
+                result[kind + '_sha256'] = ask(
+                    kind.title() + ' archive SHA-256 checksum (64 hex characters from its provider)',
+                    parse=archive_checksum)
         result['database'] = collect_database()
     elif mode in ('migrate', 'restore'):
         result['database'] = {'mode': 'new', 'publish_port': 0}
         if mode == 'restore':
             result['migration'] = {
                 'transport': 'bundle',
-                'bundle': prompt('Migration bundle directory on THIS machine (containing manifest.json, SQL and assets)'),
+                'bundle': ask('Migration bundle directory on THIS machine (containing manifest.json, SQL and assets)',
+                              parse=migration_bundle),
             }
         else:
             local = ask_yes_no('Is the existing/source server on this machine?', False)
@@ -511,9 +552,11 @@ def collect_configuration(instance_dir):
                 migration['ssh'] = collect_ssh()
             migration['game_source'] = collect_migration_game_source()
             result['migration'] = migration
+    collect_new_access(result)
     if ask_yes_no('Run the OpenCJ website?', False):
         from website import collect_website
-        result['website'] = collect_website(result['port'])
+        result['website'] = collect_website(
+            result['port'], game_address=result['address'], reserved_ports={result['port'], result['downloads']['port']})
         if result['database']['mode'] == 'existing':
             result['website']['user'] = prompt('Existing dedicated read-only website database user')
             result['website']['password'] = getpass.getpass('Website database password (hidden): ')
@@ -521,12 +564,10 @@ def collect_configuration(instance_dir):
     result.update(collect_database_maintenance(name, owns_database=result['database']['mode'] == 'new'))
     return result
 
-
 def validate_location(text):
     """The optional country flag code shown in the server browser."""
     from server_browser import validate_country
     return validate_country(text)
-
 
 def safe_cvar(value):
     value = str(value)
@@ -534,12 +575,10 @@ def safe_cvar(value):
         raise ValueError('A server setting is empty, too long, or contains unsafe config characters')
     return value
 
-
 def validate_host(host):
     if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9.-]{0,252}', host):
         raise ValueError('Use a DNS hostname or IPv4 address')
     return host
-
 
 def validate_port(port, *, allow_disabled=False):
     minimum = 0 if allow_disabled else 1
@@ -547,11 +586,21 @@ def validate_port(port, *, allow_disabled=False):
         raise ValueError('Invalid TCP/UDP port')
 
 
+def validate_ssh_user(text):
+    if not re.fullmatch(r'[a-z_][a-z0-9_-]*', text):
+        raise ValueError('enter a Linux login name, for example operator or root')
+    return text
+
+def validate_map(text):
+    if not re.fullmatch(r'[a-z0-9_]+', text):
+        raise ValueError('enter the installed map folder name using lowercase letters, digits and underscores')
+    return text
+
+
 def validate_ssh(ssh):
     validate_host(ssh['host'])
     validate_port(ssh['port'])
-    if not re.fullmatch(r'[a-z_][a-z0-9_-]*', ssh['user']):
-        raise ValueError('Invalid SSH user')
+    validate_ssh_user(ssh['user'])
     files = ['key']
     if 'verified_host_keys' in ssh:
         from ssh_trust import validate_host_keys
@@ -563,7 +612,6 @@ def validate_ssh(ssh):
         if not path.is_file():
             raise ValueError(f'Missing SSH {key} file')
         ssh[key] = str(path)
-
 
 def validate_migration(migration, project):
     transport = migration.get('transport')
@@ -588,7 +636,6 @@ def validate_migration(migration, project):
     migration['source_bundle'] = migration['source_root'] + '/dev-tools/local/transfers/' + project
     if transport == 'ssh':
         validate_ssh(migration['ssh'])
-
 
 def resolve_database(database):
     """Resolve shared local instances to their runtime account; never copy their admin secret."""
@@ -632,7 +679,6 @@ def resolve_database(database):
         if database['transport'] == 'ssh':
             validate_ssh(database['ssh'])
     return database
-
 
 def validate_configuration(settings):
     """Validate all operator choices before creating resources or downloading assets."""
@@ -686,8 +732,21 @@ def validate_configuration(settings):
             raise ValueError('Rehearsals must remain private')
     if result.get('website'):
         from website import validate_website
-        result['website'] = validate_website(result['website'], result['database'])
-    result['downloads'] = validate_downloads(result.get('downloads', {'mode': 'in-game'}))
+        website = dict(result['website'])
+        if not website.get('connect_address'):
+            from server_browser import resolve_settings_host
+            website['connect_address'] = join_address(resolve_settings_host(result), result['port'])
+        result['website'] = validate_website(website, result['database'])
+    downloads = result.get('downloads')
+    if downloads is None:
+        from fast_downloads import DEFAULT_PORT
+        downloads = {'mode': 'managed', 'port': choose_port(DEFAULT_PORT, reserved_ports=configured_ports(result))}
+    result['downloads'] = validate_downloads(downloads)
+    ports = configured_ports(result)
+    if len(ports) != len(set(ports)):
+        raise ValueError('Game, fast downloads, website and database ports must be distinct')
+    from fast_downloads import configure
+    configure(result)
     result['discord'] = validate_discord(result.get('discord', {'enabled': False}))
     from maintenance import backup_policy, geoip_policy, prune_policy
     result['backups'] = backup_policy(result)

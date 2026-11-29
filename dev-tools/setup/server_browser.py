@@ -46,6 +46,19 @@ def resolve_host(host, bind_ip):
     return validate_host(host)
 
 
+def resolve_settings_host(settings):
+    """Preserve automatic address selection across retries and honor explicit later choices."""
+    host = settings.get('address')
+    if host:
+        return validate_host(host)
+    host = settings.get('browser_host')
+    if not host and settings['bind_ip'] == '0.0.0.0':
+        host = settings.get('public_ipv4')
+    host = resolve_host(host, settings['bind_ip'])
+    settings['browser_host'] = host
+    return host
+
+
 def join_address(host, port):
     """Keep the complete connect address within the browser's storage and GSC limit."""
     validate_host(host)

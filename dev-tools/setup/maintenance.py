@@ -123,7 +123,7 @@ def collect_offsite(name):
     host = ask('Other machine hostname or IP address for off-site backups', parse=validate_host)
     port = ask_port('Off-site SSH port', 22)
     return {'enabled': True, 'host': host, 'port': port,
-            'user': ask('Restricted receiving account name to create on that machine', offsite_account(name)),
+            'user': offsite_account(name),
             'known_hosts': scan_host_key(host, port)}
 
 
@@ -177,7 +177,8 @@ def print_webhook_help():
 
 def collect_alerts():
     print_webhook_help()
-    url = ask('Discord webhook URL for alerts (blank disables)', '', parse=validate_webhook)
+    from configuration import ask_secret
+    url = ask_secret('Discord webhook URL for alerts (blank disables)', parse=validate_webhook)
     return {'discord_webhook': url}
 
 
@@ -869,7 +870,7 @@ def should_repeat_alert(state, key):
 def redact_log(text, settings):
     """Mask player IP addresses and this installation's secrets before a log leaves the machine."""
     for secret in (settings.get('join_password'), settings.get('rcon_password'), settings.get('auth_token'),
-                   settings.get('database', {}).get('password')):
+                   settings.get('database', {}).get('password'), settings.get('downloads', {}).get('key')):
         if secret:
             text = text.replace(secret, '[secret]')
     text = re.sub(r'\b\d{1,3}(?:\.\d{1,3}){3}(?::\d{1,5})?\b', '[ip]', text)
@@ -897,17 +898,23 @@ def report_crash_restart(host, state, name, settings, metadata):
 
 
 def check_optional_services(host, state, name, instance, settings):
-    """Report a Discord bridge or GeoIP updater stuck in a restart loop (for example a wrong token)."""
+    """Report stopped or unhealthy support services without exposing their credentials."""
     from install import compose, optional_services
     from operations import inspect_container
-    for service in optional_services(settings):
+    services = optional_services(settings)
+    if settings.get('downloads', {}).get('mode') == 'managed':
+        services = [*services, 'downloads']
+    for service in services:
         container = compose(instance, settings, 'ps', '--all', '--quiet', service)
         if not container:
+            if service == 'downloads' and should_repeat_alert(state, name + ':' + service):
+                send_alert(host, name + ': the protected fast-download service is missing. Run sudo opencj start ' + name)
             continue
         status = inspect_container(container)['State']
-        if status.get('Restarting') or not status['Running']:
+        unhealthy = status.get('Health', {}).get('Status') == 'unhealthy'
+        if status.get('Restarting') or not status['Running'] or unhealthy:
             if should_repeat_alert(state, name + ':' + service):
-                send_alert(host, name + ': the ' + service + ' service keeps stopping. Inspect it with:'
+                send_alert(host, name + ': the ' + service + ' service is stopped or unhealthy. Inspect it with:'
                            ' docker logs --tail 30 ' + container[:12])
 
 

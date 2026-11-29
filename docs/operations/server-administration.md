@@ -31,8 +31,9 @@ automatic-backup private key and its password off-machine during setup.
 - **Website.** The page generator reads only the tables the website needs, with a
   read-only account. Caddy serves the site over HTTPS (certificates from Let's
   Encrypt) and map downloads for pool maps over plain HTTP, which CoD4 needs.
-  Private servers send their maps in game, only to players who joined with the
-  password.
+  Every game server has its own fast-download service. Private game downloads
+  require a signed file link issued after the join password is validated; the
+  website publishes only its selected database's map pool.
 - **Discord.** The chat bridge connects one server to a public channel with a bot
   account. Alerts are separate: the scheduled jobs post them to a private channel
   through a webhook.
@@ -85,7 +86,7 @@ sudo bash opencj.sh install
 The wizard asks which servers to create (suggested: `main-eu,acceptance,map-test`),
 then per server: name, game port, the address players connect to, slots, public or
 private, whether it stays off until you start it (yes for every server except main),
-where its database comes from, map downloads, Discord, backups and pruning;
+where its database comes from, Discord, backups and pruning; fast downloads are automatic;
 then for the machine: website and its domains, updates, firewall, SSH hardening and
 alerts. It shows a summary and the DNS records to create before it starts.
 Building and copying can take an hour. If anything stops, run the same command
@@ -199,7 +200,7 @@ alert channel.
 | --- | --- |
 | Server name, game port, address players connect to, public/private, join password, admin (rcon) password, player slots, start map | `sudo opencj configure <server>` |
 | Always running, or off until started (on demand) | `sudo opencj configure <server>` |
-| Map downloads (website / in-game / off) | `sudo opencj configure <server>` |
+| Upgrade an older installation to protected fast downloads | `sudo opencj configure <server>` |
 | Discord chat bridge: bot account (token), Discord server, channel; on/off | `sudo opencj configure <server>` |
 | Backups, off-site copies, run pruning, IP-country updates | `sudo opencj configure <server>` (database-owning servers) |
 | Website domains (main and extra), shown game address, Discord invite | `sudo opencj configure <server>` (the server with the website) |
