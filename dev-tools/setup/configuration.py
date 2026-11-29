@@ -355,6 +355,11 @@ def collect_auth_token(current=''):
             print(str(error), flush=True)
 
 
+def validate_server_host(text):
+    from server_browser import validate_host
+    return validate_host(text.strip())
+
+
 def collect_configuration(instance_dir):
     name = prompt('Instance name', instance_dir.name)
     mode = ask('Installation: new / migrate / restore', 'new', choices=('new', 'migrate', 'restore'))
@@ -362,6 +367,9 @@ def collect_configuration(instance_dir):
         'name': name, 'hostname': prompt('Server display name', f'OpenCJ {name}'),
         'port': ask_port('Game port', choose_port(28960)),
         'bind_ip': prompt('Game bind address', '0.0.0.0'),
+        'address': ask('Address players connect to (DNS name or IPv4; blank: automatic)', '',
+                       parse=validate_server_host),
+        'location': ask('Country code for the server browser, for example NL (blank: unknown)', '', parse=validate_location),
         'slots': ask_int('Player slots', 32, 1, 32),
         'public': ask_yes_no('Public access without a join password?', False),
     }
@@ -408,11 +416,9 @@ def collect_configuration(instance_dir):
 
 
 def validate_location(text):
-    """Location shown in the in-game server browser, for example Netherlands; blank for none."""
-    text = text.strip()
-    if text and not re.fullmatch(r"[A-Za-z0-9 ,.()'-]{1,48}", text):
-        raise ValueError('Use up to 48 letters, digits, spaces and simple punctuation for the location')
-    return text
+    """The optional country flag code shown in the server browser."""
+    from server_browser import validate_country
+    return validate_country(text)
 
 
 def safe_cvar(value):
@@ -527,9 +533,10 @@ def validate_configuration(settings):
     validate_port(result['port'])
     if result['port'] < 1024:
         raise ValueError('Game port must be at least 1024')
-    from website import validate_domain
-    # The DNS name players connect to; blank means the machine's IP address.
-    result['address'] = validate_domain(result.get('address', ''))
+    from server_browser import validate_host, join_address
+    result['address'] = validate_host(result.get('address', ''))
+    if result['address']:
+        join_address(result['address'], result['port'])
     result['location'] = validate_location(result.get('location', ''))
     result.setdefault('slots', 32)
     if type(result['slots']) is not int or not 1 <= result['slots'] <= 32:

@@ -220,7 +220,8 @@ def collect_changes(settings, other_ports, *, can_be_on_demand=True):
 
 
 def parse_address(text):
-    return '' if text == 'none' else managed_website.validate_domain(text.strip())
+    from server_browser import validate_host
+    return '' if text == 'none' else validate_host(text.strip())
 
 
 def ask_password(label, current):

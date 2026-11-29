@@ -277,3 +277,14 @@ Review thresholds are **80% internal attention / 90% critical**, as defined by
 the rule. User-facing reports and unresolved tradeoff decisions concern new or
 worsened critical pressure, not routine count growth or unknown headroom alone.
 These bands are not engine errors or measured runtime occupancy.
+
+## Server-browser flags
+
+The ten-row server browser reuses the scoreboard's eight flag atlas materials,
+images and selector shader, plus the existing unknown-country material.
+It adds no assets, script precaches or HUD elements. Each old location text
+item becomes two mutually exclusive decorations (flag or unknown), adding ten
+menu items and ten client dvar values across the bounded ten rows. It does not
+add a menu asset, an open-menu stack entry or UI local variables. Menu refreshes
+use the existing batched cvar publication. This is a source workload description;
+compiled comparison and client rendering are separate checks.

@@ -27,6 +27,7 @@ from configuration import is_main_instance
 from configuration import MYSQL_IMAGE
 from configuration import RELEASE
 from configuration import validate_configuration
+from server_browser import resolve_host, join_address
 from compose_config import compose_document
 from compose_config import connection_host
 from compose_config import database_network
@@ -267,6 +268,18 @@ def provision_geoip(instance, settings):
     os.chown(secret, identity['uid'], identity['gid'])
 
 
+def browser_address(settings):
+    """Preserve automatic host selection across setup retries; honor later explicit choices."""
+    host = settings.get('address')
+    if not host:
+        host = settings.get('browser_host')
+        if not host and settings['bind_ip'] == '0.0.0.0':
+            host = settings.get('public_ipv4')
+        host = resolve_host(host, settings['bind_ip'])
+        settings['browser_host'] = host
+    return join_address(host, settings['port'])
+
+
 def write_instance_files(instance, settings, *, replace=False):
     """Create generated launch files once; the installation record owns subsequent retries.
 
@@ -307,9 +320,8 @@ def write_instance_files(instance, settings, *, replace=False):
              'db_port': str(port), 'db_user': database['user'], 'db_pass': database['password'],
              'db_base': database['name'][:-1], 'opencj_checkpoint_editor': '0'}
     cvars.update(download_cvars(settings['downloads']))
-    # The in-game server browser lists servers with an address players can connect to.
-    if settings.get('address'):
-        cvars['opencj_server_address'] = f"{settings['address']}:{settings['port']}"
+    cvars['opencj_server_id'] = settings['name']
+    cvars['opencj_server_address'] = browser_address(settings)
     if settings.get('location'):
         cvars['opencj_server_location'] = settings['location']
     if settings['discord']['enabled']:
@@ -629,6 +641,7 @@ def initialize_instance(instance, supplied):
     if any(path.name != '.setup.lock' for path in instance.iterdir()):
         raise ValueError('Installation directory is not empty; existing files were preserved')
     settings = validate_configuration(supplied)
+    browser_address(settings)
     verify_website(settings)
     settings['instance_dir'] = str(instance)
     settings['state'] = 'configured'

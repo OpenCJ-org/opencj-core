@@ -394,6 +394,14 @@ and lifecycle cleanup through synthetic death, spawn and disconnect notification
 No historical experimental binary is needed. The check covers server calculations
 and HUD state, not rendered text placement or a physical network disconnect.
 
+### Server browser
+
+The focused server-list fixture checks safe addresses, row decoding, atlas pages
+and country selectors, case-insensitive codes, unknown/cleared flags, selection
+bounds and Join decisions. Fixture-only hooks observe the client cvar batch and
+connect command. It does not run SQL or inspect human-client rendering.
+Compiled menu comparison separately verifies all ten flag/fallback pairs.
+
 ### Map and route catalogues
 
 The focused map-catalogue fixture checks route deduplication, color decoding,
@@ -489,6 +497,13 @@ or the game scripts. The `notifications-engine` group checks which first finishe
 and level-ups the game sends, with hard TAS runs left out.
 
 ### Development setup
+
+The `setup-unit` checks exercise generated browser IDs and addresses for local,
+DNS, numeric, wildcard and nondefault-port setups, saved automatic selection,
+repeat-run preservation, long project IDs and the browser's 64-character address
+limit. Network-route lookup is mocked in portable tests. These checks validate
+generated configuration; actual database heartbeats require a disposable game
+and database installation.
 
 The `setup-unit` group includes development setup checks for Windows identity
 and Compose settings, independent project/volume defaults, volume ownership,

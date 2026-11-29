@@ -156,6 +156,15 @@ The mod set needs the matching compiled `mod.ff` and OpenCJ IWD files. Preserve 
 IWD's `licenses/` entries. `mp_killhouse` is the default initial stock map.
 Custom maps also require their installed `usermaps/<mapname>` assets.
 
+Setup writes the in-game browser ID from the instance name and advertises the
+configured DNS name or IPv4 address with the published game port. Leaving the
+address blank selects the concrete bind IP or, for `0.0.0.0`, the host's default
+IPv4 route. A host plan's `public_ipv4` is used when supplied for a wildcard bind.
+Behind NAT, supply the public address for players outside the LAN. Setup preserves
+its selection on retry. The optional location is a two-letter country flag code (for example `NL`), not an IP lookup.
+Password-protected servers remain hidden; the browser lists only servers sharing
+the same database. See [server browser](../reference/ui/server-browser.md).
+
 Public access and master-list registration are distinct: the CoD4x master list needs
 a per-server `sv_authtoken`. The public-server wizard and `configure` link to the
 [official token instructions](https://github.com/callofduty4x/CoD4x_Server#setting-up-a-call-of-duty-4-server-with-cod4x)

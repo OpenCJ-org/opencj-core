@@ -64,7 +64,10 @@ def wanted_names(plan):
             names.extend((alias, 'website, redirects to ' + website['domain']) for alias in website.get('aliases', []))
     for settings in plan['instances']:
         if settings.get('address'):
-            names.append((settings['address'], 'game server ' + settings['name']))
+            try:
+                ipaddress.IPv4Address(settings['address'])
+            except ipaddress.AddressValueError:
+                names.append((settings['address'], 'game server ' + settings['name']))
     unique = []
     for name, purpose in names:
         if name not in [existing for existing, _ in unique]:

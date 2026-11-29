@@ -56,6 +56,8 @@ class SetupTests(unittest.TestCase):
         )
         self.assertIn(f'set db_pass "{password}"', config)
         self.assertIn('set db_base "openCJ_cod"', config)
+        self.assertIn('set opencj_server_id "opencj-dev"', config)
+        self.assertIn('set opencj_server_address "127.0.0.1:28961"', config)
         self.assertIn("SERVER_PORT='28961'", env)
         self.assertFalse((self.game / "mods").exists())
         with self.assertRaisesRegex(ValueError, "Already initialized"):
@@ -82,6 +84,43 @@ class SetupTests(unittest.TestCase):
         environment = (self.here / ".env").read_text()
         self.assertIn("COMPOSE_PROJECT_NAME='test-second'", environment)
         self.assertIn("DATABASE_VOLUME='test-second_database'", environment)
+
+    def test_advertised_address_overrides_bind_ip_and_uses_external_port(self):
+        self.args.bind_ip = "0.0.0.0"
+        self.args.server_address = "dev.example.org"
+        self.args.server_country = "nl"
+        self.args.port = 31234
+        with patch.object(dev, "run"), patch.object(dev.server_browser.socket, "socket") as socket:
+            dev.initialize(self.args)
+        socket.assert_not_called()
+        config = (self.here / "local/runtime/mods/opencj/opencj-dev.cfg").read_text()
+        self.assertIn('set opencj_server_address "dev.example.org:31234"', config)
+        self.assertIn('set opencj_server_location "NL"', config)
+
+    def test_long_project_names_get_distinct_database_sized_ids(self):
+        ids = []
+        for suffix in ("one", "two"):
+            project = "development-project-with-a-long-name-" + suffix
+            with patch.dict(dev.os.environ, {"COMPOSE_PROJECT_NAME": project}, clear=True):
+                with patch.object(dev, "run"):
+                    dev.initialize(self.args)
+            config_path = self.here / "local/runtime/mods/opencj/opencj-dev.cfg"
+            line = next(line for line in config_path.read_text().splitlines()
+                        if line.startswith("set opencj_server_id "))
+            server_id = line.split('"')[1]
+            self.assertEqual(len(server_id), 32)
+            ids.append(server_id)
+            config_path.unlink()
+            (self.here / ".env").unlink()
+        self.assertNotEqual(*ids)
+
+    def test_bad_advertised_address_fails_before_initialization(self):
+        self.args.server_address = 'host"; quit'
+        with patch.object(dev, "run") as run:
+            with self.assertRaisesRegex(ValueError, "hostname"):
+                dev.initialize(self.args)
+        run.assert_not_called()
+        self.assertFalse((self.here / ".env").exists())
 
     def test_explicit_player_usermaps_are_referenced_without_copying(self):
         maps = self.root / "player maps"

@@ -273,6 +273,10 @@ class DnsGuideTests(unittest.TestCase):
         names = [name for name, purpose in dns_guide.wanted_names(self.plan)]
         self.assertEqual(names, ['opencj.org', 'opencj.net', 'eu.opencj.org'])
 
+    def test_numeric_game_addresses_need_no_dns_record(self):
+        plan = {'instances': [{'name': 'main', 'address': '192.0.2.20'}]}
+        self.assertEqual(dns_guide.wanted_names(plan), [])
+
     def test_records_pointing_elsewhere_are_reported(self):
         cases = [
             ({'A': {'203.0.113.10'}, 'AAAA': set()}, []),

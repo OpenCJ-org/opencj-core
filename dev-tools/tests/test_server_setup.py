@@ -32,7 +32,7 @@ class ServerSetupTests(unittest.TestCase):
         self.mod.mkdir()
         (self.mod / 'mod.ff').touch()
         (self.mod / 'mod.iwd').touch()
-        self.answers = {'name': 'main', 'game_assets': str(self.game), 'mod_assets': str(self.mod),
+        self.answers = {'name': 'main', 'bind_ip': '127.0.0.1', 'game_assets': str(self.game), 'mod_assets': str(self.mod),
                         'database': {'mode': 'new'}, 'backups': {'enabled': False},
                         'geoip': {'enabled': False}, 'pruning': {'enabled': False}}
         self.instance = self.root / 'instance'
@@ -264,19 +264,47 @@ class ServerSetupTests(unittest.TestCase):
 
     def test_server_browser_address_and_location_reach_the_game(self):
         self.answers['address'] = 'eu.example.org'
-        self.answers['location'] = 'Netherlands'
+        self.answers['location'] = 'nl'
         self.prepared()
         config = (self.instance / 'server.cfg').read_text()
         self.assertIn('set opencj_server_address "eu.example.org:28960"', config)
-        self.assertIn('set opencj_server_location "Netherlands"', config)
+        self.assertIn('set opencj_server_location "NL"', config)
         runtime = json.loads((self.instance / 'runtime.json').read_text())
         self.assertEqual(runtime['name'], 'main', 'the instance name becomes the server ID')
 
-    def test_server_without_address_stays_out_of_the_browser(self):
-        self.prepared()
+    def test_server_without_dns_uses_its_bound_address_and_published_port(self):
+        self.answers['port'] = 31234
+        settings = self.prepared()
         config = (self.instance / 'server.cfg').read_text()
-        self.assertNotIn('opencj_server_address', config)
+        self.assertIn('set opencj_server_id "main"', config)
+        self.assertIn('set opencj_server_address "127.0.0.1:31234"', config)
         self.assertNotIn('opencj_server_location', config)
+        self.assertTrue(settings['join_password'], 'Registration must not make a private server public')
+
+    def test_automatic_address_is_saved_and_preserved_on_retry(self):
+        self.answers['bind_ip'] = '0.0.0.0'
+        with patch('server_browser.socket.socket') as socket:
+            socket.return_value.__enter__.return_value.getsockname.return_value = ('192.0.2.20', 45000)
+            settings = install.initialize_instance(self.instance, self.answers)
+        self.assertEqual(settings['browser_host'], '192.0.2.20')
+        saved = install.load_installation(self.instance)
+        with patch('server_browser.socket.socket', side_effect=AssertionError('Must reuse saved host')):
+            install.prepare_instance(self.instance, saved)
+            original = (self.instance / 'server.cfg').read_bytes()
+            install.write_instance_files(self.instance, saved)
+        self.assertEqual((self.instance / 'server.cfg').read_bytes(), original)
+        self.assertIn(b'set opencj_server_address "192.0.2.20:28960"', original)
+
+    def test_supplied_public_ipv4_and_numeric_address_reach_the_browser(self):
+        self.answers.update(bind_ip='0.0.0.0', public_ipv4='198.51.100.20')
+        with patch('server_browser.socket.socket', side_effect=AssertionError('Address is supplied')):
+            settings = self.prepared()
+        self.assertIn('set opencj_server_address "198.51.100.20:28960"',
+                      (self.instance / 'server.cfg').read_text())
+        settings.update(address='198.51.100.21', port=31234)
+        self.assertEqual(install.browser_address(settings), '198.51.100.21:31234')
+        self.answers['address'] = '198.51.100.21'
+        self.assertEqual(configuration.validate_configuration(self.answers)['address'], '198.51.100.21')
 
     def test_unsafe_browser_location_is_rejected(self):
         self.answers['location'] = 'Somewhere"; quit'

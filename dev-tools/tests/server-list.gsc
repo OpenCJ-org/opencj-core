@@ -57,9 +57,9 @@ serverRow(serverID, name, address, location, mapName, players)
 checkRowDecoding(player)
 {
     rows = [];
-    rows[0] = serverRow("us-east", "^2OpenCJ US \"East\";", "us.opencj.org:28960", "USA", "mp_dark", "7");
+    rows[0] = serverRow("us-east", "^2OpenCJ US \"East\";", "us.opencj.org:28960", "US", "mp_dark", "7");
     rows[1] = serverRow("bad", "Bad", "bad.org;quit", "Nowhere", "mp_dark", "3");
-    rows[2] = serverRow("main-eu", "OpenCJ EU", "eu.opencj.org:28960", "Netherlands", "mp_galaxy", "2");
+    rows[2] = serverRow("main-eu", "OpenCJ EU", "eu.opencj.org:28960", "NL", "mp_galaxy", "2");
     player openCJ\serverList::publishServerRows(rows);
     check(player.serverListRows.size == 2, "a row with an unsafe address is never offered");
     check(player.serverListRows[0].name == "^2OpenCJ US East^7",
@@ -67,16 +67,37 @@ checkRowDecoding(player)
     check(player.serverListRows[0].players == "7/32", "players show count and maximum");
     check(isSubStr(player.serverListRows[1].name, "(this server)"), "the current server is marked");
     check(player.serverListSelected == -1, "a new list clears the selection");
+    check(player.fixtureClientValues["opencj_ui_servers_flag0"] == "opencj_flag_atlas_6",
+          "US uses atlas page six");
+    check(player.fixtureClientValues["opencj_ui_servers_flagSelector0"] == 23,
+          "US uses cell twenty-three");
+    check(player.fixtureClientValues["opencj_ui_servers_flag1"] == "opencj_flag_atlas_4",
+          "Netherlands uses atlas page four");
+    check(player.fixtureClientValues["opencj_ui_servers_flagSelector1"] == 26,
+          "Netherlands uses cell twenty-six");
+
+    rows[0][3] = "nl";
+    rows[2][3] = "unsupported";
+    player openCJ\serverList::publishServerRows(rows);
+    check(player.fixtureClientValues["opencj_ui_servers_flagSelector0"] == 26,
+          "country codes ignore case");
+    check(player.fixtureClientValues["opencj_ui_servers_flag1"] == "default" &&
+          player.fixtureClientValues["opencj_ui_servers_flagSelector1"] == 0,
+          "unknown locations use the placeholder");
+
 
     player openCJ\serverList::publishServerRows([]);
     check(player.serverListRows.size == 0, "an empty answer clears the list");
+    check(player.fixtureClientValues["opencj_ui_servers_flag0"] == "default" &&
+          player.fixtureClientValues["opencj_ui_servers_flagSelector0"] == 0,
+          "empty rows clear the previous flag");
 }
 
 checkSelectionAndJoin(player)
 {
     rows = [];
-    rows[0] = serverRow("us-east", "OpenCJ US", "us.opencj.org:28960", "USA", "mp_dark", "7");
-    rows[1] = serverRow("main-eu", "OpenCJ EU", "eu.opencj.org:28960", "Netherlands", "mp_galaxy", "2");
+    rows[0] = serverRow("us-east", "OpenCJ US", "us.opencj.org:28960", "US", "mp_dark", "7");
+    rows[1] = serverRow("main-eu", "OpenCJ EU", "eu.opencj.org:28960", "NL", "mp_galaxy", "2");
     player openCJ\serverList::publishServerRows(rows);
 
     player openCJ\serverList::_selectRow("5");
@@ -97,6 +118,12 @@ checkSelectionAndJoin(player)
     check(isDefined(player.fixtureClientCommand) &&
           player.fixtureClientCommand == "connect us.opencj.org:28960",
           "joining connects to the validated address");
+}
+
+// Replaces only the menu-output boundary in the isolated script copy.
+recordClientValues(values, group)
+{
+    self.fixtureClientValues = values;
 }
 
 // Replaces execClientCmd in the isolated copy of serverlist.gsc.

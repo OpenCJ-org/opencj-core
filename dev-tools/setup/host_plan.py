@@ -28,9 +28,9 @@ def validate_location_text(text):
 
 
 def parse_address(text):
-    """A DNS name players connect to, or blank for the IP address."""
-    from website import validate_domain
-    return validate_domain(text.strip())
+    """A DNS name or IPv4 address players connect to; blank selects the host address."""
+    from server_browser import validate_host
+    return validate_host(text.strip())
 
 
 def validate_instance_name(name):
@@ -66,7 +66,7 @@ def collect_instance(index, name, instances, used_ports):
         'port': ask_port('Game port', default_port),
         'address': ask('Address players connect to, for example eu.opencj.org (blank: the IP address)', '',
                        parse=parse_address),
-        'location': ask('Location shown in the in-game server browser, for example Netherlands (blank: none)',
+        'location': ask('Country code for the server browser, for example NL (blank: unknown)',
                         '', parse=validate_location_text),
         'bind_ip': prompt('Game bind address', '0.0.0.0'),
         'slots': ask_int('Player slots', 32, 1, 32),
@@ -332,7 +332,10 @@ def install_instances(host, plan, record):
         answers = None
         if not (instance / 'installation.json').exists():
             answers = host / ('.' + name + '-answers.json')
-            save_json(answers, resolve_settings(host, raw_settings))
+            resolved = resolve_settings(host, raw_settings)
+            if plan.get('public_ipv4'):
+                resolved['public_ipv4'] = plan['public_ipv4']
+            save_json(answers, resolved)
             arguments.extend(['--config', str(answers)])
         print('Setting up ' + name + '...', flush=True)
         try:

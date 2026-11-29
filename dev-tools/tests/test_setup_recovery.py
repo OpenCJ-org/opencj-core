@@ -36,7 +36,7 @@ class RecoveryTests(unittest.TestCase):
         (mod / 'mod.iwd').touch()
         self.instance = self.host / 'main'
         self.instance.mkdir()
-        self.settings = install.initialize_instance(self.instance, {
+        self.settings = install.initialize_instance(self.instance, {'bind_ip': '127.0.0.1',
             'name': 'main', 'game_assets': str(game), 'mod_assets': str(mod),
             'database': {'mode': 'new'}, 'backups': {'enabled': False},
             'pruning': {'enabled': False}, 'geoip': {'enabled': False}})
