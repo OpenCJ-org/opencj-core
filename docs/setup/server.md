@@ -13,10 +13,74 @@ that can install prerequisites and use Docker. ARM and CoD2 are not supported by
 this installer. The existing development helper remains available for source
 work; this installer creates separate operational instances.
 
+## Start from the provider's root login
+
+Use Ubuntu 24.04 LTS on x86-64. The public core and engine repositories can be
+cloned over HTTPS without a GitHub account, token or SSH private key. A production
+server that only downloads releases does not need GitHub write access.
+
+Create your personal administrator first (replace `operator` consistently with
+your chosen name). In the provider's root session:
+
+```sh
+apt-get update
+apt-get install -y sudo git openssh-client ca-certificates nano
+adduser operator
+usermod -aG sudo operator
+install -d -m 700 -o operator -g operator ~operator/.ssh
+nano ~operator/.ssh/authorized_keys
+chown operator:operator ~operator/.ssh/authorized_keys
+chmod 600 ~operator/.ssh/authorized_keys
+```
+
+In the editor, paste your own computer's SSH **public** key, the single line from
+its `.pub` file. The matching private key stays on your computer. This key allows
+you to log into the server; it is unrelated to GitHub authentication. `adduser`
+asks for the account's password, used for sudo; save it in your password manager.
+Keep the original root session open until a separate key login and sudo both work.
+
+From another terminal on your computer (replace the hostname and private-key path,
+and add `-p PORT` if the provider uses a nondefault SSH port):
+
+```sh
+ssh -i /path/to/your/private-key operator@SERVER_IP
+```
+
+In that new administrator session:
+
+```sh
+sudo true
+mkdir -p ~/opencj
+cd ~/opencj
+git clone https://github.com/OpenCJ-org/opencj-core.git
+cd opencj-core
+# Select the reviewed release revision before running setup.
+sudo bash opencj.sh install
+```
+
+Keep this checkout at its permanent path: the installed command link and scheduled
+jobs reference it. For a root-owned checkout, `/opt/opencj-core` is also suitable;
+disabling root SSH login does not require moving it or changing its ownership.
+Do not move a configured checkout without updating its managed commands and jobs.
+
+Run Git as your normal account, and run setup directly with `sudo` (not from a
+`sudo -i` root shell). Setup uses `SUDO_USER` to identify the administrator and
+retains root privileges for packages, service users, firewall and SSH configuration.
+It also offers to disable root SSH login while retaining this existing account,
+after checking actual key-login and sudo evidence. This prompt defaults to no for
+a sudo caller and yes for a direct root invocation. It does not create a duplicate
+administrator. Game, database and website processes use separate service identities;
+your personal account needs sudo, not membership of the Docker group.
+
+For a private fork, configure a separate read-only GitHub deploy key under your
+administrator account, with access to each private repository needed by the pinned
+submodules. Do not copy your personal GitHub private key into root's home. See
+[GitHub deploy keys](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys).
+
 ## One entry point
 
 On a fresh **Ubuntu 24.04 LTS x86-64** host, configure your administrator's SSH
-access and Git access, then clone the reviewed release and run its entry point:
+access as above, then clone the reviewed release and run its entry point:
 
 ```sh
 git clone https://github.com/OpenCJ-org/opencj-core.git
@@ -647,9 +711,23 @@ name, runs `passwd` so you type the password yourself (hidden, typed twice, neve
 or stored by setup), adds the account to the `sudo` group and, if you agree, copies
 root's SSH keys to it. It then waits for a key login by that account and for a
 successful `sudo true` by it in the journal; only then is `PermitRootLogin no` written.
-Running setup again checks the same proof before root stays locked. A plan file sets
+When invoked directly with `sudo` by an existing personal administrator, setup
+offers to keep that account and disable root SSH login too (default no), using
+the same key-login and sudo proof. Running setup again checks the same proof
+before root stays locked. A plan file sets
 this with `"admin_account": "NAME", "root_login": false` under `ssh_hardening`; the
 account must already exist and have logged in with its key and used sudo.
+
+**Idle shell logout.** Setup asks how long an unattended SSH Bash prompt may wait
+(default **60 minutes**, enabled; enter **0** to disable). The setting is
+`ssh_hardening.idle_minutes` in a host plan. It applies to new interactive SSH login
+shells using Bash, through a managed `/etc/profile.d/` file. It does not impose a
+maximum connection lifetime or a network inactivity timeout. Foreground commands,
+including setup, editors, SteamCMD and database migration, can continue running.
+The timer is not exported into child scripts. Existing sessions keep their previous
+setting until they log out. This is a convenience safeguard for an unattended
+prompt; it does not cover every shell, terminal multiplexer or background job.
+It is not a substitute for locking your own computer.
 
 SSH hardening always switches password logins off. When the administrator running
 setup (the `sudo` user, or root) has no SSH key yet, setup prints how to create one

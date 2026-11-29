@@ -2,6 +2,8 @@
 
 from pathlib import Path
 import sys
+import os
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -147,6 +149,130 @@ class AdminAccountTests(unittest.TestCase):
         self.assertIn('PermitRootLogin no\n', self.drop_in('')[0])
         with self.assertRaisesRegex(RuntimeError, 'Root login stays on: no successful sudo'):
             self.drop_in('no successful sudo by rick was seen')
+
+
+class SudoAdministratorWizardTests(unittest.TestCase):
+    account = type('Account', (), {'pw_name': 'operator', 'pw_dir': '/home/operator'})()
+
+    def collect(self, answers, problem=''):
+        with patch.object(ssh_hardening, 'administrator', return_value=self.account), \
+                patch.object(ssh_hardening, 'wait_for_key_login') as key_login, \
+                patch.object(ssh_hardening, 'admin_ready', return_value=problem), \
+                patch.object(ssh_hardening, 'create_admin_account') as create, \
+                patch.object(ssh_hardening, 'ask_yes_no', side_effect=answers) as questions, \
+                patch.object(ssh_hardening, 'ask_int', return_value=60), \
+                patch.object(ssh_hardening, 'current_ssh_ports', return_value=[22]), \
+                patch('builtins.print'):
+            result = ssh_hardening.collect_ssh_hardening()
+        key_login.assert_called_once_with(self.account)
+        create.assert_not_called()
+        self.assertFalse(questions.call_args_list[0].args[1], 'Sudo-user root hardening defaults off')
+        return result
+
+    def test_existing_sudo_administrator_can_disable_root_login(self):
+        result = self.collect([True, True, False])
+        self.assertEqual(result, {'key_only': True, 'admin_account': 'operator',
+                                  'root_login': False, 'fail2ban': True, 'idle_minutes': 60})
+        self.assertEqual(ssh_hardening.validate_ssh_hardening(result), result)
+
+    def test_operator_can_keep_root_key_login(self):
+        result = self.collect([False, True, False])
+        self.assertNotIn('admin_account', result)
+        self.assertTrue(ssh_hardening.validate_ssh_hardening(result)['root_login'])
+
+    def test_missing_sudo_or_key_login_proof_does_not_disable_root(self):
+        for problem in ('no successful sudo by operator was seen', 'no SSH key login by operator was seen'):
+            with self.subTest(problem=problem), self.assertRaisesRegex(RuntimeError, 'Root login stays on'):
+                self.collect([True], problem=problem)
+
+    def test_direct_root_invocation_keeps_default_on(self):
+        root = type('Account', (), {'pw_name': 'root'})()
+        with patch.object(ssh_hardening, 'administrator', return_value=root), \
+                patch.object(ssh_hardening.sys.stdin, 'isatty', return_value=True), \
+                patch.object(ssh_hardening, 'create_admin_account', return_value='operator') as create, \
+                patch.object(ssh_hardening, 'ask_yes_no', side_effect=[True, False, False]) as questions, \
+                patch.object(ssh_hardening, 'ask_int', return_value=60), \
+                patch.object(ssh_hardening, 'current_ssh_ports', return_value=[22]), \
+                patch('builtins.print'):
+            policy = ssh_hardening.collect_ssh_hardening()
+        self.assertTrue(questions.call_args_list[0].args[1], 'Direct-root hardening defaults on')
+        self.assertFalse(policy['root_login'])
+        self.assertEqual(policy['admin_account'], 'operator')
+        create.assert_called_once()
+
+    def test_administrator_is_taken_from_sudo_environment(self):
+        with patch.dict(ssh_hardening.os.environ, {'SUDO_USER': 'operator'}), \
+                patch.object(ssh_hardening.pwd, 'getpwnam', return_value=self.account) as lookup:
+            self.assertEqual(ssh_hardening.administrator(), self.account)
+        lookup.assert_called_once_with('operator')
+
+
+class IdleShellTests(unittest.TestCase):
+    def test_defaults_validation_and_disable(self):
+        self.assertEqual(ssh_hardening.validate_ssh_hardening({'key_only': True})['idle_minutes'], 60)
+        self.assertEqual(ssh_hardening.validate_ssh_hardening({'idle_minutes': 0})['idle_minutes'], 0)
+        for value in (-1, 1441, True, '60', 0.5):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, 'idle_minutes'):
+                ssh_hardening.validate_ssh_hardening({'idle_minutes': value})
+
+    def test_profile_is_limited_to_interactive_ssh_and_does_not_reach_scripts(self):
+        with tempfile.TemporaryDirectory() as directory:
+            profile = Path(directory) / 'idle.sh'
+            with patch.object(ssh_hardening, 'IDLE_SHELL_PROFILE', profile):
+                ssh_hardening.configure_idle_shell({'idle_minutes': 60})
+                ssh_hardening.configure_idle_shell({'idle_minutes': 60})
+                command = """source "$1"
+printf '%s\\n' "${TMOUT-unset}"
+bash --noprofile --norc -c 'printf "%s\\n" "${TMOUT-unset}"'
+"""
+                environment = dict(os.environ, SSH_CONNECTION='127.0.0.1 12345 127.0.0.1 22')
+                environment.pop('TMOUT', None)
+                completed = subprocess.run(['bash', '--noprofile', '--norc', '-ic', command, '_', str(profile)],
+                                           env=environment, capture_output=True, text=True, timeout=10, check=True)
+                self.assertEqual(completed.stdout.splitlines(), ['3600', 'unset'])
+                completed = subprocess.run(['bash', '--noprofile', '--norc', '-c', command, '_', str(profile)],
+                                           env=environment, capture_output=True, text=True, timeout=10, check=True)
+                self.assertEqual(completed.stdout.splitlines(), ['unset', 'unset'])
+                environment.pop('SSH_CONNECTION')
+                completed = subprocess.run(['bash', '--noprofile', '--norc', '-ic', command, '_', str(profile)],
+                                           env=environment, capture_output=True, text=True, timeout=10, check=True)
+                self.assertEqual(completed.stdout.splitlines(), ['unset', 'unset'])
+                ssh_hardening.configure_idle_shell({'idle_minutes': 0})
+                self.assertFalse(profile.exists())
+                profile.write_text('# Other administrator configuration\n')
+                with self.assertRaisesRegex(RuntimeError, 'preserved'):
+                    ssh_hardening.configure_idle_shell({'idle_minutes': 0})
+                self.assertEqual(profile.read_text(), '# Other administrator configuration\n')
+
+    def test_real_idle_shell_logs_out_after_foreground_command_finishes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            profile = Path(directory) / 'idle.sh'
+            # Same generator as the 3600-second policy, with a short timer for the real Bash check.
+            profile.write_text(ssh_hardening.idle_shell_profile(1))
+            master, slave = os.openpty()
+            environment = dict(os.environ, SSH_CONNECTION='127.0.0.1 12345 127.0.0.1 22', LC_ALL='C')
+            process = subprocess.Popen(['bash', '--noprofile', '--rcfile', str(profile), '-i'],
+                                       stdin=slave, stdout=slave, stderr=slave, env=environment)
+            os.close(slave)
+            try:
+                os.write(master, b"sleep 2\nprintf 'FOREGROUND-DONE\\n'\n")
+                process.wait(timeout=8)
+                output = b''
+                while True:
+                    try:
+                        chunk = os.read(master, 4096)
+                    except OSError:
+                        break
+                    if not chunk:
+                        break
+                    output += chunk
+                self.assertIn(b'\r\nFOREGROUND-DONE\r\n', output)
+                self.assertIn(b'timed out waiting for input', output)
+            finally:
+                if process.poll() is None:
+                    process.kill()
+                    process.wait(timeout=5)
+                os.close(master)
 
 
 class ListenTests(unittest.TestCase):

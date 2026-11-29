@@ -20,7 +20,7 @@ import re
 import subprocess
 import sys
 
-from configuration import ask, ask_port, ask_yes_no, prompt
+from configuration import ask, ask_int, ask_port, ask_yes_no, prompt
 from operations import run, write_private
 import sshd
 
@@ -32,6 +32,9 @@ SSHD_DROP_IN = Path('/etc/ssh/sshd_config.d/00-opencj-hardening.conf')
 SSHD_PORT_DROP_IN = Path('/etc/ssh/sshd_config.d/01-opencj-port.conf')
 SOCKET_DROP_IN = Path('/etc/systemd/system/ssh.socket.d/opencj-port.conf')
 FAIL2BAN_JAIL = Path('/etc/fail2ban/jail.d/opencj-sshd.conf')
+IDLE_SHELL_PROFILE = Path('/etc/profile.d/opencj-ssh-idle.sh')
+DEFAULT_IDLE_MINUTES = 60
+MAX_IDLE_MINUTES = 24 * 60
 # Ports below 1024 are often used by other services; above 49151 are ephemeral client ports.
 MIN_SSH_PORT = 1024
 MAX_SSH_PORT = 49151
@@ -206,14 +209,28 @@ def collect_ssh_hardening():
     print('\nSSH access: key-only login and fail2ban stop password guessing; a different port mainly'
           ' reduces log noise from scanners.', flush=True)
     result = {'key_only': True}
-    if administrator().pw_name == 'root' and sys.stdin.isatty():
+    account = administrator()
+    if account.pw_name == 'root' and sys.stdin.isatty():
         print('You are logged in as root. A personal administrator account that uses sudo is safer: a stolen'
               ' key alone is not enough for root, and every command is logged under your name.', flush=True)
         if ask_yes_no('Create a personal administrator account and switch root login off?', True):
             result['admin_account'] = create_admin_account()
             result['root_login'] = False
     if 'admin_account' not in result:
-        wait_for_key_login(administrator())
+        wait_for_key_login(account)
+    if account.pw_name != 'root' and ask_yes_no(
+            'Switch root SSH login off and keep using ' + account.pw_name + ' with sudo?', False):
+        # Record the existing administrator too: apply_key_only rechecks key login and sudo
+        # before changing sshd, including after an interrupted installation is resumed.
+        problem = admin_ready(account.pw_name)
+        if problem:
+            raise RuntimeError('Root login stays on: ' + problem + '. Log in with your SSH key, '
+                               'run sudo true, then rerun setup.')
+        result['admin_account'] = account.pw_name
+        result['root_login'] = False
+    result['idle_minutes'] = ask_int(
+        'Log out idle SSH Bash prompts after this many minutes (0 disables; running commands continue)',
+        DEFAULT_IDLE_MINUTES, 0, MAX_IDLE_MINUTES)
     result['fail2ban'] = ask_yes_no('Ban addresses that keep failing to log in (fail2ban)?', True)
     ports = current_ssh_ports()
     if ask_yes_no('Move SSH from port ' + '/'.join(map(str, ports)) + ' to another port?', False):
@@ -237,6 +254,9 @@ def validate_ssh_hardening(hardening):
             raise ValueError('ssh_hardening.' + field + ' must be a Boolean')
     if not result['key_only']:
         raise ValueError('ssh_hardening.key_only must be true: password logins are not left enabled')
+    result.setdefault('idle_minutes', DEFAULT_IDLE_MINUTES)
+    if type(result['idle_minutes']) is not int or not 0 <= result['idle_minutes'] <= MAX_IDLE_MINUTES:
+        raise ValueError('ssh_hardening.idle_minutes must be 0-' + str(MAX_IDLE_MINUTES))
     result.setdefault('root_login', True)
     if type(result['root_login']) is not bool:
         raise ValueError('ssh_hardening.root_login must be a Boolean')
@@ -372,6 +392,35 @@ def apply_key_only(hardening):
     sshd.reload()
 
 
+def configure_idle_shell(hardening):
+    """Limit unattended SSH login prompts, without exporting a timer into foreground scripts."""
+    minutes = hardening.get('idle_minutes', DEFAULT_IDLE_MINUTES)
+    if minutes == 0:
+        if IDLE_SHELL_PROFILE.exists():
+            if not IDLE_SHELL_PROFILE.read_text().startswith(MARKER):
+                raise RuntimeError('Existing configuration preserved: ' + str(IDLE_SHELL_PROFILE))
+            IDLE_SHELL_PROFILE.unlink()
+        return
+    managed(IDLE_SHELL_PROFILE, idle_shell_profile(minutes * 60))
+
+
+def idle_shell_profile(seconds):
+    """Bash login profile text; seconds also permits short real-shell regression checks."""
+    return (
+        '# Bash applies TMOUT while waiting at its prompt, not while a foreground command runs.\n'
+        '# Keep it out of child environments: exported TMOUT also changes shell-script read timeouts.\n'
+        'if [ -n "${BASH_VERSION:-}" ] && [ -n "${SSH_CONNECTION:-}" ]; then\n'
+        '    case "$-" in\n'
+        '        *i*)\n'
+        '            TMOUT=' + str(seconds) + '\n'
+        '            readonly TMOUT\n'
+        '            export -n TMOUT\n'
+        '            ;;\n'
+        '    esac\n'
+        'fi\n'
+    )
+
+
 def apply_fail2ban(enabled, ports):
     if not enabled:
         return
@@ -420,6 +469,7 @@ def apply_ssh_hardening(plan, open_firewall):
     if not hardening:
         return
     apply_key_only(hardening)
+    configure_idle_shell(hardening)
     if hardening.get('new_port'):
         move_port(plan, hardening['new_port'], open_firewall)
     apply_fail2ban(hardening.get('fail2ban', False), current_ssh_ports() + hardening.get('ports', []))

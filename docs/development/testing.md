@@ -8,10 +8,18 @@ python3 -B dev-tools/scripts/test.py portable
 
 This validates the test catalogue, then runs the explicitly reviewed setup,
 discovery, SQL-client, SQL-extraction, name-policy, client-build, console transport, GeoIP and Discord unit tests plus source/asset checks. It requires
-Python 3 and Git, but no Docker, initialized installation, database credentials,
+Python 3, Git and Bash on Linux, but no Docker, initialized installation, database credentials,
 game assets or network access. SQL-client and backup-stream tests use short-lived Python child processes;
 Discord uses a temporary Unix socket. Failures,
 empty unit suites and skipped unit tests produce a nonzero exit status.
+
+The setup tests check root-versus-sudo hardening defaults and refusal without
+administrator login/sudo proof. They also run real Bash processes: the idle timer
+is present only in interactive SSH login shells, is not exported to child scripts,
+and expires at a prompt after a foreground command finishes. The PTY expiry check
+uses the production profile generator with a one-second fixture timer; a separate
+check verifies that the configured 60-minute default produces 3600 seconds.
+These portable checks do not reload SSH or perform a real network login.
 
 CI uses this same command. A portable pass is not an engine, database,
 compiled-client or performance pass.

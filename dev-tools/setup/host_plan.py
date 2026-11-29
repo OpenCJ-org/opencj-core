@@ -197,6 +197,8 @@ def print_summary(plan):
         print('  SSH: ' + ('key-only' if hardening['key_only'] else 'passwords allowed')
               + (', root login off (administrator: ' + hardening['admin_account'] + ')'
                  if not hardening.get('root_login', True) else '')
+              + (', idle Bash prompt logout ' + str(hardening['idle_minutes']) + ' min'
+                 if hardening.get('idle_minutes', 0) else ', idle logout off')
               + (', fail2ban' if hardening['fail2ban'] else '')
               + (', move to port ' + str(hardening['new_port']) if hardening.get('new_port') else ''), flush=True)
 
