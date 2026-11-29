@@ -19,7 +19,8 @@
         "dev-tools/tests/test_steam_setup.py",
         "dev-tools/tests/test_development_setup.py",
         "dev-tools/tests/test_guided_development.py",
-        "dev-tools/tests/test_server_browser_setup.py"
+        "dev-tools/tests/test_server_browser_setup.py",
+        "dev-tools/tests/test_recovery_export.py"
       ],
       "commands": [],
       "mode": "unit"
@@ -930,6 +931,19 @@
       ],
       "commands": [
         "sudo python3 -B dev-tools/tests/run-fresh-game-migration.py --game-dir GAME_DIR --mod-dir MOD_DIR --map MAP_NAME"
+      ]
+    },
+    {
+      "id": "encrypted-recovery",
+      "category": "integration",
+      "description": "Actual encrypted credential/configuration/draft export, SQL restore and on-demand state preservation.",
+      "requires": "Linux root/sudo, Python 3, Docker Compose with mysql:8.0, GnuPG and gzip; no game assets or live installation.",
+      "effects": "Generated disposable installation, isolated database network/volume and network-none restore container; synthetic credentials and exports removed.",
+      "files": [
+        "dev-tools/tests/run-encrypted-recovery.py"
+      ],
+      "commands": [
+        "sudo python3 -B dev-tools/tests/run-encrypted-recovery.py"
       ]
     }
   ]

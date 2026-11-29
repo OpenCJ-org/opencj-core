@@ -1,6 +1,8 @@
 """Change an installed server's settings, upgrade all servers to this release, or refresh a copy."""
 
 import argparse
+import getpass
+import warnings
 import gzip
 import tempfile
 import time
@@ -234,7 +236,14 @@ def ask_password(label, current):
         if len(text) < PASSWORD_MIN_CHARACTERS:
             raise ValueError('use at least ' + str(PASSWORD_MIN_CHARACTERS) + ' characters, "keep" or "new"')
         return safe_cvar(text)
-    return ask(label + ': keep / new (random) / or type one', 'keep', parse=parse)
+    while True:
+        with warnings.catch_warnings():
+            warnings.simplefilter('error', getpass.GetPassWarning)
+            text = getpass.getpass(label + ': keep / new / type a password (hidden) [keep]: ')
+        try:
+            return parse(text or 'keep')
+        except ValueError as error:
+            print(str(error))
 
 
 def configure_instance(host, name, *, apply_pending=False):
@@ -355,6 +364,8 @@ def configure_instance(host, name, *, apply_pending=False):
     if changed['rcon_password'] != settings['rcon_password']:
         print('The administration password changed; it is in ' + str(instance / 'rcon-password'))
     pending.unlink(missing_ok=True)
+    print('Configuration changed. Update saved vault entries and your encrypted recovery export: '
+          + 'sudo opencj recovery ' + name)
     if off_again:
         print(name + ' has the new settings and is off again. Start it with: sudo opencj start ' + name)
     elif changed.get('on_demand') and not settings.get('on_demand'):

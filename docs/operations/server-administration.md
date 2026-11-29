@@ -5,6 +5,12 @@ This guide is for the person who looks after OpenCJ servers installed with
 itself, what you should check now and then, and how to change things. After the
 first installation, every command is available as `sudo opencj <command>`.
 
+After installation, complete the [credentials and encrypted recovery step](../setup/server.md#credentials-and-encrypted-recovery).
+Save the generated operator credentials and a separate recovery password in your
+password manager, then keep the complete encrypted export off the server. Refresh
+it with `sudo opencj recovery NAME` after changing configuration or credentials.
+Nightly SQL backups do not include secrets or checkpoint draft files.
+
 ## How it fits together
 
 ![OpenCJ server architecture: game host with main-eu, acceptance, map-test and the website behind a firewall; a planned (switched-off) other host using the production database through an SSH tunnel; nightly backups to an external backup server](server-architecture.svg)

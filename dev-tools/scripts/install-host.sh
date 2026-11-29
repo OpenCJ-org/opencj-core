@@ -16,7 +16,7 @@ if [[ $(id -u) != 0 ]]; then
     privilege=(sudo)
 fi
 "${privilege[@]}" apt-get update
-"${privilege[@]}" apt-get install -y git python3 ca-certificates curl rsync openssh-client passwd
+"${privilege[@]}" apt-get install -y git python3 ca-certificates curl rsync openssh-client passwd gnupg
 if ! command -v docker >/dev/null; then
     "${privilege[@]}" install -m 0755 -d /etc/apt/keyrings
     "${privilege[@]}" curl --proto '=https' --tlsv1.2 -fsSL \

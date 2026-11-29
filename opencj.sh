@@ -24,6 +24,7 @@ usage() {
         '  sudo opencj add-server                      Add another server to this machine' \
         '  sudo opencj maps add SOURCE | maps list     Add or update a custom map' \
         '  sudo opencj restore NAME BACKUP.sql.gz      Replace a server'"'"'s data with a backup' \
+        '  sudo opencj recovery NAME                   Encrypted credentials, configuration, drafts and SQL export' \
         '  sudo opencj refresh NAME                    Fresh copy of the source (for example acceptance)' \
         '  sudo opencj install                         Recheck all servers and finish interrupted work' \
         '' \
@@ -47,7 +48,7 @@ case "$command" in
         usage
         exit 0
         ;;
-    install|add-server|start|stop|status|configure|alerts|dns|maps|restore|refresh|upgrade|backup-receiver|monitor|export|resume-source)
+    install|add-server|start|stop|status|configure|alerts|dns|maps|restore|refresh|upgrade|backup-receiver|monitor|export|resume-source|recovery)
         ;;
     *)
         echo "Unknown command: $command" >&2
@@ -65,9 +66,10 @@ privilege=()
 if [[ $(id -u) != 0 ]]; then
     privilege=(sudo)
 fi
-if ! command -v git >/dev/null || ! command -v python3 >/dev/null || ! command -v rsync >/dev/null; then
+if ! command -v git >/dev/null || ! command -v python3 >/dev/null || ! command -v rsync >/dev/null \
+    || ! command -v gpg >/dev/null || ! command -v gpgconf >/dev/null; then
     "${privilege[@]}" apt-get update
-    "${privilege[@]}" apt-get install -y git python3 ca-certificates curl rsync openssh-client passwd
+    "${privilege[@]}" apt-get install -y git python3 ca-certificates curl rsync openssh-client passwd gnupg
 fi
 if [[ -f "$script_dir/dev-tools/setup/install.py" ]]; then
     source_dir=$script_dir
@@ -109,6 +111,10 @@ case "$command" in
         ;;
     export|resume-source)
         exec python3 -B "$setup/migration.py" "$@"
+        ;;
+    recovery)
+        shift
+        exec python3 -B "$setup/recovery.py" "$@"
         ;;
     maps)
         exec python3 -B "$setup/maps.py" "$@"

@@ -650,3 +650,27 @@ and credentials are removed; a private result remains under `dev-tools/local`.
 This exercises resume after game-file publication. It does not repeat interactive
 Steam authentication/download, source-server cutover or in-game acceptance. Use
 the existing SteamCMD and server-setup/recovery scenarios for those boundaries.
+
+
+## Encrypted recovery export
+
+The `setup-unit` group includes offline file selection, archive/path boundaries,
+hidden password prompts, noninteractive/deferred handoffs, retry preservation,
+bounded subprocess failures and database-state restoration. These tests mock
+external encryption/administration and do not establish cryptographic correctness.
+
+Run `sudo python3 -B dev-tools/tests/run-encrypted-recovery.py` on Linux with Docker
+Compose, a cached `mysql:8.0` image, GnuPG and gzip. It generates a disposable
+installation with synthetic secrets, website credentials and checkpoint drafts.
+Root is required to reproduce production secret-file ownership. Only its database service starts; no licensed game assets, game engine, host
+service or live installation is used. An internal Docker network and distinct
+volume isolate the fixture. A second, network-isolated MySQL container restores
+the decrypted dump and checks rows, a view and a stored procedure.
+
+The integration checks actual GnuPG encryption/decryption, rejection of wrong
+passwords and modified ciphertext, file permissions, exact recovered files,
+existing-export preservation, independent later SQL writes and restoration of an
+on-demand database's stopped state. It removes its containers, network, volumes,
+credentials and generated files, retaining only a private result under
+`dev-tools/local/`. It does not test a rented-host rebuild, user password-manager
+integration, or real gameplay; these remain operator acceptance steps.

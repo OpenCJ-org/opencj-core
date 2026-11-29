@@ -203,6 +203,7 @@ class ConfigureTests(unittest.TestCase):
     def collect(self, answers):
         replies = iter(answers)
         with patch('builtins.input', lambda label: next(replies)), patch('builtins.print'), \
+                patch.object(manage.getpass, 'getpass', lambda label: next(replies)), \
                 patch.object(manage, 'collect_auth_token', return_value=''):
             return manage.collect_changes(dict(self.settings), other_ports={28960, 28961})
 
@@ -237,7 +238,8 @@ class ConfigureTests(unittest.TestCase):
         changed = self.collect([''] * 10 + ['yes'])
         self.assertTrue(changed['on_demand'])
         replies = iter([''] * 10)
-        with patch('builtins.input', lambda label: next(replies)), patch('builtins.print'):
+        with patch('builtins.input', lambda label: next(replies)), patch('builtins.print'), \
+                patch.object(manage.getpass, 'getpass', lambda label: next(replies)):
             changed = manage.collect_changes(dict(self.settings), other_ports=set(), can_be_on_demand=False)
         self.assertNotIn('on_demand', changed, 'The question is skipped when the server must always run')
 

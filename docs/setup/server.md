@@ -715,12 +715,125 @@ sharing the target database pause together. An interrupted refresh reuses its or
 snapshot and keeps one original runtime recovery folder, so a retry cannot mix
 SQL from one snapshot with drafts from another.
 
+## Credentials and encrypted recovery
+
+Each completed instance offers an encrypted recovery export (default **yes**).
+Save a new random password of at least 20 characters in your password manager,
+then paste it into the two hidden terminal prompts. Setup never saves this
+password or passes it in command arguments/environment variables. Unattended
+setup prints the follow-up command without prompting. Declining records the
+choice; export failures leave the ready installation running and can be retried.
+An unchanged completed handoff is not repeated on every setup check.
+
+Create or refresh an export at any time:
+
+```sh
+sudo opencj recovery main-eu
+# A nondefault installation or destination:
+sudo opencj recovery main-eu --instance-dir /srv/custom/main-eu --output /srv/recovery/export-001
+```
+
+The destination parent must exist; the command refuses an existing destination.
+By default, a new timestamped directory is created under the instance's
+`recovery-exports/`. Only a directory with `COMPLETE.json` is a finished export.
+It contains:
+
+- `configuration.tar.gz.gpg`: installation records, service credentials, website
+  configuration and persistent runtime files, including checkpoint drafts;
+- `database.sql.gz.gpg`: a transaction-consistent application database dump for
+  a database-owning instance, including routines, triggers and events;
+- `SHA256SUMS`, decryption/recovery instructions and a password-manager checklist
+  containing file locations rather than secret values.
+
+A shared-database client export identifies that SQL is omitted: export its owner
+as well. For an on-demand instance, only its existing database is temporarily
+started for the dump and returned to its prior stopped state; the game stays off.
+Exports are serialized with that instance's other managed operations.
+
+The command streams directly through GnuPG AES-256 encryption with salted,
+iterated password derivation, then fully decrypts each stream to discard to
+verify its password and integrity. No additional plaintext SQL dump or archive
+is written. The password reaches GnuPG through a private pipe; its symmetric
+password cache is disabled and its temporary state is removed. GnuPG is installed
+by the Ubuntu host setup. Encryption failure, disk exhaustion or interruption
+never replaces an earlier completed export; ordinary failures remove only that
+attempt's output. A forcibly killed process can leave an incomplete directory;
+keep prior complete exports and use a new destination on retry.
+
+Save these items in your password manager, labelled by host and instance:
+
+| Item | Where to find it |
+| --- | --- |
+| Recovery password and off-machine export location | The password you chose; it cannot be recovered from the server |
+| RCON password | `<instance>/rcon-password` |
+| Private join password | `<instance>/join-password`, when enabled |
+| Database administrator credentials | Schema in `installation.json`; root password in `<owner-instance>/secrets/root-password` |
+| CoD4x/Discord tokens, SSH recovery and personal sudo password | Your supplied credentials; keep their original vault entries |
+
+Read individual files with `sudo cat` in your own private terminal when adding
+vault entries. Internal game, website and GeoIP passwords and backup upload keys
+are preserved in the encrypted configuration; no manual transcription is needed.
+Linux service users have locked passwords and cannot log in. Configuration
+changes print a reminder to update vault entries and create a new export.
+
+**Keep the entire completed export off this machine.** The protected output is
+root-only. To make an encrypted copy downloadable by your regular SSH account,
+run the following as that account, replacing both example paths/names with the
+printed export directory (the existence check preserves any previous copy):
+
+```sh
+test ! -e "$HOME/main-eu-20260101T120000Z" &&
+  sudo cp -r -- /srv/opencj/main-eu/recovery-exports/main-eu-20260101T120000Z "$HOME/" &&
+  sudo chown -R "$(id -u):$(id -g)" "$HOME/main-eu-20260101T120000Z"
+```
+
+Download that directory through SFTP/SCP. Store the export password in your vault,
+not in a neighbouring text file. Exports are manual and not automatically pruned;
+remove old copies only after verifying a newer off-machine copy. Setup records
+successful export, not proof that you copied it off the server.
+
+To inspect/recover on a trusted machine with GnuPG, verify `SHA256SUMS`, decrypt
+with `gpg --output configuration.tar.gz --decrypt configuration.tar.gz.gpg`,
+and extract into a private empty directory. Decrypt SQL separately with
+`gpg --output database.sql.gz --decrypt database.sql.gz.gpg`. Wait for a successful
+GnuPG result before using either output; failed decryption may leave partial data.
+The included `README.txt` explains reconstruction and the existing `opencj restore`
+command. Treat recovered installation/Compose identities as reference on a new
+machine; let fresh setup create its own users, projects and restricted SQL grants.
+Restore the original player IDs together with their draft files.
+
+Game/mod/usermap binaries, Docker volumes/images and host OS/SSH/alert settings
+are excluded. Keep map/mod assets through migration or separate backups and retain
+host access in your vault. SQL and runtime files are copied separately, not as
+one atomic gameplay snapshot. Exports verify decryption, not a database restore;
+periodically rehearse recovery on a disposable installation. Scheduled SQL backups
+remain separate and do not include these credentials/configuration/drafts.
+
+### Why running services still use secret files
+
+The installed secret files are plaintext with owner-only permissions, mounted
+read-only only into the containers that need them. Root and Docker administrators
+can read them. The game has its own restricted SQL account; it cannot read the
+root database password or the website's separate account. Ordinary Docker Compose
+file secrets are bind mounts, not encrypted storage; see the
+[Docker secret documentation](https://docs.docker.com/compose/how-tos/use-secrets/).
+
+Encrypting these files with a key stored beside them does not protect against
+root compromise. Full-disk encryption can protect an offline disk but needs an
+unlock/reboot plan. An external secret manager can limit and audit retrieval,
+but introduces an external identity/service dependency and cannot conceal a secret
+from an already compromised process while that process uses it. This beta retains
+restricted service files and protects exported copies with a password held elsewhere.
+
+
 ## Verify, operate and recover
 
 The installation directory contains private `installation.json`, `compose.json`,
 `server.cfg`, `runtime.json`, `secrets/`, `join-password`, `rcon-password` and
 persistent `runtime/`. Secret files are owner-only. Keep the join and administration
-files private; setup prints their locations, not their values.
+files private; setup prints their locations, not their values. The final
+[credentials and recovery step](#credentials-and-encrypted-recovery) explains
+what to save and offers an encrypted export.
 
 ```sh
 sudo opencj install --instance-dir /srv/opencj/main-eu --check

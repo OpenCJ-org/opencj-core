@@ -762,6 +762,8 @@ def main():
                 backup_instance(instance, settings)
             else:
                 install(instance, settings)
+                from recovery import offer_recovery
+                offer_recovery(instance, settings)
     except (ValueError, RuntimeError, OSError, subprocess.TimeoutExpired, KeyError) as error:
         # Database exceptions can contain SQL. Keep the diagnostic private and
         # give operators a bounded recovery instruction rather than printing it.

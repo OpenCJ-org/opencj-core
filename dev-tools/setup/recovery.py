@@ -1,0 +1,357 @@
+#!/usr/bin/env python3
+"""Export credentials, configuration, runtime files and owned SQL as encrypted recovery files."""
+
+import argparse
+from contextlib import contextmanager
+from datetime import datetime, timezone
+import getpass
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import stat
+import subprocess
+import sys
+import tarfile
+import tempfile
+import warnings
+
+from assets import sha256_file
+from configuration import ask_yes_no
+from host_plan import validate_instance_name
+from operations import inspect_container, operation_lock, read_json, run, save_json, write_private
+from recovery_crypto import encryption_session, encrypt_stream, validate_passphrase, EXPORT_MAX_BYTES
+
+REQUIRED_FILES = ('installation.json', 'compose.json', 'server.cfg', 'runtime.json')
+OPTIONAL_FILES = ('join-password', 'rcon-password')
+MAX_FILES = 100000
+OMITTED_RUNTIME_DIRS = {'runtime/mods/opencj/maps', 'runtime/mods/opencj/opencj', 'runtime/usermaps'}
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def collect_files(instance):
+    """Select managed secrets/configuration and persistent runtime, never assets or old exports."""
+    files = []
+    for name in REQUIRED_FILES:
+        if not (instance / name).is_file():
+            raise ValueError('Missing recovery input: ' + name)
+        files.append(name)
+    for name in OPTIONAL_FILES:
+        if (instance / name).exists():
+            files.append(name)
+    for name in ('secrets', 'website', 'runtime'):
+        tree = instance / name
+        if not tree.exists():
+            continue
+        if not tree.is_dir():
+            raise ValueError('Recovery input is not a directory: ' + name)
+        if tree.is_symlink():
+            raise ValueError('Recovery input cannot be a directory link: ' + name)
+        for directory, subdirectories, names in os.walk(tree, followlinks=False):
+            base = Path(directory)
+            for child in list(subdirectories):
+                path = base / child
+                relative = path.relative_to(instance).as_posix()
+                if relative in OMITTED_RUNTIME_DIRS:
+                    subdirectories.remove(child)
+                elif path.is_symlink():
+                    raise ValueError('Recovery input contains a directory link: ' + relative)
+            for child in names:
+                path = base / child
+                relative = path.relative_to(instance).as_posix()
+                if name == 'runtime' and path.suffix.lower() in ('.log', '.ff', '.iwd', '.so'):
+                    continue
+                files.append(relative)
+                if len(files) > MAX_FILES:
+                    raise ValueError('Recovery file count exceeds its limit')
+    total_bytes = 0
+    for name in files:
+        with open_regular(instance, name) as stream:
+            total_bytes += os.fstat(stream.fileno()).st_size
+        if total_bytes > EXPORT_MAX_BYTES:
+            raise ValueError('Recovery inputs exceed the export size limit')
+    return sorted(files)
+
+
+@contextmanager
+def open_regular(instance, relative):
+    """Open beneath the instance without following a replaced file or parent-directory link."""
+    parts = Path(relative).parts
+    if not parts or Path(relative).is_absolute() or '..' in parts:
+        raise ValueError('Invalid recovery member path')
+    directory = os.open(instance, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        for part in parts[:-1]:
+            child = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=directory)
+            os.close(directory)
+            directory = child
+        descriptor = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
+        with os.fdopen(descriptor, 'rb') as stream:
+            if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+                raise ValueError('Recovery input is not a regular file: ' + relative)
+            yield stream
+    finally:
+        os.close(directory)
+
+
+def pack_files(instance, files, output):
+    """Stream a safe relative archive; refuse a file edited while its contents were copied."""
+    total_bytes = 0
+    with tarfile.open(fileobj=output, mode='w|gz', dereference=True) as archive:
+        for relative in files:
+            with open_regular(instance, relative) as stream:
+                before = os.fstat(stream.fileno())
+                total_bytes += before.st_size
+                if total_bytes > EXPORT_MAX_BYTES:
+                    raise ValueError('Recovery inputs grew beyond the export size limit')
+                member = archive.gettarinfo(arcname=relative, fileobj=stream)
+                member.mode = 0o600
+                archive.addfile(member, stream)
+                after = os.fstat(stream.fileno())
+                if (before.st_size, before.st_mtime_ns, before.st_ctime_ns) != (
+                        after.st_size, after.st_mtime_ns, after.st_ctime_ns):
+                    raise RuntimeError('Recovery input changed during copying; retry the export')
+
+
+def configuration_fingerprint(instance, files):
+    digest = hashlib.sha256()
+    for name in files:
+        if name.startswith('runtime/'):
+            continue
+        digest.update(name.encode() + b'\0')
+        with open_regular(instance, name) as stream:
+            for chunk in iter(lambda: stream.read(65536), b''):
+                digest.update(chunk)
+    return digest.hexdigest()
+
+
+def password_manager_guide(instance, settings):
+    return (
+        'Credentials and recovery for ' + settings['name'] + '\n'
+        'Create vault entries labelled with this server name and SSH host. Save:\n'
+        '- RCON administration password: ' + str(instance / 'rcon-password') + '\n'
+        '- Private join password, when enabled: ' + str(instance / 'join-password') + '\n'
+        '- Database administrator: schema ' + settings['database']['name'] +
+        '; root password in secrets/root-password on its owning instance.\n'
+        '- Supplied CoD4x token, Discord bot token/webhook, SSH key recovery and personal sudo password.\n'
+        '- A NEW random recovery-export password, at least 20 characters, and where the export is stored.\n'
+        'Keep that export password in your vault, not on this server or alongside an unprotected export.\n'
+        'Internal game/website/GeoIP SQL passwords and upload keys are in the encrypted configuration;\n'
+        'you need not transcribe them individually. Service Linux accounts have no login password.\n'
+        'Secret files on the running host remain readable only to their owner/root. Root or Docker\n'
+        'administrators can still read them; this export protects copies, not a compromised live host.\n'
+        'Copy the COMPLETE export directory off this machine. Do not paste credentials into support\n'
+        'chats or logs. Update vault entries and create a new export after credentials change.\n')
+
+
+def recovery_instructions(settings, includes_database):
+    sql = ('The database snapshot is database.sql.gz.gpg. Decrypt it with:\n'
+           '  gpg --output database.sql.gz --decrypt database.sql.gz.gpg\n'
+           'Then use sudo opencj restore NAME /absolute/path/database.sql.gz on a newly prepared\n'
+           'owning instance with the same schema name. That command replaces its data; verify\n'
+           'the destination first. The snapshot contains application data/routines/triggers/events,\n'
+           'not MySQL user accounts/grants; new setup provisions restricted accounts.\n')
+    if not includes_database:
+        sql = ('This instance does NOT own its database. There is no SQL snapshot in this export.\n'
+               'Export the owning instance too; its database backup is required for recovery.\n')
+    return (
+        'OpenCJ recovery export, format 1\n\n'
+        'Keep every file in this directory together and store an off-machine copy. The password\n'
+        'is not saved here. SHA256SUMS detects transfer mistakes; GnuPG verifies encryption integrity.\n'
+        'Verify and decrypt on a trusted machine with GnuPG installed:\n'
+        '  sha256sum -c SHA256SUMS\n'
+        '  umask 077\n'
+        '  gpg --output configuration.tar.gz --decrypt configuration.tar.gz.gpg\n'
+        '  mkdir recovered\n'
+        '  tar --no-same-owner -xzf configuration.tar.gz -C recovered\n'
+        'Wait for successful GnuPG completion before extracting or importing. Wrong-password or\n'
+        'damaged-file errors mean the decrypted output must not be used.\n\n' + sql + '\n'
+        'The configuration archive contains instance records, service secrets and persistent\n'
+        'runtime files, including checkpoint drafts. Game/mod/map binaries, runtime logs, Docker\n'
+        'volumes/images, host OS/SSH settings, host alert settings and external source SSH keys are\n'
+        'not included. Copy usermaps/mod assets separately using the migration workflow; obtain\n'
+        'stock game files with SteamCMD. Keep provider/SSH/sudo access in your password manager.\n'
+        'SQL is transaction-consistent; runtime files are copied separately while gameplay may\n'
+        'continue, so they are not an atomic game+database snapshot. Use cutover for an exact move.\n\n'
+        'Rebuild a missing machine with the documented setup using the original compatible release\n'
+        '(' + settings['release'] + '). Treat recovered configuration as a reference: do not copy\n'
+        'installation.json or Compose identities blindly onto another installation. Re-enter the\n'
+        'operator settings/tokens, restore SQL on its owner and copy the recovered checkpoints\n'
+        'into the new runtime while the target game is stopped. Assign its new service UID/GID.\n'
+        'Keep player IDs aligned with draft filenames. Run the setup check and verify gameplay.\n'
+        'This export verifies encryption by full decryption; it does not perform a SQL restore test.\n'
+        'Retain scheduled SQL backups too. Refresh this export after configuration/credential changes.\n')
+
+
+@contextmanager
+def database_for_export(instance, settings):
+    """Temporarily start only an existing stopped database, restoring its prior state on exit."""
+    from install import compose, server_is_running, wait_for_database
+    identifier = compose(instance, settings, 'ps', '--all', '--quiet', 'db')
+    if not identifier or '\n' in identifier:
+        raise RuntimeError('Expected one existing owned database container for recovery')
+    record = instance / 'recovery-database.json'
+    was_stopped = not inspect_container(identifier)['State']['Running']
+    if record.exists():
+        if read_json(record).get('container') != identifier or server_is_running(instance, settings):
+            raise RuntimeError('Interrupted recovery database state changed; preserve it for operator review')
+        was_stopped = True
+    if was_stopped:
+        save_json(record, {'container': identifier, 'restore_stopped': True})
+    try:
+        if was_stopped:
+            run(['docker', 'start', identifier])
+        wait_for_database(instance, settings)
+        yield
+    finally:
+        if was_stopped:
+            run(['docker', 'stop', '--time', '30', identifier], timeout=60)
+            record.unlink()
+
+
+def export_recovery(instance, settings, destination, passphrase):
+    """Publish one new directory only after both encrypted streams verify; never overwrite an export."""
+    validate_passphrase(passphrase)
+    files = collect_files(instance)
+    fingerprint = configuration_fingerprint(instance, files)
+    destination = destination.expanduser().absolute()
+    if destination.exists() or destination.is_symlink():
+        raise ValueError('Recovery destination exists; choose a new directory')
+    if not destination.parent.is_dir():
+        raise ValueError('Recovery destination parent must already exist')
+    includes_database = settings['database']['mode'] == 'new'
+    destination.mkdir(mode=0o700)
+    complete = False
+    try:
+        with encryption_session(destination, passphrase) as gpg:
+            with tempfile.TemporaryDirectory(prefix='.inventory-', dir=destination) as temporary:
+                inventory = Path(temporary) / 'files.json'
+                save_json(inventory, files)
+                command = [sys.executable, '-B', str(Path(__file__).resolve()), '_pack',
+                           '--instance-dir', str(instance), '--inventory', str(inventory)]
+                encrypt_stream([command], destination / 'configuration.tar.gz.gpg', passphrase, gpg)
+            if includes_database:
+                with database_for_export(instance, settings):
+                    from maintenance import prepare_database_dump
+                    command, cleanup = prepare_database_dump(instance, settings)
+                    try:
+                        encrypt_stream([command, ['gzip', '-c']], destination / 'database.sql.gz.gpg', passphrase, gpg)
+                    finally:
+                        cleanup()
+        if configuration_fingerprint(instance, collect_files(instance)) != fingerprint:
+            raise RuntimeError('Configuration changed during export; retry with the current settings')
+        encrypted = sorted(destination.glob('*.gpg'))
+        write_private(destination / 'SHA256SUMS', ''.join(sha256_file(path) + '  ' + path.name + '\n'
+                                                       for path in encrypted))
+        write_private(destination / 'README.txt', recovery_instructions(settings, includes_database))
+        write_private(destination / 'PASSWORD-MANAGER.txt', password_manager_guide(instance, settings))
+        save_json(destination / 'COMPLETE.json', {
+            'format': 1, 'name': settings['name'], 'database': settings['database']['name'],
+            'includes_database': includes_database, 'configuration_fingerprint': fingerprint,
+            'encrypted_files': [path.name for path in encrypted], 'decryption_verified': True,
+            'created_utc': datetime.now(timezone.utc).isoformat(),
+        })
+        complete = True
+    finally:
+        if not complete:
+            # Only this invocation's newly created directory is owned here.
+            shutil.rmtree(destination)
+    return fingerprint
+
+
+def read_export_password():
+    if not sys.stdin.isatty():
+        raise ValueError('Recovery export needs an interactive SSH terminal for its hidden password prompt')
+    print('Save a new random recovery password in your password manager first (at least 20 characters).')
+    with warnings.catch_warnings():
+        warnings.simplefilter('error', getpass.GetPassWarning)
+        password = getpass.getpass('Recovery export password (hidden): ')
+        validate_passphrase(password)
+        if getpass.getpass('Repeat recovery export password (hidden): ') != password:
+            raise ValueError('Recovery passwords did not match')
+    return password
+
+
+def default_destination(instance):
+    directory = instance / 'recovery-exports'
+    directory.mkdir(mode=0o700, exist_ok=True)
+    timestamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')
+    return directory / (instance.name + '-' + timestamp)
+
+
+def run_export(instance, settings, destination=None):
+    password = read_export_password()
+    if destination is None:
+        destination = default_destination(instance)
+    fingerprint = export_recovery(instance, settings, destination, password)
+    save_json(instance / 'recovery-handoff.json', {
+        'configuration_fingerprint': fingerprint, 'export': str(destination),
+        'state': 'exported', 'off_machine_copy_confirmed': False,
+    })
+    print('Encrypted export verified: ' + str(destination))
+    print('Copy this entire directory off the server. Save its password and location in your vault.')
+    print('Read README.txt for decryption/recovery; PASSWORD-MANAGER.txt lists what to retain.')
+
+
+def offer_recovery(instance, settings):
+    """Run once per configuration; a declined/failed step can be retried without reinstalling."""
+    print(password_manager_guide(instance, settings))
+    import shlex
+    command = ('sudo opencj recovery ' + settings['name'] +
+               ' --instance-dir ' + shlex.quote(str(instance)))
+    fingerprint = configuration_fingerprint(instance, collect_files(instance))
+    receipt = instance / 'recovery-handoff.json'
+    if receipt.exists() and read_json(receipt).get('configuration_fingerprint') == fingerprint:
+        print('Recovery handoff already recorded. Create another export with: ' + command)
+        return
+    if not sys.stdin.isatty():
+        print('Recovery export pending. From an interactive SSH terminal run: ' + command)
+        return
+    if not ask_yes_no('Create an encrypted recovery export for ' + settings['name'] + ' now?', True):
+        save_json(receipt, {'configuration_fingerprint': fingerprint, 'state': 'deferred'})
+        print('Recovery export deferred. Run: ' + command)
+        return
+    try:
+        run_export(instance, settings)
+    except (ValueError, RuntimeError, OSError, subprocess.TimeoutExpired, getpass.GetPassWarning) as error:
+        print('Installation is ready, but recovery export is pending: ' + str(error))
+        print('Retry without reinstalling: ' + command)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('name', help='Installed instance name')
+    parser.add_argument('--host-dir', type=Path, default=Path('/srv/opencj'))
+    parser.add_argument('--instance-dir', type=Path, help='Explicit installation directory instead of host-dir/name')
+    parser.add_argument('--inventory', type=Path, help=argparse.SUPPRESS)
+    parser.add_argument('--output', type=Path, help='New export directory; existing paths are never replaced')
+    args = parser.parse_args()
+    if args.name == '_pack':
+        pack_files(args.instance_dir, read_json(args.inventory), sys.stdout.buffer)
+        return
+    if os.geteuid() != 0:
+        parser.error('Run with sudo to read this installation\'s protected secrets')
+    os.umask(0o077)
+    validate_instance_name(args.name)
+    instance = (args.instance_dir or args.host_dir / args.name).expanduser().resolve()
+    from install import load_installation, verify_managed_files
+    from service_control import require_available
+    with operation_lock(instance / '.setup.lock'):
+        settings = load_installation(instance, allow_other_release=True)
+        if settings['name'] != args.name:
+            raise ValueError('Instance name differs from the selected installation')
+        if settings['state'] != 'ready':
+            raise ValueError('Finish setup before exporting recovery files')
+        require_available(instance)
+        verify_managed_files(instance, settings)
+        print(password_manager_guide(instance, settings))
+        run_export(instance, settings, args.output)
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except (ValueError, RuntimeError, OSError, subprocess.TimeoutExpired, getpass.GetPassWarning) as error:
+        print('Recovery export failed: ' + str(error), file=sys.stderr)
+        sys.exit(1)

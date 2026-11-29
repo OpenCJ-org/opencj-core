@@ -492,8 +492,8 @@ def compress_dump(command, target, *, byte_limit, reserve_bytes, cleanup):
         cleanup()
 
 
-def dump_database(instance, settings, target, *, byte_limit, reserve_bytes):
-    """Write a compressed, transaction-consistent dump of the owned database to target."""
+def prepare_database_dump(instance, settings):
+    """Return the bounded owned dump command and cleanup shared by backup/export."""
     from compose_config import database_network
     from operations import inspect_container
     name = settings['project'] + '-backup-dump'
@@ -519,6 +519,12 @@ def dump_database(instance, settings, target, *, byte_limit, reserve_bytes):
         if remaining:
             run(['docker', 'rm', '-f', remaining], timeout=30)
 
+    return command, cleanup
+
+
+def dump_database(instance, settings, target, *, byte_limit, reserve_bytes):
+    """Write a compressed, transaction-consistent dump of the owned database to target."""
+    command, cleanup = prepare_database_dump(instance, settings)
     compress_dump(command, target, byte_limit=byte_limit, reserve_bytes=reserve_bytes, cleanup=cleanup)
 
 
