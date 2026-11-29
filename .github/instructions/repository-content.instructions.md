@@ -16,6 +16,9 @@ just as carefully as new files.
   and scoped instructions in `.github/instructions/*.instructions.md`, with
   the appropriate `applyTo` scope. Keep `AGENTS.md` entry points small and
   link to those instructions.
+- Keep reusable skill bodies and resources in `.agents/skills/<name>/`.
+  `.claude/skills/<name>` links to that same directory; it is not another copy.
+  Keep tool entry points/imports small and installation-specific SSH loaders private.
 - Put installation guides in `docs/setup/`, build and testing methods in
   `docs/development/`, current behavior in `docs/reference/`, and reusable
   operating procedures in `docs/operations/`.
