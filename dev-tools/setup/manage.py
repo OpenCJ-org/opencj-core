@@ -371,7 +371,9 @@ def configure_instance(host, name, *, apply_pending=False):
         maintenance.prepare_offsite(instance, changed)
         maintenance.configure_instance_jobs(instance, changed)
         print('Restarting ' + name + ' with the new settings...', flush=True)
-        resume_map = read_json(pending).get('active_map', active['map'])
+        # A retry brings back the map running now. The recorded map only matters when an
+        # interrupted apply left the server stopped; otherwise it can be hours out of date.
+        resume_map = active['map'] or read_json(pending).get('active_map', '')
         start_services(instance, changed, recreate=True, active_map=resume_map)
         install.check_ready(instance, changed)
         # The new settings were checked while running; an on-demand server that was off stays off.

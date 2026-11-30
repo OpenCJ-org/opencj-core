@@ -289,6 +289,29 @@ class RecoveryTests(unittest.TestCase):
                 self.fail('maintenance must not start while configuration is unfinished')
         self.assertFalse((self.instance / service_control.MAINTENANCE_RECORD).exists())
 
+    def test_resumed_configuration_restores_the_map_running_now(self):
+        pending = self.instance / 'pending-configuration.json'
+        for running_map, expected_map in (('mp_current', 'mp_current'), ('', 'mp_recorded')):
+            with self.subTest(running_map=running_map):
+                save_json(pending, {'applying': True, 'settings': dict(self.settings),
+                                    'base_hashes': dict(self.settings['managed_hashes']),
+                                    'release': self.settings['release'], 'active_map': 'mp_recorded',
+                                    'was_off': False, 'was_held': False})
+                with patch.object(service_control, 'active_game',
+                                  return_value={'map': running_map, 'players': []}), \
+                        patch.object(manage, 'ask_yes_no', return_value=True), \
+                        patch.object(linux_accounts, 'ensure_accounts'), \
+                        patch.object(fast_downloads, 'ensure_image'), \
+                        patch.object(install, 'write_instance_files'), \
+                        patch.object(maintenance, 'prepare_offsite'), \
+                        patch.object(maintenance, 'configure_instance_jobs'), \
+                        patch.object(install, 'check_ready'), \
+                        patch('firewall.configure_firewall'), \
+                        patch.object(manage, 'start_services') as start, patch('builtins.print'):
+                    manage.configure_instance(self.host, 'main')
+                self.assertEqual(start.call_args.kwargs['active_map'], expected_map)
+                self.assertFalse(pending.exists(), 'a finished apply removes its pending record')
+
     def test_configuration_retry_accepts_owned_partial_write_but_preserves_operator_edits(self):
         before = dict(self.settings['managed_hashes'])
         pending = self.instance / 'pending-configuration.json'
