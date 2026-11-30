@@ -593,7 +593,7 @@ restricted Linux service accounts as well as isolated Docker resources; running
 it against an administrator's workstation does not prove fresh-host provisioning.
 The `setup-unit` group (including `test_operations_setup.py`: off-site retention,
 download modes, HTTPS routing, prompts, shared assets, firewall rules, crash alerts
-and map validation) covers transfer checksums, runtime retry preservation,
+and map validation) covers account-scoped backup receiver SSH configuration and repeat setup, transfer checksums, runtime retry preservation,
 accepted-database replacement refusal, player guards, topology dependencies,
 website grant boundaries and backup stream/retention limits. Migration reader tests cover
 export membership, cutover receipt checks, scoped SSH configuration and rollback, saved-plan
