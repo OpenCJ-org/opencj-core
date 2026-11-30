@@ -823,6 +823,37 @@ def send_alert(host, message):
     send_webhook(alert_webhook(host), '[OpenCJ ' + socket.gethostname() + '] ' + message)
 
 
+def send_server_alert(host, settings, message):
+    """Alert about one server; a password-protected server's alerts stay in the journal.
+
+    Operators hide a server with a join password, for example before its launch, so
+    nothing about it may reach Discord until it has public access.
+    """
+    from configuration import has_public_access
+    if has_public_access(settings):
+        send_alert(host, message)
+        return
+    print('[OpenCJ ' + socket.gethostname() + '] ' + message
+          + '\n(Not posted to Discord: this server has a join password.)', flush=True)
+
+
+def send_host_alert(host, message):
+    """Alert about the whole machine; while every server on it is hidden, keep it in the journal.
+
+    A machine without game servers, such as a backup receiver, always posts.
+    """
+    from configuration import has_public_access
+    try:
+        installations = [settings for name, instance, settings in ready_installations(host)]
+    except (OSError, ValueError):
+        installations = []
+    if installations and not any(has_public_access(settings) for settings in installations):
+        print('[OpenCJ ' + socket.gethostname() + '] ' + message
+              + '\n(Not posted to Discord: every server here has a join password.)', flush=True)
+        return
+    send_alert(host, message)
+
+
 def send_webhook(webhook, text):
     """Print text to the journal and, when a webhook is set, post it there (mentions disabled)."""
     print(text, flush=True)
@@ -851,7 +882,7 @@ def alert_for_failed_unit(host, unit):
             print('Scheduled job failed again: ' + unit + ' (reported less than 6 hours ago)')
             return
         save_json(state_path, state)
-    send_alert(host, 'Scheduled job failed: ' + unit + '. Inspect it with: journalctl -u ' + unit + ' -n 50'
+    send_host_alert(host, 'Scheduled job failed: ' + unit + '. Inspect it with: journalctl -u ' + unit + ' -n 50'
                + ' (repeated every 6 hours while it keeps failing)')
 
 
@@ -897,10 +928,18 @@ def report_crash_restart(host, state, name, settings, metadata):
                              str(CRASH_LOG_LINES), container], capture_output=True, timeout=60)
     log = redact_log((result.stdout + result.stderr).decode(errors='replace'), settings)
     exit_code = metadata['State'].get('ExitCode')
-    header = (name + ': the game server crashed and was restarted automatically'
-              + ('' if exit_code is None else ' (exit code ' + str(exit_code) + ')') + '. Last log lines:\n')
+    # Docker also restarts a server that shut down normally; exit code 0 is not a crash.
+    if exit_code == 0:
+        header = name + ': the game server shut down normally (exit code 0) and Docker started it again'
+    else:
+        header = (name + ': the game server crashed and was restarted automatically'
+                  + ('' if exit_code is None else ' (exit code ' + str(exit_code) + ')'))
+    if not log.strip():
+        send_server_alert(host, settings, header + '. No log lines were captured before the restart.')
+        return
+    header += '. Last log lines:\n'
     budget = DISCORD_MESSAGE_MAX_CHARACTERS - len(header) - 60
-    send_alert(host, header + '```\n' + log[-budget:] + '\n```')
+    send_server_alert(host, settings, header + '```\n' + log[-budget:] + '\n```')
 
 
 def check_optional_services(host, state, name, instance, settings):
@@ -914,13 +953,13 @@ def check_optional_services(host, state, name, instance, settings):
         container = compose(instance, settings, 'ps', '--all', '--quiet', service)
         if not container:
             if service == 'downloads' and should_repeat_alert(state, name + ':' + service):
-                send_alert(host, name + ': the protected fast-download service is missing. Run sudo opencj start ' + name)
+                send_server_alert(host, settings, name + ': the protected fast-download service is missing. Run sudo opencj start ' + name)
             continue
         status = inspect_container(container)['State']
         unhealthy = status.get('Health', {}).get('Status') == 'unhealthy'
         if status.get('Restarting') or not status['Running'] or unhealthy:
             if should_repeat_alert(state, name + ':' + service):
-                send_alert(host, name + ': the ' + service + ' service is stopped or unhealthy. Inspect it with:'
+                send_server_alert(host, settings, name + ': the ' + service + ' service is stopped or unhealthy. Inspect it with:'
                            ' docker logs --tail 30 ' + container[:12])
 
 
@@ -956,7 +995,7 @@ def check_game_watchdog(host, state, unhealthy, name, instance, settings):
         container = compose(instance, settings, 'ps', '--all', '--quiet', 'server')
         if not container:
             if should_repeat_alert(state, name + ':missing'):
-                send_alert(host, name + ': the game server container is missing.')
+                send_server_alert(host, settings, name + ': the game server container is missing.')
             return
         metadata = inspect_container(container)
         status = metadata['State']
@@ -970,7 +1009,7 @@ def check_game_watchdog(host, state, unhealthy, name, instance, settings):
         if not status['Running']:
             # Docker restarts crashes itself; a stopped container was stopped on purpose.
             if should_repeat_alert(state, name + ':stopped'):
-                send_alert(host, name + ': the game server is stopped.')
+                send_server_alert(host, settings, name + ': the game server is stopped.')
             return
         if status.get('Health', {}).get('Status') != 'unhealthy':
             unhealthy[name] = 0
@@ -979,7 +1018,7 @@ def check_game_watchdog(host, state, unhealthy, name, instance, settings):
         if unhealthy[name] >= WATCHDOG_UNHEALTHY_CHECKS:
             run(['docker', 'restart', '--time', '30', container], timeout=90)
             unhealthy[name] = 0
-            send_alert(host, name + ': the game server stopped answering and was restarted.')
+            send_server_alert(host, settings, name + ': the game server stopped answering and was restarted.')
 
 
 def run_watchdog(host):
@@ -995,7 +1034,7 @@ def run_watchdog(host):
             continue
     free_gib = shutil.disk_usage(host).free / GIB
     if free_gib < DISK_ALERT_FREE_GIB and should_repeat_alert(state, 'disk'):
-        send_alert(host, f'Only {free_gib:.1f} GiB of disk space is left.')
+        send_host_alert(host, f'Only {free_gib:.1f} GiB of disk space is left.')
     # Recreated containers get new IDs; forget counters of containers that no longer exist.
     existing = set(run(['docker', 'ps', '-aq', '--no-trunc']).splitlines())
     state['restart_counts'] = {container: count for container, count in state.get('restart_counts', {}).items()

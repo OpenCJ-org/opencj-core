@@ -173,10 +173,14 @@ def collect_downloads(name, *, reserved_ports=()):
             'The optional website publishes its selected map pool separately.')
     return {'mode': 'managed', 'port': port}
 
+def has_public_access(settings):
+    """A confirmed public installation without a join password; anything else is still hidden."""
+    return settings.get('public') is True and settings.get('join_password') == ''
+
+
 def discord_bridge_active(settings):
     """Only a confirmed public installation without a join password may publish to Discord."""
-    return (settings.get('discord', {}).get('enabled') is True and settings.get('public') is True
-            and settings.get('join_password') == '')
+    return settings.get('discord', {}).get('enabled') is True and has_public_access(settings)
 
 
 def collect_discord(name):

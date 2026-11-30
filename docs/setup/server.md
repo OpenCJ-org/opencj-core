@@ -962,7 +962,10 @@ repeats every 6 hours, and posts RECOVERED. `sudo opencj alerts` on the game hos
 prints this command with the right targets. It needs only Python, not Docker.
 
 Any failing scheduled job (backup, off-site copy, pruning, housekeeping) is reported
-too. Alerts go to a Discord webhook if you entered one (create it in a private channel
+too. Alerts about a server with a join password, or that is not public, stay in the
+journal and never reach Discord; machine-wide alerts (disk space, failed jobs) do the same
+while every server on the machine is hidden. A clean shutdown (exit code 0) that Docker
+restarts is reported as such, not as a crash. too. Alerts go to a Discord webhook if you entered one (create it in a private channel
 that only administrators can read:
 [Discord: Intro to Webhooks](https://support.discord.com/hc/en-us/articles/228383668))
 and always to the system journal

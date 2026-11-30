@@ -222,6 +222,21 @@ class FailedJobAlertTests(unittest.TestCase):
         self.assertEqual(len(sent), 3)
         self.assertIn('opencj-housekeeping.service', sent[-1])
 
+    def test_machine_alerts_stay_in_the_journal_while_every_server_is_hidden(self):
+        hidden = {'public': False, 'join_password': 'fixture-password'}
+        listed = {'public': True, 'join_password': ''}
+        cases = (('only hidden servers', [hidden], 0), ('one public server', [hidden, listed], 1),
+                 ('no game servers, such as a backup receiver', [], 1))
+        for label, installations, expected_posts in cases:
+            with self.subTest(label):
+                posted = []
+                rows = [('server' + str(i), Path('/unused'), settings) for i, settings in enumerate(installations)]
+                with patch.object(maintenance, 'ready_installations', return_value=rows), \
+                        patch.object(maintenance, 'send_alert', lambda host, message: posted.append(message)), \
+                        patch('builtins.print'):
+                    maintenance.send_host_alert(Path('/srv/opencj'), 'Only 4.0 GiB of disk space is left.')
+                self.assertEqual(len(posted), expected_posts)
+
 
 class OffsiteUploadTests(unittest.TestCase):
     def test_only_backups_the_receiver_lacks_are_sent(self):
@@ -431,12 +446,46 @@ class FirewallTests(unittest.TestCase):
 
 class CrashAlertTests(unittest.TestCase):
     # Made-up passwords: the test checks that crash logs never show them.
-    settings = {'join_password': 'joinsecret123', 'rcon_password': 'rconsecret456',  # gitleaks:allow
+    settings = {'public': True, 'join_password': '', 'rcon_password': 'rconsecret456',  # gitleaks:allow
                 'database': {'password': 'dbsecret789'}}
 
-    def metadata(self, restart_count):
+    def metadata(self, restart_count, exit_code=139):
         return {'Id': 'abc123', 'RestartCount': restart_count,
-                'State': {'StartedAt': '2027-06-01T03:30:00Z', 'ExitCode': 139}}
+                'State': {'StartedAt': '2027-06-01T03:30:00Z', 'ExitCode': exit_code}}
+
+    def report_restart(self, settings, log, exit_code):
+        """Observe one restart of a server and return what reached Discord and the journal."""
+        state = {}
+        posted = []
+        printed = []
+        logs = type('Result', (), {'stdout': log, 'stderr': b''})()
+        with patch.object(maintenance.subprocess, 'run', return_value=logs), \
+                patch.object(maintenance, 'send_alert', lambda host, message: posted.append(message)), \
+                patch('builtins.print', lambda text, **options: printed.append(text)):
+            maintenance.report_crash_restart(Path('/srv/opencj'), state, 'main-de', settings,
+                                             self.metadata(0, exit_code))
+            maintenance.report_crash_restart(Path('/srv/opencj'), state, 'main-de', settings,
+                                             self.metadata(1, exit_code))
+        return posted, printed
+
+    def test_a_password_protected_server_never_posts_to_discord(self):
+        hidden = {**self.settings, 'public': False, 'join_password': 'joinsecret123'}  # gitleaks:allow
+        posted, printed = self.report_restart(hidden, b'Segmentation fault\n', 139)
+        self.assertEqual(posted, [], 'A hidden server must not appear in Discord')
+        self.assertEqual(len(printed), 1, 'The alert must still reach the journal')
+        self.assertIn('crashed', printed[0])
+        self.assertIn('join password', printed[0])
+        public_with_password = {**self.settings, 'join_password': 'joinsecret123'}  # gitleaks:allow
+        posted, printed = self.report_restart(public_with_password, b'x\n', 139)
+        self.assertEqual(posted, [], 'A listed server with a join password is still hidden')
+
+    def test_a_normal_shutdown_is_not_called_a_crash(self):
+        posted, printed = self.report_restart(self.settings, b'', 0)
+        self.assertEqual(len(posted), 1)
+        self.assertNotIn('crashed', posted[0])
+        self.assertIn('shut down normally (exit code 0)', posted[0])
+        self.assertIn('No log lines were captured', posted[0])
+        self.assertNotIn('```', posted[0], 'An empty log must not post an empty code block')
 
     def test_crash_is_reported_once_with_masked_log(self):
         log = ('SV packet 203.0.113.7:28960: getstatus\n' + 'rcon from 198.51.100.2 with rconsecret456\n'
@@ -658,7 +707,8 @@ class OnDemandTests(unittest.TestCase):
             (host / 'map-test').mkdir()
             (host / 'main-eu').mkdir()
             installations = [('map-test', host / 'map-test', {'on_demand': True}),
-                             ('main-eu', host / 'main-eu', {'on_demand': False})]
+                             ('main-eu', host / 'main-eu',
+                              {'on_demand': False, 'public': True, 'join_password': ''})]
             with patch.object(maintenance, 'ready_installations', return_value=installations), \
                     patch.object(install, 'compose', return_value='abc123'), \
                     patch('operations.inspect_container', return_value=stopped), \
