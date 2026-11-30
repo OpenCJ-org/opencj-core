@@ -18,6 +18,7 @@ onInit()
     level.statisticsStrings_usedTAS = "usedTAS";
     level.statisticsStrings_route = "route";
     level.statisticsStrings_progress = "progress";
+    level.statisticsStrings_routeChoices = "routeChoices";
     level.statisticsStrings_FPSMode = "FPSMode";
 }
 
@@ -63,6 +64,7 @@ clear()
     self.statistics[level.statisticsStrings_usedTAS] = false;
     self.statistics[level.statisticsStrings_route] = "";
     self.statistics[level.statisticsStrings_progress] = "";
+    self.statistics[level.statisticsStrings_routeChoices] = [];
     self.statistics[level.statisticsStrings_FPSMode] = "";
 
     self.shouldStatisticsBeUpdated = true;
@@ -121,6 +123,12 @@ _updateProgress()
         {
             // Route
             self.statistics[level.statisticsStrings_route] = route;
+            self.statistics[level.statisticsStrings_routeChoices] = [];
+            if (!self openCJ\playerRuns::isRunFinished())
+            {
+                self.statistics[level.statisticsStrings_routeChoices] =
+                    self openCJ\checkpointPointers::nextRouteChoices();
+            }
 
             // Progress
             if (self openCJ\playerRuns::isRunFinished())
@@ -163,6 +171,7 @@ _updateProgress()
     {
         self.statistics[level.statisticsStrings_route] = undefined;
         self.statistics[level.statisticsStrings_progress] = undefined;
+        self.statistics[level.statisticsStrings_routeChoices] = [];
     }
     self.shouldStatisticsBeUpdated = true;
 }
@@ -290,6 +299,23 @@ setHasUpdatedStatistics()
 getRouteAndProgress()
 {
     str = "";
+    choices = self.statistics[level.statisticsStrings_routeChoices];
+    if (isDefined(choices) && choices.size > 1)
+    {
+        // Name the routes ahead instead of "Shared". A second line, when needed,
+        // takes the progress line's place until the player has chosen.
+        choiceLines = routeChoiceLines(choices);
+        str += choiceLines[0] + "\n";
+        if (choiceLines.size > 1)
+        {
+            str += choiceLines[1];
+        }
+        else if (isDefined(self.statistics[level.statisticsStrings_progress]))
+        {
+            str += "Progress: " + self.statistics[level.statisticsStrings_progress];
+        }
+        return str;
+    }
     if (isDefined(self.statistics[level.statisticsStrings_route]) && (self.statistics[level.statisticsStrings_route] != ""))
     {
         str += "Route: " + self.statistics[level.statisticsStrings_route] + "\n";
@@ -299,6 +325,86 @@ getRouteAndProgress()
         }
     }
     return str;
+}
+
+// Lay out route choices as at most two lines, each within the width of the statistics
+// column. The run mode icons start beside the last two lines; the widest text designed
+// for that gap is "Progress: 25 / 25 (100%)" (24 characters), so stay below it.
+// Color codes take no width. Names that do not fit are counted as "+N".
+routeChoiceLines(choices)
+{
+    maximumVisibleCharacters = 22;
+    maximumLines = 2;
+    lines = [];
+    text = "Route: ";
+    visibleLength = text.size;
+    namesOnLine = 0;
+    for (i = 0; i < choices.size; i++)
+    {
+        name = toUpper(getSubStr(choices[i].name, 0, 1)) + getSubStr(choices[i].name, 1);
+        separator = "";
+        if (namesOnLine > 0)
+        {
+            separator = " / ";
+        }
+        fits = visibleLength + separator.size + name.size <= maximumVisibleCharacters;
+        if (!fits && namesOnLine > 0)
+        {
+            if (lines.size + 1 >= maximumLines)
+            {
+                lines[lines.size] = text + " +" + (choices.size - i);
+                return lines;
+            }
+            lines[lines.size] = text;
+            text = "";
+            visibleLength = 0;
+            namesOnLine = 0;
+            separator = "";
+        }
+        text += separator + _routeColorCode(choices[i].color) + name + "^7";
+        visibleLength += separator.size + name.size;
+        namesOnLine++;
+    }
+    lines[lines.size] = text;
+    return lines;
+}
+
+// Text can only use CoD4's fixed color codes; pick the one nearest the route color,
+// which also tints that route's markers. Routes without an authored color stay white.
+_routeColorCode(color)
+{
+    if (!isDefined(color))
+    {
+        return "^7";
+    }
+    codes = [];
+    codeColors = [];
+    codes[0] = "^1";
+    codeColors[0] = (1, 0, 0);
+    codes[1] = "^2";
+    codeColors[1] = (0, 1, 0);
+    codes[2] = "^3";
+    codeColors[2] = (1, 1, 0);
+    codes[3] = "^4";
+    codeColors[3] = (0, 0, 1);
+    codes[4] = "^5";
+    codeColors[4] = (0, 1, 1);
+    codes[5] = "^6";
+    codeColors[5] = (1, 0, 1);
+    codes[6] = "^7";
+    codeColors[6] = (1, 1, 1);
+    nearestIndex = 6;
+    nearestDistanceSquared = distanceSquared(color, codeColors[6]);
+    for (i = 0; i < codes.size; i++)
+    {
+        colorDistanceSquared = distanceSquared(color, codeColors[i]);
+        if (colorDistanceSquared < nearestDistanceSquared)
+        {
+            nearestDistanceSquared = colorDistanceSquared;
+            nearestIndex = i;
+        }
+    }
+    return codes[nearestIndex];
 }
 
 setJumpCount(val)

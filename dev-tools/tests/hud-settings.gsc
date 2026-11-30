@@ -42,7 +42,7 @@ main()
     checkMenuResponses(player);
     checkCheckpointIndicators(player);
     checkPointerCapacity(player);
-    checkRouteLabels(player);
+    checkRouteChoices(player);
     finish();
 }
 // Exercise the actual response listener, validation and settings callbacks.
@@ -260,15 +260,14 @@ recordMovingCenter(checkpoint)
 
 
 // Exercise route guidance without storing a checkpoint or changing run classification.
-checkRouteLabels(player)
+// Route choices replace the developer-only world labels in the statistics route line.
+checkRouteChoices(player)
 {
+    openCJ\statistics::onInit();
     level.checkpoints_checkpoints = [];
     player.sessionState = "playing";
     player.route = undefined;
     player.anyPct = false;
-    player.labelCommands = [];
-    player.FPS = 250;
-    checkLabelLifetimes(player);
     player.checkpointIconMode = level.checkpointIconsAll;
     easy = routeCheckpoint(player.origin + (100, 0, 40), 1, "easy");
     hard = routeCheckpoint(player.origin + (200, 0, 40), 2, "hard");
@@ -277,30 +276,22 @@ checkRouteLabels(player)
     opening.childs[0] = easy;
     opening.childs[1] = hard;
     player.checkpoints_checkpoint = opening;
+
+    choices = player openCJ\checkpointPointers::nextRouteChoices();
+    check(choiceNames(choices) == "easy,hard", "a split lists both routes in marker order");
+    lines = openCJ\statistics::routeChoiceLines(choices);
+    check(lines.size == 1 && visibleText(lines[0]) == "Route: Easy / Hard",
+          "two short routes fit on the route line");
     player openCJ\checkpointPointers::showCheckpointPointers();
-    check(player.labelCommands.size == 2 &&
-          isSubStr(player.labelCommands[0].command, ";Easy") &&
-          isSubStr(player.labelCommands[1].command, ";Hard"),
-          "unselected route names both available branches");
-    check(player.checkpointPointers_huds.size == 2,
-          "route labels reuse world text without extra HUD allocations");
-    check(isSubStr(player.labelCommands[0].command, ";0.5;75;Easy"),
-          "labels use small text and a bounded lifetime");
-    expectedPosition = easy.origin + (0, 0, 34);
-    check(isSubStr(player.labelCommands[0].command,
-                  "M t " + openCJ\checkpointCreation::_vec(expectedPosition) + ";"),
-          "route label is above its checkpoint marker");
+    check(player.checkpointPointers_huds.size == 2, "route choices add no HUD elements");
 
     player.route = "easy";
-    player.labelCommands = [];
-    player openCJ\checkpointPointers::showCheckpointPointers();
-    check(player.labelCommands.size == 1 &&
-          isSubStr(player.labelCommands[0].command, ";Hard"),
-          "selected route labels a different successor but not its own continuation");
+    choices = player openCJ\checkpointPointers::nextRouteChoices();
+    check(choiceNames(choices) == "easy,hard",
+          "a selected route still lists its own continuation among the choices");
     check(player.route == "easy" && !player.anyPct,
           "guidance does not select a route or change competitive classification");
-    check(player.checkpointPointers_huds.size == 2,
-          "different-route graph successor remains visible at a split");
+    player.route = undefined;
 
     // Several incoming branches meet at a single legacy checkpoint.
     parentA = spawnStruct();
@@ -311,12 +302,10 @@ checkRouteLabels(player)
     parentB.childs[0] = hard;
     level.checkpoints_checkpoints[0] = parentA;
     level.checkpoints_checkpoints[1] = parentB;
-    player.labelCommands = [];
-    player openCJ\checkpointPointers::showCheckpointPointers();
-    check(player.labelCommands.size == 0, "merge checkpoint does not advertise a route choice");
+    choices = player openCJ\checkpointPointers::nextRouteChoices();
+    check(choices.size == 0, "a merge checkpoint is not offered as a route choice");
     level.checkpoints_checkpoints = [];
 
-    player.route = undefined;
     shared = spawnStruct();
     shared.origin = easy.origin;
     shared.routeInfo = spawnStruct();
@@ -324,93 +313,101 @@ checkRouteLabels(player)
     shared.routeInfo.color = (0, 0.8, 1);
     opening.childs = [];
     opening.childs[0] = shared;
-    player.labelCommands = [];
-    player openCJ\checkpointPointers::showCheckpointPointers();
-    check(player.labelCommands.size == 1 &&
-          isSubStr(player.labelCommands[0].command, ";Normal"),
-          "shared opening uses its authored name before a finish route is selected");
-    shared.routeInfo.name = "invalid\ncommand";
-    player.labelCommands = [];
-    player openCJ\checkpointPointers::showCheckpointPointers();
-    check(player.labelCommands.size == 0, "unsafe legacy names cannot enter draw commands");
-
-    opening.childs[0] = easy;
-    mover = spawn("script_model", easy.origin);
-    mover.targetname = "route_label_mover";
-    easy.platformRef = "nroute_label_mover";
-    player.labelCommands = [];
-    player openCJ\checkpointPointers::showCheckpointPointers();
-    mover.origin += (80, 0, 0);
-    wait 0.25;
-    expectedPosition = mover.origin + (0, 0, 34);
-    lastCommand = player.labelCommands[player.labelCommands.size - 1].command;
-    check(isSubStr(lastCommand,
-                  "M t " + openCJ\checkpointCreation::_vec(expectedPosition) + ";"),
-          "route label follows a moving checkpoint");
-    player openCJ\checkpointPointers::onIconSetting(level.checkpointIconsOff);
-    commandsBeforeWait = player.labelCommands.size;
-    wait 0.35;
-    check(player.labelCommands.size == commandsBeforeWait,
-          "turning markers off cancels label commands before the next refresh");
-    easy.platformRef = undefined;
-    mover delete();
-
-    player openCJ\checkpointPointers::onIconSetting(level.checkpointIconsLocations);
-    commandsBeforeWait = player.labelCommands.size;
-    check(commandsBeforeWait > 0, "location-only markers also show route labels");
-    player openCJ\checkpointPointers::onRunStopped();
-    wait 0.35;
-    check(player.labelCommands.size == commandsBeforeWait,
-          "stopping a run cancels the label loop");
+    check(player openCJ\checkpointPointers::nextRouteChoices().size == 0,
+          "a single route ahead is not a choice");
+    opening.childs[1] = easy;
+    choices = player openCJ\checkpointPointers::nextRouteChoices();
+    lines = openCJ\statistics::routeChoiceLines(choices);
+    check(choiceNames(choices) == "normal,easy" && lines[0] == "Route: ^5Normal^7 / ^7Easy^7",
+          "an authored shared-opening name uses the nearest text color of its route");
 
     player.anyPct = true;
     level.checkpoints_checkpoints[0] = easy;
-    player.labelCommands = [];
-    player openCJ\checkpointPointers::showCheckpointPointers();
-    check(player.labelCommands.size == 0, "any-percent finish pointers do not show choice labels");
+    check(player openCJ\checkpointPointers::nextRouteChoices().size == 0,
+          "any-percent finish pointers do not list route choices");
     player.anyPct = false;
     level.checkpoints_checkpoints = [];
 
-    opening.childs = [];
+    // mp_futile_fixed starts with three routes; the third name wraps to a second line.
+    threeWay = [];
+    threeWay[0] = namedChoice("advanced", (0.67, 0.33, 1));
+    threeWay[1] = namedChoice("easy", (0, 1, 0));
+    threeWay[2] = namedChoice("inter", (1, 1, 0));
+    lines = openCJ\statistics::routeChoiceLines(threeWay);
+    check(lines.size == 2 && visibleText(lines[0]) == "Route: Advanced / Easy" &&
+              visibleText(lines[1]) == "Inter",
+          "three routes wrap within the statistics column");
+    check(lines[0] == "Route: ^6Advanced^7 / ^2Easy^7" && lines[1] == "^3Inter^7",
+          "purple, green and yellow routes use the nearest text colors");
+
+    many = [];
     for (i = 0; i < 20; i++)
     {
-        opening.childs[i] = routeCheckpoint(player.origin + (100 + i * 10, 0, 40),
-                                          i + 1, "route" + i);
+        many[i] = namedChoice("route" + i, undefined);
     }
-    player.labelCommands = [];
-    player openCJ\checkpointPointers::showCheckpointPointers();
-    check(player.labelCommands.size == 8, "large splits send at most eight labels before yielding");
-    wait 0.15;
-    check(player.labelCommands.size == 16 && player.checkpointPointers_huds.size == 16,
-          "twenty successors retain the sixteen-marker and label limit");
-    if (player.labelCommands.size >= 16)
-    {
-        check(player.labelCommands[8].timeMs - player.labelCommands[0].timeMs >= 50,
-              "large split command batches yield a server frame");
-    }
-    player openCJ\checkpointPointers::onSpawnSpectator();
-    commandsBeforeWait = player.labelCommands.size;
-    wait 0.35;
-    check(player.labelCommands.size == commandsBeforeWait,
-          "spectating cancels label updates without changing gameplay checkpoints");
-    player.labelCommands = [];
-    player openCJ\checkpointPointers::showCheckpointPointers();
-    player openCJ\checkpointPointers::onPlayerKilled();
-    wait 0.35;
-    check(player.labelCommands.size == 8,
-          "death cancels a pending second label batch");
+    lines = openCJ\statistics::routeChoiceLines(many);
+    check(lines.size == 2 && visibleText(lines[0]).size <= 22 &&
+              isSubStr(lines[1], " +"),
+          "a large split keeps two lines and counts the names that do not fit");
 
-    player.labelCommands = [];
-    player.cpc = spawnStruct();
-    player openCJ\checkpointPointers::showCheckpointPointers();
-    check(player.labelCommands.size == 0 && player.checkpointPointers_huds.size == 0,
-          "CPC mode does not run normal jumping labels");
-    player.cpc = undefined;
-    player.playingDemo = true;
-    player openCJ\checkpointPointers::showCheckpointPointers();
-    check(player.labelCommands.size == 0, "demo playback does not create route-choice labels");
-    player.playingDemo = false;
+    // The statistics text replaces "Shared" with the choices and keeps progress when it fits.
+    player.statistics = [];
+    player.statistics[level.statisticsStrings_route] = "Shared";
+    player.statistics[level.statisticsStrings_progress] = "0 / 5 (0'/.)";
+    pair = [];
+    pair[0] = namedChoice("easy", undefined);
+    pair[1] = namedChoice("hard", undefined);
+    player.statistics[level.statisticsStrings_routeChoices] = pair;
+    check(visibleText(player openCJ\statistics::getRouteAndProgress()) ==
+              "Route: Easy / Hard\nProgress: 0 / 5 (0'/.)",
+          "one choice line keeps the progress line");
+    player.statistics[level.statisticsStrings_routeChoices] = threeWay;
+    check(visibleText(player openCJ\statistics::getRouteAndProgress()) ==
+              "Route: Advanced / Easy\nInter",
+          "a second choice line takes the progress line's place");
+    player.statistics[level.statisticsStrings_routeChoices] = [];
+    check(visibleText(player openCJ\statistics::getRouteAndProgress()) ==
+              "Route: Shared\nProgress: 0 / 5 (0'/.)",
+          "without a choice the route line is unchanged");
     player.sessionState = "spectator";
+}
+
+namedChoice(routeName, color)
+{
+    choice = spawnStruct();
+    choice.name = routeName;
+    choice.color = color;
+    return choice;
+}
+
+choiceNames(choices)
+{
+    names = "";
+    for (i = 0; i < choices.size; i++)
+    {
+        if (i > 0)
+        {
+            names += ",";
+        }
+        names += choices[i].name;
+    }
+    return names;
+}
+
+// The text a player reads: drop the two-character color codes.
+visibleText(text)
+{
+    visible = "";
+    for (i = 0; i < text.size; i++)
+    {
+        if (text[i] == "^" && i + 1 < text.size)
+        {
+            i++;
+            continue;
+        }
+        visible += text[i];
+    }
+    return visible;
 }
 
 routeCheckpoint(origin, checkpointId, routeName)
@@ -422,45 +419,4 @@ routeCheckpoint(origin, checkpointId, routeName)
     checkpoint.endShaderColor = "blue";
     checkpoint.childs = [];
     return checkpoint;
-}
-
-// Observe and forward the real disposable text command in the isolated fixture only.
-recordRouteLabel(command, reliable)
-{
-    if (!isDefined(self.labelCommands))
-    {
-        self.labelCommands = [];
-    }
-    entry = spawnStruct();
-    entry.command = command;
-    entry.timeMs = getTime();
-    self.labelCommands[self.labelCommands.size] = entry;
-    check(!reliable, "route label uses a disposable server command");
-    self SV_GameSendServerCommand(command, reliable);
-}
-
-
-// The wire duration is frames, so common jumping FPS values need different counts.
-checkLabelLifetimes(player)
-{
-    frameRates = [];
-    frameRates[0] = 125;
-    frameRates[1] = 250;
-    frameRates[2] = 333;
-    frameRates[3] = 1000;
-    expectedFrames = [];
-    expectedFrames[0] = 37;
-    expectedFrames[1] = 75;
-    expectedFrames[2] = 99;
-    expectedFrames[3] = 300;
-    for (i = 0; i < frameRates.size; i++)
-    {
-        player.FPS = frameRates[i];
-        check(player openCJ\checkpointPointers::routeLabelLifetimeFrames() == expectedFrames[i],
-              "world label lifetime uses frames at " + frameRates[i] + " FPS");
-    }
-    player.FPS = 0;
-    check(player openCJ\checkpointPointers::routeLabelLifetimeFrames() == 300,
-          "unlimited FPS retains a bounded label lifetime");
-    player.FPS = 250;
 }
