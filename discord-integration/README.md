@@ -20,6 +20,8 @@ changes and players' name changes.
 Without that channel these are not posted at all. Player and map names are bold, and
 only notable events start with an emoji.
 
+Managed password-protected servers keep the whole bridge off. Applying public access in setup activates a configured bridge.
+
 Installations made with `dev-tools/setup` set this up for you; these notes are for
 running it by hand.
 

@@ -515,7 +515,10 @@ parsing, text escaping for both directions, the mention allow list and the
 configuration parser. It checks the wording of every channel message, that
 moderation messages and renames never go to the public channel, map changes
 named after a recent vote, map pool changes, and the online/offline messages of
-main servers, which name the server. The
+public main servers, which name the server. The setup suite checks that a private
+server has no active bridge, that applying public access enables its saved bridge,
+and that an interrupted repair of an older private installation can resume. The
+watchdog and `opencj status` do not report a silenced private bridge as down. The
 listener reports connects and disconnects, but the 30-second offline delay itself
 runs in the Discord client. It needs neither discord.py nor a Discord account, so it
 does not exercise the Discord client, a real channel, the compiled engine natives
