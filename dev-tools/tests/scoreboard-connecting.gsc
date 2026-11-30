@@ -5,6 +5,7 @@ main()
     level.connectionChecks = 0;
     uninitializedPlayerChecks();
     engineConnectionChecks();
+    connectAddressChecks();
     printf("CONNECTING SELFTEST COMPLETE failures=" + level.connectionFailures +
            " checks=" + level.connectionChecks + "\n");
 }
@@ -59,6 +60,19 @@ engineConnectionChecks()
     player openCJ\scoreboard::onPlayerDisconnected();
     openCJ\scoreboard::buildSnapshot();
     check(level.scoreboardPlayers.size == 0, "disconnect removes connecting or joined client");
+}
+
+// The footer shows the address setup configured, never a built-in host name.
+connectAddressChecks()
+{
+    setCvar("opencj_server_address", "play.example.org:28961");
+    openCJ\scoreboard::buildSnapshot();
+    check(level.scoreboardValues["opencj_sb_hostname"] == "play.example.org:28961",
+          "footer shows the configured connect address");
+    setCvar("opencj_server_address", "");
+    openCJ\scoreboard::buildSnapshot();
+    check(level.scoreboardValues["opencj_sb_hostname"] == "",
+          "footer stays empty without a configured address");
 }
 
 check(passed, label)

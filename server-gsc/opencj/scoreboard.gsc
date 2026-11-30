@@ -8,10 +8,6 @@ onInit()
     {
         return;
     }
-    if(getCvar("opencj_public_hostname") == "")
-    {
-        setCvar("opencj_public_hostname", "eu.opencj.org");
-    }
     precacheMenu("opencj_scoreboard_setup");
     precacheMenu("opencj_scoreboard_input");
 }
@@ -667,8 +663,9 @@ buildSnapshot()
     level.scoreboardJumperCount = jumpers.size;
     sharedValues["opencj_sb_map"] = getCvar("mapname");
     sharedValues["opencj_sb_servername"] = getCvar("sv_hostname");
-    sharedValues["opencj_sb_hostname"] =
-        getCvar("opencj_public_hostname") + ":" + getCvar("net_port");
+    // Setup writes the address players connect to, including its port. A server
+    // started without one shows no address rather than another server's.
+    sharedValues["opencj_sb_hostname"] = getCvar("opencj_server_address");
     sharedValues["opencj_sb_spectators"] = "Spectators (" + spectators.size + ")";
     for(i = 0; i < playerCount; i++)
     {
