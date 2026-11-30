@@ -12,10 +12,9 @@ import terminal_ui as ui
 from configuration import RELEASE
 
 from configuration import ask, ask_int, ask_on_demand, ask_port, ask_yes_no, choose_port, collect_database
-from configuration import collect_asset_input, collect_discord, collect_new_access
-from configuration import collect_migration_players, ask_game_port, configured_ports, validate_map, safe_cvar, archive_checksum, migration_bundle
-from configuration import collect_migration_game_source, collect_migration_intent, collect_migration_paths
-from configuration import collect_downloads, collect_ssh, prompt, REMOTE_DATABASE_ENABLED, validate_port
+from configuration import collect_discord, collect_import_source, collect_new_access, collect_server_files
+from configuration import ask_game_port, configured_ports, safe_cvar
+from configuration import collect_downloads, prompt, REMOTE_DATABASE_ENABLED, validate_port
 from operations import operation_lock, read_json, save_json
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -43,25 +42,10 @@ def validate_instance_name(name):
     return name
 
 
-def collect_migration():
-    local = ask_yes_no('Is the existing/source server on this machine?', False)
-    paths = collect_migration_paths()
-    result = {
-        **paths,
-        'transport': 'local' if local else 'ssh',
-        'intent': collect_migration_intent(),
-        'allowed_player': collect_migration_players(),
-    }
-    if not local:
-        result['ssh'] = collect_ssh()
-    result['game_source'] = collect_migration_game_source()
-    return result
-
-
 def collect_instance(index, name, instances, used_ports, *, total=None):
     """All questions for one server; nothing is created yet."""
-    context = f'SERVER {index + 1}/{total}' if total else 'SERVER'
-    ui.heading(name, context=context)
+    context = f'SERVER {index + 1}/{total}  /  {name}' if total else f'SERVER  /  {name}'
+    ui.ServerSection.CONNECTION.show(context)
     default_port = choose_port(28960 + index)
     while default_port in used_ports:
         default_port = choose_port(default_port + 1)
@@ -74,8 +58,9 @@ def collect_instance(index, name, instances, used_ports, *, total=None):
                         '', parse=validate_location_text),
         'bind_ip': '0.0.0.0',
         'slots': ask_int('Player slots', 32, 1, 32),
-        'on_demand': ask_on_demand(name),
     }
+
+    ui.ServerSection.DATABASE.show(context)
     default = 'new'
     if index == 0:
         default = 'migrate'
@@ -83,7 +68,6 @@ def collect_instance(index, name, instances, used_ports, *, total=None):
         default = 'copy'
     choices = DATABASE_CHOICES if instances else tuple(
         value for value in DATABASE_CHOICES if value not in ('copy', 'share'))
-    ui.heading('Database and assets', context=name)
     ui.option('new', 'Start with a separate, empty database.')
     ui.option('migrate', 'Bring over the database, maps, compiled mod and checkpoint drafts. '
               'Later, choose copied or fresh SteamCMD base game files.')
@@ -100,11 +84,7 @@ def collect_instance(index, name, instances, used_ports, *, total=None):
         keep_running(instances, reference, name + ' uses its data')
     elif choice in ('migrate', 'restore'):
         settings['database'] = {'mode': 'new', 'publish_port': 0}
-        settings['migration'] = collect_migration() if choice == 'migrate' else {
-            'transport': 'bundle',
-            'bundle': ask('Migration bundle directory on THIS machine (containing manifest.json, SQL and assets)',
-                          parse=migration_bundle),
-        }
+        settings['migration'] = collect_import_source(choice)
     elif choice in ('existing', 'owner'):
         print('Enter the existing restricted database connection.', flush=True)
         settings['database'] = collect_database(choice)
@@ -114,27 +94,20 @@ def collect_instance(index, name, instances, used_ports, *, total=None):
         settings['database']['publish_port'] = ask_port(
             'Loopback database port for future servers in other countries (0 disables)', choose_port(3306),
             allow_disabled=True)
-    if choice not in ('migrate', 'restore', 'copy'):
-        settings['map'] = ask('Starting map folder name (not its display title)', 'mp_killhouse', parse=validate_map)
-        if instances:
-            owners = [item['name'] for item in instances]
-            settings['assets_from'] = ask(
-                'Earlier server whose game/map/mod files to reuse (independent of database choice)',
-                owners[0], choices=owners)
-        else:
-            for kind in ('game', 'mod'):
-                settings[kind + '_assets'] = collect_asset_input(kind)
-                if settings[kind + '_assets'].startswith('https://'):
-                    settings[kind + '_sha256'] = ask(
-                        kind.title() + ' archive SHA-256 checksum (64 hex characters from its provider)',
-                        parse=archive_checksum)
-    ui.heading('Access and services', context=name)
+
+    ui.ServerSection.FILES.show(context)
+    collect_server_files(settings, asset_sources=[item['name'] for item in instances], reserved_ports=used_ports)
+
+    ui.ServerSection.ACCESS.show(context)
+    settings['on_demand'] = ask_on_demand(name)
     collect_new_access(settings)
-    settings['downloads'] = collect_downloads(name, reserved_ports=used_ports | {settings['port']})
+
+    ui.ServerSection.DISCORD.show(context)
     settings['discord'] = collect_discord(name)
+
+    ui.ServerSection.MAINTENANCE.show(context)
     from maintenance import collect_database_maintenance
     owns_database = choice in ('new', 'migrate', 'restore', 'copy')
-    ui.heading('Database maintenance', context=name)
     settings.update(collect_database_maintenance(name, owns_database=owns_database))
     return settings
 

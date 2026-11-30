@@ -103,8 +103,12 @@ The standalone script from a **published** release clones its exact tag into
 The script never falls back to a moving branch. Do not pipe an unreviewed network
 response into a root shell.
 
-In an SSH terminal, the wizard groups questions by server and shows progress such as
-`SERVER 1/3`. A `?` marks the current question, brackets show its Enter default,
+Each game server has six sections. For example, `SERVER 1/3  /  main-eu  /  Section 5/6  /  Discord integration`
+means you are configuring Discord for the first of three servers. The section count starts
+over for each server. Optional follow-up questions stay within their section. Website and
+machine-wide settings appear afterward under `HOST`.
+
+In an SSH terminal, a `?` marks the current question, brackets show its Enter default,
 and `!` marks a warning or an answer to correct. Set `NO_COLOR=1` in the installer
 environment for a monochrome session. Redirected output uses plain text.
 

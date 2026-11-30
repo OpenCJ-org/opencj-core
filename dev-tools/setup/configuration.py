@@ -353,7 +353,7 @@ def collect_database(mode=None):
     return database
 
 def collect_ssh():
-    ui.heading('SSH connection to the source')
+    ui.subheading('SSH connection to the source')
     ui.note('Connect from this machine to the existing server using an account that can administer it. '
             'Enter the path to a private key on this machine. Setup will ask you to verify the source fingerprint.')
     ui.note('For a password-protected key, unlock it with ssh-add first. '
@@ -419,7 +419,7 @@ def collect_migration_paths():
     print('The SOURCE is the existing server you are copying FROM. These paths belong to that machine.\n'
           'Its OpenCJ checkout contains opencj.sh and the tools used to export its data.', flush=True)
     root = ask('OpenCJ checkout directory on the SOURCE machine', parse=source_directory)
-    ui.heading('Source installation')
+    ui.subheading('Source installation')
     ui.option('development', 'A development server started with dev.py.')
     ui.option('installed', 'A server created with opencj.sh, with its own installation folder.')
     kind = ask('How was the SOURCE server set up? development / installed', 'installed',
@@ -435,7 +435,7 @@ def collect_migration_paths():
     return {'source_root': root, 'source_instance': instance}
 
 def collect_migration_intent():
-    ui.heading('What happens to the source server?')
+    ui.subheading('What happens to the source server?')
     ui.warning('Both options pause the source game and freeze database writes to take a consistent snapshot.')
     ui.option('rehearsal', 'Create an independent, private copy, then resume the source. '
               'You can open the copy later with sudo opencj configure.')
@@ -503,11 +503,56 @@ def validate_server_host(text):
     from server_browser import validate_host
     return validate_host(text.strip())
 
+
+def collect_import_source(mode):
+    if mode == 'restore':
+        bundle = ask('Migration bundle directory on THIS machine (containing manifest.json, SQL and assets)',
+                     parse=migration_bundle)
+        return {'transport': 'bundle', 'bundle': bundle}
+
+    local = ask_yes_no('Is the existing/source server on this machine?', False)
+    paths = collect_migration_paths()
+    result = {
+        **paths,
+        'transport': 'local' if local else 'ssh',
+        'intent': collect_migration_intent(),
+        'allowed_player': collect_migration_players(),
+    }
+    if not local:
+        result['ssh'] = collect_ssh()
+    return result
+
+
+def collect_server_files(settings, *, asset_sources=(), reserved_ports=()):
+    migration = settings.get('migration')
+    if migration:
+        if migration['transport'] == 'bundle':
+            ui.note('Setup will read the game files, maps and compiled mod from the migration bundle.')
+        else:
+            migration['game_source'] = collect_migration_game_source()
+    elif settings.get('copy_from'):
+        ui.note(f"Game files, maps and the compiled mod are reused from {settings['copy_from']}.")
+    else:
+        settings['map'] = ask('Starting map folder name (not its display title)', 'mp_killhouse', parse=validate_map)
+        if asset_sources:
+            settings['assets_from'] = ask(
+                'Earlier server whose game/map/mod files to reuse (independent of database choice)',
+                asset_sources[0], choices=asset_sources)
+        else:
+            for kind in ('game', 'mod'):
+                source = collect_asset_input(kind)
+                settings[kind + '_assets'] = source
+                if source.startswith('https://'):
+                    settings[kind + '_sha256'] = ask(
+                        kind.title() + ' archive SHA-256 checksum (64 hex characters from its provider)',
+                        parse=archive_checksum)
+    settings['downloads'] = collect_downloads(settings['name'], reserved_ports={*reserved_ports, settings['port']})
+
+
 def collect_configuration(instance_dir):
     name = prompt('Server instance name (used in opencj commands)', instance_dir.name)
-    print('Installation: new starts with a clean database; migrate copies an existing server; '
-          'restore imports an already exported migration bundle.', flush=True)
-    mode = ask('Installation: new / migrate / restore', 'new', choices=('new', 'migrate', 'restore'))
+    context = f'SERVER  /  {name}'
+    ui.ServerSection.CONNECTION.show(context)
     result = {
         'name': name, 'hostname': ask('Server display name (shown to players)', f'OpenCJ {name}', parse=safe_cvar),
         'port': ask_game_port('Game port (TCP and UDP)', choose_port(28960)),
@@ -517,39 +562,30 @@ def collect_configuration(instance_dir):
         'location': ask('Country code for the server browser, for example NL (blank: unknown)', '', parse=validate_location),
         'slots': ask_int('Player slots', 32, 1, 32),
     }
-    result['downloads'] = collect_downloads(name, reserved_ports={result['port']})
-    result['discord'] = collect_discord(name)
+    ui.ServerSection.DATABASE.show(context)
+    print('Installation: new starts with a clean database; migrate copies an existing server; '
+          'restore imports an already exported migration bundle.', flush=True)
+    mode = ask('Installation: new / migrate / restore', 'new', choices=('new', 'migrate', 'restore'))
     if mode == 'new':
-        result['map'] = ask('Starting map folder name (not its display title)', 'mp_killhouse', parse=validate_map)
-        for kind in ('game', 'mod'):
-            result[kind + '_assets'] = collect_asset_input(kind)
-            if result[kind + '_assets'].startswith('https://'):
-                result[kind + '_sha256'] = ask(
-                    kind.title() + ' archive SHA-256 checksum (64 hex characters from its provider)',
-                    parse=archive_checksum)
         result['database'] = collect_database()
-    elif mode in ('migrate', 'restore'):
+    else:
         result['database'] = {'mode': 'new', 'publish_port': 0}
-        if mode == 'restore':
-            result['migration'] = {
-                'transport': 'bundle',
-                'bundle': ask('Migration bundle directory on THIS machine (containing manifest.json, SQL and assets)',
-                              parse=migration_bundle),
-            }
-        else:
-            local = ask_yes_no('Is the existing/source server on this machine?', False)
-            paths = collect_migration_paths()
-            migration = {
-                **paths,
-                'transport': 'local' if local else 'ssh',
-                'intent': collect_migration_intent(),
-                'allowed_player': collect_migration_players(),
-            }
-            if not local:
-                migration['ssh'] = collect_ssh()
-            migration['game_source'] = collect_migration_game_source()
-            result['migration'] = migration
+        result['migration'] = collect_import_source(mode)
+
+    ui.ServerSection.FILES.show(context)
+    collect_server_files(result)
+
+    ui.ServerSection.ACCESS.show(context)
     collect_new_access(result)
+
+    ui.ServerSection.DISCORD.show(context)
+    result['discord'] = collect_discord(name)
+
+    ui.ServerSection.MAINTENANCE.show(context)
+    from maintenance import collect_database_maintenance
+    result.update(collect_database_maintenance(name, owns_database=result['database']['mode'] == 'new'))
+
+    ui.heading('Website', context='HOST')
     if ask_yes_no('Run the OpenCJ website?', False):
         from website import collect_website
         result['website'] = collect_website(
@@ -557,8 +593,6 @@ def collect_configuration(instance_dir):
         if result['database']['mode'] == 'existing':
             result['website']['user'] = prompt('Existing dedicated read-only website database user')
             result['website']['password'] = getpass.getpass('Website database password (hidden): ')
-    from maintenance import collect_database_maintenance
-    result.update(collect_database_maintenance(name, owns_database=result['database']['mode'] == 'new'))
     return result
 
 def validate_location(text):

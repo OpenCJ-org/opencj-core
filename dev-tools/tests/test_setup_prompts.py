@@ -35,6 +35,18 @@ class SetupPromptTests(unittest.TestCase):
         capture.__enter__()
         self.addCleanup(capture.__exit__, None, None, None)
 
+    def assert_server_sections(self, context):
+        headings = re.findall(r'^' + re.escape(context) + r'  /  Section ([^\n]+)$',
+                              self.output.getvalue(), flags=re.MULTILINE)
+        self.assertEqual(headings, [
+            '1/6  /  Server details and connection',
+            '2/6  /  Database and migration',
+            '3/6  /  Game files, maps and downloads',
+            '4/6  /  Player access and startup',
+            '5/6  /  Discord integration',
+            '6/6  /  Backups and database maintenance',
+        ])
+
     def test_narrow_terminal_preserves_defaults_and_color_is_optional(self):
         label = 'How many players can join this server?'
         with patch.object(sys.stdin, 'isatty', return_value=True), \
@@ -79,8 +91,9 @@ class SetupPromptTests(unittest.TestCase):
     def test_local_migration_keeps_cutover_and_fresh_game_choices(self):
         with patch('builtins.input', side_effect=['yes', '/opt/source/core', 'development',
                                                  'cutover', 'Alice, Bob', 'steamcmd']):
-            settings = host_plan.collect_migration()
-        self.assertEqual(settings, {'source_root': '/opt/source/core',
+            migration = configuration.collect_import_source('migrate')
+            configuration.collect_server_files({'name': 'test', 'port': 28960, 'migration': migration})
+        self.assertEqual(migration, {'source_root': '/opt/source/core',
                                     'source_instance': '/opt/source/core/dev-tools', 'transport': 'local',
                                     'intent': 'cutover', 'allowed_player': 'Alice, Bob', 'game_source': 'steamcmd'})
 
@@ -253,6 +266,9 @@ class SetupPromptTests(unittest.TestCase):
             plan = host_plan.collect_plan()
         host_plan.validate_plan(plan)
         main, acceptance, map_test = plan['instances']
+        for context in ('SERVER 1/3  /  main-eu', 'SERVER 2/3  /  acceptance', 'SERVER 3/3  /  map-test'):
+            self.assert_server_sections(context)
+        self.assertIn('HOST  /  Website', self.output.getvalue())
         self.assertEqual(main['migration']['game_source'], 'steamcmd')
         self.assertEqual(main['migration']['source_instance'], '/opt/source/opencj-core/dev-tools')
         self.assertEqual(acceptance['copy_from'], main['name'])
@@ -267,6 +283,53 @@ class SetupPromptTests(unittest.TestCase):
                     'Verified SSH known_hosts', 'Import this server')
         self.assertFalse(any(label.startswith(obsolete) for label in prompts))
         self.assertFalse(any('Allow public access to acceptance' in label for label in prompts))
+
+
+    def test_single_instance_restore_groups_discord_prompts_before_host_website(self):
+        (self.root / 'manifest.json').touch()
+        answers = {
+            'Installation:': 'restore',
+            'Migration bundle directory': str(self.root),
+            'Connect test to Discord': 'yes',
+            'Discord server (guild) ID': '123456789012345',
+            'Discord channel ID for server chat': '234567890123456',
+        }
+
+        def answer(label):
+            print(label)
+            return next((value for prefix, value in answers.items() if label.startswith(prefix)), '')
+
+        with patch('builtins.input', side_effect=answer), \
+                patch.object(configuration.getpass, 'getpass', return_value='fixture-token'):
+            settings = configuration.collect_configuration(self.root / 'test')
+        self.assert_server_sections('SERVER  /  test')
+        output = self.output.getvalue()
+        discord = output[output.index('Section 5/6'):output.index('Section 6/6')]
+        for prompt in ('Connect test to Discord', 'Discord server (guild) ID', 'Discord channel ID for moderation'):
+            self.assertIn(prompt, discord)
+        self.assertIn('Run the OpenCJ website?', output[output.index('HOST  /  Website'):])
+        self.assertEqual(settings['migration'], {'transport': 'bundle', 'bundle': str(self.root)})
+        self.assertTrue(settings['discord']['enabled'])
+
+    def test_add_server_explains_shared_maintenance_in_last_section(self):
+        plan = {'instances': [{'name': 'main-eu', 'port': 28960, 'database': {'mode': 'new'},
+                               'downloads': {'mode': 'managed', 'port': 8081}}],
+                'security_updates': {'enabled': False}, 'firewall': {'enabled': False},
+                'alerts': {'discord_webhook': ''}}
+
+        def answer(label):
+            if label.startswith('Name of the new server'):
+                return 'second'
+            if label.startswith('Database or migration'):
+                return 'share'
+            return ''
+
+        with patch('builtins.input', side_effect=answer):
+            host_plan.add_server(self.root, plan, self.root / 'plan.json')
+        self.assert_server_sections('SERVER  /  second')
+        maintenance_section = self.output.getvalue().split('Section 6/6', 1)[1].split('PLAN  /  ', 1)[0]
+        self.assertIn('run on the database-owning installation', maintenance_section)
+        self.assertEqual(plan['instances'][1]['share_with'], 'main-eu')
 
 
     def source_access_settings(self, **changes):

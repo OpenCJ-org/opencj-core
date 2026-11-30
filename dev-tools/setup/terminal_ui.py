@@ -1,5 +1,6 @@
 """Line-oriented presentation for the setup wizard on an SSH terminal."""
 
+from enum import Enum
 import os
 import shutil
 import sys
@@ -21,6 +22,24 @@ def columns():
 def heading(title, *, context=''):
     prefix = accent(context + '  /  ', '36') if context else ''
     print('\n' + prefix + accent(title, '1;36'), flush=True)
+
+
+class ServerSection(Enum):
+    CONNECTION = 'Server details and connection'
+    DATABASE = 'Database and migration'
+    FILES = 'Game files, maps and downloads'
+    ACCESS = 'Player access and startup'
+    DISCORD = 'Discord integration'
+    MAINTENANCE = 'Backups and database maintenance'
+
+    def show(self, server):
+        sections = list(ServerSection)
+        position = sections.index(self) + 1
+        heading(self.value, context=f'{server}  /  Section {position}/{len(sections)}')
+
+
+def subheading(title):
+    print('\n  ' + accent(title, '1'), flush=True)
 
 
 def note(text):
