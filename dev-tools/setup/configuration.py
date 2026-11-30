@@ -17,6 +17,9 @@ MYSQL_IMAGE = 'mysql:8.0@sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86
 
 
 DOWNLOAD_MODES = ('managed', 'website', 'in-game', 'off')
+# The CoD4 client's `rcon login` accepts at most 28 characters (observed in game);
+# the server compares the whole cvar, so a longer password can never log in.
+RCON_PASSWORD_MAX_CHARACTERS = 28
 DISCORD_SNOWFLAKE_PATTERN = r'[0-9]{15,22}'
 DISCORD_TOKEN_MAX_CHARACTERS = 200
 # The bridge accepts at most this many users that players may mention.
@@ -807,5 +810,5 @@ def validate_configuration(settings):
     result['uid'] = os.getuid() or 10000
     result['gid'] = os.getgid() or 10000
     result['join_password'] = '' if result['public'] else secrets.token_hex(12)
-    result['rcon_password'] = secrets.token_hex(24)
+    result['rcon_password'] = secrets.token_hex(12)  # 24 characters, within the client limit
     return result

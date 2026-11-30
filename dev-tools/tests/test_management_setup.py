@@ -394,6 +394,16 @@ class ConfigureTests(unittest.TestCase):
         self.assertNotEqual(changed['rcon_password'], 'rconpass1')
         self.assertGreaterEqual(len(changed['rcon_password']), 16)
 
+    def test_rcon_password_fits_the_client_login_limit(self):
+        self.settings = {**self.settings, 'rcon_password': 'f' * 48}
+        answers = ['', '', '', '', '', '', 'no', 'no', '', 'keep', 'x' * 29, 'y' * 28, '']
+        changed = self.collect(answers)
+        self.assertEqual(changed['rcon_password'], 'y' * 28,
+                         'A kept or typed password longer than 28 characters must be asked again')
+        self.settings = {**self.settings, 'rcon_password': 'f' * 48}
+        changed = self.collect(['', '', '', '', '', '', 'no', 'no', '', 'new', ''])
+        self.assertLessEqual(len(changed['rcon_password']), 28)
+
     def test_on_demand_can_be_switched_unless_others_need_the_server(self):
         changed = self.collect([''] * 10 + ['yes'])
         self.assertTrue(changed['on_demand'])

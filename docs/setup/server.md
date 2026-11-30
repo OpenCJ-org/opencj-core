@@ -1000,7 +1000,8 @@ active map when its assets remain available. If the previous map is gone, the
 configured start map remains active. If players arrive before map restoration,
 setup reports the incomplete restoration instead of switching their map. Servers
 that were intentionally off return to that state. Making a server private generates
-a new join password. Interrupted file replacement is journaled so retries can finish
+a new join password. RCON passwords are at most 28 characters, the longest the CoD4
+client's `rcon login` accepts; `configure` asks again for a longer current one. Interrupted file replacement is journaled so retries can finish
 while still refusing intervening operator edits.
 
 `upgrade` runs from the new release checkout and accepts an intact older migration

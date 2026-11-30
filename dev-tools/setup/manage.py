@@ -17,6 +17,7 @@ import sys
 from configuration import collect_auth_token
 from configuration import RELEASE, ask, ask_int, ask_on_demand, ask_port, ask_yes_no, collect_discord
 from configuration import check_discord_channels, check_on_demand, collect_downloads, prompt, safe_cvar, validate_discord, validate_downloads
+from configuration import RCON_PASSWORD_MAX_CHARACTERS
 from operations import operation_lock, read_json, run, save_json
 import install
 import linux_accounts
@@ -211,7 +212,8 @@ def collect_changes(settings, other_ports, *, can_be_on_demand=True):
     if fast_downloads.enabled(changed) and changed['join_password'] != settings['join_password']:
         changed['downloads']['key'] = os.urandom(32).hex()
     fast_downloads.configure(changed)
-    changed['rcon_password'] = ask_password('Administration (rcon) password', settings['rcon_password'])
+    changed['rcon_password'] = ask_password('Administration (rcon) password', settings['rcon_password'],
+                                            max_characters=RCON_PASSWORD_MAX_CHARACTERS)
     on_demand = ask_on_demand(settings['name'], settings.get('on_demand', False)) if can_be_on_demand else False
     if on_demand != settings.get('on_demand', False):
         changed['on_demand'] = on_demand
@@ -241,16 +243,24 @@ def parse_address(text):
     return '' if text == 'none' else validate_host(text.strip())
 
 
-def ask_password(label, current):
-    """keep, new (random) or a typed password; the current one is in the installation folder."""
+def ask_password(label, current, *, max_characters=None):
+    """keep, new (random) or a typed password; the current one is in the installation folder.
+
+    max_characters also rejects keeping a current password that players cannot type.
+    """
     def parse(text):
         if text == 'keep':
-            return current
-        if text == 'new':
+            password = current
+        elif text == 'new':
             return os.urandom(12).hex()
-        if len(text) < PASSWORD_MIN_CHARACTERS:
+        elif len(text) < PASSWORD_MIN_CHARACTERS:
             raise ValueError('use at least ' + str(PASSWORD_MIN_CHARACTERS) + ' characters, "keep" or "new"')
-        return safe_cvar(text)
+        else:
+            password = safe_cvar(text)
+        if max_characters is not None and len(password) > max_characters:
+            raise ValueError('use at most ' + str(max_characters) + ' characters (the game client limit), '
+                             'or "new" for a random one')
+        return password
     while True:
         with warnings.catch_warnings():
             warnings.simplefilter('error', getpass.GetPassWarning)
