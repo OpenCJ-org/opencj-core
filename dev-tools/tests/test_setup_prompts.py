@@ -4,6 +4,8 @@ from contextlib import redirect_stdout
 import io
 import os
 import re
+import shlex
+import subprocess
 from pathlib import Path
 import sys
 import tempfile
@@ -17,6 +19,7 @@ import configuration
 import host_plan
 import maintenance
 import migration
+import migration_share
 import ssh_trust
 import source_access
 import terminal_ui
@@ -73,7 +76,42 @@ class SetupPromptTests(unittest.TestCase):
     def test_noninteractive_activity_prints_one_label_and_preserves_errors(self):
         with self.assertRaisesRegex(RuntimeError, 'fixture failure'), terminal_ui.activity('Preparing files'):
             raise RuntimeError('fixture failure')
-        self.assertEqual(self.output.getvalue().splitlines(), ['  Preparing files'])
+        self.assertEqual(self.output.getvalue().splitlines(), ['', '  Preparing files'])
+
+    def test_source_handoff_breaks_after_external_output_and_pastes_as_one_command(self):
+        plan = {'ssh': {'key': str(self.root / 'reader'), 'user': 'ocjm-1234abcd'},
+                'source_root': "/opt/Team's checkout", 'source_instance': '/srv/source with spaces',
+                'intent': 'cutover', 'allowed_player': 'Player One, Player Two', 'game_source': 'steamcmd'}
+        (self.root / 'reader.pub').write_text(HOST_KEY)
+        def transfer(command, **kwargs):
+            dest = Path(command[-1])
+            if not dest.exists():
+                dest.write_text('{}')
+                raise RuntimeError('Waiting for the source')
+        with patch.object(migration, 'reader_transfer', side_effect=lambda cfg, name, dest: ['rsync', dest]), \
+                patch.object(migration, 'run', side_effect=transfer), \
+                patch.object(sys.stdin, 'isatty', return_value=True), \
+                patch.object(self.output, 'isatty', return_value=True), \
+                patch.dict(os.environ, {'COLUMNS': '52', 'NO_COLOR': '1'}), \
+                patch('builtins.input', side_effect=lambda prompt: print(prompt)):
+            print('Unloading Steam API...OK')
+            with terminal_ui.activity('Installing the downloaded CoD4 files'):
+                pass
+            migration.read_source_receipt(self.root, plan, 'manifest.json', 'publish')
+        text = self.output.getvalue()
+        self.assertIn('Unloading Steam API...OK\n\n  Installing', text)
+        self.assertIn('CoD4 files\n\nSOURCE SERVER  /  Publish', text)
+        self.assertIn('\n! Cutover stops', text)
+        self.assertIn('\n\n  In your administrator terminal', text)
+        self.assertIn('\n\nsudo python3', text)
+        start = text.index('sudo python3')
+        block = text[start:text.index('\n\n? Press Enter', start)]
+        self.assertGreater(len(block.splitlines()), 3)
+        single = migration_share.source_command(plan, 'publish')
+        # A real shell must pass exactly the same arguments across pasted continuations.
+        shell = 'sudo() { printf "%s\\0" "$@"; }\n' + block
+        arguments = subprocess.check_output(['bash', '-c', shell]).decode().split('\0')[:-1]
+        self.assertEqual(arguments, shlex.split(single)[1:])
 
     def test_narrow_terminal_preserves_defaults_and_color_is_optional(self):
         label = 'How many players can join this server?'

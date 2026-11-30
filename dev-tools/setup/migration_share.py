@@ -26,21 +26,22 @@ def reader_name(project):
     return 'ocjm-' + suffix
 
 
-def source_command(migration, action):
+def source_command(migration, action, *, multiline=False):
     ssh = migration['ssh']
-    command = ['sudo', 'python3', '-B', migration['source_root'].rstrip('/') + '/' + HELPER,
-               action, '--reader', ssh['user']]
+    groups = [['sudo', 'python3', '-B', migration['source_root'].rstrip('/') + '/' + HELPER, action],
+              ['--reader', ssh['user']]]
     if action == 'publish':
         public = Path(ssh['key'] + '.pub').read_text().strip().split()
         if len(public) < 2 or public[0] != 'ssh-ed25519':
             raise ValueError('Expected the dedicated migration reader’s Ed25519 public key')
-        command.extend(['--public-key', ' '.join(public[:2]), '--source-instance', migration['source_instance'],
-                        '--intent', migration['intent']])
+        groups.extend([['--source-instance', migration['source_instance']], ['--intent', migration['intent']]])
         if migration.get('allowed_player'):
-            command.extend(['--allow-player', migration['allowed_player']])
+            groups.append(['--allow-player', migration['allowed_player']])
         if migration.get('game_source') == 'steamcmd':
-            command.append('--without-base-game')
-    return shlex.join(command)
+            groups.append(['--without-base-game'])
+        groups.append(['--public-key', ' '.join(public[:2])])
+    separator = ' \\\n    ' if multiline else ' '
+    return separator.join(shlex.join(group) for group in groups)
 
 
 def reader_permissions(path, gid, mode):

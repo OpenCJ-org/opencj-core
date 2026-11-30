@@ -12,7 +12,7 @@ import time
 
 def accent(text, code, *, stream=None):
     stream = sys.stdout if stream is None else stream
-    if not stream.isatty() or 'NO_COLOR' in os.environ or os.environ.get('TERM') == 'dumb':
+    if not text or not stream.isatty() or 'NO_COLOR' in os.environ or os.environ.get('TERM') == 'dumb':
         return text
     return f'\033[{code}m{text}\033[0m'
 
@@ -42,21 +42,29 @@ class ServerSection(Enum):
 
 
 def subheading(title):
-    print('\n  ' + accent(title, '1'), flush=True)
+    text = textwrap.fill(title, width=columns(), initial_indent='  ', subsequent_indent='  ',
+                         break_long_words=False, break_on_hyphens=False)
+    print('\n' + accent(text, '1'), flush=True)
 
 
 def note(text):
-    print(textwrap.fill(text, width=columns(), initial_indent='  ', subsequent_indent='  ',
-                        break_long_words=False, break_on_hyphens=False), flush=True)
+    lines = [textwrap.fill(line, width=columns(), initial_indent='  ', subsequent_indent='  ',
+                           break_long_words=False, break_on_hyphens=False) for line in text.split('\n')]
+    print('\n'.join(lines), flush=True)
+
+
+def command(text):
+    # Keep shell quoting and continuation backslashes intact when copied from SSH.
+    print('\n' + text, flush=True)
 
 
 # Quiet operations get one updating line in an interactive terminal.
-PROGRESS_INTERVAL_SECONDS = 30
+PROGRESS_INTERVAL_SECONDS = 5
 
 
 @contextmanager
 def activity(label):
-    note(label)
+    subheading(label)
     if not sys.stdout.isatty() or os.environ.get('TERM') == 'dumb':
         yield
         return

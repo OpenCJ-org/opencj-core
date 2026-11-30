@@ -17,6 +17,7 @@ import tarfile
 import tempfile
 import warnings
 
+import terminal_ui as ui
 from assets import sha256_file
 from configuration import ask_yes_no
 from host_plan import validate_instance_name
@@ -136,8 +137,8 @@ def configuration_fingerprint(instance, files):
 
 def password_manager_guide(instance, settings):
     return (
-        'Credentials and recovery for ' + settings['name'] + '\n'
-        'Create vault entries labelled with this server name and SSH host. Save:\n'
+        'Credentials and recovery for ' + settings['name'] + '\n\n'
+        'Create vault entries labelled with this server name and SSH host. Save:\n\n'
         '- RCON administration password: ' + str(instance / 'rcon-password') + '\n'
         '- Private join password, when enabled: ' + str(instance / 'join-password') + '\n'
         '- Database administrator: schema ' + settings['database']['name'] +
@@ -145,12 +146,12 @@ def password_manager_guide(instance, settings):
         '- Supplied CoD4x token, Discord bot token/webhook, SSH key recovery and personal sudo password.\n'
         '- Automatic-backup key password and backup-encryption/private-key.asc (when generated here).\n'
         '  Copy the key off-machine; this password is separate from each recovery-export password.\n'
-        '- A NEW random recovery-export password, at least 20 characters, and where the export is stored.\n'
+        '- A NEW random recovery-export password, at least 20 characters, and where the export is stored.\n\n'
         'Keep that export password in your vault, not on this server or alongside an unprotected export.\n'
         'Internal game/website/GeoIP SQL passwords and upload keys are in the encrypted configuration;\n'
-        'you need not transcribe them individually. Service Linux accounts have no login password.\n'
+        'you need not transcribe them individually. Service Linux accounts have no login password.\n\n'
         'Secret files on the running host remain readable only to their owner/root. Root or Docker\n'
-        'administrators can still read them; this export protects copies, not a compromised live host.\n'
+        'administrators can still read them; this export protects copies, not a compromised live host.\n\n'
         'Copy the COMPLETE export directory off this machine. Do not paste credentials into support\n'
         'chats or logs. Update vault entries and create a new export after credentials change.\n')
 
@@ -299,34 +300,39 @@ def run_export(instance, settings, destination=None):
         'configuration_fingerprint': fingerprint, 'export': str(destination),
         'state': 'exported', 'off_machine_copy_confirmed': False,
     })
-    print('Encrypted export verified: ' + str(destination))
-    print('Copy this entire directory off the server. Save its password and location in your vault.')
-    print('Read README.txt for decryption/recovery; PASSWORD-MANAGER.txt lists what to retain.')
+    ui.subheading('Encrypted recovery export verified')
+    ui.note(str(destination))
+    ui.note('\nCopy this entire directory off the server. Save its password and location in your vault. '
+            'README.txt explains recovery. PASSWORD-MANAGER.txt lists what to retain.')
 
 
 def offer_recovery(instance, settings):
     """Run once per configuration; a declined/failed step can be retried without reinstalling."""
-    print(password_manager_guide(instance, settings))
+    ui.note('\n' + password_manager_guide(instance, settings).rstrip())
     import shlex
     command = ('sudo opencj recovery ' + settings['name'] +
                ' --instance-dir ' + shlex.quote(str(instance)))
     fingerprint = configuration_fingerprint(instance, collect_files(instance))
     receipt = instance / 'recovery-handoff.json'
     if receipt.exists() and read_json(receipt).get('configuration_fingerprint') == fingerprint:
-        print('Recovery handoff already recorded. Create another export with: ' + command)
+        ui.note('Recovery handoff already recorded. To create another export, run')
+        ui.command(command)
         return
     if not sys.stdin.isatty():
-        print('Recovery export pending. From an interactive SSH terminal run: ' + command)
+        ui.note('Recovery export pending. In an interactive SSH terminal, run')
+        ui.command(command)
         return
     if not ask_yes_no('Create an encrypted recovery export for ' + settings['name'] + ' now?', True):
         save_json(receipt, {'configuration_fingerprint': fingerprint, 'state': 'deferred'})
-        print('Recovery export deferred. Run: ' + command)
+        ui.note('Recovery export deferred. To return to it, run')
+        ui.command(command)
         return
     try:
         run_export(instance, settings)
     except (ValueError, RuntimeError, OSError, subprocess.TimeoutExpired, getpass.GetPassWarning) as error:
         print('Installation is ready, but recovery export is pending: ' + str(error))
-        print('Retry without reinstalling: ' + command)
+        ui.note('To retry the recovery export, run')
+        ui.command(command)
 
 
 def main():
@@ -355,7 +361,7 @@ def main():
             raise ValueError('Finish setup before exporting recovery files')
         require_available(instance)
         verify_managed_files(instance, settings)
-        print(password_manager_guide(instance, settings))
+        ui.note('\n' + password_manager_guide(instance, settings).rstrip())
         run_export(instance, settings, args.output)
 
 

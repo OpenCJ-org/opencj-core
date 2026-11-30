@@ -345,11 +345,11 @@ def apply_host_configuration(host, plan, record):
         configure_firewall(plan, plan['instances'], extra_ssh_ports=extra_ssh_ports)
 
     try:
-        ui.note('Checking SSH access and hardening settings')
+        ui.subheading('Checking SSH access and hardening settings')
         apply_ssh_hardening(plan, open_firewall)
     finally:
         save_json(record, plan)
-    ui.note('Checking scheduled maintenance and host updates')
+    ui.subheading('Checking scheduled maintenance and host updates')
     if not plan.get('updates_configured'):
         configure_updates(plan.get('security_updates', {}))
         plan['updates_configured'] = True
@@ -438,7 +438,7 @@ def main():
         elif args.command == 'add-server':
             raise ValueError('No servers are installed yet; run setup without add-server first')
 
-        ui.note('Checking Docker and Compose prerequisites')
+        ui.subheading('Checking Docker and Compose prerequisites')
         subprocess.run(['bash', str(ROOT / 'dev-tools/scripts/install-host.sh'), '--if-needed'], check=True)
         if args.command == 'add-server':
             add_server(host, plan, record)
@@ -457,8 +457,9 @@ def main():
             dns_guide.wait_for_website_dns(plan)
         install_instances(host, plan, record)
         ui.success('All selected instances are ready. Private connection details are in their installation directories.')
-        print('Next: sudo opencj status, then sudo opencj alerts (it also prints how another machine can'
-              ' report an outage of this one). Daily operation: docs/operations/server-administration.md')
+        ui.subheading('Check server status and alerts')
+        ui.command('sudo opencj status\nsudo opencj alerts')
+        ui.note('\nAdministrator guide: docs/operations/server-administration.md')
 
 
 if __name__ == '__main__':

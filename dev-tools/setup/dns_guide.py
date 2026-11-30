@@ -11,6 +11,7 @@ import socket
 import subprocess
 import sys
 
+import terminal_ui as ui
 from configuration import ask
 from operations import run
 
@@ -154,9 +155,9 @@ def wait_for_website_dns(plan):
         pending = report(plan)
         if not pending or not sys.stdin.isatty():
             return
-        print('HTTPS certificates are issued only once every website name points to this machine.'
-              ' Using a DNS proxy such as Cloudflare? Set these records to "DNS only": game traffic cannot'
-              ' pass its proxy, and this check sees the proxy\'s address instead of this machine.', flush=True)
+        ui.subheading('Website DNS is pending')
+        ui.note('HTTPS can start once every website name points to this machine. With Cloudflare, '
+                'choose “DNS only” so this check can see the server address. Game traffic also needs “DNS only”.')
         if ask('Check again, or continue (HTTPS starts by itself once DNS is right)? check / continue', 'check',
                choices=('check', 'continue')) == 'continue':
             return

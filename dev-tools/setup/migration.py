@@ -129,21 +129,21 @@ def read_source_receipt(instance, migration, filename, action):
                 if sha256_file(manifest) != migration['manifest_sha256']:
                     raise ValueError('The published snapshot differs from the restored snapshot')
             if action == 'publish':
+                ui.heading('Publish the migration snapshot', context='SOURCE SERVER')
                 if migration['intent'] == 'cutover':
-                    ui.note('Publishing this cutover snapshot stops the selected source game and database. '
-                            'They stay stopped while you move to the new server.')
+                    ui.warning('Cutover stops the selected source game and database. They stay stopped during the move.')
                 else:
-                    ui.note('Publishing this rehearsal pauses the source game, takes a consistent snapshot, '
-                            'then restores its previous map and database write settings.')
-            ui.note('On the SOURCE machine, use your existing administrator session and the updated '
-                    'OpenCJ checkout. Run this command there:')
-            print('  ' + source_command(migration, action), flush=True)
-            if action == 'accept':
-                ui.note('The destination database has been restored. Acceptance commits this cutover and '
-                        'prevents the old snapshot from being rolled back automatically.')
+                    ui.note('A rehearsal pauses the source game for the snapshot, then restores its previous map '
+                            'and database write settings.')
+            else:
+                ui.heading('Accept the cutover', context='SOURCE SERVER')
+                ui.warning('The destination database has been restored. Accepting commits the move and '
+                           'disables automatic rollback to this snapshot.')
+            ui.note('\nIn your administrator terminal on the source, run the whole command below.')
+            ui.command(source_command(migration, action, multiline=True))
             if not sys.stdin.isatty():
                 raise RuntimeError('Source action required. Run the printed command on the source, then retry.') from None
-            input('Press Enter after the source command succeeds: ')
+            input(ui.question('Press Enter here after the source command succeeds'))
             try:
                 run(command, log=log)
             except RuntimeError:

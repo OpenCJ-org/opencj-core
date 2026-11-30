@@ -420,8 +420,9 @@ def source_directory(text):
 
 def collect_migration_paths():
     """Explain the two source locations and derive the development instance directory."""
-    print('The SOURCE is the existing server you are copying FROM. These paths belong to that machine.\n'
-          'Its OpenCJ checkout contains opencj.sh and the tools used to export its data.', flush=True)
+    ui.subheading('Source checkout')
+    ui.note('Enter the path on the server you are copying from. Its OpenCJ checkout contains opencj.sh '
+            'and the export tools.')
     root = ask('OpenCJ checkout directory on the SOURCE machine', parse=source_directory)
     ui.subheading('Source installation')
     ui.option('development', 'A development server started with dev.py.')
@@ -475,8 +476,8 @@ def collect_migration_players():
 
 def collect_migration_game_source():
     """Choose base-game files independently of the database, maps and editor drafts."""
-    print('This choice changes only the base game files. Both options import the database, usermaps, '
-          'compiled OpenCJ mod and checkpoint drafts.', flush=True)
+    ui.subheading('Base game files')
+    ui.note('Both choices import the database, usermaps, compiled mod and checkpoint drafts.')
     return ask(
         'Base CoD4 files: copy from source / steamcmd for a fresh download (enter copy or steamcmd)',
         'copy', choices=('copy', 'steamcmd'))

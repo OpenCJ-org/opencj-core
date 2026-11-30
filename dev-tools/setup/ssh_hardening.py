@@ -20,6 +20,7 @@ import re
 import subprocess
 import sys
 
+import terminal_ui as ui
 from configuration import ask, ask_int, ask_port, ask_yes_no, prompt
 from operations import run, write_private
 import sshd
@@ -460,8 +461,9 @@ def move_port(plan, new_port, open_firewall):
     account = ssh_account(hardening)
     user = account.pw_name if account else 'root'
     command = client_login_example(new_port, user + '@' + host)
-    print('\nKeep this session open. In a NEW terminal, log in with your own private-key path:\n  '
-          + command + '\nand stay logged in there.', flush=True)
+    ui.heading('Test the new SSH port', context='YOUR COMPUTER')
+    ui.note('Keep this session open. In a new terminal, use your own private-key path and stay logged in.')
+    ui.command(command)
     prompt('Press Enter here once that new login works')
     if not established_on(new_port):
         print('No login on port ' + str(new_port) + ' was seen. SSH keeps listening on both ports '
@@ -471,7 +473,8 @@ def move_port(plan, new_port, open_firewall):
     hardening['ports'] = [new_port]
     hardening['port_moved'] = True
     open_firewall(extra_ssh_ports=[])
-    print(f'SSH now listens only on port {new_port}. Use: {command}', flush=True)
+    ui.subheading(f'SSH is ready on port {new_port}')
+    ui.command(command)
 
 
 def apply_ssh_hardening(plan, open_firewall):

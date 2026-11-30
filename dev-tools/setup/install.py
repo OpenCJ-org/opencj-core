@@ -377,7 +377,7 @@ def validate_source():
 
 def build_release(instance, settings):
     """Build inside Docker; no compiler writes to the canonical or running engine tree."""
-    ui.note('Checking the source checkout and pinned engine version')
+    ui.subheading('Checking the source checkout and pinned engine version')
     source_revision, engine_revision = validate_source()
     log = instance / 'build.log'
     builder = 'opencj-builder:' + RELEASE
@@ -605,7 +605,7 @@ def next_install_step(settings):
 def install(instance, settings):
     """Resume owned installation stages; never restart an already accepted running instance."""
     if settings['state'] == 'ready':
-        ui.note('Rechecking the installed server and its scheduled jobs')
+        ui.subheading('Rechecking the installed server and its scheduled jobs')
         migration.source_control(instance, settings, 'accept-cutover')
         if switched_off(instance, settings) or held(instance, settings):
             # Checking it would need it running; starting it is the operator's choice.
@@ -619,7 +619,7 @@ def install(instance, settings):
         ensure_database_image(instance)
         fast_downloads.ensure_image(instance, settings)
     if settings['state'] == 'configured':
-        ui.note('Preparing Linux service accounts')
+        ui.subheading('Preparing Linux service accounts')
         linux_accounts.ensure_accounts(settings)
         save_installation(instance, settings)
         # Build before source maintenance so compilation cannot extend the outage.
@@ -632,7 +632,7 @@ def install(instance, settings):
     if not settings.get('image_id'):
         build_release(instance, settings)
         save_installation(instance, settings)
-    ui.note('Preparing the database connection and storage')
+    ui.subheading('Preparing the database connection and storage')
     if settings['database']['mode'] == 'new':
         if settings.get('migration'):
             migration.reset_incomplete_restore(instance, settings)
@@ -651,7 +651,7 @@ def install(instance, settings):
         settings['state'] = 'database-ready'
         save_installation(instance, settings)
     else:
-        ui.note('Verifying the existing database and gameplay permissions')
+        ui.subheading('Verifying the existing database and gameplay permissions')
         # Gameplay may already have started before a later website/acceptance
         # failure. A retry must not revoke/reapply that running game's grants.
         wait_for_database(instance, settings)
@@ -672,7 +672,7 @@ def install(instance, settings):
             managed_website.start(instance, settings)
     settings['state'] = 'ready'
     save_installation(instance, settings)
-    ui.note('Checking server health and configuring scheduled jobs')
+    ui.subheading('Checking server health and configuring scheduled jobs')
     check_ready(instance, settings)
     configure_instance_jobs(instance, settings)
     if settings.get('on_demand'):
@@ -682,11 +682,12 @@ def install(instance, settings):
               f"sudo opencj start {settings['name']}")
     if settings.get('migration', {}).get('ssh', {}).get('read_only_export'):
         from migration_share import source_command
-        print('Migration complete. On the SOURCE, revoke the reader key with:', flush=True)
-        print('  ' + source_command(settings['migration'], 'revoke'), flush=True)
-    print(f'Private connection details: {instance / "join-password"}')
-    print(f'Administration secret: {instance / "rcon-password"}')
-    print('Setup is complete. Public beta release still requires the documented gameplay/readiness checks.')
+        ui.heading('Revoke the migration key', context='SOURCE SERVER')
+        ui.note('The migration is complete. Run this command in your administrator terminal on the source.')
+        ui.command(source_command(settings['migration'], 'revoke', multiline=True))
+    ui.subheading('Connection details')
+    ui.note(f'Join password: {instance / "join-password"}\nAdministration secret: {instance / "rcon-password"}')
+    ui.note('\nSetup is complete. See the documented gameplay and readiness checks before public beta release.')
 
 
 def initialize_instance(instance, supplied):
@@ -734,7 +735,7 @@ def prepare_instance(instance, settings):
                 continue
             settings[kind + '_dir'] = str(prepare_assets(
                 settings[kind + '_assets'], kind, instance, settings.get(kind + '_sha256', '')))
-    ui.note('Writing server configuration and preparing persistent files')
+    ui.subheading('Writing server configuration and preparing persistent files')
     managed_website.prepare(instance, settings)
     write_instance_files(instance, settings)
     prepare_offsite(instance, settings)
@@ -797,7 +798,7 @@ def main():
     try:
         if (instance / 'installation.json').exists():
             settings = load_installation(instance)
-        ui.note('Checking Docker and the installation directory')
+        ui.subheading('Checking Docker and the installation directory')
         run(['docker', 'info', '--format', '{{.ServerVersion}}'])
         run(['docker', 'compose', 'version'])
         if instance.exists() and any(instance.iterdir()) and not (instance / 'installation.json').is_file():

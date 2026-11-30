@@ -8,6 +8,7 @@ import sys
 import tempfile
 import time
 
+import terminal_ui as ui
 from configuration import ask_yes_no
 from operations import save_json, write_private
 
@@ -48,8 +49,8 @@ def temporary_agent():
 
 
 def unlock_key(key):
-    print('Unlock the migration key when ssh-add prompts in this terminal. OpenCJ does not read the passphrase.',
-          flush=True)
+    ui.subheading('Unlock the migration key')
+    ui.note('Enter its passphrase at the ssh-add prompt in this terminal.')
     if subprocess.run(['ssh-add', str(key)]).returncode:
         raise RuntimeError('ssh-add did not unlock the selected key. Rerun install to try again.')
 
@@ -109,8 +110,8 @@ def for_installation(instance, settings):
             if not sys.stdin.isatty() or key.with_suffix('.pub').exists():
                 raise RuntimeError('A dedicated key pair is needed. Inspect the migration-reader-key files '
                                    'and run setup interactively.')
-            print('Creating this installation’s dedicated migration key. Choose a passphrase at the two '
-                  'ssh-keygen prompts and save it in your password manager.', flush=True)
+            ui.subheading('Create the migration key')
+            ui.note('Choose a passphrase at the two ssh-keygen prompts and save it in your password manager.')
             if subprocess.run(['ssh-keygen', '-t', 'ed25519', '-C', ssh['user'], '-f', str(key)]).returncode:
                 raise RuntimeError('Migration key creation was interrupted. Rerun setup to continue.')
         save_json(instance / 'installation.json', settings)

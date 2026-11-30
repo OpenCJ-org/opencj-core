@@ -130,9 +130,10 @@ def download_game(image, home, download, *, bootstrap_only=False):
         raise RuntimeError('Steam login needs an interactive terminal; rerun setup in SSH with a terminal')
     username = ''
     if not bootstrap_only:
-        print('Use a Steam account owning Call of Duty 4 (2007). Enter its password and Steam Guard code only '
-              'when SteamCMD asks. OpenCJ does not record this terminal session.', flush=True)
-        username = input('Steam account name: ').strip()
+        ui.heading('Sign in and download Call of Duty 4', context='SteamCMD')
+        ui.note('Use a Steam account that owns Call of Duty 4 (2007). Enter the password and Steam Guard '
+                'code when SteamCMD asks.')
+        username = input(ui.question('Steam account name')).strip()
         if not re.fullmatch(r'[A-Za-z0-9_]{1,64}', username):
             raise ValueError('Invalid Steam account name')
     if shutil.disk_usage(download).free < DOWNLOAD_RESERVE_BYTES:

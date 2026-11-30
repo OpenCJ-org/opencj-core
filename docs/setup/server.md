@@ -202,7 +202,7 @@ sudo opencj install --host-dir /srv/opencj
 On retry, setup prints the first unfinished server and its next phase before checking
 Docker or the firewall. It rechecks host settings and earlier installations first.
 Builds, file transfers, database work and service startup have short status lines.
-Long, quiet operations show elapsed time in an interactive terminal.
+Long, quiet operations update one elapsed-time line every five seconds in an interactive terminal.
 
 Completed instances are checked without restarting them. Unfinished instances
 resume with their recorded credentials, Linux users and resource identities.
@@ -483,7 +483,8 @@ usual administrator session. Update the OpenCJ checkout on **both machines** fir
    reachable agent or starts a temporary one for the installation. Automatic retries
    without a terminal require the identity already unlocked in an accessible agent.
 3. When the destination asks for the snapshot, copy its complete `migration_share.py publish`
-   command into your **source** administrator terminal. It includes only the public key,
+   command into your **source** administrator terminal. Copy the entire block, including
+   the backslashes at the ends of its lines. It includes only the public key,
    selected source instance, migration intent, player allowlist and base-game choice.
    A rehearsal resumes the original game after the snapshot. A cutover leaves its game
    and database stopped. Wait for “Snapshot available” before pressing Enter on the destination.
