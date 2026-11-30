@@ -55,7 +55,9 @@ class DatabaseMaintenance:
             self.locks.enter_context(operation_lock(directory / '.setup.lock'))
             install.verify_managed_files(directory, settings)
             if (directory / 'pending-configuration.json').exists():
-                raise RuntimeError('Apply or discard pending configuration before database maintenance')
+                raise RuntimeError(settings['name'] + ' has configuration changes that are not finished. '
+                                   'Finish or review them first with: sudo opencj configure '
+                                   + settings['name'] + '. Nothing was changed.')
         self.settings = install.load_installation(self.owner, allow_other_release=True)
         if self.settings['database']['mode'] != 'new':
             raise RuntimeError('Database maintenance must run on its owner')

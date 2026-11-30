@@ -12,7 +12,10 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'setup'))
 import database_maintenance
+import fast_downloads
 import install
+import linux_accounts
+import maintenance
 import manage
 import migration
 import offsite
@@ -278,6 +281,13 @@ class RecoveryTests(unittest.TestCase):
         sql_import.assert_not_called()
         upgrade.assert_not_called()
         self.assertFalse(any('DROP DATABASE' in str(event) for event in events))
+
+    def test_database_maintenance_names_the_server_with_unfinished_configuration(self):
+        save_json(self.instance / 'pending-configuration.json', {'applying': True, 'settings': self.settings})
+        with self.assertRaisesRegex(RuntimeError, 'main has configuration changes.*sudo opencj configure main'):
+            with database_maintenance.DatabaseMaintenance(self.instance, 'upgrade'):
+                self.fail('maintenance must not start while configuration is unfinished')
+        self.assertFalse((self.instance / service_control.MAINTENANCE_RECORD).exists())
 
     def test_configuration_retry_accepts_owned_partial_write_but_preserves_operator_edits(self):
         before = dict(self.settings['managed_hashes'])

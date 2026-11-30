@@ -922,4 +922,9 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    except (ValueError, RuntimeError) as error:
+        # Refusals already say which server and command to use; a traceback would bury that.
+        print('Error: ' + str(error), file=sys.stderr)
+        sys.exit(1)
