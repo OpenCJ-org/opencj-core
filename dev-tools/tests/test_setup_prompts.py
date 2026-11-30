@@ -47,6 +47,34 @@ class SetupPromptTests(unittest.TestCase):
             '6/6  /  Backups and database maintenance',
         ])
 
+    def test_resume_announces_first_unfinished_server_and_saved_step(self):
+        plan = {'instances': [{'name': 'main-eu'}, {'name': 'acceptance'}], 'completed': ['main-eu']}
+        for name in ('main-eu', 'acceptance'):
+            (self.root / name).mkdir()
+        host_plan.save_json(self.root / 'main-eu/installation.json', {'state': 'ready'})
+        target = self.root / 'acceptance/installation.json'
+        for record, expected in ((None, 'Validate the server configuration'),
+                                 ({'state': 'configured', 'image_id': 'built', 'migration': {'transport': 'ssh'}},
+                                  'Check SSH access to the migration source'),
+                                 ({'state': 'prepared'}, 'Set up the database'),
+                                 ({'state': 'database-ready'}, 'Start services')):
+            if record:
+                host_plan.save_json(target, record)
+            self.output.seek(0)
+            self.output.truncate()
+            host_plan.show_resume(self.root, plan)
+            self.assertIn('Resuming installation 2/2  /  acceptance', self.output.getvalue())
+            self.assertIn(expected, self.output.getvalue())
+        host_plan.save_json(target, {'state': 'ready'})
+        plan['completed'].append('acceptance')
+        host_plan.show_resume(self.root, plan)
+        self.assertIn('Rechecking the completed installation', self.output.getvalue())
+
+    def test_noninteractive_activity_prints_one_label_and_preserves_errors(self):
+        with self.assertRaisesRegex(RuntimeError, 'fixture failure'), terminal_ui.activity('Preparing files'):
+            raise RuntimeError('fixture failure')
+        self.assertEqual(self.output.getvalue().splitlines(), ['  Preparing files'])
+
     def test_narrow_terminal_preserves_defaults_and_color_is_optional(self):
         label = 'How many players can join this server?'
         with patch.object(sys.stdin, 'isatty', return_value=True), \

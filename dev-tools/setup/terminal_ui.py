@@ -1,10 +1,13 @@
 """Line-oriented presentation for the setup wizard on an SSH terminal."""
 
+from contextlib import contextmanager
 from enum import Enum
 import os
 import shutil
 import sys
 import textwrap
+import threading
+import time
 
 
 def accent(text, code, *, stream=None):
@@ -45,6 +48,38 @@ def subheading(title):
 def note(text):
     print(textwrap.fill(text, width=columns(), initial_indent='  ', subsequent_indent='  ',
                         break_long_words=False, break_on_hyphens=False), flush=True)
+
+
+# Quiet operations get one updating line in an interactive terminal.
+PROGRESS_INTERVAL_SECONDS = 30
+
+
+@contextmanager
+def activity(label):
+    note(label)
+    if not sys.stdout.isatty() or os.environ.get('TERM') == 'dumb':
+        yield
+        return
+
+    started = time.monotonic()
+    finished = threading.Event()
+
+    def show_elapsed():
+        displayed = False
+        while not finished.wait(PROGRESS_INTERVAL_SECONDS):
+            minutes, seconds = divmod(int(time.monotonic() - started), 60)
+            print(f'\r  Working... {minutes}m {seconds:02d}s', end='', flush=True)
+            displayed = True
+        if displayed:
+            print(flush=True)
+
+    reporter = threading.Thread(target=show_elapsed, daemon=True)
+    reporter.start()
+    try:
+        yield
+    finally:
+        finished.set()
+        reporter.join()
 
 
 def option(word, description):

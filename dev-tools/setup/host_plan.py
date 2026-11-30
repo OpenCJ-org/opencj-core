@@ -314,6 +314,23 @@ def resolve_settings(host, settings):
     return result
 
 
+def show_resume(host, plan):
+    from install import next_install_step
+    instances = plan['instances']
+    for position, item in enumerate(instances, 1):
+        name = validate_instance_name(item['name'])
+        record = host / name / 'installation.json'
+        settings = read_json(record) if record.is_file() else {}
+        if name in plan['completed'] and settings.get('state') == 'ready':
+            continue
+        ui.heading(name, context=f'Resuming installation {position}/{len(instances)}')
+        ui.note('Next unfinished step: ' + next_install_step(settings))
+        ui.note('Host settings and any earlier installed servers are rechecked first.')
+        return
+    ui.heading('Rechecking the completed installation')
+    ui.note(f"All {len(instances)} servers are marked complete.")
+
+
 def apply_host_configuration(host, plan, record):
     """Firewall, updates and host-wide timers: re-applied on every run so they follow the plan."""
     from firewall import configure_firewall
@@ -321,15 +338,18 @@ def apply_host_configuration(host, plan, record):
     from ssh_hardening import apply_ssh_hardening
     install_command_link()
     # Allow every planned port before servers start, so a new server is reachable at once.
-    configure_firewall(plan, plan['instances'])
+    with ui.activity('Applying host firewall settings'):
+        configure_firewall(plan, plan['instances'])
 
     def open_firewall(extra_ssh_ports=()):
         configure_firewall(plan, plan['instances'], extra_ssh_ports=extra_ssh_ports)
 
     try:
+        ui.note('Checking SSH access and hardening settings')
         apply_ssh_hardening(plan, open_firewall)
     finally:
         save_json(record, plan)
+    ui.note('Checking scheduled maintenance and host updates')
     if not plan.get('updates_configured'):
         configure_updates(plan.get('security_updates', {}))
         plan['updates_configured'] = True
@@ -343,6 +363,8 @@ def install_instances(host, plan, record):
         instance = host / name
         arguments = [sys.executable, '-B', str(ROOT / 'dev-tools/setup/install.py'),
                      '--instance-dir', str(instance)]
+        label = 'RECHECK' if name in plan['completed'] and (instance / 'installation.json').is_file() else 'INSTALL'
+        ui.heading(name, context=f"{label} {position}/{len(plan['instances'])}")
         answers = None
         if not (instance / 'installation.json').exists():
             answers = host / ('.' + name + '-answers.json')
@@ -351,11 +373,10 @@ def install_instances(host, plan, record):
                 resolved['public_ipv4'] = plan['public_ipv4']
             save_json(answers, resolved)
             arguments.extend(['--config', str(answers)])
-        ui.heading(name, context=f"INSTALL {position}/{len(plan['instances'])}")
         try:
             result = subprocess.run(arguments, timeout=INSTANCE_SETUP_TIMEOUT_SECONDS)
             if result.returncode:
-                raise RuntimeError('Instance setup stopped: ' + name + '; rerun the same host setup command')
+                raise SystemExit(f'{name} stopped. Resolve the reported issue and rerun the same install command to resume.')
         finally:
             if answers:
                 answers.unlink(missing_ok=True)
@@ -405,17 +426,23 @@ def main():
     host.mkdir(mode=0o700, parents=True, exist_ok=True)
     with operation_lock(host / '.host-setup.lock'):
         record = host / 'host-setup.json'
+        plan = None
         if record.exists():
             if args.plan:
                 raise ValueError('Existing host plan preserved; rerun without --plan')
             plan = read_json(record)
             if plan.get('host_dir') != str(host):
                 raise ValueError('Host plan belongs to another directory')
-            if args.command == 'add-server':
-                add_server(host, plan, record)
-        else:
-            if args.command == 'add-server':
-                raise ValueError('No servers are installed yet; run setup without add-server first')
+            if args.command != 'add-server':
+                show_resume(host, plan)
+        elif args.command == 'add-server':
+            raise ValueError('No servers are installed yet; run setup without add-server first')
+
+        ui.note('Checking Docker and Compose prerequisites')
+        subprocess.run(['bash', str(ROOT / 'dev-tools/scripts/install-host.sh'), '--if-needed'], check=True)
+        if args.command == 'add-server':
+            add_server(host, plan, record)
+        elif plan is None:
             plan = read_json(args.plan) if args.plan else collect_plan()
             validate_plan(plan)
             plan['host_dir'] = str(host)

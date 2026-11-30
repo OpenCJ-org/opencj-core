@@ -11,6 +11,7 @@ import sys
 
 import shutil
 
+import terminal_ui as ui
 from assets import sha256_file, shared_assets_root, validate_assets
 from operations import inspect_container, read_json, run, save_json, TRANSFER_TIMEOUT_SECONDS
 from operations import require_migration_space
@@ -141,15 +142,17 @@ def prepare_bundle(instance, settings):
                 if migration.get('sudo'):
                     command.insert(1, '--rsync-path=sudo -n rsync')
             if not migration.get('assets_transferred'):
-                run(prepare_command, timeout=TRANSFER_TIMEOUT_SECONDS, log=instance / 'migration-export.log')
-                print('Copying game assets and maps before source maintenance...', flush=True)
-                transfer_bundle(command, bundle, instance / 'migration-transfer.log')
+                with ui.activity('Preparing game files and maps on the source before maintenance'):
+                    run(prepare_command, timeout=TRANSFER_TIMEOUT_SECONDS, log=instance / 'migration-export.log')
+                with ui.activity('Copying game files and maps from the source'):
+                    transfer_bundle(command, bundle, instance / 'migration-transfer.log')
                 migration['assets_transferred'] = True
                 save_json(instance / 'installation.json', settings)
-            run(export_command, timeout=TRANSFER_TIMEOUT_SECONDS, log=instance / 'migration-export.log')
-            print('Transferring the consistent database and runtime snapshot...', flush=True)
-        transfer_bundle(command, bundle, instance / 'migration-transfer.log')
-        manifest = validate_bundle(bundle)
+            with ui.activity('Taking a consistent snapshot of the source database and game data'):
+                run(export_command, timeout=TRANSFER_TIMEOUT_SECONDS, log=instance / 'migration-export.log')
+        with ui.activity('Copying and verifying the migration snapshot'):
+            transfer_bundle(command, bundle, instance / 'migration-transfer.log')
+            manifest = validate_bundle(bundle)
         migration['manifest_sha256'] = sha256_file(bundle / 'manifest.json')
         migration['verified'] = True
         migration['database_restored'] = False
@@ -159,7 +162,8 @@ def prepare_bundle(instance, settings):
         if sha256_file(bundle / 'manifest.json') != migration['manifest_sha256']:
             raise RuntimeError('Migration manifest changed; preserved without using it')
         reconcile_asset_publication(instance, settings, bundle)
-        manifest = validate_bundle(bundle, published_kinds=migration.get('published_kinds', []))
+        with ui.activity('Rechecking the previously transferred migration files'):
+            manifest = validate_bundle(bundle, published_kinds=migration.get('published_kinds', []))
     expects_base_game = migration.get('game_source', 'copy') == 'copy'
     if manifest.get('includes_base_game', True) != expects_base_game:
         raise ValueError('Migration bundle does not match the chosen game-file source')

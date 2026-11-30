@@ -377,17 +377,20 @@ def validate_source():
 
 def build_release(instance, settings):
     """Build inside Docker; no compiler writes to the canonical or running engine tree."""
+    ui.note('Checking the source checkout and pinned engine version')
     source_revision, engine_revision = validate_source()
     log = instance / 'build.log'
     builder = 'opencj-builder:' + RELEASE
-    run(['docker', 'build', '-t', builder, '-f', str(ROOT / 'dev-tools/Dockerfile'),
-         str(ROOT / 'dev-tools')], log=log, timeout=BUILD_TIMEOUT_SECONDS)
-    run(['docker', 'build', '-t', settings['image'],
-         '--build-arg', 'BUILDER_IMAGE=' + builder,
-         '--build-arg', 'SOURCE_REVISION=' + source_revision,
-         '--build-arg', 'ENGINE_REVISION=' + engine_revision,
-         '-f', str(ROOT / 'dev-tools/setup/Dockerfile'), str(ROOT)], log=log, timeout=BUILD_TIMEOUT_SECONDS)
-    build_optional_images(instance, settings)
+    with ui.activity('Building the tools needed to compile the game server'):
+        run(['docker', 'build', '-t', builder, '-f', str(ROOT / 'dev-tools/Dockerfile'),
+             str(ROOT / 'dev-tools')], log=log, timeout=BUILD_TIMEOUT_SECONDS)
+    with ui.activity('Compiling the game server and building its release images'):
+        run(['docker', 'build', '-t', settings['image'],
+             '--build-arg', 'BUILDER_IMAGE=' + builder,
+             '--build-arg', 'SOURCE_REVISION=' + source_revision,
+             '--build-arg', 'ENGINE_REVISION=' + engine_revision,
+             '-f', str(ROOT / 'dev-tools/setup/Dockerfile'), str(ROOT)], log=log, timeout=BUILD_TIMEOUT_SECONDS)
+        build_optional_images(instance, settings)
     settings['source_revision'] = source_revision
     settings['engine_revision'] = engine_revision
     settings['image_id'] = run(['docker', 'image', 'inspect', settings['image'], '--format', '{{.Id}}'])
@@ -567,9 +570,37 @@ def ensure_database_image(instance):
         run(['docker', 'pull', MYSQL_IMAGE], log=instance / 'build.log', timeout=BUILD_TIMEOUT_SECONDS)
 
 
+def next_install_step(settings):
+    """Describe the next unfinished phase from the installer's durable receipts."""
+    if not settings:
+        return 'Validate the server configuration'
+    state = settings['state']
+    migration_settings = settings.get('migration', {})
+    if state == 'ready':
+        return 'Verify the installation and finish the recovery handoff'
+    if state == 'database-ready':
+        return 'Start services and check server health'
+    if state == 'prepared':
+        if migration_settings and not migration_settings.get('database_restored'):
+            return 'Restore the database snapshot and apply migrations'
+        return 'Set up the database and verify permissions'
+    if state == 'configured':
+        if not settings.get('image_id'):
+            return 'Prepare container images and build the game server'
+        if migration_settings.get('transport') == 'ssh' and 'sudo' not in migration_settings:
+            return 'Check SSH access to the migration source'
+        if migration_settings.get('verified'):
+            return 'Finish installing verified game files and checkpoint drafts'
+        if migration_settings.get('assets_transferred'):
+            return 'Finish migrating the database and saved game data'
+        return 'Prepare game files and migration data' if migration_settings else 'Prepare game and mod files'
+    return 'Check the saved installation state'
+
+
 def install(instance, settings):
     """Resume owned installation stages; never restart an already accepted running instance."""
     if settings['state'] == 'ready':
+        ui.note('Rechecking the installed server and its scheduled jobs')
         migration.source_control(instance, settings, 'accept-cutover')
         if switched_off(instance, settings) or held(instance, settings):
             # Checking it would need it running; starting it is the operator's choice.
@@ -579,9 +610,11 @@ def install(instance, settings):
             check_ready(instance, settings)
         configure_instance_jobs(instance, settings)
         return
-    ensure_database_image(instance)
-    fast_downloads.ensure_image(instance, settings)
+    with ui.activity('Checking required container images and downloading any that are missing'):
+        ensure_database_image(instance)
+        fast_downloads.ensure_image(instance, settings)
     if settings['state'] == 'configured':
+        ui.note('Preparing Linux service accounts')
         linux_accounts.ensure_accounts(settings)
         save_installation(instance, settings)
         # Build before source maintenance so compilation cannot extend the outage.
@@ -592,9 +625,9 @@ def install(instance, settings):
     verify_managed_files(instance, settings)
     verify_website(settings)
     if not settings.get('image_id'):
-        print('Building the pinned engine and release image...', flush=True)
         build_release(instance, settings)
         save_installation(instance, settings)
+    ui.note('Preparing the database connection and storage')
     if settings['database']['mode'] == 'new':
         if settings.get('migration'):
             migration.reset_incomplete_restore(instance, settings)
@@ -605,30 +638,37 @@ def install(instance, settings):
     elif not settings['database'].get('network'):
         # Compose creates this project's network without starting gameplay.
         compose(instance, settings, 'create', 'server', log=instance / 'setup.log')
-    print('Checking database schema and gameplay permissions...', flush=True)
     if settings['state'] != 'database-ready':
-        initialize_database(instance, settings)
+        phase = ('Restoring the database and checking schema and permissions' if settings.get('migration')
+                 else 'Preparing the database schema and checking permissions')
+        with ui.activity(phase):
+            initialize_database(instance, settings)
         settings['state'] = 'database-ready'
         save_installation(instance, settings)
     else:
+        ui.note('Verifying the existing database and gameplay permissions')
         # Gameplay may already have started before a later website/acceptance
         # failure. A retry must not revoke/reapply that running game's grants.
         wait_for_database(instance, settings)
         with database_client(instance, settings) as db:
             check_database(db)
             check_runtime_grants(db)
-    migration.source_control(instance, settings, 'check-fenced')
-    # Transfer write ownership before gameplay can create even its first map-play row.
-    # A later startup failure must not permit automatic revival of the old writers.
-    migration.source_control(instance, settings, 'accept-cutover')
-    compose(instance, settings, 'up', '-d', '--wait', '--wait-timeout', '180', 'server', log=instance / 'setup.log', timeout=240)
-    start_optional_services(instance, settings)
+    with ui.activity('Starting the game server and its enabled services'):
+        migration.source_control(instance, settings, 'check-fenced')
+        # Transfer write ownership before gameplay can create even its first map-play row.
+        # A later startup failure must not permit automatic revival of the old writers.
+        migration.source_control(instance, settings, 'accept-cutover')
+        compose(instance, settings, 'up', '-d', '--wait', '--wait-timeout', '180', 'server', log=instance / 'setup.log', timeout=240)
+        start_optional_services(instance, settings)
     if settings.get('website_compose'):
-        run(website_command(settings, 'up', '-d', '--wait', '--wait-timeout', '180'), log=instance / 'website.log', timeout=240)
+        with ui.activity('Starting the website'):
+            run(website_command(settings, 'up', '-d', '--wait', '--wait-timeout', '180'), log=instance / 'website.log', timeout=240)
     if settings.get('website'):
-        managed_website.start(instance, settings)
+        with ui.activity('Starting the OpenCJ website'):
+            managed_website.start(instance, settings)
     settings['state'] = 'ready'
     save_installation(instance, settings)
+    ui.note('Checking server health and configuring scheduled jobs')
     check_ready(instance, settings)
     configure_instance_jobs(instance, settings)
     if settings.get('on_demand'):
@@ -663,6 +703,8 @@ def prepare_instance(instance, settings):
         if ssh:
             prepare_host_keys(instance / (connection + '-known_hosts'), ssh)
     from source_access import detect_source_privileges
+    if settings.get('migration', {}).get('transport') == 'ssh':
+        ui.note('Checking SSH access to the migration source')
     detect_source_privileges(instance, settings)
     database_owner.prepare_client(instance, settings)
     if settings.get('migration'):
@@ -681,6 +723,7 @@ def prepare_instance(instance, settings):
                 continue
             settings[kind + '_dir'] = str(prepare_assets(
                 settings[kind + '_assets'], kind, instance, settings.get(kind + '_sha256', '')))
+    ui.note('Writing server configuration and preparing persistent files')
     managed_website.prepare(instance, settings)
     write_instance_files(instance, settings)
     prepare_offsite(instance, settings)
@@ -743,6 +786,7 @@ def main():
     try:
         if (instance / 'installation.json').exists():
             settings = load_installation(instance)
+        ui.note('Checking Docker and the installation directory')
         run(['docker', 'info', '--format', '{{.ServerVersion}}'])
         run(['docker', 'compose', 'version'])
         if instance.exists() and any(instance.iterdir()) and not (instance / 'installation.json').is_file():

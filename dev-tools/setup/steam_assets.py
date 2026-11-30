@@ -12,6 +12,7 @@ import sys
 import time
 import urllib.request
 
+import terminal_ui as ui
 from assets import COPY_CHUNK_BYTES, extract_archive, sha256_file, shared_assets_root, validate_assets
 from operations import operation_lock, read_json, run, save_json
 from source import copy_file
@@ -249,11 +250,13 @@ def prepare_game_assets(instance, image, *, bootstrap_only=False):
         work.chmod(0o700)
         if not receipt.exists():
             save_json(receipt, {'host': str(instance.parent)})
-        dependencies, archives, home, download = prepare_download(work)
+        with ui.activity('Preparing SteamCMD and its download dependencies'):
+            dependencies, archives, home, download = prepare_download(work)
         download_game(image, home, download, bootstrap_only=bootstrap_only)
         if bootstrap_only:
             return None
-        publish_game(work, target, dependencies, archives, download)
+        with ui.activity('Installing the downloaded CoD4 files'):
+            publish_game(work, target, dependencies, archives, download)
         # Login tokens, Steam logs and the unused single-player content never become
         # part of the installed game tree or its migrations/backups.
         shutil.rmtree(work)

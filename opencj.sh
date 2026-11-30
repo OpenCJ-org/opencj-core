@@ -107,14 +107,12 @@ fi
 if [[ "$command" == monitor ]]; then
     exec python3 -B "$setup/monitor.py" "$@"
 fi
-if ! command -v docker >/dev/null || ! docker compose version >/dev/null 2>&1; then
-    bash "$source_dir/dev-tools/scripts/install-host.sh"
-fi
 case "$command" in
     install)
         shift
         for argument in "$@"; do
             if [[ "$argument" == --instance-dir || "$argument" == --instance-dir=* ]]; then
+                bash "$source_dir/dev-tools/scripts/install-host.sh" --if-needed
                 exec python3 -B "$setup/install.py" "$@"
             fi
         done
@@ -123,6 +121,9 @@ case "$command" in
     add-server)
         exec python3 -B "$setup/host_plan.py" "$@"
         ;;
+esac
+bash "$source_dir/dev-tools/scripts/install-host.sh" --if-needed
+case "$command" in
     export|resume-source)
         exec python3 -B "$setup/migration.py" "$@"
         ;;

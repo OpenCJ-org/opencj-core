@@ -2,6 +2,9 @@
 # Host prerequisites for the operational server installer.
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
+if [[ ${1:-} == --if-needed ]] && command -v docker >/dev/null && docker compose version >/dev/null 2>&1; then
+    exit 0
+fi
 source /etc/os-release
 case "${ID:-}:${VERSION_ID:-}" in
     ubuntu:24.04)
