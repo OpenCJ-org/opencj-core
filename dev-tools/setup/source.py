@@ -26,6 +26,9 @@ from runtime_access import quote_identifier, quote_literal
 SOURCE_START_TIMEOUT_SECONDS = 180
 # Source snapshots can overlap a short watchdog inspection or a finishing database job.
 SOURCE_LOCK_WAIT_SECONDS = 120
+# A connection still logging in has no account yet; let it finish before judging it.
+LOGIN_HANDSHAKE_WAIT_SECONDS = 10
+LOGIN_HANDSHAKE_POLL_SECONDS = 0.5
 FILE_CHUNK_BYTES = 1024 * 1024
 # Version 2 records logical table digests. Version 1 used CHECKSUM TABLE, which
 # reports a mismatch after any restore that rounds FLOAT values.
@@ -419,13 +422,29 @@ def database_inventory(db):
         if not db.closed:
             db.query('SET time_zone=' + quote_literal(previous_time_zone) + ';')
 
+def connected_users(db):
+    """Accounts of the other connections, after any login in progress has finished.
+
+    MySQL lists a connection that is still logging in as 'unauthenticated user', which
+    SHOW GRANTS cannot check. It may still become an administrator, which read_only does
+    not stop, so wait briefly for it instead of skipping it.
+    """
+    deadline = time.monotonic() + LOGIN_HANDSHAKE_WAIT_SECONDS
+    while True:
+        users = db.query(
+            "SELECT DISTINCT USER FROM information_schema.PROCESSLIST "
+            "WHERE ID<>CONNECTION_ID() AND USER NOT IN ('event_scheduler','system user');").splitlines()
+        if 'unauthenticated user' not in users:
+            return users
+        if time.monotonic() >= deadline:
+            raise RuntimeError('A database connection is still logging in; rerun the same command to continue')
+        time.sleep(LOGIN_HANDSHAKE_POLL_SECONDS)
+
+
 def require_no_other_writers(db):
     """Do not freeze another game/admin connection while its owner may still be saving."""
-    rows = db.query(
-        "SELECT DISTINCT USER FROM information_schema.PROCESSLIST "
-        "WHERE ID<>CONNECTION_ID() AND USER NOT IN ('event_scheduler','system user');")
     from runtime_access import quote_literal
-    for user in rows.splitlines():
+    for user in connected_users(db):
         # This migration supports the project's application accounts at host %.
         # An unknown/root connection is deliberately not treated as a harmless reader.
         if user == 'root':

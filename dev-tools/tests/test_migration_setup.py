@@ -440,3 +440,43 @@ class MigrationSetupTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class LoginHandshakeTests(unittest.TestCase):
+    """The writer check waits for a connection that is still logging in instead of failing."""
+
+    class FakeDatabase:
+        def __init__(self, process_lists, grants):
+            self.process_lists = list(process_lists)
+            self.grants = grants
+
+        def query(self, sql):
+            if sql.startswith('SELECT DISTINCT USER'):
+                return self.process_lists.pop(0) if len(self.process_lists) > 1 else self.process_lists[0]
+            if sql.startswith('SHOW GRANTS FOR '):
+                user = sql.split("'")[1]
+                if user == 'unauthenticated user':
+                    raise RuntimeError('ERROR 1141: There is no such grant defined')
+                return self.grants[user]
+            raise AssertionError('Unexpected query: ' + sql)
+
+    def test_a_login_in_progress_is_judged_once_it_finishes(self):
+        reader = "GRANT SELECT ON `opencj`.* TO `website`@`%`"
+        db = self.FakeDatabase(['unauthenticated user', 'website'], {'website': reader})
+        with patch.object(source.time, 'sleep') as sleep:
+            source.require_no_other_writers(db)
+        sleep.assert_called()
+
+    def test_a_login_that_becomes_an_administrator_still_blocks(self):
+        db = self.FakeDatabase(['unauthenticated user', 'root'], {})
+        with patch.object(source.time, 'sleep'):
+            with self.assertRaisesRegex(RuntimeError, 'administrator'):
+                source.require_no_other_writers(db)
+
+    def test_a_login_that_never_finishes_stops_with_a_retry_message(self):
+        db = self.FakeDatabase(['unauthenticated user'], {})
+        clock = iter(range(0, 1000))
+        with patch.object(source.time, 'sleep'), \
+                patch.object(source.time, 'monotonic', lambda: next(clock)):
+            with self.assertRaisesRegex(RuntimeError, 'still logging in'):
+                source.require_no_other_writers(db)
