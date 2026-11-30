@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""Build the OpenCJ logo files: SVGs with all text converted to outlines, plus PNG exports.
+"""Build the OpenCJ logo files: SVGs plus PNG exports.
 
-The logo shows the letters C and J with a player jumping from the C onto the J.
-The word OPEN follows the jump's arc, fading through the FPS colors (cyan 125,
-white 250, periwinkle 333). Requires fontTools and CairoSVG, and the Chakra
-Petch Bold font file (SIL Open Font License), which is not stored in Git.
+The logo is a night scene: a banded periwinkle sun on the horizon, a starry sky
+and a grid floor. A jumper falls in, bounces off the sun's edge and leaps up
+over it. Requires CairoSVG (with the Cairo library) for the PNG exports.
 """
 
 import argparse
@@ -12,170 +11,165 @@ import math
 from pathlib import Path
 
 import cairosvg
-from fontTools.pens.svgPathPen import SVGPathPen
-from fontTools.pens.transformPen import TransformPen
-from fontTools.ttLib import TTFont
 
 # All geometry uses a 128 x 128 canvas, the size the logo was designed at.
 CANVAS_SIZE = 128
-PANEL_COLOR = "#141920"
-CYAN = "#5fd4e6"
-WHITE = "#e8ecf2"
-PERIWINKLE = "#93a2ec"
+TILE_CORNER_RADIUS = 28
+WHITE = "#ffffff"
+STAR_OPACITY = 0.75
+SKY_CENTER = "#1a2236"
+SKY_EDGE = "#06080c"
+GROUND = "#06080c"
+BAND = "#0b0e14"
+GRID_LINE = "#93a2ec"
+GRID_OPACITY = 0.22
+SUN_TOP = "#3d4799"
+SUN_BOTTOM = "#171c40"
+SUN_OPACITY = 0.75
+FLARE = "#cfd5fb"
+JUMPER_NEAR = "#ffffff"
+JUMPER_FAR = "#aab4ee"
 
-C_CENTER_X = 47
-J_CENTER_X = 82
-LETTER_BASELINE_Y = 108
-LETTER_SIZE = 52
+# The scene is drawn 10 units lower than designed so the jumper stays inside
+# Discord's round avatar crop; the tile and its clip do not move.
+SCENE_OFFSET_Y = 10
 
-# Quadratic arc that OPEN follows: start, control and end points.
-ARC_START = (29.0, 56.0)
-ARC_CONTROL = (64.0, 12.0)
-ARC_END = (100.0, 56.0)
-ARC_TEXT_SIZE = 17
-ARC_LETTER_SPACING = 2.5
-ARC_SAMPLE_COUNT = 2000
+HORIZON_Y = 96
+SUN_CENTER = (64, 96)
+SUN_RADIUS = 38
+SUN_BANDS = ((20, 108, 74), (14, 114, 82), (10, 118, 89))  # (left x, right x, y)
+SUN_BAND_WIDTH = 2.5
 
-# Player figures: feet position, nominal height and pose.
-PLAYER_SIZE_FACTOR = 1.35
-PLAYER_STROKE_WIDTH = 3.3
-PLAYER_HEAD_RADIUS = 3.4
-PLAYER_POSES = {
-    "takeoff": "M10.5 9.5 L5 6 M10.5 9.5 L16 7 M9.5 15 L5 19.5 L6 24 M9.5 15 L14 19 L13 24",
-    "land": "M10.5 9.5 L4.5 9 M10.5 9.5 L16.5 8 M9.5 15 L6 20 L8 24 M9.5 15 L13.5 20 L12.5 24",
-}
-PLAYERS = (
-    {"feet_x": C_CENTER_X, "feet_y": 71, "height": 15, "color": CYAN, "pose": "takeoff"},
-    {"feet_x": J_CENTER_X, "feet_y": 71, "height": 15, "color": PERIWINKLE, "pose": "land"},
+# (x, y, radius), kept clear of the sun and of the jumper's path.
+STARS = (
+    (14, 18, 1.2), (30, 34, 0.8), (46, 14, 1), (70, 12, 0.8), (84, 20, 0.9), (112, 10, 1.3),
+    (121, 50, 0.8), (10, 46, 0.9), (24, 56, 0.7), (58, 26, 0.7), (104, 58, 0.8),
 )
 
-TILE_CORNER_RADIUS = 28  # Rounded tile for the browser tab icon only.
+# The grid floor: lines from a point near the horizon fanning out to the bottom edge.
+GRID_BOTTOM_XS = (-50, 0, 32, 64, 96, 128, 178)
+GRID_CONVERGENCE = 0.15
+GRID_ROW_OFFSETS = (5, 12, 22)
+
+# Where the jumper hits the sun, in degrees on the sun's edge (0 = right, clockwise).
+IMPACT_DEGREES = 222
+TRAIL_DOT_WIDTH = 3
+TRAIL_DASHES = "0.1 7"
+INCOMING_TRAIL_OPACITY = 0.45
+OUTGOING_TRAIL_END = (82, 52)
+
+# The jumper: thick limbs in a leaping stride, drawn in a 40-unit box.
+JUMPER_POSITION = (94, 34)
+JUMPER_SCALE = 1.05
+JUMPER_BOX_CENTER = (19, 20)
+JUMPER_LIMBS = (  # (path, stroke width, color), drawn back to front
+    ("M23 14 L31 12 L38 8", 4.2, JUMPER_FAR),
+    ("M15 25 L6 29 L-3 31", 5.2, JUMPER_FAR),
+    ("M23 12 L15 24", 8, JUMPER_NEAR),
+    ("M15 24 L25 27 L27 35", 5.6, JUMPER_NEAR),
+    ("M22 15 L31 17 L39 14", 4.4, JUMPER_NEAR),
+)
+JUMPER_HEAD = (26.5, 5.5, 5.2)
+
 DISCORD_PNG_SIZES = (512, 1024)
 FAVICON_PNG_SIZE = 32
 APPLE_TOUCH_ICON_SIZE = 180
 
 
-class GlyphOutliner:
-    """Turns characters of one font into SVG path data at a given position and size."""
-
-    def __init__(self, font_path):
-        self.font = TTFont(str(font_path))
-        self.glyph_set = self.font.getGlyphSet()
-        self.character_map = self.font.getBestCmap()
-        self.units_per_em = self.font["head"].unitsPerEm
-        self.horizontal_metrics = self.font["hmtx"]
-
-    def advance_width(self, character, font_size):
-        glyph_name = self.character_map[ord(character)]
-        advance_units, _ = self.horizontal_metrics[glyph_name]
-        return advance_units * font_size / self.units_per_em
-
-    def path_data(self, character, transform):
-        """Return SVG path data; transform maps font units to canvas units."""
-        glyph_name = self.character_map[ord(character)]
-        svg_pen = SVGPathPen(self.glyph_set)
-        self.glyph_set[glyph_name].draw(TransformPen(svg_pen, transform))
-        return svg_pen.getCommands()
+def number(value):
+    """Short, stable number formatting for SVG coordinates."""
+    return f"{value:.2f}".rstrip("0").rstrip(".")
 
 
-def quadratic_point(start, control, end, position):
-    remaining = 1 - position
-    x = remaining * remaining * start[0] + 2 * remaining * position * control[0] + position * position * end[0]
-    y = remaining * remaining * start[1] + 2 * remaining * position * control[1] + position * position * end[1]
-    return x, y
-
-
-def sample_arc():
-    """Return (points, cumulative lengths) along the OPEN arc."""
-    points = [quadratic_point(ARC_START, ARC_CONTROL, ARC_END, index / ARC_SAMPLE_COUNT)
-              for index in range(ARC_SAMPLE_COUNT + 1)]
-    lengths = [0.0]
-    for previous, current in zip(points, points[1:]):
-        lengths.append(lengths[-1] + math.dist(previous, current))
-    return points, lengths
-
-
-def point_and_angle_at(points, lengths, distance):
-    """Position and direction (degrees) at a distance along the sampled arc."""
-    for index in range(1, len(lengths)):
-        if lengths[index] >= distance:
-            previous, current = points[index - 1], points[index]
-            angle = math.degrees(math.atan2(current[1] - previous[1], current[0] - previous[0]))
-            return current, angle
-    return points[-1], 0.0
-
-
-def letter_paths(outliner):
-    """C and J, each centered on its x position like SVG text-anchor="middle"."""
-    scale = LETTER_SIZE / outliner.units_per_em
-    paths = []
-    for character, center_x, color in (("C", C_CENTER_X, CYAN), ("J", J_CENTER_X, PERIWINKLE)):
-        left_x = center_x - outliner.advance_width(character, LETTER_SIZE) / 2
-        transform = (scale, 0, 0, -scale, left_x, LETTER_BASELINE_Y)
-        paths.append(f'<path d="{outliner.path_data(character, transform)}" fill="{color}"/>')
-    return paths
-
-
-def arc_text_paths(outliner, word):
-    """Each letter of the word sits on the arc, rotated to follow it, centered as a whole.
-
-    Matches SVG textPath with startOffset 50% and text-anchor middle: browsers add
-    the letter spacing after every letter, including the last one.
-    """
-    scale = ARC_TEXT_SIZE / outliner.units_per_em
-    points, lengths = sample_arc()
-    advances = [outliner.advance_width(character, ARC_TEXT_SIZE) for character in word]
-    total_width = sum(advances) + ARC_LETTER_SPACING * len(word)
-    distance = lengths[-1] / 2 - total_width / 2
-    paths = []
-    for character, advance in zip(word, advances):
-        (center_x, center_y), angle = point_and_angle_at(points, lengths, distance + advance / 2)
-        cosine = math.cos(math.radians(angle))
-        sine = math.sin(math.radians(angle))
-        # Font units -> centered on the glyph's advance -> rotated -> placed on the arc.
-        offset_x = -advance / 2
-        transform = (
-            scale * cosine, scale * sine,
-            scale * sine, -scale * cosine,
-            center_x + offset_x * cosine,
-            center_y + offset_x * sine,
-        )
-        paths.append(f'<path d="{outliner.path_data(character, transform)}"/>')
-        distance += advance + ARC_LETTER_SPACING
-    return paths
-
-
-def player_markup(feet_x, feet_y, height, color, pose):
-    scale = height * PLAYER_SIZE_FACTOR / 24
+def definitions():
     return (
-        f'<g transform="translate({feet_x - 10 * scale:.3f} {feet_y - 24 * scale:.3f}) scale({scale:.5f})">'
-        f'<circle cx="11" cy="3.6" r="{PLAYER_HEAD_RADIUS}" fill="{color}"/>'
-        f'<path d="M10.8 7.4 L9.5 15 {PLAYER_POSES[pose]}" fill="none" stroke="{color}" '
-        f'stroke-width="{PLAYER_STROKE_WIDTH}" stroke-linecap="round" stroke-linejoin="round"/></g>'
+        "<defs>"
+        '<radialGradient id="sky" cx="0.5" cy="0.38" r="0.75">'
+        f'<stop offset="0" stop-color="{SKY_CENTER}"/><stop offset="1" stop-color="{SKY_EDGE}"/></radialGradient>'
+        '<linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">'
+        f'<stop offset="0" stop-color="{SUN_TOP}"/><stop offset="1" stop-color="{SUN_BOTTOM}"/></linearGradient>'
+        # A soft halo for the impact, drawn with a gradient so PNG export needs no blur filter.
+        '<radialGradient id="impact-halo">'
+        f'<stop offset="0" stop-color="{WHITE}" stop-opacity="0.6"/><stop offset="1" stop-color="{WHITE}" stop-opacity="0"/></radialGradient>'
+        f'<clipPath id="tile-clip"><rect width="{CANVAS_SIZE}" height="{CANVAS_SIZE}" rx="{TILE_CORNER_RADIUS}"/></clipPath>'
+        "</defs>"
     )
 
 
-def logo_svg(outliner, background):
-    """background: "none", "square" (Discord avatar) or "rounded" (browser tab icon)."""
-    parts = [
+def tile(shape):
+    """shape: "square" (avatars, which platforms crop themselves) or "rounded" (site and browser tab)."""
+    if shape == "square":
+        return f'<rect width="{CANVAS_SIZE}" height="{CANVAS_SIZE}" fill="url(#sky)"/>'
+    return (
+        f'<rect width="{CANVAS_SIZE}" height="{CANVAS_SIZE}" rx="{TILE_CORNER_RADIUS}" fill="url(#sky)"/>'
+        f'<rect x="0.75" y="0.75" width="126.5" height="126.5" rx="27.3" fill="none" '
+        'stroke="#ffffff" stroke-opacity="0.07" stroke-width="1.5"/>'
+    )
+
+
+def landscape():
+    """Stars, sun, horizon and grid floor."""
+    parts = [f'<circle cx="{x}" cy="{y}" r="{radius}" fill="{WHITE}" fill-opacity="{STAR_OPACITY}"/>'
+             for x, y, radius in STARS]
+    parts.append(f'<circle cx="{SUN_CENTER[0]}" cy="{SUN_CENTER[1]}" r="{SUN_RADIUS}" '
+                 f'fill="url(#sun)" opacity="{SUN_OPACITY}"/>')
+    bands = " ".join(f"M{left} {y} H{right}" for left, right, y in SUN_BANDS)
+    parts.append(f'<path d="{bands}" stroke="{BAND}" stroke-width="{SUN_BAND_WIDTH}"/>')
+    parts.append(f'<rect x="0" y="{HORIZON_Y}" width="{CANVAS_SIZE}" height="{CANVAS_SIZE - HORIZON_Y}" fill="{GROUND}"/>')
+    grid = 'stroke="{}" stroke-opacity="{}" stroke-width="1"'.format(GRID_LINE, GRID_OPACITY)
+    center_x = CANVAS_SIZE / 2
+    for bottom_x in GRID_BOTTOM_XS:
+        top_x = center_x + (bottom_x - center_x) * GRID_CONVERGENCE
+        parts.append(f'<path d="M{number(top_x)} {HORIZON_Y} L{bottom_x} {CANVAS_SIZE}" {grid}/>')
+    for row_offset in GRID_ROW_OFFSETS:
+        parts.append(f'<path d="M0 {HORIZON_Y + row_offset} H{CANVAS_SIZE}" {grid}/>')
+    return "".join(parts)
+
+
+def bounce():
+    """The two dotted trails, the impact on the sun's edge and the jumper."""
+    radians = math.radians(IMPACT_DEGREES)
+    impact_x = SUN_CENTER[0] + SUN_RADIUS * math.cos(radians)
+    impact_y = SUN_CENTER[1] + SUN_RADIUS * math.sin(radians)
+    dots = (f'fill="none" stroke="{WHITE}" stroke-width="{TRAIL_DOT_WIDTH}" '
+            f'stroke-linecap="round" stroke-dasharray="{TRAIL_DASHES}"')
+    incoming = (f'<path d="M{number(impact_x - 20)} {number(impact_y - 40)} '
+                f'Q{number(impact_x - 12)} {number(impact_y - 18)} {number(impact_x)} {number(impact_y)}" '
+                f'{dots} stroke-opacity="{INCOMING_TRAIL_OPACITY}"/>')
+    outgoing = (f'<path d="M{number(impact_x)} {number(impact_y)} '
+                f'Q{number(impact_x + 20)} {number(impact_y - 45)} {OUTGOING_TRAIL_END[0]} {OUTGOING_TRAIL_END[1]}" {dots}/>')
+    # The flare lies along the sun's edge at the impact point.
+    flare = (f'<g transform="translate({number(impact_x)} {number(impact_y)}) rotate({IMPACT_DEGREES + 90})">'
+             f'<ellipse rx="13" ry="5" fill="url(#impact-halo)"/>'
+             f'<path d="M-14 0 H14" stroke="{FLARE}" stroke-opacity="0.7" stroke-width="1.6" stroke-linecap="round"/>'
+             f'<ellipse rx="7" ry="2" fill="{WHITE}"/></g>')
+    return incoming + outgoing + flare + jumper()
+
+
+def jumper():
+    x, y = JUMPER_POSITION
+    box_x, box_y = JUMPER_BOX_CENTER
+    parts = [f'<g transform="translate({x} {y}) scale({JUMPER_SCALE}) translate({-box_x} {-box_y})">']
+    for path, width, color in JUMPER_LIMBS:
+        parts.append(f'<path d="{path}" fill="none" stroke="{color}" stroke-width="{width}" '
+                     'stroke-linecap="round" stroke-linejoin="round"/>')
+    head_x, head_y, head_radius = JUMPER_HEAD
+    parts.append(f'<circle cx="{head_x}" cy="{head_y}" r="{head_radius}" fill="{JUMPER_NEAR}"/></g>')
+    return "".join(parts)
+
+
+def logo_svg(shape):
+    shift = f'transform="translate(0 {SCENE_OFFSET_Y})"'
+    return (
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {CANVAS_SIZE} {CANVAS_SIZE}" '
-        f'width="{CANVAS_SIZE}" height="{CANVAS_SIZE}" role="img" aria-label="OpenCJ">',
-        "<title>OpenCJ</title>",
-        # The gradient spans the width of the word so it runs from cyan through white to periwinkle.
-        '<defs><linearGradient id="opencj-fps" gradientUnits="userSpaceOnUse" x1="37" y1="0" x2="91" y2="0">'
-        f'<stop offset="0" stop-color="{CYAN}"/><stop offset="0.5" stop-color="{WHITE}"/>'
-        f'<stop offset="1" stop-color="{PERIWINKLE}"/></linearGradient></defs>',
-    ]
-    if background == "square":
-        parts.append(f'<rect width="{CANVAS_SIZE}" height="{CANVAS_SIZE}" fill="{PANEL_COLOR}"/>')
-    elif background == "rounded":
-        parts.append(f'<rect width="{CANVAS_SIZE}" height="{CANVAS_SIZE}" rx="{TILE_CORNER_RADIUS}" fill="{PANEL_COLOR}"/>')
-    parts.extend(letter_paths(outliner))
-    parts.append('<g fill="url(#opencj-fps)">' + "".join(arc_text_paths(outliner, "OPEN")) + "</g>")
-    for player in PLAYERS:
-        parts.append(player_markup(**player))
-    parts.append("</svg>")
-    return "\n".join(parts) + "\n"
+        f'width="{CANVAS_SIZE}" height="{CANVAS_SIZE}" role="img" aria-label="OpenCJ">\n'
+        "<title>OpenCJ</title>\n"
+        + definitions() + "\n"
+        + tile(shape) + "\n"
+        + f'<g clip-path="url(#tile-clip)"><g {shift}>{landscape()}</g></g>\n'
+        + f"<g {shift}>{bounce()}</g>\n"
+        + "</svg>\n"
+    )
 
 
 def write_png(svg_text, output_path, size):
@@ -185,27 +179,24 @@ def write_png(svg_text, output_path, size):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--font", type=Path, required=True, help="ChakraPetch-Bold.ttf")
     parser.add_argument("--static-dir", type=Path, required=True, help="Website static folder")
     parser.add_argument("--brand-dir", type=Path, required=True, help="Folder for avatar exports")
     options = parser.parse_args()
 
-    outliner = GlyphOutliner(options.font)
-    mark_svg = logo_svg(outliner, "none")
-    avatar_svg = logo_svg(outliner, "square")
-    tab_icon_svg = logo_svg(outliner, "rounded")
+    square_svg = logo_svg("square")
+    rounded_svg = logo_svg("rounded")
 
     options.static_dir.mkdir(parents=True, exist_ok=True)
     options.brand_dir.mkdir(parents=True, exist_ok=True)
-    (options.static_dir / "logo-mark.svg").write_text(mark_svg)
-    (options.static_dir / "favicon.svg").write_text(tab_icon_svg)
-    write_png(tab_icon_svg, options.static_dir / "favicon-32.png", FAVICON_PNG_SIZE)
-    write_png(avatar_svg, options.static_dir / "apple-touch-icon.png", APPLE_TOUCH_ICON_SIZE)
+    (options.static_dir / "logo-mark.svg").write_text(rounded_svg)
+    (options.static_dir / "favicon.svg").write_text(rounded_svg)
+    write_png(rounded_svg, options.static_dir / "favicon-32.png", FAVICON_PNG_SIZE)
+    write_png(square_svg, options.static_dir / "apple-touch-icon.png", APPLE_TOUCH_ICON_SIZE)
 
-    (options.brand_dir / "opencj-logo.svg").write_text(avatar_svg)
-    (options.brand_dir / "opencj-logo-mark.svg").write_text(mark_svg)
+    (options.brand_dir / "opencj-logo.svg").write_text(square_svg)
+    (options.brand_dir / "opencj-logo-rounded.svg").write_text(rounded_svg)
     for size in DISCORD_PNG_SIZES:
-        write_png(avatar_svg, options.brand_dir / f"opencj-logo-{size}.png", size)
+        write_png(square_svg, options.brand_dir / f"opencj-logo-{size}.png", size)
     print("Logo files written")
 
 
