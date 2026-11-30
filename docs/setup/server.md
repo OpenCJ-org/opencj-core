@@ -985,7 +985,8 @@ than 4 weeks.
 sudo opencj add-server         # add another server to this machine
 sudo opencj configure map-test # name, public/private, slots, port, on demand, map, downloads, Discord
 sudo opencj start map-test     # switch an on-demand server on; stop switches it off
-sudo bash opencj.sh upgrade            # from the new release's checkout (or a newer commit): all servers
+sudo bash opencj.sh upgrade            # from the new release's checkout (or a newer commit): this machine's servers
+sudo bash opencj.sh upgrade acceptance # the same, but only acceptance's database group
 sudo opencj refresh acceptance # replace acceptance's data with a fresh copy of main
 ```
 
@@ -1042,6 +1043,53 @@ are replaced; its previous runtime folder is kept for 30 days. All local servers
 sharing the target database pause together. An interrupted refresh reuses its original
 snapshot and keeps one original runtime recovery folder, so a retry cannot mix
 SQL from one snapshot with drafts from another.
+
+### Try a release on one server first
+
+To test a new release on one server, for example `acceptance`, while `main-de` keeps
+running the current release, check out the new release in a second directory the same
+way as for the first installation (for example `/opt/opencj-core-acceptance`) and
+upgrade only that server from there:
+
+```sh
+sudo bash /opt/opencj-core-acceptance/opencj.sh upgrade acceptance
+```
+
+`upgrade NAME` upgrades that server and every server sharing its database, also to a
+newer commit of the same release. When other
+servers share it, it lists them and asks first; `--yes` skips that question and the
+one about connected players. It uses the same fencing, backup, resumable stages and
+map restoration as a full upgrade; rerun the same command after a failure. Servers
+with another database keep their release and keep running. The watchdog, weekly
+housekeeping and `sudo opencj` stay on the checkout that installed or last upgraded
+the whole machine. The upgraded group's backup and pruning jobs use the new checkout,
+because they must match its database schema.
+
+While releases differ, run each server's commands from the checkout of its release:
+
+```sh
+sudo bash /opt/opencj-core-acceptance/opencj.sh configure acceptance  # also start, stop, refresh, restore
+sudo opencj configure main-de
+```
+
+A command from the other checkout is refused before it changes anything and names
+the checkout to use. `sudo opencj status` lists every server with its release.
+`refresh acceptance` from the acceptance checkout copies main-de's data and applies the
+newer migrations to the copy. `install` and `add-server` run only from the checkout
+that `sudo opencj` uses: they recheck that release's servers and skip the others.
+
+When the release is accepted, update the main checkout to it and run
+`sudo bash opencj.sh upgrade` there. That upgrades the remaining servers; acceptance,
+already on that release, moves back to the main checkout's jobs. A plain `upgrade`
+never moves a server that `upgrade NAME` put on a different release from another
+checkout, because that release may be newer than its own. It names such servers
+instead; move one with `upgrade NAME` from the checkout that should manage it. Remove
+the second checkout once a plain `upgrade` no longer reports servers on it.
+
+Releases before this command do not know about staged servers. On such a main
+checkout, `sudo opencj install` stops at acceptance without changing it, and a plain
+`upgrade` from it would try to move acceptance back to the older release: do not run
+it while acceptance runs a newer one.
 
 ## Credentials and encrypted recovery
 

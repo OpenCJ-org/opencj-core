@@ -828,9 +828,21 @@ def load_installation(instance, *, allow_other_release=False):
     if settings.get('instance_dir') != str(instance):
         raise ValueError('Installation record belongs to another directory; use the original installation')
     if settings.get('release') != RELEASE and not allow_other_release:
-        raise ValueError('Installed release ' + str(settings.get('release')) + ' differs from this setup ('
-                         + RELEASE + '); from the new release checkout run: sudo bash opencj.sh upgrade')
+        raise ValueError(other_release_guidance(settings))
     return settings
+
+
+def other_release_guidance(settings):
+    """Say where to manage a server whose release differs from this checkout's."""
+    name = str(settings.get('name'))
+    release = str(settings.get('release'))
+    checkout = settings.get('release_checkout')
+    if checkout and checkout != str(ROOT):
+        return (name + ' runs release ' + release + ' from ' + checkout + '; run its commands there, for example: '
+                'sudo bash ' + str(Path(checkout) / 'opencj.sh') + ' configure ' + name)
+    return (name + ' runs release ' + release + ' and this checkout is ' + RELEASE + '. Use the checkout of '
+            + release + ' (normally sudo opencj), or upgrade from this checkout: sudo bash opencj.sh upgrade '
+            + name + ' (only its database group) or sudo bash opencj.sh upgrade (this machine)')
 
 
 def main():

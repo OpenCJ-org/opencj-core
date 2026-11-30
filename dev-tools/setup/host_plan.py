@@ -331,6 +331,31 @@ def show_resume(host, plan):
     ui.note(f"All {len(instances)} servers are marked complete.")
 
 
+def require_host_checkout(host, plan):
+    """Return the completed servers that run another release, if this checkout may manage the host.
+
+    While servers run different releases (for example acceptance trying a newer one),
+    the host-wide jobs and the `opencj` link stay with the checkout that `sudo opencj`
+    runs. Another checkout is refused before it changes anything, so it cannot
+    silently move the watchdog to its own code.
+    """
+    from install import load_installation, other_release_guidance
+    from maintenance import command_link_checkout
+    others = []
+    for name in plan.get('completed', []):
+        if not (host / name / 'installation.json').is_file():
+            continue
+        settings = load_installation(host / name, allow_other_release=True)
+        if settings['release'] != RELEASE:
+            others.append(settings)
+    if not others or command_link_checkout() == ROOT:
+        return others
+    details = '\n'.join(other_release_guidance(settings) for settings in others)
+    raise ValueError('Servers on this machine run other releases than this checkout (' + RELEASE + '):\n'
+                     + details + '\nRun install and add-server from the checkout that `sudo opencj` uses. '
+                     'Nothing was changed.')
+
+
 def apply_host_configuration(host, plan, record):
     """Firewall, updates and host-wide timers: re-applied on every run so they follow the plan."""
     from firewall import configure_firewall
@@ -357,10 +382,17 @@ def apply_host_configuration(host, plan, record):
     configure_host_jobs(host)
 
 
-def install_instances(host, plan, record):
+def install_instances(host, plan, record, *, other_release=()):
+    """Install or recheck each planned server; servers of another release keep their own checkout."""
+    skipped = {settings['name']: settings for settings in other_release}
     for position, raw_settings in enumerate(plan['instances'], start=1):
         name = raw_settings['name']
         instance = host / name
+        if name in skipped:
+            from install import other_release_guidance
+            ui.heading(name, context=f"SKIPPED {position}/{len(plan['instances'])}")
+            ui.note(other_release_guidance(skipped[name]))
+            continue
         arguments = [sys.executable, '-B', str(ROOT / 'dev-tools/setup/install.py'),
                      '--instance-dir', str(instance)]
         label = 'RECHECK' if name in plan['completed'] and (instance / 'installation.json').is_file() else 'INSTALL'
@@ -427,12 +459,14 @@ def main():
     with operation_lock(host / '.host-setup.lock'):
         record = host / 'host-setup.json'
         plan = None
+        other_release = []
         if record.exists():
             if args.plan:
                 raise ValueError('Existing host plan preserved; rerun without --plan')
             plan = read_json(record)
             if plan.get('host_dir') != str(host):
                 raise ValueError('Host plan belongs to another directory')
+            other_release = require_host_checkout(host, plan)
             if args.command != 'add-server':
                 show_resume(host, plan)
         elif args.command == 'add-server':
@@ -455,7 +489,7 @@ def main():
                for settings in plan['instances']):
             import dns_guide
             dns_guide.wait_for_website_dns(plan)
-        install_instances(host, plan, record)
+        install_instances(host, plan, record, other_release=other_release)
         ui.success('All selected instances are ready. Private connection details are in their installation directories.')
         ui.subheading('Check server status and alerts')
         ui.command('sudo opencj status\nsudo opencj alerts')

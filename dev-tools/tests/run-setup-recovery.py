@@ -126,17 +126,62 @@ def refresh_checks(host, owner, settings, peer, shared, args, instances):
     assert len(list(owner.glob('runtime.previous-*'))) == 1
 
 
+def single_group_upgrade_checks(host, instances, version):
+    """Upgrade only the separate origin database while the shared main pair keeps its release."""
+    shared_pair = instances[:2]
+    origin = instances[2]
+    plan = read_json(host / 'host-setup.json')
+    plan['completed'].append(origin.name)
+    plan['instances'].append(read_json(origin / 'installation.json'))
+    save_json(host / 'host-setup.json', plan)
+    host_checkout = host / 'host-checkout'
+    host_checkout.mkdir()
+    (host_checkout / 'opencj.sh').touch()
+    command_link = host / 'opencj-command-link'
+    command_link.symlink_to(host_checkout / 'opencj.sh')
+    watchdog_unit = maintenance.SYSTEMD / 'opencj-watchdog.service'
+    watchdog_before = watchdog_unit.read_bytes() if watchdog_unit.exists() else None
+    pair_before = {}
+    for instance in shared_pair:
+        settings = install.load_installation(instance, allow_other_release=True)
+        pair_before[instance] = (container(instance, settings), (instance / 'installation.json').read_bytes())
+    with patch.object(maintenance, 'COMMAND_LINK', command_link):
+        manage.upgrade_one_group(host, origin.name, assume_yes=True)
+    assert command_link.resolve() == (host_checkout / 'opencj.sh').resolve(), 'Single-group upgrade moved the link'
+    watchdog_after = watchdog_unit.read_bytes() if watchdog_unit.exists() else None
+    assert watchdog_after == watchdog_before, 'Single-group upgrade changed the host watchdog'
+    for instance in shared_pair:
+        settings = install.load_installation(instance, allow_other_release=True)
+        pair_after = (container(instance, settings), (instance / 'installation.json').read_bytes())
+        assert pair_after == pair_before[instance], instance.name + ' was restarted or rewritten by another upgrade'
+        assert not (instance / service_control.MAINTENANCE_RECORD).exists()
+        try:
+            install.load_installation(instance)
+        except ValueError as error:
+            assert 'upgrade ' + instance.name in str(error), 'Refusal lacks guidance: ' + str(error)
+        else:
+            raise AssertionError('A command for an older-release server was accepted')
+    origin_settings = install.load_installation(origin)
+    assert origin_settings['release_checkout'] == str(ROOT)
+    assert manage.applied_migrations(origin, origin_settings) == version
+    with install.database_client(origin, origin_settings) as db:
+        assert db.query('SELECT COUNT(*) FROM recoveryUpgrade;') == '0'
+    assert service_control.active_game(origin, origin_settings)['map'] == origin_settings['map']
+    command_link.unlink()
+
+
 def upgrade_checks(host, instances, image):
     migrations = host / 'upgrade-source/migrations'
     shutil.copytree(ROOT / 'server-db/migrations', migrations)
     version = max(manage.migrate.load_migrations()) + 1
     (migrations / f'{version:03d}-recovery-fixture.sql').write_text('CREATE TABLE recoveryUpgrade(value INT);\n')
-    for instance in instances[:2]:
+    for instance in instances[:3]:
         settings = install.load_installation(instance)
         settings['release'] = 'fixture-previous'
         install.save_installation(instance, settings)
     with patch.object(manage.migrate, 'ROOT', migrations.parent), \
             patch.object(install, 'build_release', side_effect=lambda directory, settings: use_image(directory, settings, image)):
+        single_group_upgrade_checks(host, instances, version)
         original_write = install.write_generated
         interrupted = False
 
@@ -265,7 +310,8 @@ def main():
         refresh_checks(host, owner, settings, peer, shared, args, instances)
         checks.append('real source snapshot, shared-target refresh and runtime preservation')
         upgrade_checks(host, instances, args.image)
-        checks.append('interrupted upgrade retry, older migration prefix and shared-account grants')
+        checks.append('single database-group upgrade beside an older group with link and watchdog unchanged; '
+                      'interrupted upgrade retry, older migration prefix and shared-account grants')
         receiver_checks(host)
         checks.append('repeat bounded-storage setup, real ENOSPC and unmounted-storage refusal')
     finally:

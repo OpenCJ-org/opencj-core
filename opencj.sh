@@ -30,7 +30,9 @@ usage() {
         '  sudo opencj install                         Recheck all servers and finish interrupted work' \
         '' \
         'Upgrading (from the NEW release checkout, or after pulling newer commits):' \
-        '  sudo bash opencj.sh upgrade' \
+        '  sudo bash opencj.sh upgrade                 This machine'"'"'s servers; sudo opencj then uses this' \
+        '  sudo bash opencj.sh upgrade NAME            Only NAME and servers sharing its database (try a release' \
+        '                                              on acceptance first); manage it from this checkout' \
         '' \
         'On the external backup server:' \
         '  sudo bash opencj.sh backup-receiver --name NAME --key PUBLIC_KEY' \

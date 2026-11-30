@@ -427,7 +427,7 @@ class SameReleaseRebuildTests(unittest.TestCase):
         activated = []
 
         class FakeMaintenance:
-            def __init__(self, owner, purpose):
+            def __init__(self, owner, purpose, *, assume_yes=False):
                 self.owner = owner
 
             def __enter__(self):

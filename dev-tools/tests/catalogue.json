@@ -4,7 +4,7 @@
     {
       "id": "setup-unit",
       "category": "portable",
-      "description": "Guided setup, saved installation resume messages, per-server wizard section progress, SSH terminal rendering and plain output, configuration/migration preservation, source paths, CSV player guards, confirmed SSH host keys with banner comments and source privilege detection, read-only snapshot publication, encrypted migration keys and cutover receipts, Ubuntu/Debian host policies, root/sudo SSH hardening, single-key copy and port-change hints, DNS checks without resolvectl, idle Bash logout and recovery with running-container links.",
+      "description": "Guided setup, saved installation resume messages, per-server wizard section progress, SSH terminal rendering and plain output, configuration/migration preservation, source paths, CSV player guards, confirmed SSH host keys with banner comments and source privilege detection, read-only snapshot publication, encrypted migration keys and cutover receipts, Ubuntu/Debian host policies, root/sudo SSH hardening, single-key copy and port-change hints, DNS checks without resolvectl, idle Bash logout, recovery with running-container links and single database-group upgrades with mixed releases.",
       "requires": "Python 3, Git, ssh-keygen and Bash with PTYs on Linux; no initialized installation.",
       "effects": "Temporary files and bounded synthetic subprocesses, including real Bash prompt timeout tests; mocked external administration commands.",
       "files": [
@@ -24,7 +24,8 @@
         "dev-tools/tests/test_server_browser_setup.py",
         "dev-tools/tests/test_recovery_export.py",
         "dev-tools/tests/test_backup_encryption.py",
-        "dev-tools/tests/test_host_platform_setup.py"
+        "dev-tools/tests/test_host_platform_setup.py",
+        "dev-tools/tests/test_release_groups.py"
       ],
       "commands": [],
       "mode": "unit"
@@ -861,7 +862,7 @@
     {
       "id": "setup-recovery",
       "category": "integration",
-      "description": "Real configuration deferral/recreation, shared-database restore/refresh, interrupted schema upgrades and bounded receiver storage.",
+      "description": "Real configuration deferral/recreation, shared-database restore/refresh, a single database-group upgrade beside an older group, interrupted schema upgrades and bounded receiver storage.",
       "requires": "Root on a disposable Ubuntu 24.04 or Debian 13 host with Docker, systemd, rsync, e2fsprogs, a prebuilt reviewed release image and supplied licensed assets.",
       "effects": "Creates and cleans owned Linux accounts, Compose projects, synthetic databases and a temporary 1 GiB receiver filesystem/mount unit. Updates the opencj command symlink on the disposable host.",
       "files": [

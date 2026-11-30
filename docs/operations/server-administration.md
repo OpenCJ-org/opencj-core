@@ -307,6 +307,8 @@ server does not come back and the database was not changed, it returns to the ol
 release by itself. Otherwise the command stops and names the backup to restore.
 Rerun the same command after fixing a problem; it continues where it stopped.
 Upgrade the machine that owns a shared database before machines that use it.
+To try a release on one server first (for example acceptance), see
+[Try a release on one server first](../setup/server.md#try-a-release-on-one-server-first).
 
 ## Restore a backup
 

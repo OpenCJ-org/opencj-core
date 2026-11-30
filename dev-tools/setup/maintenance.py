@@ -371,6 +371,16 @@ def install_command_link():
     COMMAND_LINK.symlink_to(target)
 
 
+def command_link_checkout():
+    """The checkout that `sudo opencj` runs, or None when the link is missing or not ours."""
+    if not COMMAND_LINK.is_symlink():
+        return None
+    target = COMMAND_LINK.resolve()
+    if target.name != 'opencj.sh':
+        return None
+    return target.parent
+
+
 def configure_host_jobs(host):
     """Watchdog every 2 minutes and weekly housekeeping for every installation in this host plan."""
     executable = ROOT / 'dev-tools/setup/maintenance.py'

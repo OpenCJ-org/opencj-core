@@ -1,4 +1,4 @@
-"""Change an installed server's settings, upgrade all servers to this release, or refresh a copy."""
+"""Change an installed server's settings, upgrade servers to this release, or refresh a copy."""
 
 import argparse
 import getpass
@@ -566,10 +566,13 @@ def upgrade_instance(instance, settings, *, source_revision=None):
         install.save_installation(instance, settings)
 
 
-def upgrade_host(host):
-    """Upgrade database groups while all their writers are stopped, including retries."""
+def database_groups(host):
+    """Return (owner, members) for each completed server's database, owner first in members.
+
+    Members are every installed server that shares the owner's database, so they are
+    always stopped, migrated and started together.
+    """
     plan = host_plan(host)
-    source_revision = install.checkout_revision()
     owners = []
     for name in plan.get('completed', []):
         instance = host / name
@@ -577,6 +580,7 @@ def upgrade_host(host):
         owner = Path(settings['database'].get('owner_instance', instance))
         if owner not in owners:
             owners.append(owner)
+    groups = []
     for owner in owners:
         members = []
         for directory in sorted(host.iterdir()):
@@ -585,24 +589,127 @@ def upgrade_host(host):
             settings = install.load_installation(directory, allow_other_release=True)
             if directory == owner or settings['database'].get('owner_instance') == str(owner):
                 members.append((directory, settings))
-        if not any(member_needs_upgrade(settings, source_revision) for directory, settings in members):
-            if not (owner / service_control.MAINTENANCE_RECORD).exists():
-                continue
         # Owners migrate first, but no game starts until all group members are ready.
         members.sort(key=lambda member: member[0] != owner)
-        with DatabaseMaintenance(owner, 'upgrade') as maintenance_group:
+        groups.append((owner, members))
+    return groups
+
+
+def group_needs_upgrade(owner, members, source_revision):
+    """Whether a member needs this checkout's build, or an earlier upgrade of the group is unfinished."""
+    for directory, settings in members:
+        if member_needs_upgrade(settings, source_revision):
+            return True
+    return (owner / service_control.MAINTENANCE_RECORD).exists()
+
+
+def staged_by_other_checkout(members, source_revision):
+    """Whether `upgrade NAME` from another checkout moved this group to a build of its own.
+
+    A host upgrade leaves such a group alone: the release or commit being tried there may
+    be newer than this checkout's, and moving the group back would run older code on
+    newer data.
+    """
+    for directory, settings in members:
+        unfinished_release = settings.get('upgrade', {}).get('to', RELEASE)
+        if unfinished_release != RELEASE:
+            return True
+        checkout = settings.get('release_checkout', str(ROOT))
+        other_build = settings['release'] != RELEASE or settings.get('source_revision') != source_revision
+        if other_build and checkout != str(ROOT):
+            return True
+    return False
+
+
+def assign_release_checkout(directory, settings, release_checkout):
+    """Finish a member's upgrade record and point its backup and pruning jobs at this checkout.
+
+    release_checkout names the checkout that manages a group upgraded on its own, so
+    commands from another release's checkout can say where to go; None removes it.
+    """
+    settings.pop('upgrade', None)
+    if release_checkout:
+        settings['release_checkout'] = release_checkout
+    else:
+        settings.pop('release_checkout', None)
+    install.save_installation(directory, settings)
+    (directory / service_control.UPGRADE_FILES_RECORD).unlink(missing_ok=True)
+    # These jobs read the database with this checkout's code, which matches the group's schema.
+    maintenance.configure_instance_jobs(directory, settings)
+
+
+def upgrade_group(owner, members, *, source_revision, release_checkout, assume_yes=False):
+    """Upgrade one database group while all its writers are stopped, including retries."""
+    with DatabaseMaintenance(owner, 'upgrade', assume_yes=assume_yes) as maintenance_group:
+        for directory, settings in members:
+            if member_needs_upgrade(settings, source_revision):
+                upgrade_instance(directory, settings, source_revision=source_revision)
+        maintenance_group.resume(start_services)
+        for directory, settings in members:
+            assign_release_checkout(directory, settings, release_checkout)
+
+
+def upgrade_host(host):
+    """Upgrade this host's database groups to this release; `sudo opencj` then uses this checkout.
+
+    Also rebuilds a newer commit of the same release. Groups that `upgrade NAME` moved to
+    another checkout's build are left as they are.
+    """
+    source_revision = install.checkout_revision()
+    staged = []
+    for owner, members in database_groups(host):
+        if staged_by_other_checkout(members, source_revision):
+            staged.extend(settings for directory, settings in members)
+        elif group_needs_upgrade(owner, members, source_revision):
+            upgrade_group(owner, members, source_revision=source_revision, release_checkout=None)
+        else:
             for directory, settings in members:
-                if member_needs_upgrade(settings, source_revision):
-                    upgrade_instance(directory, settings, source_revision=source_revision)
-            maintenance_group.resume(start_services)
-            for directory, settings in members:
-                settings.pop('upgrade', None)
-                install.save_installation(directory, settings)
-                (directory / service_control.UPGRADE_FILES_RECORD).unlink(missing_ok=True)
-                maintenance.configure_instance_jobs(directory, settings)
+                if 'release_checkout' in settings:
+                    assign_release_checkout(directory, settings, None)
     maintenance.install_command_link()
-    print('All servers run ' + RELEASE + ' (source ' + short_revision(source_revision)
-          + '); `sudo opencj` now uses this checkout.')
+    build = RELEASE + ' (source ' + short_revision(source_revision) + ')'
+    if not staged:
+        print('All servers run ' + build + '; `sudo opencj` now uses this checkout.')
+        return
+    print('Servers on this checkout run ' + build + '; `sudo opencj` now uses this checkout.')
+    for settings in staged:
+        print(install.other_release_guidance(settings))
+    print('To move them to ' + RELEASE + ' as well: sudo bash ' + str(ROOT / 'opencj.sh') + ' upgrade NAME')
+
+
+def upgrade_one_group(host, name, *, assume_yes):
+    """Upgrade only NAME's database group, for example to try a release on acceptance first.
+
+    Other servers keep their release. The watchdog, housekeeping and the `sudo opencj`
+    link keep using the checkout that installed or last upgraded the whole host.
+    """
+    instance = host / name
+    if name not in host_plan(host).get('completed', []):
+        raise ValueError(name + ' is not an installed server on this machine')
+    owner, members = next((owner, members) for owner, members in database_groups(host)
+                          if any(directory == instance for directory, settings in members))
+    names = [settings['name'] for directory, settings in members]
+    if len(names) > 1:
+        print('These servers share one database and are upgraded together: ' + ', '.join(names), flush=True)
+        if not assume_yes and not ask_yes_no('Upgrade all of them to ' + RELEASE + '?', False):
+            raise SystemExit('Nothing was changed.')
+    source_revision = install.checkout_revision()
+    build = RELEASE + ' (source ' + short_revision(source_revision) + ')'
+    if group_needs_upgrade(owner, members, source_revision):
+        upgrade_group(owner, members, source_revision=source_revision, release_checkout=str(ROOT),
+                      assume_yes=assume_yes)
+    else:
+        print(', '.join(names) + ' already run' + ('s' if len(names) == 1 else '') + ' ' + build + '.')
+        for directory, settings in members:
+            assign_release_checkout(directory, settings, str(ROOT))
+    host_checkout = maintenance.command_link_checkout()
+    print(', '.join(names) + ' now run' + ('s' if len(names) == 1 else '') + ' ' + build + '. Manage '
+          + ('it' if len(names) == 1 else 'them') + ' from this checkout, for example: sudo bash '
+          + str(ROOT / 'opencj.sh') + ' configure ' + name)
+    if host_checkout != ROOT:
+        print('`sudo opencj`, the watchdog and housekeeping still use '
+              + (str(host_checkout) if host_checkout else 'the checkout that installed this machine')
+              + ' for the other servers.')
 
 
 def import_dump(instance, settings, bundle, manifest):
@@ -761,8 +868,12 @@ def main():
     commands.add_parser('status', help='Check everything on this machine, then list what needs attention')
     commands.add_parser('alerts', help='Set or change the Discord webhook for alerts and send a test alert')
     commands.add_parser('dns', help='DNS records to create for the website and servers, and whether they point here')
-    commands.add_parser('upgrade', help='Upgrade all servers on this machine to this checkout\'s release and'
-                        ' commit (also rebuilds a newer commit of the same release)')
+    upgrade = commands.add_parser('upgrade', help='Upgrade this machine\'s servers, or only NAME\'s database'
+                                                  ' group, to this checkout\'s release and commit (also'
+                                                  ' rebuilds a newer commit of the same release)')
+    upgrade.add_argument('name', nargs='?', help='Only this server and the servers sharing its database')
+    upgrade.add_argument('--yes', action='store_true',
+                         help='Upgrade a shared database group and disconnect players without asking')
     refresh = commands.add_parser('refresh', help='Replace a copied server\'s data with a fresh copy of its source')
     refresh.add_argument('name')
     refresh.add_argument('--yes', action='store_true', help='Do not ask for confirmation')
@@ -794,6 +905,8 @@ def main():
         elif args.command == 'dns':
             import dns_guide
             dns_guide.show(host_plan(host))
+        elif args.command == 'upgrade' and args.name:
+            upgrade_one_group(host, args.name, assume_yes=args.yes)
         elif args.command == 'upgrade':
             upgrade_host(host)
         elif args.command == 'restore':

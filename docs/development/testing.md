@@ -619,7 +619,11 @@ in-game validation.
 
 `setup-unit` includes deferred configuration, unknown console status, older migration
 prefixes, damaged gzip input, interrupted asset publication, shared-writer fencing,
-Steam download completion/privacy and receiver mount refusal. These are offline
+Steam download completion/privacy and receiver mount refusal. `test_release_groups.py`
+covers `upgrade NAME` with mixed releases: only the named database group is fenced and
+upgraded, the `opencj` link and host jobs stay unchanged, a plain upgrade leaves a
+group staged by another checkout alone, and commands, `install` and `add-server` from
+the wrong checkout are refused before they change anything. These are offline
 checks with synthetic files and mocked administrative commands.
 
 On a disposable Ubuntu 24.04 or Debian 13 host, after building a reviewed release image and
@@ -631,7 +635,10 @@ sudo python3 -B dev-tools/tests/run-setup-recovery.py --disposable-host \
 ```
 
 This runs real Docker/MySQL configuration, restore and refresh paths with two games
-sharing one synthetic database and a separate snapshot source. It also interrupts
+sharing one synthetic database and a separate snapshot source. It upgrades only the
+snapshot source's database group first and checks that the shared pair keeps its
+release, containers and records, that the `opencj` link and watchdog unit stay as they
+were, and that commands for the older pair are refused. It also interrupts
 an upgrade after file replacement, resumes it with a synthetic next migration, rebuilds a
 newer commit of the same release while restoring its map, verifies separate
 runtime grants and fills a temporary 1 GiB receiver filesystem as an unprivileged
