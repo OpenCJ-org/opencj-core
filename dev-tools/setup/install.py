@@ -4,6 +4,7 @@
 import argparse
 from contextlib import contextmanager
 import fcntl
+import hashlib
 import importlib.util
 import json
 import os
@@ -25,6 +26,7 @@ from maintenance import configure_instance_jobs, prepare_offsite
 from assets import prepare_assets
 from assets import sha256_file
 from configuration import collect_configuration
+from configuration import discord_bridge_active
 from configuration import is_main_instance
 from configuration import MYSQL_IMAGE
 from configuration import RELEASE
@@ -103,7 +105,8 @@ def write_discord_files(instance, settings, *, replace):
         contents += 'moderationchannelid=' + discord['moderation_channel_id'] + '\n'
     # The name labels moderation messages; only main servers announce going online or offline.
     contents += 'servername=' + settings['name'] + '\n'
-    contents += 'announceserverstatus=' + ('yes' if is_main_instance(settings['name']) else 'no') + '\n'
+    announce_status = discord_bridge_active(settings) and is_main_instance(settings['name'])
+    contents += 'announceserverstatus=' + ('yes' if announce_status else 'no') + '\n'
     write_generated(directory / 'config_cod4', contents, owner=owner, replace=replace)
 
 
@@ -324,7 +327,7 @@ def write_instance_files(instance, settings, *, replace=False):
     cvars['opencj_server_address'] = browser_address(settings)
     if settings.get('location'):
         cvars['opencj_server_location'] = settings['location']
-    if settings['discord']['enabled']:
+    if discord_bridge_active(settings):
         write_discord_files(instance, settings, replace=replace)
     write_generated(instance / 'server.cfg', ''.join(f'set {key} "{value}"\n' for key, value in cvars.items())
                     + f'sets opencj_version "{settings["release"]}"\n', owner=owner, replace=replace)
@@ -461,9 +464,60 @@ def verify_website(settings):
     settings['website_hash'] = sha256_file(Path(settings['website_compose']))
 
 
+def stop_configured_bridge(instance, settings):
+    """Stop the bridge before an old game disconnect or a new private game can reach Discord."""
+    path = instance / 'compose.json'
+    if path.is_file() and 'discord' in json.loads(path.read_text())['services']:
+        compose(instance, settings, 'stop', 'discord', log=instance / 'setup.log')
+
+
+def silence_legacy_private_bridge(instance, settings):
+    """Retire an older private server's bridge in place, without recreating its game or database."""
+    if not settings.get('discord', {}).get('enabled') or discord_bridge_active(settings):
+        return
+    path = instance / 'compose.json'
+    expected = settings.get('managed_hashes', {}).get(path.name)
+    if not expected:
+        return
+    document = json.loads(path.read_text())
+    bridge = document['services'].get('discord')
+    if bridge is None:
+        return
+    # The only change to an old Compose document is one reversible scalar. Recognize
+    # both exact hashes so a crash between the two atomic writes needs no new journal.
+    if bridge.pop('scale', 0) != 0:
+        raise ValueError('Unexpected Discord scale in the installed Compose document')
+    original = json.dumps(document, indent=2) + '\n'
+    bridge['scale'] = 0
+    updated = json.dumps(document, indent=2) + '\n'
+    before = hashlib.sha256(original.encode()).hexdigest()
+    after = hashlib.sha256(updated.encode()).hexdigest()
+    actual = sha256_file(path)
+    if expected == after and actual == after:
+        return
+    if expected != before or actual not in (before, after):
+        raise ValueError('The installed Compose document has operator changes. Review it before continuing.')
+    ui.subheading('Silencing the existing Discord bridge on this private server')
+    # A project-wide Compose start can revive a stopped container even with a scale of zero.
+    # Only the disposable bridge is removed. Its credentials live on the host.
+    compose(instance, settings, 'rm', '--stop', '--force', 'discord', log=instance / 'setup.log')
+    pending = instance / 'pending-configuration.json'
+    if pending.is_file():
+        record = json.loads(pending.read_text())
+        if record.get('applying'):
+            raise RuntimeError('Finish the pending configuration with sudo opencj configure ' + settings['name'])
+        if record['base_hashes'].get(path.name) == before:
+            record['base_hashes'][path.name] = after
+            write_private(pending, json.dumps(record, indent=2) + '\n')
+    if actual != after:
+        write_private(path, updated)
+    settings['managed_hashes'][path.name] = after
+    save_installation(instance, settings)
+
+
 def optional_services(settings):
     services = []
-    if settings['discord']['enabled']:
+    if discord_bridge_active(settings):
         services.append('discord')
     if settings['geoip']['enabled']:
         services.append('geoip')
@@ -516,7 +570,7 @@ def held(instance, settings):
 
 def held_services(settings):
     """A manual stop stops gameplay and chat; the database keeps serving the website and backups."""
-    return ['server', *(['discord'] if settings['discord']['enabled'] else [])]
+    return ['server', *(['discord'] if discord_bridge_active(settings) else [])]
 
 
 def switched_off(instance, settings):
@@ -604,6 +658,7 @@ def next_install_step(settings):
 
 def install(instance, settings):
     """Resume owned installation stages; never restart an already accepted running instance."""
+    silence_legacy_private_bridge(instance, settings)
     if settings['state'] == 'ready':
         ui.subheading('Rechecking the installed server and its scheduled jobs')
         migration.source_control(instance, settings, 'accept-cutover')

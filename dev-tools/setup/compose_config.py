@@ -1,7 +1,7 @@
 """Generate an instance-specific Compose project without mounting developer sources."""
 
 from pathlib import Path
-from configuration import MYSQL_IMAGE
+from configuration import MYSQL_IMAGE, discord_bridge_active
 
 # The game and the Discord bridge share only this folder; each keeps its own /tmp.
 DISCORD_SOCKET_FOLDER = '/run/opencj-discord'
@@ -85,7 +85,7 @@ def compose_document(settings, instance):
         document['services']['db'] = db
         document['volumes'] = {'database': {'external': True, 'name': settings['volume']}}
         server['depends_on'] = {'db': {'condition': 'service_healthy'}}
-    if settings['discord']['enabled']:
+    if discord_bridge_active(settings):
         add_discord_bridge(document, settings, instance)
     if settings['geoip']['enabled']:
         add_geoip_updater(document, settings, instance)

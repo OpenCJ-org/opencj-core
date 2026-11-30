@@ -70,10 +70,10 @@ def start_services(instance, settings, *, recreate=False, active_map=''):
                     str(SERVICE_START_TIMEOUT_SECONDS), 'server', log=instance / 'setup.log',
                     timeout=SERVICE_START_TIMEOUT_SECONDS + 60)
     if recreate:
+        service_control.verify_running_files(instance, settings)
         services = install.optional_services(settings)
         if services:
             install.compose(instance, settings, 'up', '-d', '--force-recreate', '--no-deps', *services)
-        service_control.verify_running_files(instance, settings)
     else:
         install.start_optional_services(instance, settings)
     service_control.restore_map(instance, settings, active_map)
@@ -102,6 +102,7 @@ def start_instance(host, name):
         if (instance / 'pending-configuration.json').exists():
             return
     with operation_lock(instance / '.setup.lock'):
+        install.silence_legacy_private_bridge(instance, settings)
         install.verify_managed_files(instance, settings)
         if install.server_is_running(instance, settings):
             (instance / install.HOLD_RECORD).unlink(missing_ok=True)
@@ -126,6 +127,7 @@ def stop_instance(host, name, *, assume_yes):
     instance = host / name
     settings = install.load_installation(instance)
     with operation_lock(instance / '.setup.lock'):
+        install.silence_legacy_private_bridge(instance, settings)
         if install.switched_off(instance, settings) or install.held(instance, settings):
             print(name + ' is already stopped.')
             return
@@ -195,7 +197,10 @@ def collect_changes(settings, other_ports, *, can_be_on_demand=True):
         fast_downloads.require_engine(settings)
         changed['downloads'] = collect_downloads(
             settings['name'], reserved_ports=other_ports | set(configured_ports(settings)) | {changed['port']})
-    print('Discord bridge is currently: ' + ('on' if settings['discord']['enabled'] else 'off'), flush=True)
+    bridge_state = 'off'
+    if settings['discord']['enabled']:
+        bridge_state = 'active' if install.discord_bridge_active(settings) else 'saved, silent while private'
+    print('Discord bridge is currently ' + bridge_state, flush=True)
     if ask_yes_no('Change the Discord bridge?', False):
         changed['discord'] = validate_discord(collect_discord(settings['name']))
     if changed['public'] != settings['public']:
@@ -271,6 +276,7 @@ def configure_instance(host, name, *, apply_pending=False):
         if record.get('applying'):
             service_control.verify_configuration_retry(instance, settings, record)
         else:
+            install.silence_legacy_private_bridge(instance, settings)
             install.verify_managed_files(instance, settings)
         was_off = install.switched_off(instance, settings)
         was_held = install.held(instance, settings)
@@ -297,6 +303,12 @@ def configure_instance(host, name, *, apply_pending=False):
             return
         check_on_demand([*(item for item in plan['instances'] if item['name'] != name), changed])
         check_discord_channels([*(item for item in plan['instances'] if item['name'] != name), changed])
+        if install.discord_bridge_active(changed) != install.discord_bridge_active(settings):
+            if install.discord_bridge_active(changed):
+                print('Applying these settings will activate the game bridge. It can post to Discord '
+                      'as soon as the server starts.', flush=True)
+            else:
+                print('Applying these settings will silence the entire game bridge before restart.', flush=True)
         try:
             active = service_control.active_game(instance, settings)
         except (RuntimeError, OSError) as error:
@@ -340,6 +352,8 @@ def configure_instance(host, name, *, apply_pending=False):
             install.compose(instance, changed, 'up', '-d', '--wait', 'db', timeout=360)
             install.provision_geoip(instance, changed)
         fast_downloads.ensure_image(instance, changed)
+        if not install.discord_bridge_active(changed):
+            install.stop_configured_bridge(instance, settings)
         install.write_instance_files(instance, changed, replace=True)
         if changed.get('website') and changed['website'] != settings.get('website'):
             managed_website.prepare(instance, changed, replace=True)

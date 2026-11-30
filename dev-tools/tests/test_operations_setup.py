@@ -549,6 +549,14 @@ class StatusTests(unittest.TestCase):
         _, problems = status.service_summary(['https'], [{'Service': 'https', 'State': 'running', 'Health': ''}])
         self.assertEqual(problems, [], 'A service without a healthcheck counts as fine while running')
 
+    def test_retired_private_bridge_is_not_an_expected_service(self):
+        document = {'services': {'server': {}, 'db': {}, 'discord': {'image': 'fixture', 'scale': 0}}}
+        with tempfile.TemporaryDirectory() as directory:
+            compose_file = Path(directory) / 'compose.json'
+            save_json(compose_file, document)
+            self.assertEqual(status.expected_services(compose_file), ['server', 'db'],
+                             'A bridge silenced with scale 0 must not be reported as missing')
+
     def test_jobs_report_failures_stale_runs_and_inactive_timers(self):
         recent = {'ActiveState': 'active', 'LastTriggerUSec': '@' + str(self.now - 60)}
         old = {'ActiveState': 'active', 'LastTriggerUSec': '@' + str(self.now - 3600)}
@@ -661,6 +669,24 @@ class OnDemandTests(unittest.TestCase):
                 maintenance.run_watchdog(host)
         self.assertEqual(sent, ['main-eu: the game server is stopped.'])
 
+    def test_watchdog_checks_the_discord_bridge_only_on_public_servers(self):
+        stopped_bridge = {'State': {'Running': False, 'Restarting': False}}
+        cases = (('private', False, 'fixture-password', []),
+                 ('public with a password', True, 'fixture-password', []),
+                 ('public', True, '', ['main-eu: the discord service is stopped or unhealthy.']))
+        for label, public, join_password, expected_alerts in cases:
+            with self.subTest(label):
+                settings = {'name': 'main-eu', 'public': public, 'join_password': join_password,
+                            'discord': {'enabled': True}, 'geoip': {'enabled': False}}
+                sent = []
+                with patch.object(install, 'compose', return_value='abc123def456'), \
+                        patch('operations.inspect_container', return_value=stopped_bridge), \
+                        patch.object(maintenance, 'should_repeat_alert', return_value=True), \
+                        patch.object(maintenance, 'send_alert', lambda host, message: sent.append(message)):
+                    maintenance.check_optional_services(Path('/unused'), {}, 'main-eu', Path('/unused'), settings)
+                alerts = [message.split(' Inspect it')[0] for message in sent]
+                self.assertEqual(alerts, expected_alerts)
+
     def test_outside_check_leaves_out_on_demand_servers(self):
         plan = {'public_ipv4': '45.10.20.30', 'instances': self.plan['instances']}
         with patch.object(dns_guide, 'run', return_value='[]'):
@@ -668,7 +694,7 @@ class OnDemandTests(unittest.TestCase):
         self.assertEqual(targets, ['game:45.10.20.30:28960', 'web:https://opencj.org/'])
 
     def test_manual_stop_of_an_always_on_server_keeps_its_database(self):
-        settings = {'name': 'main-eu', 'discord': {'enabled': True}}
+        settings = {'name': 'main-eu', 'public': True, 'join_password': '', 'discord': {'enabled': True}}
         calls = []
         with tempfile.TemporaryDirectory() as directory:
             instance = Path(directory) / 'main-eu'
@@ -750,7 +776,7 @@ class DiscordBridgeSetupTests(unittest.TestCase):
         written = {}
         discord = {'enabled': True, 'guild_id': '3' * 18, 'channel_id': '4' * 18, 'token': 'tok',
                    'mention_user_ids': ['1' * 18, '2' * 18], 'moderation_channel_id': '5' * 18}
-        settings = {'name': 'main-eu', 'discord': discord,
+        settings = {'name': 'main-eu', 'discord': discord, 'public': True, 'join_password': '',
                     'linux_accounts': {'discord': {'uid': 10001, 'gid': 10002}}}
         with tempfile.TemporaryDirectory() as directory, patch.object(install.os, 'chown'), \
                 patch.object(install, 'write_generated',
@@ -764,7 +790,7 @@ class DiscordBridgeSetupTests(unittest.TestCase):
     def test_test_servers_do_not_announce_their_status(self):
         written = {}
         discord = {'enabled': True, 'guild_id': '3' * 18, 'channel_id': '4' * 18, 'token': 'tok'}
-        settings = {'name': 'acceptance', 'discord': discord,
+        settings = {'name': 'acceptance', 'discord': discord, 'public': True, 'join_password': '',
                     'linux_accounts': {'discord': {'uid': 10001, 'gid': 10002}}}
         with tempfile.TemporaryDirectory() as directory, patch.object(install.os, 'chown'), \
                 patch.object(install, 'write_generated',

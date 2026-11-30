@@ -103,7 +103,9 @@ def service_summary(expected, rows):
 
 
 def expected_services(compose_file):
-    return list(read_json(compose_file).get('services', {}))
+    """Services that should have a container; setup retires a private server's old bridge with scale 0."""
+    services = read_json(compose_file).get('services', {})
+    return [name for name, service in services.items() if service.get('scale', 1) != 0]
 
 
 def certificate_summary(certificate, now):

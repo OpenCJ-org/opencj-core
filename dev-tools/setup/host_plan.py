@@ -174,7 +174,7 @@ def print_summary(plan):
         if settings.get('geoip', {}).get('enabled'):
             extras.append('IP-country updates')
         if settings['discord']['enabled']:
-            extras.append('Discord')
+            extras.append('Discord active' if settings['public'] else 'Discord saved, silent while private')
         if settings.get('website'):
             website = settings['website']
             extras.append('website ' + (' + '.join([website['domain'], *website.get('aliases', [])])

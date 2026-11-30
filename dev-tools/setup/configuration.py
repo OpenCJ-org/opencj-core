@@ -170,9 +170,17 @@ def collect_downloads(name, *, reserved_ports=()):
             'The optional website publishes its selected map pool separately.')
     return {'mode': 'managed', 'port': port}
 
+def discord_bridge_active(settings):
+    """Only a confirmed public installation without a join password may publish to Discord."""
+    return (settings.get('discord', {}).get('enabled') is True and settings.get('public') is True
+            and settings.get('join_password') == '')
+
+
 def collect_discord(name):
     """Optional chat bridge between this server and one Discord channel."""
-    if not ask_yes_no('Connect ' + name + ' to Discord (chat bridge)?', is_main_instance(name)):
+    ui.note('The game bridge runs only with public access and an empty join password. '
+            'You can save its settings now for when you open this server.')
+    if not ask_yes_no('Configure the Discord bridge for ' + name + '?', is_main_instance(name)):
         return {'enabled': False}
     print('\nThe chat bridge needs a Discord bot (one bot can serve every server):\n'
           '  1. Create an application and its bot at ' + DISCORD_APPLICATIONS_URL + '\n'

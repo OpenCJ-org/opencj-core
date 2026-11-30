@@ -74,8 +74,64 @@ class RecoveryTests(unittest.TestCase):
         question.assert_not_called()
         self.assertTrue((self.instance / 'pending-configuration.json').exists())
 
+    def test_game_bridge_requires_public_access_and_no_password_on_every_apply(self):
+        settings = {**self.settings, 'discord_image': 'fixture-bridge', 'discord': {'enabled': True}}
+        settings['linux_accounts']['discord'] = {'uid': os.getuid(), 'gid': os.getgid()}
+        for public, password, expected in ((False, 'fixture', False), (True, '', True),
+                                           (True, 'fixture', False), (False, '', False)):
+            with self.subTest(public=public, expected=expected):
+                settings.update(public=public, join_password=password)
+                services = install.compose_document(settings, self.instance)['services']
+                self.assertEqual('discord' in services, expected)
+                game_env = services['server'].get('environment', {})
+                self.assertEqual('OPENCJ_DISCORD_SOCKET' in game_env, expected)
+                self.assertEqual('discord' in install.optional_services(settings), expected)
+                self.assertEqual('discord' in install.held_services(settings), expected)
+                self.assertTrue(settings['discord']['enabled'])
+
+    def test_deferring_public_access_leaves_discord_silent(self):
+        self.settings['discord'] = {'enabled': True, 'channel_id': '1' * 18}
+        install.save_installation(self.instance, self.settings)
+        public = {**self.settings, 'public': True, 'join_password': ''}
+        with patch.object(manage, 'collect_changes', return_value=public), \
+                patch.object(install, 'switched_off', return_value=False), patch.object(install, 'held', return_value=False), \
+                patch.object(service_control, 'active_game', return_value={'map': 'mp_previous', 'players': []}), \
+                patch.object(manage, 'ask_yes_no', return_value=False), patch.object(install, 'compose') as docker, \
+                patch('builtins.print') as printed:
+            manage.configure_instance(self.host, 'main')
+        self.assertTrue(any('can post to Discord' in str(call) for call in printed.call_args_list))
+        docker.assert_not_called()
+        self.assertFalse(install.discord_bridge_active(read_json(self.instance / 'installation.json')))
+        self.assertTrue(install.discord_bridge_active(read_json(self.instance / 'pending-configuration.json')['settings']))
+
+    def test_existing_private_bridge_stays_silent_after_interrupted_repair(self):
+        cfg = self.settings
+        cfg['discord'] = {'enabled': True}
+        compose_path = self.instance / 'compose.json'
+        legacy = read_json(compose_path)
+        legacy['services']['discord'] = {'image': 'fixture'}
+        save_json(compose_path, legacy)
+        cfg['managed_hashes']['compose.json'] = install.sha256_file(compose_path)
+        save_json(self.instance / 'pending-configuration.json', {'base_hashes': cfg['managed_hashes'].copy()})
+        install.save_installation(self.instance, cfg)
+        with patch.object(install, 'compose') as docker:
+            with patch.object(install, 'save_installation', side_effect=OSError('fixture interruption')):
+                with self.assertRaises(OSError):
+                    install.silence_legacy_private_bridge(self.instance, cfg)
+            cfg = read_json(self.instance / 'installation.json')
+            install.silence_legacy_private_bridge(self.instance, cfg)
+            self.assertEqual(docker.call_count, 2)
+            self.assertEqual(docker.call_args.args[2:], ('rm', '--stop', '--force', 'discord'))
+            install.silence_legacy_private_bridge(self.instance, cfg)
+            self.assertEqual(docker.call_count, 2)
+        repaired = read_json(compose_path)
+        self.assertEqual(repaired['services']['discord'].pop('scale'), 0)
+        self.assertEqual(repaired, legacy)
+        self.assertEqual(read_json(self.instance / 'pending-configuration.json')['base_hashes'], cfg['managed_hashes'])
+        install.verify_managed_files(self.instance, cfg)
+
     def test_recreation_replaces_game_and_optional_services_and_restores_map(self):
-        settings = {**self.settings, 'discord': {'enabled': True}}
+        settings = {**self.settings, 'discord': {'enabled': True}, 'public': True, 'join_password': ''}
         with patch.object(install, 'compose') as compose, \
                 patch.object(service_control, 'verify_running_files') as verify, \
                 patch.object(service_control, 'restore_map') as restore:

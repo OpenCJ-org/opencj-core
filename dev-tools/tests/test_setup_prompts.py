@@ -318,7 +318,7 @@ class SetupPromptTests(unittest.TestCase):
                 self.assertNotIn('copy', label)
                 self.assertNotIn('share', label)
                 return 'new'
-            if label.startswith('Connect main-eu to Discord'):
+            if label.startswith('Configure the Discord bridge for main-eu'):
                 return 'no'
             if label.startswith('Mod assets:'):
                 return str(self.root)
@@ -363,7 +363,7 @@ class SetupPromptTests(unittest.TestCase):
             'Administrator SSH username': 'operator',
             'Path to SSH private-key file': str(key),
             'Base CoD4 files: copy': 'steamcmd',
-            'Connect main-eu to Discord': 'no',
+            'Configure the Discord bridge for main-eu': 'no',
             'Also copy backups': 'no',
             'Run the OpenCJ website on this machine': 'yes',
         }
@@ -406,7 +406,7 @@ class SetupPromptTests(unittest.TestCase):
         answers = {
             'Installation:': 'restore',
             'Migration bundle directory': str(self.root),
-            'Connect test to Discord': 'yes',
+            'Configure the Discord bridge for test': 'yes',
             'Discord server (guild) ID': '123456789012345',
             'Discord channel ID for server chat': '234567890123456',
         }
@@ -421,7 +421,7 @@ class SetupPromptTests(unittest.TestCase):
         self.assert_server_sections('SERVER  /  test')
         output = self.output.getvalue()
         discord = output[output.index('Section 5/6'):output.index('Section 6/6')]
-        for prompt in ('Connect test to Discord', 'Discord server (guild) ID', 'Discord channel ID for moderation'):
+        for prompt in ('Configure the Discord bridge for test', 'Discord server (guild) ID', 'Discord channel ID for moderation'):
             self.assertIn(prompt, discord)
         self.assertIn('Run the OpenCJ website?', output[output.index('HOST  /  Website'):])
         self.assertEqual(settings['migration'], {'transport': 'bundle', 'bundle': str(self.root)})

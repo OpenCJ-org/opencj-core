@@ -725,6 +725,13 @@ those need a supporting release upgrade first.
 
 ## Discord chat bridge
 
+A password-protected server keeps its entire game bridge silent, including chat,
+presence, moderation and status announcements. You can save the bot and channel settings
+before launch. Apply public access with `sudo opencj configure NAME` to activate the
+configured bridge. Applying a join password again stops it before the game restarts.
+The watchdog and `opencj status` check the bridge only while it is active. The host
+monitoring webhook is configured separately.
+
 Per server, the wizard offers the Discord bridge from `discord-integration/` (default
 yes for `main-*` servers) and lists these steps with links:
 
@@ -744,7 +751,7 @@ Then enter the server (guild) ID, the channel ID and the bot token
 private configuration). Optionally enter a private channel for moderation messages
 (kicks, bans, mutes, permission and name changes); several servers may share it, and
 each message starts with the server's name. Without one, these are not posted.
-`main` and `main-*` servers also announce in their chat channel when they go offline
+`main` and `main-*` servers with public access also announce in their chat channel when they go offline
 and come back online; other servers do not. The bridge runs as its own Linux user; it
 and the game share only a private socket folder.
 
