@@ -632,7 +632,8 @@ sudo python3 -B dev-tools/tests/run-setup-recovery.py --disposable-host \
 
 This runs real Docker/MySQL configuration, restore and refresh paths with two games
 sharing one synthetic database and a separate snapshot source. It also interrupts
-an upgrade after file replacement, resumes it with a synthetic next migration, verifies separate
+an upgrade after file replacement, resumes it with a synthetic next migration, rebuilds a
+newer commit of the same release while restoring its map, verifies separate
 runtime grants and fills a temporary 1 GiB receiver filesystem as an unprivileged
 user. Only operator answers and the already-completed image build are substituted.
 It creates and removes fixture users, containers, volumes and a systemd mount unit;
