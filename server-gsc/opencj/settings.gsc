@@ -63,24 +63,32 @@ loadSettingsFromDatabase()
     }
 
     // Now that the player's custom settings were retrieved, apply all settings (including any remaining defaults)
-    keys = getArrayKeys(self.settingValues);
-    for (i = 0; i < keys.size; i++)
-    {
-        name = keys[i];
-
-        // Call the update function to apply this change
-        if(isDefined(level.settings[name].updateFunc))
-        {
-            self [[level.settings[name].updateFunc]](self.settingValues[name]);
-        }
-    }
+    self applySettingValues();
 
     self.settingsLoaded = true;
     self openCJ\events\playerLogin::main();
 }
 
+// Send every current value to the client, including defaults. Without this, the
+// client keeps its own state (for example stock view bobbing) while the server
+// records the default, so the first toggle appears to do nothing.
+applySettingValues()
+{
+    keys = getArrayKeys(self.settingValues);
+    for (i = 0; i < keys.size; i++)
+    {
+        name = keys[i];
+        if(isDefined(level.settings[name].updateFunc))
+        {
+            self [[level.settings[name].updateFunc]](self.settingValues[name]);
+        }
+    }
+}
+
 onNewAccount()
 {
+    // A new account has no stored settings, so only the defaults apply.
+    self applySettingValues();
     self.settingsLoaded = true;
     self openCJ\events\playerLogin::main();
 }
