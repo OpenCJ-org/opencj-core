@@ -124,9 +124,9 @@ def main():
                 raise RuntimeError('The export reader needs its own private primary group')
             reader_permissions(home, entry.pw_gid, 0o710)
             restrict_receiver_ssh(args.reader, target, args.public_key, read_only=True)
-            with ui.activity('Preparing the selected source snapshot (' + args.intent + ')'):
-                export_source(args.source_instance, bundle, intent=args.intent, allowed_player=args.allow_player,
-                              without_base_game=args.without_base_game)
+            ui.heading('Prepare the ' + args.intent + ' snapshot', context='SOURCE SERVER')
+            export_source(args.source_instance, bundle, intent=args.intent, allowed_player=args.allow_player,
+                          without_base_game=args.without_base_game, allow_offline=True)
             with ui.activity('Publishing the verified files for the destination reader'):
                 publish_files(bundle, target, entry.pw_gid, args.source_instance, args.intent)
             print('Snapshot available for read-only download. Continue in the destination installer.')

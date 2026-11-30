@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'dev-tools/setup'))
 import migration
 import offsite
+import source
 import migration_identity as identity
 import migration_share as share
 from operations import save_json
@@ -89,6 +90,35 @@ class MigrationReaderTests(unittest.TestCase):
             migration.source_control(self.root, self.settings, 'accept-cutover')
         self.assertEqual(fetch.call_count, 2)
         self.assertTrue(json.loads((self.root / 'installation.json').read_text())['migration']['source_accepted'])
+
+    def test_offline_game_uses_configured_map_and_records_previous_database_state(self):
+        selected = {'directory': str(self.root), 'server': 'game', 'db': 'db'}
+        game = {'State': {'Status': 'exited'}, 'Config': {'Env': ['START_MAP=mp_example']}}
+        journal = {'source': selected}
+        for state in ('running', 'exited'):
+            with patch.object(source, 'inspect_container', side_effect=[game, {'State': {'Status': state}}]):
+                source.record_offline_source(self.root, journal)
+            saved = json.loads((self.root / 'journal.json').read_text())
+            self.assertEqual(saved['offline_source'], {'map': 'mp_example', 'database_was_stopped': state == 'exited'})
+
+    def test_offline_retry_does_not_take_over_separately_started_database(self):
+        journal = {'source': {'db': 'fixture'}}
+        with patch.object(source, 'inspect_container', return_value={'State': {'Status': 'running'}}), \
+                patch.object(source, 'run') as docker:
+            with self.assertRaisesRegex(RuntimeError, 'started separately'):
+                source.start_export_database(self.root, journal)
+            docker.assert_not_called()
+        self.assertNotIn('temporary_database', journal)
+
+    def test_resume_releases_only_the_database_started_for_the_snapshot(self):
+        journal = {'source': {'db': 'fixture'}, 'database_frozen': True, 'temporary_database': True}
+        with patch.object(source, 'inspect_container', return_value={'State': {'Running': True}}), \
+                patch.object(source, 'run') as docker:
+            source.resume_source(self.root, journal)
+            source.resume_source(self.root, journal)
+        docker.assert_called_once_with(['docker', 'stop', '--time', '60', 'fixture'], timeout=90)
+        self.assertFalse(journal['temporary_database'])
+        self.assertFalse(journal['database_frozen'])
 
     def test_custom_ssh_config_scopes_include_to_one_reader(self):
         main = self.root / 'sshd_config'

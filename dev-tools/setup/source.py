@@ -12,6 +12,7 @@ import subprocess
 import sys
 import time
 
+import terminal_ui as ui
 from assets import sha256_file
 from configuration import parse_player_allowlist
 from operations import inspect_container, operation_lock, read_json, run, save_json
@@ -100,6 +101,8 @@ def console_text(data):
 def console_output(container, command):
     """Read a bounded, freshly delimited console response without signaling the game."""
     metadata = inspect_container(container)
+    if not metadata['State']['Running']:
+        raise RuntimeError('The selected game is stopped and has no live console')
     configuration = metadata['Config']
     if not configuration.get('Tty') or not configuration.get('OpenStdin') or configuration.get('StdinOnce'):
         raise RuntimeError('Source requires a persistent TTY console for safe maintenance checks')
@@ -175,7 +178,10 @@ def parse_console_status(text):
 
 
 def source_status(source):
-    return parse_console_status(console_output(source['server'], 'status'))
+    try:
+        return parse_console_status(console_output(source['server'], 'status'))
+    except TimeoutError:
+        raise RuntimeError('The source game console timed out while checking the active map and players') from None
 
 
 def set_source_map(container, map_name):
@@ -184,9 +190,70 @@ def set_source_map(container, map_name):
     console_output(container, 'map ' + map_name)
 
 
+def record_offline_source(bundle, journal):
+    """Only an administrator publishing on the source can select an already-stopped game."""
+    source = journal['source']
+    game = inspect_container(source['server'])
+    if game['State']['Status'] == 'running':
+        return
+    if game['State']['Status'] not in ('created', 'exited'):
+        raise RuntimeError('Source game is ' + game['State']['Status'] + '. Wait for a stable state before publishing.')
+    db_state = inspect_container(source['db'])['State']['Status']
+    if db_state not in ('created', 'exited', 'running'):
+        raise RuntimeError('Source database is ' + db_state + '. Wait for a stable state before publishing.')
+    record = Path(source['directory']) / 'installation.json'
+    if record.is_file():
+        map_name = read_json(record)['map']
+    else:
+        map_name = next((entry.removeprefix('START_MAP=') for entry in game['Config']['Env']
+                         if entry.startswith('START_MAP=')), '')
+    if not re.fullmatch(r'[a-z0-9_]+', map_name):
+        raise RuntimeError('Cannot determine the configured startup map of the stopped source game')
+    journal['offline_source'] = {'map': map_name, 'database_was_stopped': db_state != 'running'}
+    save_json(bundle / 'journal.json', journal)
+
+
+def require_game_stopped(source):
+    if inspect_container(source['server'])['State']['Status'] not in ('created', 'exited'):
+        raise RuntimeError('The offline source game changed state. Stop it before continuing this snapshot.')
+
+
+def start_export_database(bundle, journal):
+    source = journal['source']
+    if inspect_container(source['db'])['State']['Status'] not in ('created', 'exited'):
+        raise RuntimeError('The source database was started separately. Stop it before retrying this offline export.')
+    # Persist ownership before starting. An interrupted publish or resume-source can put it back.
+    journal['temporary_database'] = True
+    save_json(bundle / 'journal.json', journal)
+    run(['docker', 'start', source['db']])
+    deadline = time.monotonic() + SOURCE_START_TIMEOUT_SECONDS
+    while time.monotonic() < deadline:
+        try:
+            with MySQL(source['db'], source['database']) as db:
+                if db.query('SELECT 1;', timeout=5) == '1':
+                    return
+        except (OSError, RuntimeError):
+            pass
+        time.sleep(2)
+    raise RuntimeError('The temporary source database did not become ready for export')
+
+
+def stop_export_database(bundle, journal):
+    source = journal['source']
+    if inspect_container(source['db'])['State']['Running']:
+        with ui.activity('Returning the source database to its stopped state'):
+            run(['docker', 'stop', '--time', '60', source['db']], timeout=90)
+    journal['temporary_database'] = False
+    # SET GLOBAL is confined to this mysqld process. Its original state was stopped.
+    journal['database_frozen'] = False
+    save_json(bundle / 'journal.json', journal)
+
+
 def resume_source(bundle, journal):
     """Restore only recorded source state; interrupted rehearsals can call this again."""
     source = journal['source']
+    if journal.get('temporary_database'):
+        stop_export_database(bundle, journal)
     if journal.get('database_frozen'):
         if not inspect_container(source['db'])['State']['Running']:
             run(['docker', 'start', source['db']])
@@ -402,17 +469,17 @@ def bundle_inventory(bundle, *, directories=('game', 'mod', 'runtime', 'source-c
 
 
 def export_source(source_directory, bundle, *, intent, allowed_player='', prepare_only=False,
-                  without_assets=False, without_base_game=False):
+                  without_assets=False, without_base_game=False, allow_offline=False):
     # Serialize maintenance across destination machines, not just repeated calls
     # using one bundle. Reuse the installed instance's own setup lock.
     with operation_lock(source_directory.resolve() / '.setup.lock'):
         return export_locked(source_directory, bundle, intent=intent, allowed_player=allowed_player,
                              prepare_only=prepare_only, without_assets=without_assets,
-                             without_base_game=without_base_game)
+                             without_base_game=without_base_game, allow_offline=allow_offline)
 
 
 def export_locked(source_directory, bundle, *, intent, allowed_player='', prepare_only=False,
-                  without_assets=False, without_base_game=False):
+                  without_assets=False, without_base_game=False, allow_offline=False):
     """Export once; rehearse resumes the source, cutover keeps its writers fenced.
 
     without_assets leaves game files and maps out: a copy on the same host uses the
@@ -442,6 +509,8 @@ def export_locked(source_directory, bundle, *, intent, allowed_player='', prepar
             raise ValueError('Source bundle game selection changed; use a new snapshot')
         if journal.get('state') == 'cancelled':
             raise RuntimeError('This cutover was cancelled; create a new migration snapshot')
+        if journal.get('temporary_database'):
+            stop_export_database(bundle, journal)
         if (bundle / 'manifest.json').exists():
             if intent == 'rehearsal':
                 resume_source(bundle, journal)
@@ -455,23 +524,43 @@ def export_locked(source_directory, bundle, *, intent, allowed_player='', prepar
                             raise RuntimeError('Source database fencing was removed; snapshot is no longer a cutover')
                         require_no_other_writers(db)
                     run(['docker', 'stop', '--time', '60', source['db']], timeout=90)
-            return read_json(bundle / 'manifest.json')
+            manifest = read_json(bundle / 'manifest.json')
+            # A process can exit between the atomic manifest and journal writes.
+            if journal['state'] != 'accepted' and journal['state'] != 'complete':
+                journal['state'] = 'complete'
+                save_json(journal_path, journal)
+            return manifest
         source = journal['source']
         # A killed export may have left writers frozen. Restore rehearsal state
         # before capturing a new consistent snapshot; cutover stays fenced.
         if intent == 'rehearsal' and (journal.get('database_frozen') or journal.get('game_stopped')):
             resume_source(bundle, journal)
+        if allow_offline and not prepare_only and not journal.get('game_stopped') and 'offline_source' not in journal:
+            record_offline_source(bundle, journal)
+        offline = journal.get('offline_source')
+        if offline:
+            require_game_stopped(source)
+            ui.note('The source game is offline. Using its configured startup map: ' + offline['map'])
         asset_files = {}
         if not without_assets:
-            copy_assets(source, bundle, without_base_game=without_base_game)
+            with ui.activity('Copying game assets and maps into the source snapshot'):
+                copy_assets(source, bundle, without_base_game=without_base_game)
         if prepare_only:
             return {'state': 'assets-ready'}
         if not without_assets:
             # Assets are already a fixed copy. Hash their potentially large inventory
             # before stopping gameplay, leaving only mutable state in the outage window.
-            asset_files = bundle_inventory(bundle, directories=('game', 'mod'), include_database=False)
+            with ui.activity('Verifying the copied maps and game assets'):
+                asset_files = bundle_inventory(bundle, directories=('game', 'mod'), include_database=False)
         try:
-            if not journal.get('game_stopped'):
+            if offline:
+                require_game_stopped(source)
+                journal['active'] = {'map': offline['map'], 'players': []}
+                if offline['database_was_stopped']:
+                    with ui.activity('Starting only the source database for export'):
+                        start_export_database(bundle, journal)
+            elif not journal.get('game_stopped'):
+                ui.subheading('Checking the live source map and connected players')
                 active = source_status(source)
                 if any(player not in allowed_players for player in active['players']):
                     raise RuntimeError('Other players are connected; source was not stopped')
@@ -479,6 +568,8 @@ def export_locked(source_directory, bundle, *, intent, allowed_player='', prepar
                 journal['game_stopped'] = True
                 save_json(journal_path, journal)
                 run(['docker', 'stop', '--time', '60', source['server']], timeout=90)
+            elif inspect_container(source['server'])['State']['Running']:
+                raise RuntimeError('The source game is running after an interrupted stop. Stop it before retrying.')
             with MySQL(source['db'], source['database']) as db:
                 require_no_other_writers(db)
                 if not journal.get('database_frozen'):
@@ -488,19 +579,26 @@ def export_locked(source_directory, bundle, *, intent, allowed_player='', prepar
                     save_json(journal_path, journal)
                 db.query('SET GLOBAL super_read_only=ON;')
                 version = db.query('SELECT VERSION();')
-                inventory = database_inventory(db)
+                with ui.activity('Checking source database table contents'):
+                    inventory = database_inventory(db)
                 storage_bytes = int(db.query(
                     'SELECT COALESCE(SUM(DATA_LENGTH+INDEX_LENGTH),0) FROM information_schema.TABLES '
                     'WHERE TABLE_SCHEMA=DATABASE();'))
                 # SQL escaping/hex blobs can expand data; reserve room before starting the dump.
                 estimated_dump_bytes = storage_bytes * 3 + 64 * 1024 * 1024
                 require_migration_space(bundle, estimated_dump_bytes)
-            dump_database(source, bundle)
+            with ui.activity('Exporting the source database to SQL'):
+                dump_database(source, bundle)
+            if journal.get('temporary_database'):
+                stop_export_database(bundle, journal)
             for name in ('runtime', 'source-config'):
                 directory = bundle / name
                 if directory.exists():
                     shutil.rmtree(directory)
-            copy_runtime(source, bundle)
+            with ui.activity('Copying checkpoint drafts and other saved game files'):
+                copy_runtime(source, bundle)
+            if offline:
+                require_game_stopped(source)
             manifest = {
                 'format': FORMAT_VERSION, 'database': source['database'], 'mysql_version': version,
                 'tables': inventory, 'map': journal['active']['map'],
@@ -511,9 +609,11 @@ def export_locked(source_directory, bundle, *, intent, allowed_player='', prepar
             save_json(bundle / 'manifest.json', manifest)
             journal['state'] = 'complete'
             save_json(journal_path, journal)
-            if intent == 'cutover':
+            if intent == 'cutover' and not (offline and offline['database_was_stopped']):
                 run(['docker', 'stop', '--time', '60', source['db']], timeout=90)
             return manifest
         finally:
+            if journal.get('temporary_database'):
+                stop_export_database(bundle, journal)
             if intent == 'rehearsal':
                 resume_source(bundle, journal)

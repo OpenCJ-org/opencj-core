@@ -459,7 +459,7 @@ Use SSH for another machine or a local path for the same host. Select:
 - **cutover**: move service to the destination and leave the selected source game
   and database containers stopped. Their files, containers and volumes are preserved.
 
-Both choices temporarily stop source gameplay and freeze database writes while
+On a running source, both choices temporarily stop gameplay and freeze database writes while
 capturing the snapshot. The connected-player question accepts **CSV**, such as
 `Alice, Bob` (quote names containing commas: `"Alice, Jr", Bob`). Names match
 exactly. A blank answer requires an empty server; any unlisted connected player
@@ -488,6 +488,10 @@ usual administrator session. Update the OpenCJ checkout on **both machines** fir
    selected source instance, migration intent, player allowlist and base-game choice.
    A rehearsal resumes the original game after the snapshot. A cutover leaves its game
    and database stopped. Wait for “Snapshot available” before pressing Enter on the destination.
+   If the source game is already stopped, it stays offline. The snapshot uses its
+   configured startup map. If its database is also stopped, the source helper starts only
+   that database, waits for MySQL, dumps the data and stops it again. Rerun the same
+   publish command after an interruption. The rented server only reads the published export.
 4. For a cutover, the destination restores and verifies the database, then prints an
    `accept` command for the **source** administrator. Run it when ready to commit the move.
    It checks that the selected source containers are stopped. Once accepted, the old

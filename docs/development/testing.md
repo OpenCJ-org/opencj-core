@@ -597,7 +597,7 @@ and map validation) covers transfer checksums, runtime retry preservation,
 accepted-database replacement refusal, player guards, topology dependencies,
 website grant boundaries and backup stream/retention limits. Migration reader tests cover
 export membership, cutover receipt checks, scoped SSH configuration and rollback, saved-plan
-conversion and agent ownership. Prompt checks exercise the SteamCMD-to-source handoff at narrow
+conversion, agent ownership and recovery of a database started for an offline source export. Prompt checks exercise the SteamCMD-to-source handoff at narrow
 terminal widths and execute the displayed multiline command against a synthetic argument recorder.
 
 For a fresh-host acceptance exercise, use `sudo opencj install --plan PRIVATE_PLAN`
