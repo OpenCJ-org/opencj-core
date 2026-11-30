@@ -5,10 +5,12 @@ import os
 from pathlib import Path
 import re
 import secrets
+import shlex
 import subprocess
 import sys
 import tempfile
 
+import terminal_ui as ui
 from configuration import ask
 from operations import read_json, save_json, write_private
 from recovery_crypto import gpg_session, password_descriptor, stream_commands, validate_passphrase
@@ -153,10 +155,17 @@ def create_backup_key(instance, *, password=None, public_key=None):
             os.fsync(descriptor)
         finally:
             os.close(descriptor)
-    print('Backup encryption ready. Save the recovery material described in ' + str(destination / 'README.txt'))
+    ui.success('Nightly backup encryption is ready.')
+    if generated:
+        ui.subheading('Save the recovery key off this server')
+        ui.note('In your private SSH terminal, run this command. Copy every line from BEGIN to END '
+                'into a secure note beside the nightly backup key password in your vault.')
+        ui.command(shlex.join(['sudo', 'cat', str(destination / 'private-key.asc')]))
+    ui.note('Recovery instructions: ' + str(destination / 'README.txt'))
 
 
-def ensure_backup_key(instance, policy):
+def ensure_backup_key(instance, policy, *, name=None):
+    name = name or instance.name
     if (instance / KEY_DIRECTORY).exists() or (instance / KEY_DIRECTORY).is_symlink():
         with backup_recipient(instance):
             return
@@ -165,12 +174,21 @@ def ensure_backup_key(instance, policy):
         if not sys.stdin.isatty():
             raise ValueError('Automatic backups need a public key: set backups.recipient_file, '
                              'or rerun setup/configure from an interactive SSH terminal')
-        print('Nightly backups are encrypted with a public key, without a nightly password.\n'
-              'Keep the private recovery key and its password off-machine in your password manager.')
-        supplied = ask('Path to GnuPG PUBLIC key file on THIS machine (blank generates a protected recovery key)', '')
+        ui.subheading(f'Nightly backup encryption for {name}')
+        ui.note('Setup uses a public key to encrypt each backup automatically. The matching private key '
+                'and its password let you restore those backups.')
+        ui.option('Enter', 'First setup? Press Enter to generate a new backup key. Next, save a random '
+                  'password of at least 20 characters in your password manager and enter it twice.')
+        ui.option('File path', 'Already have a GnuPG backup key pair? Enter the path to its exported public '
+                  'key on this machine, for example /root/backup-public.asc. Keep the private key off-machine.')
+        supplied = ask('Press Enter to generate a backup key, or enter the public-key file path')
     if supplied:
         create_backup_key(instance, public_key=read_public_key(Path(supplied).expanduser()))
     else:
-        from recovery import read_export_password
-        password = read_export_password('Automatic-backup recovery key')
+        from recovery import read_recovery_password
+        password = read_recovery_password(
+            name, 'Nightly backup key',
+            'This password unlocks the private key when you restore a nightly database backup. '
+            'Scheduled backups run automatically. If you also create a recovery export, '
+            'setup will ask for a different password for that export.')
         create_backup_key(instance, password=password)

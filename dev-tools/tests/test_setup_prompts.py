@@ -76,7 +76,7 @@ class SetupPromptTests(unittest.TestCase):
     def test_noninteractive_activity_prints_one_label_and_preserves_errors(self):
         with self.assertRaisesRegex(RuntimeError, 'fixture failure'), terminal_ui.activity('Preparing files'):
             raise RuntimeError('fixture failure')
-        self.assertEqual(self.output.getvalue().splitlines(), ['', '  Preparing files'])
+        self.assertEqual(self.output.getvalue().splitlines(), ['', '  --- Preparing files'])
 
     def test_source_handoff_breaks_after_external_output_and_pastes_as_one_command(self):
         plan = {'ssh': {'key': str(self.root / 'reader'), 'user': 'ocjm-1234abcd'},
@@ -84,28 +84,30 @@ class SetupPromptTests(unittest.TestCase):
                 'intent': 'cutover', 'allowed_player': 'Player One, Player Two', 'game_source': 'steamcmd'}
         (self.root / 'reader.pub').write_text(HOST_KEY)
         def transfer(command, **kwargs):
-            dest = Path(command[-1])
-            if not dest.exists():
-                dest.write_text('{}')
-                raise RuntimeError('Waiting for the source')
+            if fetch.call_count > 1:
+                (Path(command[-1]) / 'manifest.json').write_text('{}')
+
+        def confirm(prompt):
+            print(prompt)
+            return ''
         with patch.object(migration, 'reader_transfer', side_effect=lambda cfg, name, dest: ['rsync', dest]), \
-                patch.object(migration, 'run', side_effect=transfer), \
+                patch.object(migration, 'run', side_effect=transfer) as fetch, \
                 patch.object(sys.stdin, 'isatty', return_value=True), \
                 patch.object(self.output, 'isatty', return_value=True), \
                 patch.dict(os.environ, {'COLUMNS': '52', 'NO_COLOR': '1'}), \
-                patch('builtins.input', side_effect=lambda prompt: print(prompt)):
+                patch('builtins.input', side_effect=confirm):
             print('Unloading Steam API...OK')
             with terminal_ui.activity('Installing the downloaded CoD4 files'):
                 pass
             migration.read_source_receipt(self.root, plan, 'manifest.json', 'publish')
         text = self.output.getvalue()
-        self.assertIn('Unloading Steam API...OK\n\n  Installing', text)
-        self.assertIn('CoD4 files\n\nSOURCE SERVER  /  Publish', text)
-        self.assertIn('\n! Cutover stops', text)
+        self.assertIn('Unloading Steam API...OK\n\n  --- Installing', text)
+        self.assertIn('Waiting for manifest.json on the source.\n\n' + '=' * 52 + '\nSOURCE SERVER  /  Publish', text)
+        self.assertIn('\n! Cutover leaves', text)
         self.assertIn('\n\n  In your administrator terminal', text)
         self.assertIn('\n\nsudo python3', text)
         start = text.index('sudo python3')
-        block = text[start:text.index('\n\n? Press Enter', start)]
+        block = text[start:text.index('\n\n  Wait for', start)]
         self.assertGreater(len(block.splitlines()), 3)
         single = migration_share.source_command(plan, 'publish')
         # A real shell must pass exactly the same arguments across pasted continuations.
@@ -127,6 +129,21 @@ class SetupPromptTests(unittest.TestCase):
             for override in ({'NO_COLOR': '1'}, {'TERM': 'dumb'}):
                 with patch.dict(os.environ, override):
                     self.assertEqual(terminal_ui.question(label, 32), plain)
+
+    def test_important_sections_stand_out_with_or_without_color(self):
+        with patch.object(self.output, 'isatty', return_value=True), \
+                patch.dict(os.environ, {'COLUMNS': '36', 'TERM': 'xterm'}, clear=True):
+            terminal_ui.heading('Revoke the migration reader key', context='IMPORTANT', important=True)
+            colored = self.output.getvalue()
+            self.assertIn('\x1b[1;33m', colored)
+            plain = re.sub(r'\x1b\[[0-9;]*m', '', colored)
+            self.assertEqual(plain.splitlines()[1], '=' * 36)
+            self.assertLessEqual(max(map(len, plain.splitlines())), 36)
+            with patch.dict(os.environ, {'NO_COLOR': '1'}):
+                self.output.seek(0)
+                self.output.truncate()
+                terminal_ui.heading('Revoke the migration reader key', context='IMPORTANT', important=True)
+                self.assertEqual(self.output.getvalue(), plain)
 
     def test_redirected_output_has_no_terminal_escapes_or_empty_default(self):
         with patch.dict(os.environ, {'TERM': 'xterm'}):

@@ -22,9 +22,12 @@ def columns():
     return max(16, min(88, shutil.get_terminal_size().columns))
 
 
-def heading(title, *, context=''):
-    prefix = accent(context + '  /  ', '36') if context else ''
-    print('\n' + prefix + accent(title, '1;36'), flush=True)
+def heading(title, *, context='', important=False):
+    width = columns()
+    label = f'{context}  /  {title}' if context else title
+    label = textwrap.fill(label, width=width, break_long_words=False, break_on_hyphens=False)
+    color = '1;33' if important else '1;36'
+    print('\n' + accent('=' * width, color) + '\n' + accent(label, color), flush=True)
 
 
 class ServerSection(Enum):
@@ -42,7 +45,7 @@ class ServerSection(Enum):
 
 
 def subheading(title):
-    text = textwrap.fill(title, width=columns(), initial_indent='  ', subsequent_indent='  ',
+    text = textwrap.fill(title, width=columns(), initial_indent='  --- ', subsequent_indent='      ',
                          break_long_words=False, break_on_hyphens=False)
     print('\n' + accent(text, '1'), flush=True)
 

@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import re
 import selectors
+import shlex
 import shutil
 import socket
 import stat
@@ -19,6 +20,7 @@ import urllib.request
 import zlib
 from zoneinfo import ZoneInfo
 
+import terminal_ui as ui
 from configuration import DISCORD_WEBHOOK_GUIDE, MYSQL_IMAGE, ask, ask_int, ask_port, ask_yes_no, is_main_instance
 from configuration import prompt
 from configuration import validate_host, validate_port
@@ -324,7 +326,7 @@ def configure_instance_jobs(instance, settings):
     """Schedule this database owner's backup and pruning jobs; remove disabled ones."""
     from backup_encryption import ensure_backup_key
     if backup_policy(settings)['enabled']:
-        ensure_backup_key(instance, backup_policy(settings))
+        ensure_backup_key(instance, backup_policy(settings), name=settings['name'])
     executable = ROOT / 'dev-tools/setup/maintenance.py'
     jobs = {
         settings['project'] + '-backup': backup_policy(settings),
@@ -688,9 +690,11 @@ def prepare_offsite(instance, settings):
         run(['ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-C', settings['project'] + '-offsite', '-f', str(key)])
     write_private(instance / 'secrets/offsite-known_hosts', offsite['known_hosts'])
     public_key = Path(str(key) + '.pub').read_text().strip()
-    print('Off-site backups: on ' + offsite['host'] + ', run this once from its opencj-core checkout:', flush=True)
-    print("  sudo bash opencj.sh backup-receiver --name " + settings['name'] + " --key '" + public_key + "'",
-          flush=True)
+    ui.heading('Receive scheduled backups', context=offsite['host'])
+    ui.note('Run this once in the backup receiver’s OpenCJ checkout before the first off-site upload.')
+    ui.command(shlex.join(['sudo', 'bash', 'opencj.sh', 'backup-receiver', '--name', settings['name'],
+                           '--key', public_key]))
+    ui.note('\n“Ready to receive backups” completes this step. The installer will continue automatically.')
 
 
 def upload_offsite(instance, offsite):

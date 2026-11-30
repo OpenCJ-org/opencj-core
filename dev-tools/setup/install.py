@@ -680,14 +680,7 @@ def install(instance, settings):
         stop_services(instance, settings)
         print(f"{settings['name']} is installed and off (on demand). Start it with: "
               f"sudo opencj start {settings['name']}")
-    if settings.get('migration', {}).get('ssh', {}).get('read_only_export'):
-        from migration_share import source_command
-        ui.heading('Revoke the migration key', context='SOURCE SERVER')
-        ui.note('The migration is complete. Run this command in your administrator terminal on the source.')
-        ui.command(source_command(settings['migration'], 'revoke', multiline=True))
-    ui.subheading('Connection details')
-    ui.note(f'Join password: {instance / "join-password"}\nAdministration secret: {instance / "rcon-password"}')
-    ui.note('\nSetup is complete. See the documented gameplay and readiness checks before public beta release.')
+    ui.success('Server setup is complete. See the gameplay and readiness checks before public beta release.')
 
 
 def initialize_instance(instance, supplied):

@@ -502,8 +502,14 @@ usual administrator session. Update the OpenCJ checkout on **both machines** fir
    It checks that the selected source containers are stopped. Once accepted, the old
    snapshot cannot automatically resume the source. Press Enter on the destination to
    start gameplay. A rehearsal needs no acceptance step.
-5. After success run the printed `revoke` command on the **source**. It withdraws access
+5. After success, find **IMPORTANT / Revoke the migration reader key** above the recovery-export prompt.
+   Run the printed `revoke` command on the **source**. It withdraws access
    and preserves the snapshot. Source snapshots live under `/var/lib/opencj-migration/`.
+
+For a cutover, “Ready to receive backups” confirms that scheduled uploads can go
+to the backup host. The source administrator’s `migration_share.py accept` command
+prints “Cutover accepted” and creates `cutover-accepted.json`. The destination waits
+for that receipt. Press Enter to check again or type `later` to leave and resume setup.
 
 The locked reader has a forced read-only `rrsync` command for one published directory.
 On custom hosts where sshd ignores the reader drop-in, the source helper validates
@@ -766,7 +772,8 @@ The same ciphertext is uploaded off-site; neither nightly jobs nor the receiver
 need the private key or its password.
 
 When enabling backups, setup asks for an existing exported GnuPG **public** key,
-or generates a new key (blank default). For a new key, save a random password of
+or generates a new key when you press Enter. For a first installation without an existing GnuPG
+backup key pair, press Enter. Save a random password of
 at least 20 characters in your password manager and enter it twice, hidden.
 Setup verifies the protected key by a decryption round trip. This is a one-time
 backup-key password, separate from each manual recovery-export password.
@@ -1025,8 +1032,12 @@ SQL from one snapshot with drafts from another.
 ## Credentials and encrypted recovery
 
 Each completed instance offers an encrypted recovery export (default **yes**).
-Save a new random password of at least 20 characters in your password manager,
-then paste it into the two hidden terminal prompts. Setup never saves this
+Create a vault entry named **OpenCJ INSTANCE — recovery export**. Generate a new random
+password of at least 20 characters for this export. Enter that password twice to confirm.
+It opens this export’s configuration, credentials and any included database. If you
+enabled nightly backups, keep their private key and its password in a separate
+**OpenCJ INSTANCE — nightly backup key** entry. Keep the password and location of each
+recovery export you retain. Setup never saves this
 password or passes it in command arguments/environment variables. Unattended
 setup prints the follow-up command without prompting. Declining records the
 choice; export failures leave the ready installation running and can be retried.
@@ -1068,38 +1079,31 @@ never replaces an earlier completed export; ordinary failures remove only that
 attempt's output. A forcibly killed process can leave an incomplete directory;
 keep prior complete exports and use a new destination on retry.
 
-Save these items in your password manager, labelled by host and instance:
-
-| Item | Where to find it |
-| --- | --- |
-| Recovery password and off-machine export location | The password you chose; it cannot be recovered from the server |
-| Automatic-backup key password and private-key attachment | The password chosen once; `<instance>/backup-encryption/private-key.asc` (or your supplied key) |
-| RCON password | `<instance>/rcon-password` |
-| Private join password | `<instance>/join-password`, when enabled |
-| Database administrator credentials | Schema in `installation.json`; root password in `<owner-instance>/secrets/root-password` |
-| CoD4x/Discord tokens, SSH recovery and personal sudo password | Your supplied credentials; keep their original vault entries |
-
-Read individual files with `sudo cat` in your own private terminal when adding
-vault entries. Internal game, website and GeoIP passwords and backup upload keys
-are preserved in the encrypted configuration; no manual transcription is needed.
-Linux service users have locked passwords and cannot log in. Configuration
-changes print a reminder to update vault entries and create a new export.
-
-**Keep the entire completed export off this machine.** The protected output is
-root-only. To make an encrypted copy downloadable by your regular SSH account,
-run the following as that account, replacing both example paths/names with the
-printed export directory (the existence check preserves any previous copy):
+To see the vault checklist and download instructions again, run:
 
 ```sh
-test ! -e "$HOME/main-eu-20260101T120000Z" &&
-  sudo cp -r -- /srv/opencj/main-eu/recovery-exports/main-eu-20260101T120000Z "$HOME/" &&
-  sudo chown -R "$(id -u):$(id -g)" "$HOME/main-eu-20260101T120000Z"
+sudo opencj recovery main-eu --guide
 ```
 
-Download that directory through SFTP/SCP. Store the export password in your vault,
-not in a neighbouring text file. Exports are manual and not automatically pruned;
-remove old copies only after verifying a newer off-machine copy. Setup records
-successful export, not proof that you copied it off the server.
+The guide prints commands you can run in your private SSH terminal. For the **nightly
+backup key**, copy the entire protected private key, including the BEGIN and END lines,
+into a secure note beside its password. If you supplied your own public key, keep its
+original private key. For the **recovery export**, save the password and the location of
+the downloaded archive. Optionally use the printed RCON and join-password commands for
+everyday access to the game. Keep your own SSH key and sudo password in their usual place.
+
+The encrypted configuration includes the instance’s configured SQL credentials,
+backup upload key, and supplied CoD4x and Discord credentials. For direct SQL
+administration, the database owner’s root password is in its
+`secrets/root-password` file. A shared client’s export contains its own credentials.
+
+After a successful export, setup prints a command to paste into a second SSH terminal
+signed in as your regular administrator. It packages the verified export into a new
+owner-only `.tar` file in your home directory. Download the printed file using SFTP with
+your usual SSH host, port, username and key. Extract the archive on your computer and
+run `sha256sum -c SHA256SUMS` in the extracted directory to check the download. Keep
+the separate password in your vault. The server cannot confirm the off-machine copy.
+Manual exports and download copies use disk space until you remove them.
 
 To inspect/recover on a trusted machine with GnuPG, verify `SHA256SUMS`, decrypt
 with `gpg --output configuration.tar.gz --decrypt configuration.tar.gz.gpg`,

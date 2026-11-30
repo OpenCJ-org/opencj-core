@@ -152,12 +152,75 @@ class RecoveryExportTests(unittest.TestCase):
 
     def test_noninteractive_setup_leaves_clear_pending_step_without_prompting(self):
         with patch.object(recovery.sys.stdin, 'isatty', return_value=False), \
-                patch.object(recovery, 'read_export_password') as password, \
+                patch.object(recovery, 'read_recovery_password') as password, \
                 patch('sys.stdout', new_callable=io.StringIO) as output:
             recovery.offer_recovery(self.instance, self.settings)
         password.assert_not_called()
         self.assertIn('Recovery export pending', output.getvalue())
         self.assertIn('sudo opencj recovery main-fixture', output.getvalue())
+
+    def test_vault_instructions_print_commands_only_for_available_items(self):
+        (self.instance / 'rcon-password').write_text(self.password)
+        guide = recovery.password_manager_guide(self.instance, self.settings)
+        self.assertIn('sudo cat ' + str(self.instance / 'rcon-password'), guide)
+        self.assertNotIn('sudo cat ' + str(self.instance / 'join-password'), guide)
+        self.assertNotIn('nightly backup key', guide)
+        backup = self.instance / 'backup-encryption'
+        backup.mkdir()
+        (backup / 'private-key.asc').write_text(self.password)
+        self.settings['join_password'] = self.password
+        guide = recovery.password_manager_guide(self.instance, self.settings)
+        self.assertIn('sudo cat ' + str(backup / 'private-key.asc'), guide)
+        self.assertIn('sudo cat ' + str(self.instance / 'join-password'), guide)
+        self.assertNotIn(self.password, guide)
+
+    def test_saved_export_guide_works_without_service_access_or_another_password(self):
+        self.output.mkdir()
+        (self.output / 'COMPLETE.json').write_text('{}')
+        save_json(self.instance / 'recovery-handoff.json', {'export': str(self.output), 'state': 'exported'})
+        self.settings['state'] = 'ready'
+        with patch.object(sys, 'argv', ['recovery', self.instance.name, '--instance-dir', str(self.instance), '--guide']), \
+                patch('os.geteuid', return_value=0), patch('install.load_installation', return_value=self.settings), \
+                patch('service_control.require_available', side_effect=AssertionError), \
+                patch.object(recovery, 'read_recovery_password', side_effect=AssertionError), \
+                patch('sys.stdout', new_callable=io.StringIO) as output:
+            recovery.main()
+        self.assertIn('Download your encrypted recovery export', output.getvalue())
+        self.assertIn(str(self.output), output.getvalue())
+
+    def test_printed_download_recipe_creates_owner_only_archive_as_ssh_user(self):
+        destination = self.root / "export folder's name"
+        destination.mkdir()
+        (destination / 'configuration.tar.gz.gpg').write_bytes(b'fixture encrypted payload')
+        with patch.object(recovery.ui, 'command') as printed, patch('sys.stdout', new_callable=io.StringIO):
+            recovery.show_export_download(destination, self.instance.name)
+        recipe = printed.call_args.args[0]
+        # Stand in for sudo on this user-owned fixture. Run the printed pipeline and system tar.
+        shell = 'sudo() { "$@"; }\n' + recipe
+        finished = subprocess.run(['bash', '-c', shell], env={**os.environ, 'HOME': str(self.root)},
+                                  capture_output=True, text=True, check=True)
+        downloaded = Path(finished.stdout.strip().removeprefix('Download this file: '))
+        self.assertEqual(downloaded.stat().st_mode & 0o777, 0o600)
+        with tarfile.open(downloaded) as archive:
+            self.assertEqual(archive.extractfile('./configuration.tar.gz.gpg').read(), b'fixture encrypted payload')
+
+    def test_migration_revoke_callout_precedes_export_prompt(self):
+        self.settings['migration'] = {'source_root': '/source checkout', 'ssh': {
+            'host': 'source.example', 'user': 'ocjm-12345678', 'read_only_export': True}}
+        def decline(label, default):
+            print(label)
+            return False
+        with patch.object(recovery.sys.stdin, 'isatty', return_value=True), \
+                patch.object(recovery, 'ask_yes_no', side_effect=decline), \
+                patch('sys.stdout', new_callable=io.StringIO) as output:
+            recovery.offer_recovery(self.instance, self.settings)
+        text = output.getvalue()
+        notice = 'IMPORTANT  /  Revoke the migration reader key'
+        self.assertRegex(text, r'\n={16,}\n' + notice)
+        self.assertLess(text.index('What to save in your password manager'), text.index(notice))
+        self.assertLess(text.index(notice), text.index('SOURCE SERVER (source.example)'))
+        self.assertLess(text.index('revoke'), text.index('--reader ocjm-12345678'))
+        self.assertLess(text.index('Read access revoked'), text.index('Create an encrypted recovery export'))
 
     def test_unchanged_handoff_does_not_prompt_again_but_changed_credentials_do(self):
         fingerprint = recovery.configuration_fingerprint(self.instance, recovery.collect_files(self.instance))
@@ -191,12 +254,12 @@ class RecoveryExportTests(unittest.TestCase):
                 patch.object(recovery.getpass, 'getpass', side_effect=['too short']), \
                 patch('sys.stdout', new_callable=io.StringIO):
             with self.assertRaises(ValueError):
-                recovery.read_export_password()
+                recovery.read_recovery_password(self.instance.name, 'Recovery export', 'Fixture export.')
         with patch.object(recovery.sys.stdin, 'isatty', return_value=True), \
                 patch.object(recovery.getpass, 'getpass', side_effect=[self.password, self.password + 'x']), \
                 patch('sys.stdout', new_callable=io.StringIO):
             with self.assertRaisesRegex(ValueError, 'match'):
-                recovery.read_export_password()
+                recovery.read_recovery_password(self.instance.name, 'Recovery export', 'Fixture export.')
 
     def test_configure_password_changes_use_a_hidden_prompt(self):
         import manage
@@ -219,7 +282,7 @@ class RecoveryExportTests(unittest.TestCase):
         process, terminal = pty.fork()
         if process == 0:
             try:
-                password = recovery.read_export_password()
+                password = recovery.read_recovery_password(self.instance.name, 'Recovery export', 'Fixture export.')
                 os.write(1, b'PASSWORD_ACCEPTED\n' if password == self.password else b'WRONG_PASSWORD\n')
                 os._exit(0)
             except BaseException:

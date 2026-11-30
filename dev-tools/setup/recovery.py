@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import shlex
 import shutil
 import stat
 import subprocess
@@ -135,25 +136,50 @@ def configuration_fingerprint(instance, files):
     return digest.hexdigest()
 
 
+def password_manager_sections(instance, settings):
+    name = settings['name']
+    backup = instance / 'backup-encryption'
+    if backup.is_dir():
+        entry = f'OpenCJ {name} — nightly backup key'
+        key = backup / 'private-key.asc'
+        if key.is_file():
+            yield entry, ('Keep the password you chose for this key. In a private SSH terminal, run the command '
+                          'below. Copy the whole block, including BEGIN and END, into a secure note in this '
+                          'vault entry. Restoring a nightly backup needs both.'), shlex.join(['sudo', 'cat', str(key)])
+        else:
+            yield entry, 'Keep your existing off-machine private key and its password together.', ''
+    yield f'OpenCJ {name} — recovery export', (
+        'When you create an export, generate a different password for it. Save that password '
+        'and the location of your downloaded copy in this entry.'), ''
+    commands = []
+    if (instance / 'rcon-password').is_file():
+        commands.append(shlex.join(['sudo', 'cat', str(instance / 'rcon-password')]))
+    if settings.get('join_password'):
+        commands.append(shlex.join(['sudo', 'cat', str(instance / 'join-password')]))
+    if commands:
+        yield 'Optional: game passwords for everyday use', (
+            'Run the command you need in your private SSH terminal. Copy its output into your vault. '
+            'RCON is for administering the game. The join password is for players on a private server.'
+        ), '\n'.join(commands)
+
+
 def password_manager_guide(instance, settings):
-    return (
-        'Credentials and recovery for ' + settings['name'] + '\n\n'
-        'Create vault entries labelled with this server name and SSH host. Save:\n\n'
-        '- RCON administration password: ' + str(instance / 'rcon-password') + '\n'
-        '- Private join password, when enabled: ' + str(instance / 'join-password') + '\n'
-        '- Database administrator: schema ' + settings['database']['name'] +
-        '; root password in secrets/root-password on its owning instance.\n'
-        '- Supplied CoD4x token, Discord bot token/webhook, SSH key recovery and personal sudo password.\n'
-        '- Automatic-backup key password and backup-encryption/private-key.asc (when generated here).\n'
-        '  Copy the key off-machine; this password is separate from each recovery-export password.\n'
-        '- A NEW random recovery-export password, at least 20 characters, and where the export is stored.\n\n'
-        'Keep that export password in your vault, not on this server or alongside an unprotected export.\n'
-        'Internal game/website/GeoIP SQL passwords and upload keys are in the encrypted configuration;\n'
-        'you need not transcribe them individually. Service Linux accounts have no login password.\n\n'
-        'Secret files on the running host remain readable only to their owner/root. Root or Docker\n'
-        'administrators can still read them; this export protects copies, not a compromised live host.\n\n'
-        'Copy the COMPLETE export directory off this machine. Do not paste credentials into support\n'
-        'chats or logs. Update vault entries and create a new export after credentials change.\n')
+    sections = [f"Credentials and recovery for {settings['name']}"]
+    for title, body, command in password_manager_sections(instance, settings):
+        sections.append('\n'.join(filter(None, (title, body, command))))
+    sections.append('The encrypted configuration includes service credentials. Keep your existing '
+                    'administrator SSH key and sudo password in their usual safe place.')
+    return '\n\n'.join(sections) + '\n'
+
+
+def show_password_manager_guide(instance, settings):
+    ui.heading('What to save in your password manager', context=settings['name'])
+    for title, body, command in password_manager_sections(instance, settings):
+        ui.subheading(title)
+        ui.note(body)
+        if command:
+            ui.command(command)
+    ui.note('\nThe encrypted export includes the internal SQL passwords and configured game and Discord tokens.')
 
 
 def recovery_instructions(settings, includes_database):
@@ -271,16 +297,19 @@ def export_recovery(instance, settings, destination, passphrase):
     return fingerprint
 
 
-def read_export_password(purpose='Recovery export'):
+def read_recovery_password(name, purpose, explanation):
     if not sys.stdin.isatty():
-        raise ValueError('Recovery export needs an interactive SSH terminal for its hidden password prompt')
-    print('Save a new random recovery password in your password manager first (at least 20 characters).')
+        raise ValueError(purpose + ' needs an interactive SSH terminal for its hidden password prompt')
+    ui.subheading(purpose + ' password')
+    ui.note(explanation)
+    ui.note(f'In your password manager, create “OpenCJ {name} — {purpose.lower()}”. '
+            'Generate a random password of at least 20 characters. Enter it twice below to confirm.')
     with warnings.catch_warnings():
         warnings.simplefilter('error', getpass.GetPassWarning)
         password = getpass.getpass(purpose + ' password (hidden): ')
         validate_passphrase(password)
         if getpass.getpass('Repeat ' + purpose.lower() + ' password (hidden): ') != password:
-            raise ValueError('Recovery passwords did not match')
+            raise ValueError(purpose + ' password entries did not match')
     return password
 
 
@@ -292,7 +321,11 @@ def default_destination(instance):
 
 
 def run_export(instance, settings, destination=None):
-    password = read_export_password()
+    password = read_recovery_password(
+        settings['name'], 'Recovery export',
+        'This password opens this copy of your server configuration, credentials and any included database. '
+        'Generate a fresh password for this export, separate from the nightly backup key password. '
+        'Keep the password for each older export you still have.')
     if destination is None:
         destination = default_destination(instance)
     fingerprint = export_recovery(instance, settings, destination, password)
@@ -300,30 +333,66 @@ def run_export(instance, settings, destination=None):
         'configuration_fingerprint': fingerprint, 'export': str(destination),
         'state': 'exported', 'off_machine_copy_confirmed': False,
     })
-    ui.subheading('Encrypted recovery export verified')
-    ui.note(str(destination))
-    ui.note('\nCopy this entire directory off the server. Save its password and location in your vault. '
-            'README.txt explains recovery. PASSWORD-MANAGER.txt lists what to retain.')
+    ui.success('Recovery export verified.')
+    show_export_download(destination, settings['name'])
+
+
+def show_export_download(destination, name):
+    ui.subheading('Download your encrypted recovery export')
+    ui.note('In a second SSH terminal on this server, sign in as your regular administrator. '
+            'Paste these lines together to make one private download in your home directory.')
+    command = shlex.join(['sudo', 'tar', '-C', str(destination), '-cf', '-', '.'])
+    ui.command(f'copy=$(mktemp --suffix=.tar "$HOME/opencj-{name}-XXXXXXXX") &&\n'
+               f'  {command} > "$copy" &&\n'
+               '  printf "Download this file: %s\\n" "$copy"')
+    ui.note('\nOn your computer, open SFTP with the same SSH host, port, user and key. '
+            'Download the file at the printed path. Save its location beside the recovery export '
+            'password in your vault. The .tar contains the encrypted files and their restore instructions.')
+
+
+def show_saved_download(receipt, name, instance):
+    destination = Path(receipt['export']) if receipt.get('export') else None
+    if destination and (destination / 'COMPLETE.json').is_file():
+        show_export_download(destination, name)
+    else:
+        ui.note('To create an encrypted export, run')
+        ui.command(shlex.join(['sudo', 'opencj', 'recovery', name, '--instance-dir', str(instance)]))
 
 
 def offer_recovery(instance, settings):
     """Run once per configuration; a declined/failed step can be retried without reinstalling."""
-    ui.note('\n' + password_manager_guide(instance, settings).rstrip())
-    import shlex
+    show_password_manager_guide(instance, settings)
+    migration = settings.get('migration', {})
+    if migration.get('ssh', {}).get('read_only_export'):
+        from migration_share import source_command
+        ui.heading('Revoke the migration reader key', context='IMPORTANT', important=True)
+        ui.note(f"On the SOURCE SERVER ({migration['ssh']['host']}), run this command in your "
+                "administrator terminal. Until revoked, the reader can download the migration snapshot.")
+        ui.command(source_command(migration, 'revoke', multiline=True))
+        ui.note('\nLook for “Read access revoked”. If you already saw that message for this reader, '
+                'this step is complete. Scheduled backups use a separate upload key.')
+    ui.subheading('Recovery export on this server')
     command = ('sudo opencj recovery ' + settings['name'] +
                ' --instance-dir ' + shlex.quote(str(instance)))
     fingerprint = configuration_fingerprint(instance, collect_files(instance))
     receipt = instance / 'recovery-handoff.json'
-    if receipt.exists() and read_json(receipt).get('configuration_fingerprint') == fingerprint:
-        ui.note('Recovery handoff already recorded. To create another export, run')
-        ui.command(command)
+    previous = read_json(receipt) if receipt.is_file() else {}
+    if previous.get('configuration_fingerprint') == fingerprint:
+        if previous.get('state') == 'exported':
+            show_saved_download(previous, settings['name'], instance)
+        else:
+            ui.note('Recovery export deferred. To return to it, run')
+            ui.command(command)
         return
     if not sys.stdin.isatty():
         ui.note('Recovery export pending. In an interactive SSH terminal, run')
         ui.command(command)
         return
+    ui.note('This export saves the server configuration and credentials for recovery. '
+            'You will create a separate password that opens this export.')
     if not ask_yes_no('Create an encrypted recovery export for ' + settings['name'] + ' now?', True):
-        save_json(receipt, {'configuration_fingerprint': fingerprint, 'state': 'deferred'})
+        previous.update(configuration_fingerprint=fingerprint, state='deferred')
+        save_json(receipt, previous)
         ui.note('Recovery export deferred. To return to it, run')
         ui.command(command)
         return
@@ -341,7 +410,10 @@ def main():
     parser.add_argument('--host-dir', type=Path, default=Path('/srv/opencj'))
     parser.add_argument('--instance-dir', type=Path, help='Explicit installation directory instead of host-dir/name')
     parser.add_argument('--inventory', type=Path, help=argparse.SUPPRESS)
-    parser.add_argument('--output', type=Path, help='New export directory; existing paths are never replaced')
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument('--guide', action='store_true',
+                        help='Show vault instructions and how to download the last completed export')
+    action.add_argument('--output', type=Path, help='New export directory; existing paths are never replaced')
     args = parser.parse_args()
     if args.name == '_pack':
         pack_files(args.instance_dir, read_json(args.inventory), sys.stdout.buffer)
@@ -359,9 +431,14 @@ def main():
             raise ValueError('Instance name differs from the selected installation')
         if settings['state'] != 'ready':
             raise ValueError('Finish setup before exporting recovery files')
+        if args.guide:
+            show_password_manager_guide(instance, settings)
+            receipt = instance / 'recovery-handoff.json'
+            show_saved_download(read_json(receipt) if receipt.is_file() else {}, settings['name'], instance)
+            return
         require_available(instance)
         verify_managed_files(instance, settings)
-        ui.note('\n' + password_manager_guide(instance, settings).rstrip())
+        show_password_manager_guide(instance, settings)
         run_export(instance, settings, args.output)
 
 

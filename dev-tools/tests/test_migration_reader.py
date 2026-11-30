@@ -157,6 +157,27 @@ class MigrationReaderTests(unittest.TestCase):
                 offsite.include_transfer_policy('reader', drop_in, {'permittty no'})
         self.assertEqual(main.read_bytes(), original)
 
+    def test_early_accept_confirmation_can_retry_or_pause_without_accepting(self):
+        plan = self.settings['migration']
+        manifest = self.root / 'manifest.json'
+        save_json(manifest, {'snapshot': 'fixture'})
+        plan['manifest_sha256'] = migration.sha256_file(manifest)
+
+        def transfer(command, **options):
+            remote_name = command[-2]
+            if remote_name == 'manifest.json':
+                Path(command[-1]).write_bytes(manifest.read_bytes())
+
+        with patch.object(migration, 'reader_transfer', side_effect=lambda cfg, name, dest: ['rsync', name, dest]), \
+                patch.object(migration, 'run', side_effect=transfer), \
+                patch.object(share, 'source_command', return_value='source-helper accept'), \
+                patch.object(sys.stdin, 'isatty', return_value=True), \
+                patch('builtins.input', side_effect=['', 'later']) as confirmations:
+            with self.assertRaisesRegex(RuntimeError, 'paused waiting for cutover-accepted.json'):
+                migration.read_source_receipt(self.root, plan, 'cutover-accepted.json', 'accept')
+        self.assertEqual(confirmations.call_count, 2)
+        self.assertNotIn('source_accepted', plan)
+
     def test_unreachable_source_does_not_prompt_for_cutover(self):
         with patch.object(migration, 'reader_transfer'), patch.object(migration, 'run', side_effect=RuntimeError('offline')), \
                 patch.object(share, 'source_command') as instruction:

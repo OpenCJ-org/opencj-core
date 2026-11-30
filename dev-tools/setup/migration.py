@@ -14,6 +14,7 @@ import shutil
 
 import terminal_ui as ui
 from assets import sha256_file, shared_assets_root, validate_assets
+from configuration import ask
 from operations import inspect_container, read_json, run, save_json, TRANSFER_TIMEOUT_SECONDS
 from operations import CommandFailed, OperationInProgress, require_migration_space
 from source import copy_file, database_inventory, export_source, resume_source, FORMAT_VERSION
@@ -112,45 +113,58 @@ def reader_transfer(migration, remote, destination):
             '-e', shlex.join(ssh_arguments(migration)), f"{ssh['user']}@{ssh['host']}:{remote}", str(destination)]
 
 
-def read_source_receipt(instance, migration, filename, action):
+def prompt_source_action(migration, filename, action):
     from migration_share import source_command
-    with tempfile.TemporaryDirectory(dir=instance) as directory:
-        path = Path(directory) / filename
-        command = reader_transfer(migration, filename, path)
-        log = instance / 'migration-transfer.log'
-        try:
-            run(command, log=log)
-        except RuntimeError:
+    if action == 'publish':
+        ui.heading('Publish the migration snapshot', context='SOURCE SERVER')
+        if migration['intent'] == 'cutover':
+            ui.warning('Cutover leaves the selected source game and database stopped during the move.')
+        else:
+            ui.note('A rehearsal takes a snapshot and restores the original source state.')
+        success = 'Snapshot available for read-only download'
+    else:
+        ui.heading('Accept the cutover', context='SOURCE SERVER')
+        ui.warning('The destination database has been restored. Accepting commits the move and '
+                   'disables automatic rollback to this snapshot.')
+        success = 'Cutover accepted'
+    ui.note('\nIn your administrator terminal on the source, run the whole command below.')
+    ui.command(source_command(migration, action, multiline=True))
+    ui.note(f'\nWait for “{success}” on the source. This installer will then read {filename}.')
+    if not sys.stdin.isatty():
+        raise RuntimeError(f'Waiting for {filename}. Run the printed {action} command on the source, then resume.')
+    if ask('Press Enter to check again, or type later to resume another time', 'check',
+           choices=('check', 'later')) == 'later':
+        raise RuntimeError(f'Migration paused waiting for {filename}. Rerun the same install command to resume.')
+
+
+def read_source_receipt(instance, migration, filename, action):
+    log = instance / 'migration-transfer.log'
+    while True:
+        with tempfile.TemporaryDirectory(dir=instance) as directory:
+            staging = Path(directory)
+            path = staging / filename
+            command = reader_transfer(migration, filename, staging)
+            # An absent source file is expected while the operator is working. A failed
+            # SSH connection must not look like permission to commit the cutover.
+            command.insert(1, '--ignore-missing-args')
+            try:
+                run(command, log=log)
+            except RuntimeError as error:
+                if action == 'accept':
+                    ui.warning(f'Could not fetch {filename} from the source. See {log}')
+                    raise RuntimeError(f'Could not fetch {filename}. {error}') from error
+                # The reader account itself is created by the first publish command.
+                ui.note(f'The migration reader could not fetch {filename}. Connection details are in {log}.')
+            else:
+                if path.is_file():
+                    return read_json(path)
+                ui.note(f'Waiting for {filename} on the source.')
             if action == 'accept':
-                # An outage is not a reason to commit a cutover. Check the pinned
-                # reader can still serve the same export before asking the operator.
-                manifest = Path(directory) / 'manifest.json'
+                manifest = staging / 'manifest.json'
                 run(reader_transfer(migration, 'manifest.json', manifest), log=log)
                 if sha256_file(manifest) != migration['manifest_sha256']:
                     raise ValueError('The published snapshot differs from the restored snapshot')
-            if action == 'publish':
-                ui.heading('Publish the migration snapshot', context='SOURCE SERVER')
-                if migration['intent'] == 'cutover':
-                    ui.warning('Cutover stops the selected source game and database. They stay stopped during the move.')
-                else:
-                    ui.note('A rehearsal pauses the source game for the snapshot, then restores its previous map '
-                            'and database write settings.')
-            else:
-                ui.heading('Accept the cutover', context='SOURCE SERVER')
-                ui.warning('The destination database has been restored. Accepting commits the move and '
-                           'disables automatic rollback to this snapshot.')
-            ui.note('\nIn your administrator terminal on the source, run the whole command below.')
-            ui.command(source_command(migration, action, multiline=True))
-            if not sys.stdin.isatty():
-                raise RuntimeError('Source action required. Run the printed command on the source, then retry.') from None
-            input(ui.question('Press Enter here after the source command succeeds'))
-            try:
-                run(command, log=log)
-            except RuntimeError:
-                ui.note('The source file is still unavailable. Check that the source command succeeded '
-                        'and that SSH on the selected port allows the printed reader account. See ' + str(log))
-                raise
-        return read_json(path)
+        prompt_source_action(migration, filename, action)
 
 
 def prepare_bundle(instance, settings):

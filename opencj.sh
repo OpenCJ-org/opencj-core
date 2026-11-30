@@ -24,6 +24,7 @@ usage() {
         '  sudo opencj add-server                      Add another server to this machine' \
         '  sudo opencj maps add SOURCE | maps list     Add or update a custom map' \
         '  sudo opencj restore NAME BACKUP.sql.gz      Replace a server'"'"'s data with a backup' \
+        '  sudo opencj recovery NAME --guide           Show vault items and download the last recovery export' \
         '  sudo opencj recovery NAME                   Encrypted credentials, configuration, drafts and SQL export' \
         '  sudo opencj refresh NAME                    Fresh copy of the source (for example acceptance)' \
         '  sudo opencj install                         Recheck all servers and finish interrupted work' \

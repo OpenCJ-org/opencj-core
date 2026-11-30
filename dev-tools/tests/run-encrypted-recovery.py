@@ -114,7 +114,7 @@ def exercise_automatic_backup(instance, settings, evidence):
     legacy = directory / '20200101T033000Z.sql.gz'
     legacy_payload = gzip.compress(b'synthetic historical player login credential')
     legacy.write_bytes(legacy_payload)
-    with patch.object(recovery, 'read_export_password', side_effect=AssertionError('Nightly password prompt')):
+    with patch.object(recovery, 'read_recovery_password', side_effect=AssertionError('Nightly password prompt')):
         maintenance.run_backup(instance)
     assert not legacy.exists()
     receipt = json.loads((instance / 'last-backup.json').read_text())
