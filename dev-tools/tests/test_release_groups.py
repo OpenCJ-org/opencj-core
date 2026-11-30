@@ -150,6 +150,15 @@ class SingleGroupUpgradeTests(ReleaseGroupFixture):
             self.run_upgrade(lambda: manage.upgrade_one_group(self.host, 'missing', assume_yes=True))
         self.assertEqual(self.fenced_owners, [])
 
+    def test_unfinished_upgrade_to_another_release_is_refused_before_fencing(self):
+        self.add_server('acceptance', upgrade={'from': OLDER_RELEASE, 'to': NEWER_RELEASE, 'stage': 'built'})
+        self.save_plan('acceptance')
+        before = (self.host / 'acceptance/installation.json').read_bytes()
+        with self.assertRaisesRegex(ValueError, 'unfinished upgrade to ' + NEWER_RELEASE):
+            self.run_upgrade(lambda: manage.upgrade_one_group(self.host, 'acceptance', assume_yes=True))
+        self.assertEqual(self.fenced_owners, [], 'The group must keep running')
+        self.assertEqual((self.host / 'acceptance/installation.json').read_bytes(), before)
+
     def test_repeated_named_upgrade_only_records_the_managing_checkout(self):
         self.add_server('acceptance', release=manage.RELEASE)
         self.save_plan('acceptance')

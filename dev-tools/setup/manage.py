@@ -689,6 +689,12 @@ def upgrade_one_group(host, name, *, assume_yes):
     owner, members = next((owner, members) for owner, members in database_groups(host)
                           if any(directory == instance for directory, settings in members))
     names = [settings['name'] for directory, settings in members]
+    # Refused before fencing: resuming another release's stages here would stop the group for nothing.
+    for directory, settings in members:
+        unfinished_release = settings.get('upgrade', {}).get('to', RELEASE)
+        if unfinished_release != RELEASE:
+            raise ValueError(settings['name'] + ' has an unfinished upgrade to ' + unfinished_release
+                             + '; finish it from that release\'s checkout first. Nothing was changed.')
     if len(names) > 1:
         print('These servers share one database and are upgraded together: ' + ', '.join(names), flush=True)
         if not assume_yes and not ask_yes_no('Upgrade all of them to ' + RELEASE + '?', False):
