@@ -4,23 +4,17 @@ The editor supports published routes, alternative landing areas, moving-platform
 references and saved drafts. Inspect detected geometry before confirming it.
 Checkpoint data and earned player history must survive editor changes.
 
-## Enable on a development server
+## Access
 
 Use the [fresh setup or upgrade procedure](../../setup/development.md) to bring the
-database to the complete recorded migration set before enabling the editor.
+database to the complete recorded migration set before using the editor.
 Restarting a database does not apply migrations.
-
-Add these settings to the game server configuration, then reload the map:
-
-```text
-set opencj_checkpoint_editor 1
-```
 
 A logged-in account needs the `cpedit` [permission](../permissions.md) for
 checkpoint editing. Grant it in game with `!permissions grant <player> cpedit`.
-Per-player editor allowlists are no longer used. The editor still requires opencj_checkpoint_editor 1.
-Disable the editor on normal public servers. Use matching native code, scripts
-and compiled client assets; the current property panel uses client UI assets.
+This permission is the only gate, on development and installed servers alike.
+Use matching native code, scripts and compiled client assets; the current
+property panel uses client UI assets.
 See [native/script deployment](../../operations/native-scripts.md).
 
 ## Create a route
