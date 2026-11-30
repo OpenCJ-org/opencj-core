@@ -596,7 +596,7 @@ download modes, HTTPS routing, prompts, shared assets, firewall rules, crash ale
 and map validation) covers account-scoped backup receiver SSH configuration and repeat setup, transfer checksums, runtime retry preservation,
 accepted-database replacement refusal, player guards, topology dependencies,
 website grant boundaries and backup stream/retention limits. Migration reader tests cover
-export membership, cutover receipt checks, scoped SSH configuration and rollback, saved-plan
+export membership, cutover receipt checks and repeat confirmation, bounded source lock contention, vault commands and private export downloads, scoped SSH configuration and rollback, saved-plan
 conversion, agent ownership and recovery of a database started for an offline source export. Prompt checks exercise the SteamCMD-to-source handoff at narrow
 terminal widths and execute the displayed multiline command against a synthetic argument recorder.
 
