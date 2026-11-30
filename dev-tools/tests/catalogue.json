@@ -4,7 +4,7 @@
     {
       "id": "setup-unit",
       "category": "portable",
-      "description": "Guided setup, per-server wizard section progress, SSH terminal rendering and plain output, configuration/migration preservation, source paths, CSV player guards, confirmed SSH host keys and source privilege detection, Ubuntu/Debian host policies, root/sudo SSH hardening, idle Bash logout and recovery with running-container links.",
+      "description": "Guided setup, per-server wizard section progress, SSH terminal rendering and plain output, configuration/migration preservation, source paths, CSV player guards, confirmed SSH host keys and source privilege detection, Ubuntu/Debian host policies, root/sudo SSH hardening, single-key copy and port-change hints, idle Bash logout and recovery with running-container links.",
       "requires": "Python 3, Git and Bash with PTYs on Linux; no initialized installation.",
       "effects": "Temporary files and bounded synthetic subprocesses, including real Bash prompt timeout tests; mocked external administration commands.",
       "files": [
