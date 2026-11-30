@@ -16,6 +16,7 @@ import time
 from operations import run, write_private
 from accounts import provision_owned_account, provision_game_account, GAME_CONNECTION_LIMIT
 import linux_accounts
+import terminal_ui as ui
 import fast_downloads
 import database_owner
 import migration
@@ -555,7 +556,7 @@ def check_ready(instance, settings):
         if sha256_file(Path(settings['website_compose'])) != settings['website_hash']:
             raise RuntimeError('Website definition changed; existing project preserved')
     (instance / 'failure.txt').unlink(missing_ok=True)
-    print(f"Verified {settings['name']} ({RELEASE}); configuration, data and running processes preserved.")
+    ui.success(f"Verified {settings['name']} ({RELEASE}); configuration, data and running processes preserved.")
 
 
 def ensure_database_image(instance):

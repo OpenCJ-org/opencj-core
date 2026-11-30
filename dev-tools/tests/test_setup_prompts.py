@@ -2,6 +2,8 @@
 
 from contextlib import redirect_stdout
 import io
+import os
+import re
 from pathlib import Path
 import sys
 import tempfile
@@ -17,6 +19,7 @@ import maintenance
 import migration
 import ssh_trust
 import source_access
+import terminal_ui
 
 # Synthetic public key material; no account or private credential is involved.
 HOST_KEY = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPBNM5HHAhq+WpTbMFZY5G1j9amBMpGYjtRo+K5kcpk8'
@@ -31,6 +34,34 @@ class SetupPromptTests(unittest.TestCase):
         capture = redirect_stdout(self.output)
         capture.__enter__()
         self.addCleanup(capture.__exit__, None, None, None)
+
+    def test_narrow_terminal_preserves_defaults_and_color_is_optional(self):
+        label = 'How many players can join this server?'
+        with patch.object(sys.stdin, 'isatty', return_value=True), \
+                patch.object(self.output, 'isatty', return_value=True), \
+                patch.dict(os.environ, {'TERM': 'xterm', 'COLUMNS': '32'}, clear=True):
+            colored = terminal_ui.question(label, 32)
+            plain = re.sub(r'\x1b\[[0-9;]*m', '', colored)
+            self.assertNotEqual(plain, colored)
+            self.assertTrue(plain.strip().startswith('? '))
+            self.assertIn('[32]', plain)
+            self.assertLessEqual(max(map(len, plain.splitlines())), 32)
+            for override in ({'NO_COLOR': '1'}, {'TERM': 'dumb'}):
+                with patch.dict(os.environ, override):
+                    self.assertEqual(terminal_ui.question(label, 32), plain)
+
+    def test_redirected_output_has_no_terminal_escapes_or_empty_default(self):
+        with patch.dict(os.environ, {'TERM': 'xterm'}):
+            terminal_ui.heading('main-eu', context='SERVER 1/2')
+            terminal_ui.option('new', 'Start with an empty database.')
+            terminal_ui.warning('Choose one of: new, migrate')
+            terminal_ui.success('Installation verified')
+            self.assertEqual(terminal_ui.question('Country (blank for unknown)'), 'Country (blank for unknown): ')
+        text = self.output.getvalue()
+        self.assertIn('SERVER 1/2', text)
+        self.assertIn('! Choose one', text)
+        self.assertIn('[ok]', text)
+        self.assertNotIn('\x1b', text)
 
     def test_development_source_derives_dev_tools_on_source_machine(self):
         with patch('builtins.input', side_effect=['/opt/source/opencj-core/', 'development']) as answers:
@@ -155,7 +186,7 @@ class SetupPromptTests(unittest.TestCase):
         prompts = []
         def answer(label):
             prompts.append(label)
-            if label.startswith('Database or migration:'):
+            if label.startswith('Database or migration'):
                 self.assertNotIn('copy', label)
                 self.assertNotIn('share', label)
                 return 'new'
@@ -176,7 +207,7 @@ class SetupPromptTests(unittest.TestCase):
         self.assertEqual(settings['downloads'], {'mode': 'managed', 'port': 8081})
         self.assertEqual(settings['database']['mode'], 'new')
         self.assertFalse(any('bind' in text.lower() or 'known_hosts' in text for text in prompts))
-        self.assertEqual(sum('Database or migration:' in text for text in prompts), 1)
+        self.assertEqual(sum('Database or migration' in text for text in prompts), 1)
 
     def test_multi_server_plan_assigns_distinct_http_ports_before_installing(self):
         settings = [{'name': 'main-eu', 'port': 28960, 'database': {'mode': 'new'}},

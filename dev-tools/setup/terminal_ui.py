@@ -1,0 +1,61 @@
+"""Line-oriented presentation for the setup wizard on an SSH terminal."""
+
+import os
+import shutil
+import sys
+import textwrap
+
+
+def accent(text, code, *, stream=None):
+    stream = sys.stdout if stream is None else stream
+    if not stream.isatty() or 'NO_COLOR' in os.environ or os.environ.get('TERM') == 'dumb':
+        return text
+    return f'\033[{code}m{text}\033[0m'
+
+
+def columns():
+    # Cap prose length on wide terminals and let narrow SSH windows wrap naturally.
+    return max(16, min(88, shutil.get_terminal_size().columns))
+
+
+def heading(title, *, context=''):
+    prefix = accent(context + '  /  ', '36') if context else ''
+    print('\n' + prefix + accent(title, '1;36'), flush=True)
+
+
+def note(text):
+    print(textwrap.fill(text, width=columns(), initial_indent='  ', subsequent_indent='  ',
+                        break_long_words=False, break_on_hyphens=False), flush=True)
+
+
+def option(word, description):
+    prefix = '  ' + word.ljust(10) + '  '
+    # Wrap before styling so invisible color sequences never affect alignment.
+    row = textwrap.fill(description, width=columns(), initial_indent=prefix,
+                        subsequent_indent=' ' * len(prefix), break_long_words=False, break_on_hyphens=False)
+    print(row.replace(word, accent(word, '1'), 1), flush=True)
+
+
+def question(label, default='', *, hidden=False):
+    stream = sys.stderr if hidden else sys.stdout
+    suffix = f' [{default}]' if default != '' else ''
+    if not stream.isatty() or not sys.stdin.isatty():
+        return label + suffix + ': '
+
+    width = columns()
+    lines = textwrap.wrap(label, width=max(12, width - 4), break_long_words=False,
+                          break_on_hyphens=False)
+    prompt = '\n' + accent('?', '1;36', stream=stream) + ' ' + '\n  '.join(lines)
+    if suffix and len(lines[-1]) + len(suffix) + 4 > width:
+        prompt += '\n '
+    return prompt + accent(suffix, '1;32', stream=stream) + ': '
+
+
+def warning(text):
+    message = textwrap.fill(text, width=columns(), initial_indent='! ', subsequent_indent='  ',
+                            break_long_words=False, break_on_hyphens=False)
+    print(accent('! ', '1;33') + message[2:], flush=True)
+
+
+def success(text):
+    print(accent('[ok] ', '1;32') + text, flush=True)

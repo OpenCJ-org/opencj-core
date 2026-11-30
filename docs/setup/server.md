@@ -103,6 +103,11 @@ The standalone script from a **published** release clones its exact tag into
 The script never falls back to a moving branch. Do not pipe an unreviewed network
 response into a root shell.
 
+In an SSH terminal, the wizard groups questions by server and shows progress such as
+`SERVER 1/3`. A `?` marks the current question, brackets show its Enter default,
+and `!` marks a warning or an answer to correct. Set `NO_COLOR=1` in the installer
+environment for a monochrome session. Redirected output uses plain text.
+
 The default host wizard asks which servers to create, initially suggesting
 `main-eu,acceptance,map-test`. It collects each instance's display name, distinct
 ports, 32-player limit, private/public access, whether it runs only on demand and

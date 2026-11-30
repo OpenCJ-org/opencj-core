@@ -10,6 +10,8 @@ import re
 import secrets
 import socket
 
+import terminal_ui as ui
+
 RELEASE = 'beta-0.1.0'
 MYSQL_IMAGE = 'mysql:8.0@sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b'
 
@@ -40,26 +42,26 @@ def ask(label, default='', *, parse=None, choices=None):
         print(label + ': ' + str(choices[0]) + ' (only available choice)', flush=True)
         return parse(choices[0]) if parse else choices[0]
     while True:
-        answer = input(f'{label} [{default}]: ').strip() or str(default)
+        answer = input(ui.question(label, default)).strip() or str(default)
         if choices and answer not in choices:
-            print('Choose one of: ' + ', '.join(choices), flush=True)
+            ui.warning('Choose one of: ' + ', '.join(choices))
             continue
         if parse is None:
             return answer
         try:
             return parse(answer)
         except ValueError as error:
-            print('Invalid answer: ' + str(error), flush=True)
+            ui.warning('Invalid answer: ' + str(error))
 
 
 def ask_secret(label, *, parse):
     """Validate a hidden answer without discarding the rest of the questionnaire."""
     while True:
-        answer = getpass.getpass(label + ' (hidden): ').strip()
+        answer = getpass.getpass(ui.question(label + ' (hidden)', hidden=True)).strip()
         try:
             return parse(answer)
         except ValueError as error:
-            print('Invalid answer: ' + str(error), flush=True)
+            ui.warning('Invalid answer: ' + str(error))
 
 def ask_game_port(label, default, *, reserved_ports=()):
     def parse(text):
@@ -164,9 +166,8 @@ def check_on_demand(instances):
 def collect_downloads(name, *, reserved_ports=()):
     from fast_downloads import DEFAULT_PORT
     port = choose_port(DEFAULT_PORT, reserved_ports=reserved_ports)
-    print('Fast game downloads for ' + name + ' will be configured automatically on TCP port ' + str(port)
-          + '. The game authorizes each file for players allowed to join. The optional website publishes '
-          'its selected main pool separately.', flush=True)
+    ui.note(f'{name} will use TCP {port} for protected fast downloads. '
+            'The optional website publishes its selected map pool separately.')
     return {'mode': 'managed', 'port': port}
 
 def collect_discord(name):
@@ -352,14 +353,12 @@ def collect_database(mode=None):
     return database
 
 def collect_ssh():
-    print('Connect FROM this machine TO the existing/source server. Use an account that can administer '
-          'that source.\n'
-          'The private key must be a file on THIS machine. Enter its path, never key contents.\n'
-          'For a password-protected private key, first unlock it with ssh-add in an SSH agent available '
-          'to setup. SSH runs non-interactively and cannot ask for its passphrase.\n'
-          'When using sudo, preserve that agent with: sudo --preserve-env=SSH_AUTH_SOCK bash opencj.sh install\n'
-          'Setup will fetch the source host key and ask you to verify its fingerprint.',
-          flush=True)
+    ui.heading('SSH connection to the source')
+    ui.note('Connect from this machine to the existing server using an account that can administer it. '
+            'Enter the path to a private key on this machine. Setup will ask you to verify the source fingerprint.')
+    ui.note('For a password-protected key, unlock it with ssh-add first. '
+            'When running setup with sudo, pass the unlocked agent through with this command:')
+    print('    sudo --preserve-env=SSH_AUTH_SOCK bash opencj.sh install', flush=True)
     ssh = {
         'host': ask('SOURCE SSH hostname or IP address', parse=validate_host),
         'port': ask_port('SOURCE SSH port', 22),
@@ -420,9 +419,9 @@ def collect_migration_paths():
     print('The SOURCE is the existing server you are copying FROM. These paths belong to that machine.\n'
           'Its OpenCJ checkout contains opencj.sh and the tools used to export its data.', flush=True)
     root = ask('OpenCJ checkout directory on the SOURCE machine', parse=source_directory)
-    print('Source setup type:\n'
-          '  development: the older manual/development setup (for example, started with dev.py).\n'
-          '  installed: a server created using opencj.sh, with its own server folder.', flush=True)
+    ui.heading('Source installation')
+    ui.option('development', 'A development server started with dev.py.')
+    ui.option('installed', 'A server created with opencj.sh, with its own installation folder.')
     kind = ask('How was the SOURCE server set up? development / installed', 'installed',
                choices=('development', 'installed'))
     if kind == 'development':
@@ -436,15 +435,13 @@ def collect_migration_paths():
     return {'source_root': root, 'source_instance': instance}
 
 def collect_migration_intent():
-    print('Migration intent:\n'
-          '  rehearsal: make a complete independent copy, then resume the original server.\n'
-          '    The new server starts private; you can open it later with opencj configure.\n'
-          '  cutover: move service to this machine, leaving the original game and database stopped.\n'
-          'Both pause the original game and freeze database writes while copying a consistent snapshot.\n'
-          'Files and database volumes on the original machine are preserved. Neither option keeps '
-          'the two databases in sync.\n'
-          'After a successful cutover, you may restart the old development server as a separate '
-          'environment; wait until destination setup has finished successfully.', flush=True)
+    ui.heading('What happens to the source server?')
+    ui.warning('Both options pause the source game and freeze database writes to take a consistent snapshot.')
+    ui.option('rehearsal', 'Create an independent, private copy, then resume the source. '
+              'You can open the copy later with sudo opencj configure.')
+    ui.option('cutover', 'Move service here and leave the source game and database stopped. '
+              'After setup succeeds, you can restart the old development server separately.')
+    ui.note('Both preserve the original files and database volumes. Later changes do not sync.')
     return ask('Migration intent: rehearsal / cutover', 'rehearsal', choices=('rehearsal', 'cutover'))
 
 def parse_player_allowlist(text):
@@ -492,7 +489,7 @@ def collect_auth_token(current=''):
     print('Blank keeps the current token; "off" disables registration. Without a token, use direct connect.',
           flush=True)
     while True:
-        token = getpass.getpass('CoD4x token (hidden): ').strip()
+        token = getpass.getpass(ui.question('CoD4x token (hidden)', hidden=True)).strip()
         if not token:
             return current
         if token == 'off':

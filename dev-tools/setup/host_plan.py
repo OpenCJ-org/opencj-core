@@ -8,6 +8,9 @@ import re
 import subprocess
 import sys
 
+import terminal_ui as ui
+from configuration import RELEASE
+
 from configuration import ask, ask_int, ask_on_demand, ask_port, ask_yes_no, choose_port, collect_database
 from configuration import collect_asset_input, collect_discord, collect_new_access
 from configuration import collect_migration_players, ask_game_port, configured_ports, validate_map, safe_cvar, archive_checksum, migration_bundle
@@ -55,18 +58,19 @@ def collect_migration():
     return result
 
 
-def collect_instance(index, name, instances, used_ports):
+def collect_instance(index, name, instances, used_ports, *, total=None):
     """All questions for one server; nothing is created yet."""
-    print('\n== ' + name + ' ==', flush=True)
+    context = f'SERVER {index + 1}/{total}' if total else 'SERVER'
+    ui.heading(name, context=context)
     default_port = choose_port(28960 + index)
     while default_port in used_ports:
         default_port = choose_port(default_port + 1)
     settings = {
-        'name': name, 'hostname': ask('Server display name (shown to players)', 'OpenCJ ' + name, parse=safe_cvar),
-        'port': ask_game_port('Game port for ' + name + ' (TCP and UDP)', default_port, reserved_ports=used_ports),
-        'address': ask('Address players connect to, for example eu.opencj.org (blank: the IP address)', '',
+        'name': name, 'hostname': ask('Display name shown to players', 'OpenCJ ' + name, parse=safe_cvar),
+        'port': ask_game_port('Game port (TCP and UDP)', default_port, reserved_ports=used_ports),
+        'address': ask('Join address (DNS or IPv4, blank uses this machine\'s IP)', '',
                        parse=parse_address),
-        'location': ask('Country code for the server browser, for example NL (blank: unknown)',
+        'location': ask('Server browser country (two letters, e.g. DE, blank for unknown)',
                         '', parse=validate_location_text),
         'bind_ip': '0.0.0.0',
         'slots': ask_int('Player slots', 32, 1, 32),
@@ -77,23 +81,18 @@ def collect_instance(index, name, instances, used_ports):
         default = 'migrate'
     elif name == 'acceptance':
         default = 'copy'
-    if index == 0:
-        print('Migration copies the database, usermaps, compiled OpenCJ assets and persistent files '
-              '(including checkpoint drafts) into a new installation.\n'
-              'You choose later whether to copy the base CoD4 files or download them fresh with SteamCMD.\n'
-              'Other servers on this machine can reuse the installed assets; database sharing is a '
-              'separate choice.', flush=True)
     choices = DATABASE_CHOICES if instances else tuple(
         value for value in DATABASE_CHOICES if value not in ('copy', 'share'))
-    print('Database choices:\n'
-          '  new: a separate, empty database.\n'
-          '  migrate: copy an existing server, including database, maps, mod and checkpoint drafts.\n'
-          '  restore: import a migration bundle already stored on THIS machine.', flush=True)
+    ui.heading('Database and assets', context=name)
+    ui.option('new', 'Start with a separate, empty database.')
+    ui.option('migrate', 'Bring over the database, maps, compiled mod and checkpoint drafts. '
+              'Later, choose copied or fresh SteamCMD base game files.')
+    ui.option('restore', 'Import an exported migration bundle already on this machine.')
     if instances:
-        print('  copy: independent snapshot of an earlier server in this list; later changes do not sync.\n'
-              '  share: use an earlier server\'s LIVE database; players, standings and admin permissions '
-              'remain shared.', flush=True)
-    choice = ask('Database or migration: ' + ' / '.join(choices), default, choices=choices)
+        ui.option('copy', 'Take an independent snapshot of an earlier server. Later changes do not sync.')
+        ui.option('share', 'Use the live database of an earlier server, including its players, '
+                  'standings and admin permissions.')
+    choice = ask('Database or migration', default, choices=choices)
     if choice in ('copy', 'share'):
         owners = [item['name'] for item in instances]
         reference = ask('Earlier server in this list whose data to ' + choice, owners[0], choices=owners)
@@ -129,11 +128,13 @@ def collect_instance(index, name, instances, used_ports):
                     settings[kind + '_sha256'] = ask(
                         kind.title() + ' archive SHA-256 checksum (64 hex characters from its provider)',
                         parse=archive_checksum)
+    ui.heading('Access and services', context=name)
     collect_new_access(settings)
     settings['downloads'] = collect_downloads(name, reserved_ports=used_ports | {settings['port']})
     settings['discord'] = collect_discord(name)
     from maintenance import collect_database_maintenance
     owns_database = choice in ('new', 'migrate', 'restore', 'copy')
+    ui.heading('Database maintenance', context=name)
     settings.update(collect_database_maintenance(name, owns_database=owns_database))
     return settings
 
@@ -147,11 +148,11 @@ def keep_running(instances, name, reason):
 
 
 def collect_website_choice(instances):
+    ui.heading('Website', context='HOST')
     if not ask_yes_no('Run the OpenCJ website on this machine?', False):
         return
-    print('The website publishes downloads only for maps in the selected server database pool. '
-          'Choose your main server for main-pool maps only. Fast downloads while joining a game '
-          'are configured separately and always available.', flush=True)
+    ui.note('Choose your main server to publish its map pool and statistics. '
+            'Fast downloads while joining a game work independently of the website.')
     names = [item['name'] for item in instances]
     selected = ask('Server whose database and statistics the website will show', names[0], choices=names)
     settings = next(item for item in instances if item['name'] == selected)
@@ -169,7 +170,7 @@ def collect_host_settings(plan):
     from firewall import collect_firewall
     from maintenance import collect_alerts, collect_updates
     from ssh_hardening import collect_ssh_hardening
-    print('\n== This machine ==', flush=True)
+    ui.heading('Updates, firewall and SSH access', context='HOST')
     plan['security_updates'] = collect_updates()
     plan['firewall'] = collect_firewall()
     plan['ssh_hardening'] = collect_ssh_hardening()
@@ -187,7 +188,7 @@ def database_summary(settings):
 
 
 def print_summary(plan):
-    print('\nSummary', flush=True)
+    ui.heading('Review your installation', context='PLAN')
     for settings in plan['instances']:
         extras = []
         if settings.get('downloads', {}).get('mode') == 'managed':
@@ -209,9 +210,14 @@ def print_summary(plan):
             extras.append('address ' + settings['address'])
         if settings.get('on_demand'):
             extras.append('off until started')
-        print(f"  {settings['name']:14} port {settings['port']:<5} "
-              f"{'public' if settings['public'] else 'private':7} database: {database_summary(settings):22} "
-              f"downloads: {settings['downloads']['mode']:8} {', '.join(extras)}", flush=True)
+        ui.heading(settings['name'])
+        access = 'public' if settings['public'] else 'private'
+        ui.note(f"Game port {settings['port']}  |  {access}  |  Database: {database_summary(settings)}")
+        if settings['downloads']['mode'] != 'managed':
+            extras.append('downloads: ' + settings['downloads']['mode'])
+        if extras:
+            ui.note('  /  '.join(extras))
+    ui.heading('Host settings')
     updates = plan['security_updates']
     print('  Security updates: ' + ('daily ' + updates['time'] + (', reboot when needed'
                                     if updates.get('reboot') else '') if updates['enabled'] else 'off'), flush=True)
@@ -237,15 +243,17 @@ def parse_instance_names(text):
 
 def collect_plan():
     """Collect topology and host choices, then confirm before creating game services."""
-    print('Press Enter to keep a value shown in [brackets]. Questions under each server name apply '
-          'to that server; machine-wide questions come afterwards.\n'
-          'An instance is one named game server and its configuration folder.', flush=True)
-    names = ask('Server names to create (CSV: lowercase letters, digits, hyphens; main-* gets production defaults)', 'main-eu,acceptance,map-test',
-                parse=parse_instance_names)
+    ui.heading('Server setup', context='OpenCJ ' + RELEASE)
+    ui.note('Press Enter to accept [defaults]. Configure each game server, then the host, '
+            'and review your choices before installation.')
+    ui.heading('Choose your servers')
+    ui.note('Use comma-separated names: lowercase letters, digits and hyphens. '
+            'Names starting with main- get production defaults.')
+    names = ask('Server names', 'main-eu,acceptance,map-test', parse=parse_instance_names)
     instances = []
     used_ports = set()
     for index, name in enumerate(names):
-        settings = collect_instance(index, name, instances, used_ports)
+        settings = collect_instance(index, name, instances, used_ports, total=len(names))
         used_ports.update(configured_ports(settings))
         instances.append(settings)
     collect_website_choice(instances)
@@ -357,7 +365,7 @@ def apply_host_configuration(host, plan, record):
 
 
 def install_instances(host, plan, record):
-    for raw_settings in plan['instances']:
+    for position, raw_settings in enumerate(plan['instances'], start=1):
         name = raw_settings['name']
         instance = host / name
         arguments = [sys.executable, '-B', str(ROOT / 'dev-tools/setup/install.py'),
@@ -370,7 +378,7 @@ def install_instances(host, plan, record):
                 resolved['public_ipv4'] = plan['public_ipv4']
             save_json(answers, resolved)
             arguments.extend(['--config', str(answers)])
-        print('Setting up ' + name + '...', flush=True)
+        ui.heading(name, context=f"INSTALL {position}/{len(plan['instances'])}")
         try:
             result = subprocess.run(arguments, timeout=INSTANCE_SETUP_TIMEOUT_SECONDS)
             if result.returncode:
@@ -448,7 +456,7 @@ def main():
             import dns_guide
             dns_guide.wait_for_website_dns(plan)
         install_instances(host, plan, record)
-        print('All selected instances are ready. Private connection details are in their installation directories.')
+        ui.success('All selected instances are ready. Private connection details are in their installation directories.')
         print('Next: sudo opencj status, then sudo opencj alerts (it also prints how another machine can'
               ' report an outage of this one). Daily operation: docs/operations/server-administration.md')
 
