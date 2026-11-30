@@ -119,16 +119,22 @@ _updateProgress()
         {
             route = "Shared";
         }
+        routeChoices = [];
+        if (!self openCJ\playerRuns::isRunFinished())
+        {
+            routeChoices = self openCJ\checkpointPointers::nextRouteChoices();
+        }
+        // The map's virtual start has no route and is not marked as a branch, so the
+        // check above misses it, yet its first checkpoints can already split into routes.
+        if (!isDefined(route) && routeChoices.size > 1)
+        {
+            route = "Shared";
+        }
         if(isDefined(route))
         {
             // Route
             self.statistics[level.statisticsStrings_route] = route;
-            self.statistics[level.statisticsStrings_routeChoices] = [];
-            if (!self openCJ\playerRuns::isRunFinished())
-            {
-                self.statistics[level.statisticsStrings_routeChoices] =
-                    self openCJ\checkpointPointers::nextRouteChoices();
-            }
+            self.statistics[level.statisticsStrings_routeChoices] = routeChoices;
 
             // Progress
             if (self openCJ\playerRuns::isRunFinished())

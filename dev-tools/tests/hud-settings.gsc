@@ -369,6 +369,22 @@ checkRouteChoices(player)
     check(visibleText(player openCJ\statistics::getRouteAndProgress()) ==
               "Route: Shared\nProgress: 0 / 5 (0'/.)",
           "without a choice the route line is unchanged");
+
+    // At the map start the current checkpoint is the virtual start: no route, no id and
+    // no hasChildren flag. Its first checkpoints can still split into named routes.
+    mapStart = spawnStruct();
+    mapStart.childs = [];
+    mapStart.childs[0] = easy;
+    mapStart.childs[1] = hard;
+    mapStart.checkpointsFromStart = 0;
+    mapStart.checkpointsTillEnd = 5;
+    player.checkpoints_checkpoint = mapStart;
+    player.playerRuns_runStarted = true;
+    player openCJ\statistics::onCheckpointsChanged();
+    startText = visibleText(player openCJ\statistics::getRouteAndProgress());
+    check(startText == "Route: Easy / Hard\nProgress: 0 / 5 (0'/.)",
+          "the map start lists its route choices before any checkpoint is passed (got: " + startText + ")");
+    player.playerRuns_runStarted = undefined;
     player.sessionState = "spectator";
 }
 
