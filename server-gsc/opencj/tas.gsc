@@ -7,11 +7,12 @@ onInit()
     // TODO: soft TAS
 }
 
+// TAS launchers repeat !hardtas to keep every run marked, so the outcomes that change
+// nothing (not in a run, or already marked) stay silent instead of filling the chat.
 _onCommandHardTAS(args)
 {
     if (!self openCJ\playerRuns::modeDetectionActive())
     {
-        self sendLocalChatMessage("This command can only be used during a run", true);
         return;
     }
 
@@ -38,10 +39,7 @@ _onCommandHardTAS(args)
         self sendLocalChatMessage("Your current run (" + runID + ") has now been marked as hard TAS.");
     }
 
-    if (!shouldEnable && wasEnabled)
-    {
-        self sendLocalChatMessage("You can't disable TAS during a run. Every run starts without hard TAS enabled.");
-    }
+    // Hard TAS cannot be removed from a run; a new run starts without it.
 }
 
 hasHardTAS()
