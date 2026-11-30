@@ -607,7 +607,7 @@ address. Before the website starts, setup checks the website names and waits
 (`check` / `continue`): certificates are issued only once every website name points
 here, and a wrong AAAA record breaks them even when A is right. Choosing `continue`
 is safe; Caddy fetches the certificate by itself once DNS is right. Game server
-names are checked and reported only. `sudo opencj dns` prints the records and their
+names are checked and reported only. Setup uses the system DNS resolver. Flushing its cache with `resolvectl` is optional. `sudo opencj dns` prints the records and their
 current state at any time; `configure` prints them after a name changes.
 
 If your domain uses a DNS proxy such as Cloudflare, set these records to **DNS only**

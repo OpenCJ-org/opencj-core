@@ -277,6 +277,19 @@ class DnsGuideTests(unittest.TestCase):
         plan = {'instances': [{'name': 'main', 'address': '192.0.2.20'}]}
         self.assertEqual(dns_guide.wanted_names(plan), [])
 
+    def test_missing_resolvectl_still_checks_each_website_name(self):
+        with tempfile.TemporaryDirectory() as empty_path, patch.dict(os.environ, {'PATH': empty_path}), \
+                patch.object(dns_guide, 'public_addresses', return_value=self.here), \
+                patch.object(dns_guide, 'resolve', side_effect=[
+                    {'A': set(self.here['A']), 'AAAA': set()},
+                    {'A': set(), 'AAAA': set()},
+                    {'A': set(), 'AAAA': set()},
+                ]) as lookup, patch('builtins.print'):
+            pending = dns_guide.report(self.plan)
+        self.assertEqual(pending, ['opencj.net'])
+        self.assertEqual([call.args[0] for call in lookup.call_args_list],
+                         ['opencj.org', 'opencj.net', 'eu.opencj.org'])
+
     def test_records_pointing_elsewhere_are_reported(self):
         cases = [
             ({'A': {'203.0.113.10'}, 'AAAA': set()}, []),

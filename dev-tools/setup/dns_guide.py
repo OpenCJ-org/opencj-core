@@ -132,8 +132,12 @@ def report(plan):
 
 
 def flush_resolver_cache():
-    """A record created a minute ago must not be hidden by a cached 'not found'."""
-    subprocess.run(['resolvectl', 'flush-caches'], capture_output=True, timeout=30)
+    """Refresh systemd-resolved when available before querying the system resolver."""
+    try:
+        subprocess.run(['resolvectl', 'flush-caches'], capture_output=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired):
+        # The DNS lookup also works on hosts using a different resolver.
+        pass
 
 
 def wait_for_website_dns(plan):
