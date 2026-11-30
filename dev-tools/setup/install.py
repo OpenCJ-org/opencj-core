@@ -579,6 +579,9 @@ def next_install_step(settings):
     if state == 'ready':
         return 'Verify the installation and finish the recovery handoff'
     if state == 'database-ready':
+        if (migration_settings.get('intent') == 'cutover' and not migration_settings.get('source_accepted')
+                and migration_settings.get('ssh', {}).get('read_only_export')):
+            return 'Verify the restored database and confirm cutover with the source administrator'
         return 'Start services and check server health'
     if state == 'prepared':
         if migration_settings and not migration_settings.get('database_restored'):
@@ -587,10 +590,12 @@ def next_install_step(settings):
     if state == 'configured':
         if not settings.get('image_id'):
             return 'Prepare container images and build the game server'
-        if migration_settings.get('transport') == 'ssh' and 'sudo' not in migration_settings:
-            return 'Check SSH access to the migration source'
         if migration_settings.get('verified'):
             return 'Finish installing verified game files and checkpoint drafts'
+        if migration_settings.get('ssh', {}).get('read_only_export'):
+            return 'Prepare and download the read-only source export'
+        if migration_settings.get('transport') == 'ssh' and 'sudo' not in migration_settings:
+            return 'Check SSH access to the migration source'
         if migration_settings.get('assets_transferred'):
             return 'Finish migrating the database and saved game data'
         return 'Prepare game files and migration data' if migration_settings else 'Prepare game and mod files'
@@ -653,11 +658,10 @@ def install(instance, settings):
         with database_client(instance, settings) as db:
             check_database(db)
             check_runtime_grants(db)
+    migration.source_control(instance, settings, 'check-fenced')
+    # Transfer write ownership before gameplay can create even its first map-play row.
+    migration.source_control(instance, settings, 'accept-cutover')
     with ui.activity('Starting the game server and its enabled services'):
-        migration.source_control(instance, settings, 'check-fenced')
-        # Transfer write ownership before gameplay can create even its first map-play row.
-        # A later startup failure must not permit automatic revival of the old writers.
-        migration.source_control(instance, settings, 'accept-cutover')
         compose(instance, settings, 'up', '-d', '--wait', '--wait-timeout', '180', 'server', log=instance / 'setup.log', timeout=240)
         start_optional_services(instance, settings)
     if settings.get('website_compose'):
@@ -676,6 +680,10 @@ def install(instance, settings):
         stop_services(instance, settings)
         print(f"{settings['name']} is installed and off (on demand). Start it with: "
               f"sudo opencj start {settings['name']}")
+    if settings.get('migration', {}).get('ssh', {}).get('read_only_export'):
+        from migration_share import source_command
+        print('Migration complete. On the SOURCE, revoke the reader key with:', flush=True)
+        print('  ' + source_command(settings['migration'], 'revoke'), flush=True)
     print(f'Private connection details: {instance / "join-password"}')
     print(f'Administration secret: {instance / "rcon-password"}')
     print('Setup is complete. Public beta release still requires the documented gameplay/readiness checks.')
@@ -704,7 +712,10 @@ def prepare_instance(instance, settings):
             prepare_host_keys(instance / (connection + '-known_hosts'), ssh)
     from source_access import detect_source_privileges
     if settings.get('migration', {}).get('transport') == 'ssh':
-        ui.note('Checking SSH access to the migration source')
+        if settings['migration']['ssh'].get('read_only_export'):
+            ui.note('Using the pinned SSH host key for the source export')
+        else:
+            ui.note('Checking SSH access to the migration source')
     detect_source_privileges(instance, settings)
     database_owner.prepare_client(instance, settings)
     if settings.get('migration'):
@@ -816,7 +827,9 @@ def main():
             elif args.backup:
                 backup_instance(instance, settings)
             else:
-                install(instance, settings)
+                from migration_identity import for_installation
+                with for_installation(instance, settings):
+                    install(instance, settings)
                 from recovery import offer_recovery
                 offer_recovery(instance, settings)
     except (ValueError, RuntimeError, OSError, subprocess.TimeoutExpired, KeyError) as error:

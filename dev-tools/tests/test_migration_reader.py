@@ -1,0 +1,101 @@
+"""Dedicated migration readers, cutover receipts and SSH agent ownership."""
+from contextlib import nullcontext
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'dev-tools/setup'))
+import migration
+import migration_identity as identity
+import migration_share as share
+from operations import save_json
+
+
+class MigrationReaderTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        self.settings = {'project': 'opencj-main-1234abcd', 'state': 'configured',
+                         'migration': {'transport': 'ssh', 'intent': 'cutover', 'manifest_sha256': 'expected',
+                                       'ssh': {'user': 'legacy', 'key': '/unused', 'known_hosts': '/pinned'}}}
+
+    def test_existing_failed_access_check_switches_to_reader_and_preserves_host_pin(self):
+        key = self.root / 'migration-reader-key'
+        key.touch()
+        key.with_suffix('.pub').touch()
+        with patch.object(sys.stdin, 'isatty', return_value=True), \
+                patch.object(identity, 'ask_yes_no', return_value=True), \
+                patch.object(identity, 'use_key', return_value=nullcontext()) as unlock:
+            with identity.for_installation(self.root, self.settings):
+                pass
+        unlock.assert_called_once_with(str(key), require_passphrase=True)
+        saved = json.loads((self.root / 'installation.json').read_text())
+        self.assertEqual(saved['migration']['ssh'], {'user': 'ocjm-1234abcd', 'key': str(key),
+                         'known_hosts': '/pinned', 'read_only_export': True})
+        self.assertNotIn('sudo', saved['migration'])
+
+    def test_borrowed_agent_preserves_preloaded_key_and_removes_only_new_identity(self):
+        key = str(self.root / 'key')
+        encrypted = subprocess.CompletedProcess([], 1)
+        fingerprint = subprocess.CompletedProcess([], 0, stdout='256 SHA256:fixture test (ED25519)')
+        for keys, newly_added in (({'SHA256:fixture'}, False), ({'SHA256:other'}, True)):
+            with self.subTest(keys=keys), patch.object(identity, 'loaded_fingerprints', return_value=keys), \
+                    patch.object(sys.stdin, 'isatty', return_value=True), \
+                    patch.object(identity, 'unlock_key') as unlock, \
+                    patch.object(subprocess, 'run', side_effect=[encrypted, fingerprint, encrypted]) as run:
+                with self.assertRaisesRegex(ValueError, 'interrupted'), identity.use_key(key):
+                    raise ValueError('interrupted')
+                self.assertEqual(unlock.called, newly_added)
+                if newly_added:
+                    self.assertEqual(run.call_args.args[0], ['ssh-add', '-d', key])
+                else:
+                    self.assertEqual(run.call_count, 2)
+
+    def test_snapshot_shares_only_publication_inventory_and_is_repeatable(self):
+        bundle = self.root / 'private'
+        target = self.root / 'download'
+        names = ['database.sql', 'runtime/checkpoint', 'game/usermaps/map/a.ff',
+                 'source-config/auth.cfg', 'journal.json']
+        for name in names:
+            path = bundle / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b'fixture')
+        save_json(bundle / 'manifest.json', {'files': dict.fromkeys(names, {})})
+        with patch.object(os, 'chown'):
+            for _ in range(2):
+                share.publish_files(bundle, target, os.getgid(), Path('/game'), 'cutover')
+        files = json.loads((target / 'manifest.json').read_text())['files']
+        self.assertEqual(set(files), set(names[:3]))
+        self.assertFalse((target / 'journal.json').exists())
+        self.assertFalse((target / 'source-config').exists())
+        self.assertTrue((target / 'database.sql').samefile(bundle / 'database.sql'))
+
+    def test_acceptance_must_match_and_survives_retry(self):
+        self.settings['migration']['ssh']['read_only_export'] = True
+        with patch.object(migration, 'read_source_receipt',
+                          side_effect=[{'manifest_sha256': 'other'}, {'manifest_sha256': 'expected'}]) as fetch:
+            with self.assertRaisesRegex(RuntimeError, 'does not match'):
+                migration.source_control(self.root, self.settings, 'check-fenced')
+            self.assertNotIn('source_accepted', self.settings['migration'])
+            migration.source_control(self.root, self.settings, 'check-fenced')
+            migration.source_control(self.root, self.settings, 'accept-cutover')
+        self.assertEqual(fetch.call_count, 2)
+        self.assertTrue(json.loads((self.root / 'installation.json').read_text())['migration']['source_accepted'])
+
+    def test_unreachable_source_does_not_prompt_for_cutover(self):
+        with patch.object(migration, 'reader_transfer'), patch.object(migration, 'run', side_effect=RuntimeError('offline')), \
+                patch.object(share, 'source_command') as instruction:
+            with self.assertRaisesRegex(RuntimeError, 'offline'):
+                migration.read_source_receipt(self.root, self.settings['migration'], 'cutover-accepted.json', 'accept')
+            instruction.assert_not_called()
+
+
+if __name__ == '__main__':
+    unittest.main()

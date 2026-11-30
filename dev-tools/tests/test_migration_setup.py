@@ -106,7 +106,7 @@ class MigrationSetupTests(unittest.TestCase):
         settings = {'migration': {'game_source': 'steamcmd'}}
 
         def copy_rsync(command, **options):
-            self.assertEqual(command[:3], ['rsync', '-rt', '--no-links'])
+            self.assertEqual(command[:3], ['rsync', '-rtp', '--no-links'])
             shutil.copytree(command[3], command[4], dirs_exist_ok=True)
 
         with patch.object(migration, 'run', side_effect=copy_rsync):

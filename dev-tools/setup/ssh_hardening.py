@@ -97,7 +97,10 @@ def key_instructions(account):
             ' ~/.ssh/authorized_keys"\n'
             '  3. Keep THIS session open. In a NEW terminal, log in with the matching private key (without .pub):\n'
             '       ' + client_login_example(port, target) + '\n'
-            '     It must log you in without asking for this server\'s password.')
+            '     Your SSH client can prompt for the private key passphrase on your computer.\n'
+            '     To unlock once on your computer, use ssh-add "$HOME/.ssh/id_ed25519" with your chosen key.\n'
+            '     Agent startup for Linux, macOS and PowerShell is in docs/setup/server.md.\n'
+            '     The login must succeed without asking for the server account password.')
 
 
 def wait_for_key_login(account):

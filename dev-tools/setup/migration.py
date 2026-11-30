@@ -8,6 +8,7 @@ import re
 import shlex
 import subprocess
 import sys
+import tempfile
 
 import shutil
 
@@ -23,8 +24,11 @@ MAX_BUNDLE_FILES = 200000
 
 def ssh_arguments(settings):
     ssh = settings['ssh']
-    return ['ssh', '-p', str(ssh['port']), '-i', ssh['key'],
-            '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes',
+    command = ['ssh']
+    if ssh.get('read_only_export'):
+        command.extend(['-F', '/dev/null', '-o', 'ForwardAgent=no'])
+    return [*command, '-p', str(ssh['port']), '-i', ssh['key'],
+            '-o', 'BatchMode=yes', '-o', 'IdentitiesOnly=yes', '-o', 'StrictHostKeyChecking=yes',
             '-o', 'UserKnownHostsFile=' + ssh['known_hosts'],
             '-o', 'GlobalKnownHostsFile=/dev/null', '-o', 'UpdateHostKeys=no',
             '-o', 'ConnectTimeout=15', '-o', 'ServerAliveInterval=30',
@@ -100,6 +104,55 @@ def transfer_bundle(command, bundle, log):
     run(command, timeout=TRANSFER_TIMEOUT_SECONDS, log=log)
 
 
+def reader_transfer(migration, remote, destination):
+    ssh = migration['ssh']
+    # rrsync checks the remote arguments. Fixed relative paths avoid rsync's
+    # protected-args mode, which would hide those arguments from the restriction.
+    return ['rsync', '-rt', '--no-links', '--partial', '--partial-dir=.partial',
+            '-e', shlex.join(ssh_arguments(migration)), f"{ssh['user']}@{ssh['host']}:{remote}", str(destination)]
+
+
+def read_source_receipt(instance, migration, filename, action):
+    from migration_share import source_command
+    with tempfile.TemporaryDirectory(dir=instance) as directory:
+        path = Path(directory) / filename
+        command = reader_transfer(migration, filename, path)
+        log = instance / 'migration-transfer.log'
+        try:
+            run(command, log=log)
+        except RuntimeError:
+            if action == 'accept':
+                # An outage is not a reason to commit a cutover. Check the pinned
+                # reader can still serve the same export before asking the operator.
+                manifest = Path(directory) / 'manifest.json'
+                run(reader_transfer(migration, 'manifest.json', manifest), log=log)
+                if sha256_file(manifest) != migration['manifest_sha256']:
+                    raise ValueError('The published snapshot differs from the restored snapshot')
+            if action == 'publish':
+                if migration['intent'] == 'cutover':
+                    ui.note('Publishing this cutover snapshot stops the selected source game and database. '
+                            'They stay stopped while you move to the new server.')
+                else:
+                    ui.note('Publishing this rehearsal pauses the source game, takes a consistent snapshot, '
+                            'then restores its previous map and database write settings.')
+            ui.note('On the SOURCE machine, use your existing administrator session and the updated '
+                    'OpenCJ checkout. Run this command there:')
+            print('  ' + source_command(migration, action), flush=True)
+            if action == 'accept':
+                ui.note('The destination database has been restored. Acceptance commits this cutover and '
+                        'prevents the old snapshot from being rolled back automatically.')
+            if not sys.stdin.isatty():
+                raise RuntimeError('Source action required. Run the printed command on the source, then retry.') from None
+            input('Press Enter after the source command succeeds: ')
+            try:
+                run(command, log=log)
+            except RuntimeError:
+                ui.note('The source file is still unavailable. Check that the source command succeeded '
+                        'and that SSH on the selected port allows the printed reader account. See ' + str(log))
+                raise
+        return read_json(path)
+
+
 def prepare_bundle(instance, settings):
     """Export and transfer automatically; rsync resumes partial transfers within this instance."""
     migration = settings['migration']
@@ -108,7 +161,15 @@ def prepare_bundle(instance, settings):
     bundle = directory / 'bundle'
     bundle.mkdir(mode=0o700, exist_ok=True)
     if not migration.get('verified'):
-        if migration['transport'] == 'bundle':
+        reader = migration.get('ssh', {}).get('read_only_export', False)
+        if reader:
+            ready = read_source_receipt(instance, migration, 'manifest.json', 'publish')
+            expected = {'instance': str(Path(migration['source_instance'])), 'intent': migration['intent'],
+                        'reader': migration['ssh']['user']}
+            if ready.get('source_export') != expected:
+                raise ValueError('The published snapshot belongs to a different source, reader or migration intent')
+            command = reader_transfer(migration, './', str(bundle) + '/')
+        elif migration['transport'] == 'bundle':
             source = str(Path(migration['bundle']).resolve()) + '/'
             command = ['rsync', '-rt', '--protect-args', '--no-links', '--partial', '--partial-dir=.partial', source, str(bundle) + '/']
         else:
@@ -153,6 +214,8 @@ def prepare_bundle(instance, settings):
         with ui.activity('Copying and verifying the migration snapshot'):
             transfer_bundle(command, bundle, instance / 'migration-transfer.log')
             manifest = validate_bundle(bundle)
+        if reader and manifest != ready:
+            raise ValueError('The source snapshot changed during transfer; existing files were preserved')
         migration['manifest_sha256'] = sha256_file(bundle / 'manifest.json')
         migration['verified'] = True
         migration['database_restored'] = False
@@ -228,7 +291,7 @@ def publish_shared_assets(instance, settings, bundle, manifest):
             if target.exists():
                 # Another migration already filled the shared folder: add new or
                 # changed files from this source without deleting anything.
-                run(['rsync', '-rt', '--no-links', str(source) + '/', str(target) + '/'],
+                run(['rsync', '-rtp', '--no-links', str(source) + '/', str(target) + '/'],
                     timeout=TRANSFER_TIMEOUT_SECONDS)
             else:
                 os.replace(source, target)
@@ -318,6 +381,13 @@ def source_control(instance, settings, action):
     """Keep cutover retries tied to the source's fencing receipt."""
     migration = settings.get('migration', {})
     if migration.get('intent') != 'cutover' or migration.get('source_accepted'):
+        return
+    if migration.get('ssh', {}).get('read_only_export'):
+        receipt = read_source_receipt(instance, migration, 'cutover-accepted.json', 'accept')
+        if receipt.get('manifest_sha256') != migration['manifest_sha256']:
+            raise RuntimeError('Source cutover acceptance does not match the restored snapshot')
+        migration['source_accepted'] = True
+        save_json(instance / 'installation.json', settings)
         return
     arguments = ['python3', '-B', migration['source_root'] + '/dev-tools/setup/migration.py',
                  action, '--bundle', migration['source_bundle']]

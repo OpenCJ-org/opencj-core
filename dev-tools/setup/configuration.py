@@ -352,20 +352,24 @@ def collect_database(mode=None):
         }
     return database
 
-def collect_ssh():
+def collect_ssh(*, for_migration=False):
     ui.subheading('SSH connection to the source')
-    ui.note('Connect from this machine to the existing server using an account that can administer it. '
-            'Enter the path to a private key on this machine. Setup will ask you to verify the source fingerprint.')
-    ui.note('For a password-protected key, unlock it with ssh-add first. '
-            'When running setup with sudo, pass the unlocked agent through with this command:')
-    print('    sudo --preserve-env=SSH_AUTH_SOCK bash opencj.sh install', flush=True)
+    ui.note('Enter the SSH address of the existing server. Verify its fingerprint using your trusted source session.')
     ssh = {
         'host': ask('SOURCE SSH hostname or IP address', parse=validate_host),
         'port': ask_port('SOURCE SSH port', 22),
-        'user': ask('Administrator SSH username on the SOURCE machine', parse=validate_ssh_user),
-        'key': ask('Path to SSH private-key file on THIS machine (for example /root/.ssh/migration_key)',
-                   parse=local_file),
     }
+    if for_migration:
+        ssh['read_only_export'] = ask_yes_no(
+            'Use a dedicated read-only export key and run the snapshot yourself on the source?', True)
+    if ssh.get('read_only_export'):
+        ui.note('Setup will create a passphrase-protected key here and print the commands to run on the source.')
+    else:
+        ssh['user'] = ask('Administrator SSH username on the SOURCE machine', parse=validate_ssh_user)
+        ssh['key'] = ask('Path to SSH private-key file on THIS machine (for example /root/.ssh/migration_key)',
+                         parse=local_file)
+        if for_migration:
+            ui.note('For encrypted keys, ssh-add will ask for the passphrase when the source connection is needed.')
     from maintenance import scan_host_key
     ssh['verified_host_keys'] = scan_host_key(ssh['host'], ssh['port'])
     return ssh
@@ -519,7 +523,7 @@ def collect_import_source(mode):
         'allowed_player': collect_migration_players(),
     }
     if not local:
-        result['ssh'] = collect_ssh()
+        result['ssh'] = collect_ssh(for_migration=True)
     return result
 
 
@@ -628,11 +632,16 @@ def validate_map(text):
     return text
 
 
-def validate_ssh(ssh):
+def validate_ssh(ssh, *, for_migration=False):
     validate_host(ssh['host'])
     validate_port(ssh['port'])
-    validate_ssh_user(ssh['user'])
-    files = ['key']
+    read_only = ssh.get('read_only_export', False)
+    if type(read_only) is not bool or (read_only and not for_migration):
+        raise ValueError('Read-only export keys apply only to migrations')
+    files = []
+    if not read_only:
+        validate_ssh_user(ssh['user'])
+        files.append('key')
     if 'verified_host_keys' in ssh:
         from ssh_trust import validate_host_keys
         validate_host_keys(ssh['host'], ssh['port'], ssh['verified_host_keys'])
@@ -666,7 +675,7 @@ def validate_migration(migration, project):
     parse_player_allowlist(migration.get('allowed_player', ''))
     migration['source_bundle'] = migration['source_root'] + '/dev-tools/local/transfers/' + project
     if transport == 'ssh':
-        validate_ssh(migration['ssh'])
+        validate_ssh(migration['ssh'], for_migration=True)
 
 def resolve_database(database):
     """Resolve shared local instances to their runtime account; never copy their admin secret."""

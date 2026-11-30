@@ -304,6 +304,7 @@ class SetupPromptTests(unittest.TestCase):
             'How was the SOURCE': 'development',
             'Migration intent': 'cutover',
             'SOURCE SSH hostname': 'source.example',
+            'Use a dedicated read-only export key': 'no',
             'Administrator SSH username': 'operator',
             'Path to SSH private-key file': str(key),
             'Base CoD4 files: copy': 'steamcmd',

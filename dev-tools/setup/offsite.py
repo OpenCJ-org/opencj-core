@@ -31,6 +31,10 @@ def ensure_receiver_account(name, target):
     """
     account = offsite_account(name)
     marker = 'OpenCJ off-site backups from ' + name
+    return ensure_transfer_account(account, target, marker)
+
+
+def ensure_transfer_account(account, target, marker):
     try:
         entry = pwd.getpwnam(account)
     except KeyError:
@@ -51,8 +55,8 @@ def ensure_receiver_account(name, target):
     return entry
 
 
-def restrict_receiver_ssh(account, target, public_key):
-    """The key may only run rrsync in write-only mode inside target: no shell, no reading, no deleting."""
+def restrict_receiver_ssh(account, target, public_key, *, read_only=False):
+    """Confine the SSH key to one rsync directory and transfer direction."""
     rrsync = shutil.which('rrsync')
     if not rrsync:
         raise RuntimeError('rrsync is missing; install the rsync package on a supported Ubuntu or Debian host')
@@ -61,7 +65,9 @@ def restrict_receiver_ssh(account, target, public_key):
     # folder; mkdir alone would leave it root-only under setup's strict umask.
     KEY_DIRECTORY.chmod(0o755)
     key_path = KEY_DIRECTORY / account
-    authorized = 'restrict,command="' + rrsync + ' -wo ' + str(target) + '" ' + public_key + '\n'
+    direction = '-ro' if read_only else '-wo'
+    forced = f'{rrsync} {direction} {target}'
+    authorized = f'restrict,command="{forced}" {public_key}\n'
     if key_path.exists() and key_path.read_text() != authorized:
         raise RuntimeError('A different key is already registered for ' + account + '; preserved')
     write_private(key_path, authorized)
@@ -71,7 +77,10 @@ def restrict_receiver_ssh(account, target, public_key):
                      '    AuthenticationMethods publickey\n    PasswordAuthentication no\n'
                      '    KbdInteractiveAuthentication no\n    AllowTcpForwarding no\n'
                      '    AllowStreamLocalForwarding no\n    AllowAgentForwarding no\n'
-                     '    X11Forwarding no\n    PermitTTY no\nMatch all\n')
+                     '    X11Forwarding no\n    PermitTTY no\n')
+    if read_only:
+        configuration += '    DisableForwarding yes\n    ForceCommand ' + forced + '\n'
+    configuration += 'Match all\n'
     config_path = SSHD_CONFIG_DIRECTORY / ('opencj-' + account + '.conf')
     if config_path.exists() and config_path.read_text() != configuration:
         raise RuntimeError('Existing SSH restriction differs; preserved')
@@ -80,6 +89,8 @@ def restrict_receiver_ssh(account, target, public_key):
     sshd.sshd('-t')
     effective = sshd.sshd('-T', '-C', 'user=' + account + ',host=localhost,addr=127.0.0.1')
     required = {'authorizedkeysfile ' + str(key_path), 'authenticationmethods publickey', 'permittty no'}
+    if read_only:
+        required.update({'forcecommand ' + forced, 'disableforwarding yes'})
     if not required <= set(effective.splitlines()):
         raise RuntimeError('Host SSH policy overrides the required receiver restrictions')
     sshd.reload()

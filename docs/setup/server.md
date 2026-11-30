@@ -46,6 +46,29 @@ and add `-p PORT` if the provider uses a nondefault SSH port):
 ssh -i /path/to/your/private-key operator@SERVER_IP
 ```
 
+A passphrase-protected administrator key works directly with this command. OpenSSH
+prompts on your computer. To reuse an unlocked key, run the following in your
+**workstation terminal**, substituting the filename of that key.
+
+On Linux or macOS:
+
+```sh
+ssh-add -l >/dev/null 2>&1
+if [ "$?" -eq 2 ]; then eval "$(ssh-agent -s)"; fi
+ssh-add "$HOME/.ssh/id_ed25519"
+```
+
+On Windows, if the OpenSSH agent service is stopped or disabled, run this once in
+an elevated PowerShell:
+
+```powershell
+Set-Service -Name ssh-agent -StartupType Manual
+Start-Service -Name ssh-agent
+```
+
+Then run `ssh-add "$HOME/.ssh/id_ed25519"` in your usual PowerShell. Enter the
+passphrase only at the OpenSSH prompt. The public Git checkout uses HTTPS.
+
 In that new administrator session:
 
 ```sh
@@ -444,41 +467,51 @@ blocks shutdown. Saved plans keep the existing `allowed_player` string field,
 and `export --allow-player` accepts the same CSV format. Update the source
 checkout too so its export helper understands multiple names.
 
-The SSH private-key question expects a **file path on the destination machine**,
-not key contents. Setup checks the scanned key against the source hostname and port, then shows its fingerprint.
-OpenSSH banner comments in a saved plan are accepted on retry alongside the confirmed key.
-Compare it with `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` on the source
-through an already trusted session or provider console. Confirm only when they
-match. Setup saves the confirmed key with the installation and uses it on retries;
-a changed key stops the connection. You do not need to prepare a `known_hosts`
-file. Older saved plans with an explicit verified `known_hosts` path still work.
-This is SSH access to the source server, separate from GitHub access.
+### Read-only source access
 
-SSH runs with `BatchMode=yes`: it cannot ask for a login password or private-key
-passphrase. A password-protected private key works when its matching identity is
-already unlocked in an SSH agent accessible to setup. On the destination, in your
-administrator shell, before starting setup:
+For an SSH migration the wizard defaults to a dedicated read-only account. Keep two
+terminals open, one on the new machine and one logged into the source through your
+usual administrator session. Update the OpenCJ checkout on **both machines** first.
 
-```sh
-eval "$(ssh-agent -s)"
-ssh-add /path/to/migration_key
-sudo --preserve-env=SSH_AUTH_SOCK bash opencj.sh install
-```
+1. On the destination, run the usual installer. Confirm the source host fingerprint against
+   `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` in your trusted source terminal.
+   An interactive retry of an older migration that failed its first SSH access check
+   offers to switch to the reader using the saved host pin, source paths and game-file choice.
+2. Let `ssh-keygen` create the dedicated identity in the destination instance directory.
+   Enter a passphrase at its prompts. Save the passphrase in your password manager.
+   If the key needs unlocking, `ssh-add` asks directly in your terminal. Setup uses a
+   reachable agent or starts a temporary one for the installation. Automatic retries
+   without a terminal require the identity already unlocked in an accessible agent.
+3. When the destination asks for the snapshot, copy its complete `migration_share.py publish`
+   command into your **source** administrator terminal. It includes only the public key,
+   selected source instance, migration intent, player allowlist and base-game choice.
+   A rehearsal resumes the original game after the snapshot. A cutover leaves its game
+   and database stopped. Wait for “Snapshot available” before pressing Enter on the destination.
+4. For a cutover, the destination restores and verifies the database, then prints an
+   `accept` command for the **source** administrator. Run it when ready to commit the move.
+   It checks that the selected source containers are stopped. Once accepted, the old
+   snapshot cannot automatically resume the source. Press Enter on the destination to
+   start gameplay. A rehearsal needs no acceptance step.
+5. After success run the printed `revoke` command on the **source**. It withdraws access
+   and preserves the snapshot. Source snapshots live under `/var/lib/opencj-migration/`.
 
-Enter the key passphrase only at the `ssh-add` terminal prompt. If already root,
-run setup without `sudo`. If an agent is already running, reuse it instead of
-starting another. Keep it available until migration finishes, including retries.
-A setup process already running without that agent must be restarted to inherit
-it; unlocking a key in an unrelated terminal does not update its environment.
-When finished, remove this identity with `ssh-add -d /path/to/migration_key` and
-stop a dedicated agent you started for the migration with `ssh-agent -k`.
-For a new SSH migration, setup checks source access before exporting or stopping
-anything. It tries passwordless sudo first (`sudo -n`), then direct access as the
-SSH user; a root SSH account is checked directly. The check inspects the selected
-Docker services and filesystem permissions. If neither works, setup stops with an
-access explanation and a private diagnostic log. The selected mode is saved for
-retries; setup never retries a partially completed export under different privileges.
-Explicit `sudo` choices in older saved plans are preserved.
+The locked reader has a forced read-only `rrsync` command for one published directory.
+It has no sudo or Docker group membership. The export serves the database, selected assets
+and persistent game files. Source administration logs and private reference configuration stay
+in the private snapshot. OpenSSH checks the pinned source key on transfers and retries.
+
+### Existing administrator connection
+
+If you explicitly select administrator SSH access, enter the private-key **path on the
+destination**. Setup uses an unlocked agent or lets `ssh-add` ask for the key passphrase
+at first use. To supply an already-unlocked agent through sudo, use
+`sudo --preserve-env=SSH_AUTH_SOCK bash opencj.sh install`. Earlier administrator logins
+from your own computer use the private key on **that computer**. Its OpenSSH client
+handles the passphrase prompt there.
+
+The administrator mode checks passwordless sudo and then direct access before export.
+It needs Docker and filesystem access to the selected source. Older saved explicit sudo
+choices and verified `known_hosts` files remain supported.
 
 Setup builds the candidate before maintenance and pre-copies game files, all
 installed map binaries and compiled mod assets, and hashes that fixed asset copy
@@ -502,6 +535,9 @@ cancelled from the source:
 ```sh
 sudo bash opencj.sh resume-source --bundle /path/to/the/recorded/source-bundle
 ```
+
+For a dedicated reader the source bundle is `/var/lib/opencj-migration/READER/private`,
+where `READER` is the account in the printed publish command.
 
 After acceptance, automatic rollback is refused because the destination may have
 newer writes. Stop all writers and reconcile those writes before a planned rollback.

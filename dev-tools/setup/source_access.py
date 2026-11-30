@@ -71,6 +71,8 @@ if not bundle.is_dir() or not os.access(bundle, os.W_OK | os.X_OK):
 def detect_source_privileges(instance, settings):
     """Persist one privilege choice before any export; explicit older choices remain valid."""
     migration = settings.get('migration', {})
+    if migration.get('ssh', {}).get('read_only_export'):
+        return
     if migration.get('transport') != 'ssh' or 'sudo' in migration:
         return
     ssh = migration['ssh']
@@ -85,8 +87,9 @@ def detect_source_privileges(instance, settings):
             result = subprocess.run(command, stdin=subprocess.DEVNULL, stdout=log,
                                     stderr=subprocess.STDOUT, timeout=180)
         if result.returncode == 255:
-            raise RuntimeError('Source SSH connection failed. Check the key, unlocked agent, host fingerprint '
-                               'and SSH address; see ' + str(log_path))
+            raise RuntimeError('Source SSH connection failed. Verify the selected public key is authorized for '
+                               + ssh['user'] + ' on the source and check the address and host fingerprint. '
+                               'Details: ' + str(log_path))
         if result.returncode == 0:
             migration['sudo'] = use_sudo
             save_json(instance / 'installation.json', settings)

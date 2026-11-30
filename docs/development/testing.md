@@ -595,7 +595,8 @@ The `setup-unit` group (including `test_operations_setup.py`: off-site retention
 download modes, HTTPS routing, prompts, shared assets, firewall rules, crash alerts
 and map validation) covers transfer checksums, runtime retry preservation,
 accepted-database replacement refusal, player guards, topology dependencies,
-website grant boundaries and backup stream/retention limits.
+website grant boundaries and backup stream/retention limits. Migration reader tests cover
+export membership, cutover receipt checks, saved-plan conversion and agent ownership.
 
 For a fresh-host acceptance exercise, use `sudo opencj install --plan PRIVATE_PLAN`
 on a disposable Ubuntu VM without Docker. Supply a synthetic migration source and
