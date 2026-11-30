@@ -999,8 +999,31 @@ _checkAnyPctTriggered(checkpoint, nextCheckpoints)
     return false;
 }
 
-// Prefer the expected landing, reserve it while contact settles, then score it once.
+// Polled every server frame. The poll alone misses a bhop landing, which lasts
+// about one client frame, so onLanding() scores landings as they happen.
 whileAlive()
+{
+    self scoreCheckpointContact();
+    self.previousOrigin = self.origin;
+    self.previousOnground = self isOnGround();
+}
+
+// Called by the ground-change callback at the moment of landing. Without it a
+// bhop on a checkpoint is only seen when a 50 ms poll happens to catch the
+// grounded frame. The speed rule in contactReady still applies unchanged.
+onLanding()
+{
+    if (!self openCJ\util::isPlayerReady(false) ||
+        self openCJ\demos::isPlayingDemo() ||
+        self openCJ\checkpointCreation::isEditing())
+    {
+        return;
+    }
+    self scoreCheckpointContact();
+}
+
+// Prefer the expected landing, reserve it while contact settles, then score it once.
+scoreCheckpointContact()
 {
     if (!self openCJ\playerRuns::modeDetectionActive() ||
         (isDefined(self.playerRuns_runFinishing) && self.playerRuns_runFinishing))
@@ -1068,8 +1091,6 @@ whileAlive()
     {
         self.checkpointContact = undefined;
     }
-    self.previousOrigin = self.origin;
-    self.previousOnground = self isOnGround();
 }
 
 // Tutorials reject skipped steps; ordinary runs may continue with any% marked.

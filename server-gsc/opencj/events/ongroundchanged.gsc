@@ -15,6 +15,12 @@ main(isOnGround, time, origin)
     {
         self.checkpointContact = undefined;
     }
+    else
+    {
+        // Unfiltered: a bhop landing must reach checkpoints even when the
+        // filtered ground events below are suppressed.
+        self openCJ\checkpoints::onLanding();
+    }
     // Filter events as this can be spammed on clients' FPS!
     if (isOnGround)
     {

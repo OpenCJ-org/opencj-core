@@ -75,7 +75,7 @@ CodeCallback_StartJump(time)
 
 CodeCallback_OnGroundChange(isOnGround, time, origin)
 {
-	self openCJ\events\onGroundChanged::main(isOnGround, time);
+	self openCJ\events\onGroundChanged::main(isOnGround, time, origin);
 }
 
 CodeCallback_OnElevate(isAllowedToEle)
