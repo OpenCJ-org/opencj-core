@@ -70,25 +70,33 @@ def key_login_seen(account, since):
     return any(line.startswith(marker) for line in result.stdout.splitlines())
 
 
+def ssh_example_host(plan=None):
+    from dns_guide import public_addresses
+    addresses = public_addresses(plan)
+    hosts = addresses['A'] or addresses['AAAA']
+    return hosts[0] if hosts else 'SERVER_HOST'
+
+
+def client_login_example(port, target):
+    return f'ssh -i "$HOME/.ssh/id_ed25519" -p {port} {target}'
+
+
 def key_instructions(account):
     port = current_ssh_ports()[0]
-    from dns_guide import public_addresses
-    addresses = public_addresses()['A']
-    host = addresses[0] if addresses else '<this server\'s address>'
-    target = account.pw_name + '@' + host
+    target = account.pw_name + '@' + ssh_example_host()
     keys = Path(account.pw_dir) / '.ssh/authorized_keys'
     return ('\nSetup switches SSH password logins off: they are the main target of attacks. First add your'
             ' SSH key for ' + account.pw_name + ' (it goes into ' + str(keys) + '):\n'
             '  1. On your own computer, create a key if you have none:\n'
             '       ssh-keygen -t ed25519\n'
-            '  2. Copy it to this server, on your own computer:\n'
-            '       Linux or macOS:  ssh-copy-id -p ' + str(port) + ' ' + target + '\n'
+            '  2. On your computer, use your chosen key filename in these examples. SERVER_HOST means the host you use for SSH:\n'
+            '       Linux or macOS:  ssh-copy-id -i "$HOME/.ssh/id_ed25519.pub" -p ' + str(port) + ' ' + target + '\n'
             '       Windows PowerShell:\n'
-            '         type $env:USERPROFILE\\.ssh\\id_ed25519.pub | ssh -p ' + str(port) + ' ' + target
+            '         Get-Content -LiteralPath "$env:USERPROFILE\\.ssh\\id_ed25519.pub" | ' + client_login_example(port, target)
             + ' "mkdir -p ~/.ssh && chmod 700 ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 600'
             ' ~/.ssh/authorized_keys"\n'
-            '  3. Keep THIS session open. In a NEW terminal, log in again:\n'
-            '       ssh -p ' + str(port) + ' ' + target + '\n'
+            '  3. Keep THIS session open. In a NEW terminal, log in with the matching private key (without .pub):\n'
+            '       ' + client_login_example(port, target) + '\n'
             '     It must log you in without asking for this server\'s password.')
 
 
@@ -193,7 +201,7 @@ def create_admin_account():
     wait_for_key_login(account)
     port = current_ssh_ports()[0]
     print('\nNow prove that ' + name + ' can administer this server. In a terminal logged in as ' + name
-          + ' (ssh -p ' + str(port) + ' ' + name + '@...), run:\n  sudo true\nand type ' + name
+          + ' (' + client_login_example(port, name + '@SERVER_HOST') + '), run:\n  sudo true\nand type ' + name
           + '\'s password.', flush=True)
     while True:
         prompt('Press Enter here once sudo worked')
@@ -443,13 +451,14 @@ def move_port(plan, new_port, open_firewall):
     listen_on(hardening['ports'])
     if new_port not in listening_ssh_ports():
         raise RuntimeError('SSH does not listen on port ' + str(new_port) + '; the old port stays open')
-    from dns_guide import public_addresses
-    addresses = public_addresses()['A']
-    host = prompt('This server\'s address for your SSH client', addresses[0] if addresses else os.uname().nodename)
+    host = ssh_example_host(plan)
+    if host == 'SERVER_HOST':
+        print('Replace SERVER_HOST in the example with the hostname or IP you already use for SSH.', flush=True)
     account = ssh_account(hardening)
     user = account.pw_name if account else 'root'
-    print('\nKeep this session open. In a NEW terminal, log in with:\n  ssh -p ' + str(new_port) + ' '
-          + user + '@' + host + '\nand stay logged in there.', flush=True)
+    command = client_login_example(new_port, user + '@' + host)
+    print('\nKeep this session open. In a NEW terminal, log in with your own private-key path:\n  '
+          + command + '\nand stay logged in there.', flush=True)
     prompt('Press Enter here once that new login works')
     if not established_on(new_port):
         print('No login on port ' + str(new_port) + ' was seen. SSH keeps listening on both ports '
@@ -459,8 +468,7 @@ def move_port(plan, new_port, open_firewall):
     hardening['ports'] = [new_port]
     hardening['port_moved'] = True
     open_firewall(extra_ssh_ports=[])
-    print('SSH now listens only on port ' + str(new_port) + '. Use: ssh -p ' + str(new_port) + ' '
-          + user + '@' + host, flush=True)
+    print(f'SSH now listens only on port {new_port}. Use: {command}', flush=True)
 
 
 def apply_ssh_hardening(plan, open_firewall):

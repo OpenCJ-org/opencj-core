@@ -858,14 +858,15 @@ It is not a substitute for locking your own computer.
 
 SSH hardening always switches password logins off. When the administrator running
 setup (the `sudo` user, or root) has no SSH key yet, setup prints how to create one
-and copy it (`ssh-copy-id`, or a PowerShell one-liner on Windows), then waits until
-the system journal shows a login **with that key**: a key file alone could be the
-wrong key or have wrong permissions. An unattended (`--plan`) run without such a
+and copy the selected `.pub` file (`ssh-copy-id -i` on Linux/macOS or `Get-Content -LiteralPath`
+on PowerShell). Test the login with the matching private key. Setup waits for the journal
+to show a successful public-key login by the administrator. An unattended (`--plan`) run without such a
 login stops before changing anything. It also offers fail2ban (bans addresses that
 keep failing, default yes) and an optional port change. Changing the port mostly
 reduces log noise from scanners. It is done in two steps: SSH first listens on both
-ports, you log in on the new port from a second terminal, and setup closes the old
-port only after it sees that login. Otherwise both ports stay open. The port change is
+ports. It prints a test command with the server IP when available. You can use the
+same hostname you normally use for SSH. Log in on the new port from a second terminal.
+Setup closes the old port only after it sees that connection. Otherwise both ports stay open. The port change is
 interactive and is skipped in unattended (`--plan`) runs.
 
 ## Watchdog, crash alerts and housekeeping

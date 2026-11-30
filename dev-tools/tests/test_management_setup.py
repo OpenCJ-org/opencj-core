@@ -17,7 +17,7 @@ import ssh_hardening
 class PortMoveTests(unittest.TestCase):
     """The old SSH port may close only after a real login on the new port was seen."""
 
-    def run_move(self, *, login_seen):
+    def run_move(self, *, login_seen, ipv4=(), ipv6=()):
         plan = {'ssh_hardening': {'new_port': 2222}}
         listened = []
         firewall_calls = []
@@ -31,26 +31,38 @@ class PortMoveTests(unittest.TestCase):
                 patch.object(ssh_hardening, 'listen_on', listen_on), \
                 patch.object(ssh_hardening, 'listening_ssh_ports', lambda: set(ports['value'])), \
                 patch.object(ssh_hardening, 'established_on', lambda port: login_seen), \
-                patch.object(ssh_hardening, 'prompt', lambda label, default='': default), \
+                patch.object(ssh_hardening, 'prompt', return_value='') as confirmation, \
                 patch.object(ssh_hardening, 'administrator', lambda: None), \
-                patch('dns_guide.public_addresses', lambda plan=None: {'A': [], 'AAAA': []}), \
-                patch('builtins.print'):
+                patch('dns_guide.public_addresses', return_value={'A': ipv4, 'AAAA': ipv6}), \
+                patch('builtins.print') as output:
             ssh_hardening.move_port(plan, 2222,
                                     lambda extra_ssh_ports=(): firewall_calls.append(list(extra_ssh_ports)))
-        return plan['ssh_hardening'], listened, firewall_calls
+        confirmation.assert_called_once_with('Press Enter here once that new login works')
+        return plan['ssh_hardening'], listened, firewall_calls, output
 
     def test_old_port_stays_open_without_a_verified_login(self):
-        hardening, listened, firewall_calls = self.run_move(login_seen=False)
+        hardening, listened, firewall_calls, _ = self.run_move(login_seen=False)
         self.assertEqual(listened, [[22, 2222]], 'SSH must keep listening on the old port')
         self.assertEqual(hardening['ports'], [22, 2222])
         self.assertFalse(hardening.get('port_moved'))
         self.assertEqual(firewall_calls, [[2222]], 'The new port must be opened before SSH uses it')
 
     def test_old_port_closes_after_a_verified_login(self):
-        hardening, listened, firewall_calls = self.run_move(login_seen=True)
+        hardening, listened, firewall_calls, _ = self.run_move(login_seen=True)
         self.assertEqual(listened, [[22, 2222], [2222]])
         self.assertTrue(hardening['port_moved'])
         self.assertEqual(firewall_calls[0], [2222], 'The new port opens first')
+
+    def test_login_example_uses_a_known_ip_or_explains_the_placeholder(self):
+        for ipv4, ipv6, expected in ((['192.0.2.10'], ['2001:db8::10'], '192.0.2.10'),
+                                     ([], ['2001:db8::10'], '2001:db8::10'),
+                                     ([], [], 'SERVER_HOST')):
+            with self.subTest(host=expected):
+                _, _, _, output = self.run_move(login_seen=False, ipv4=ipv4, ipv6=ipv6)
+                messages = ' '.join(call.args[0] for call in output.call_args_list)
+                self.assertIn(f'ssh -i "$HOME/.ssh/id_ed25519" -p 2222 root@{expected}', messages)
+                if expected == 'SERVER_HOST':
+                    self.assertIn('hostname or IP you already use for SSH', messages)
 
     def test_finished_move_is_not_repeated(self):
         plan = {'ssh_hardening': {'new_port': 2222, 'port_moved': True}}
@@ -82,6 +94,14 @@ class KeyLoginTests(unittest.TestCase):
                 patch('builtins.print', lambda *parts, **options: printed.append(' '.join(map(str, parts)))):
             ssh_hardening.wait_for_key_login(self.account)
         return printed
+
+    def test_key_copy_examples_name_one_public_key_file(self):
+        with patch.object(ssh_hardening, 'current_ssh_ports', return_value=[2222]), \
+                patch('dns_guide.public_addresses', return_value={'A': ['192.0.2.10']}):
+            hints = ssh_hardening.key_instructions(self.account)
+        self.assertIn('ssh-copy-id -i "$HOME/.ssh/id_ed25519.pub" -p 2222 admin@192.0.2.10', hints)
+        self.assertIn('ssh -i "$HOME/.ssh/id_ed25519" -p 2222 admin@192.0.2.10', hints)
+        self.assertIn(r'Get-Content -LiteralPath "$env:USERPROFILE\.ssh\id_ed25519.pub" | ssh ', hints)
 
     def test_earlier_key_login_needs_no_waiting(self):
         printed = self.wait(key_present=lambda: True, logins=lambda: True, answers=0)
