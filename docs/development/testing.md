@@ -18,7 +18,8 @@ If `/tmp` is a smaller memory-backed filesystem, as on a small Debian VM, run
 with `TMPDIR=/var/tmp` to use disk-backed temporary storage with more than 2 GiB free.
 This changes test scratch storage, not the installer's asset staging directory.
 
-The setup tests check Ubuntu/Debian Docker repository selection, security-only
+The setup tests cover interactive prompt defaults, width, color opt-out and redirected output.
+They check Ubuntu/Debian Docker repository selection, security-only
 APT policies and required/current/unknown kernel reboot states with mocked host commands.
 Recovery checks cover a running release's container-only links, preserved drafts and rejection
 of unexpected configuration links. They also check root-versus-sudo hardening defaults and refusal without
