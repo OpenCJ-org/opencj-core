@@ -35,12 +35,27 @@ main()
     player openCJ\graphics::onPlayerConnected();
     wait 0.05;
 
+    player verifyDefaultsReachTheClient();
     player verifyPendingChanges();
     player verifyRejectedInput();
     player verifyVisibilityChoices();
     player verifyGraphicsCallbacks();
     player notify("disconnect");
     finish();
+}
+
+// A new account has no stored values; its defaults must still reach the client so
+// the first toggle changes what the player sees.
+verifyDefaultsReachTheClient()
+{
+    self.graphicsCvars = [];
+    self openCJ\settings::applySettingValues();
+    check(self.graphicsCvars["bg_bobmax"] == "0", "default view bobbing off is sent to the client");
+    check(self.graphicsCvars["cg_fov"] == "80", "default FOV is sent to the client");
+    self openCJ\settings::setSetting("viewbob", "on");
+    check(self.settingValues["viewbob"] && self.graphicsCvars["bg_bobmax"] == "8",
+          "first viewbob toggle turns bobbing on");
+    self openCJ\settings::setSetting("viewbob", "off");
 }
 
 verifyPendingChanges()
