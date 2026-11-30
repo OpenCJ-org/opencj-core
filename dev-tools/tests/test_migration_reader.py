@@ -12,6 +12,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'dev-tools/setup'))
 import migration
+import offsite
 import migration_identity as identity
 import migration_share as share
 from operations import save_json
@@ -88,6 +89,43 @@ class MigrationReaderTests(unittest.TestCase):
             migration.source_control(self.root, self.settings, 'accept-cutover')
         self.assertEqual(fetch.call_count, 2)
         self.assertTrue(json.loads((self.root / 'installation.json').read_text())['migration']['source_accepted'])
+
+    def test_custom_ssh_config_scopes_include_to_one_reader(self):
+        main = self.root / 'sshd_config'
+        existing = b'Match Group operators\n    PasswordAuthentication yes\n'
+        main.write_bytes(existing)
+        main.chmod(0o640)
+        directory = self.root / 'sshd_config.d'
+        directory.mkdir()
+        reader = 'ocjm-1234abcd'
+        drop_in = directory / ('opencj-' + reader + '.conf')
+        required = {'permittty no'}
+        with patch.object(offsite.sshd, 'sshd', return_value='permittty no'), \
+                patch.object(offsite.sshd, 'reload') as reload:
+            offsite.include_reader_policy(reader, drop_in, required)
+        self.assertTrue(main.read_bytes().startswith(existing))
+        self.assertIn(f'Match User {reader}\n    Include {drop_in}\n', main.read_text())
+        self.assertEqual(main.stat().st_mode & 0o777, 0o640)
+        reload.assert_called_once_with()
+
+    def test_conflicting_or_unloadable_reader_settings_preserve_original(self):
+        main = self.root / 'sshd_config'
+        original = b'PasswordAuthentication no\n'
+        main.write_bytes(original)
+        directory = self.root / 'sshd_config.d'
+        directory.mkdir()
+        drop_in = directory / 'opencj-reader.conf'
+        with patch.object(offsite.sshd, 'sshd', return_value='permittty yes'), \
+                patch.object(offsite.sshd, 'reload') as reload:
+            with self.assertRaisesRegex(RuntimeError, 'permittty no'):
+                offsite.include_reader_policy('reader', drop_in, {'permittty no'})
+            reload.assert_not_called()
+        self.assertEqual(main.read_bytes(), original)
+        with patch.object(offsite.sshd, 'sshd', return_value='permittty no'), \
+                patch.object(offsite.sshd, 'reload', side_effect=[RuntimeError('reload failed'), None]):
+            with self.assertRaisesRegex(RuntimeError, 'reload failed'):
+                offsite.include_reader_policy('reader', drop_in, {'permittty no'})
+        self.assertEqual(main.read_bytes(), original)
 
     def test_unreachable_source_does_not_prompt_for_cutover(self):
         with patch.object(migration, 'reader_transfer'), patch.object(migration, 'run', side_effect=RuntimeError('offline')), \

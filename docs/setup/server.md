@@ -496,7 +496,10 @@ usual administrator session. Update the OpenCJ checkout on **both machines** fir
    and preserves the snapshot. Source snapshots live under `/var/lib/opencj-migration/`.
 
 The locked reader has a forced read-only `rrsync` command for one published directory.
-It has no sudo or Docker group membership. The export serves the database, selected assets
+On custom hosts where sshd ignores the reader drop-in, the source helper validates
+a copy of the SSH configuration with an Include scoped to that reader. It applies
+the change only if the required restrictions take effect. Conflicting settings stop
+publication before the snapshot. The reader has no sudo or Docker group membership. The export serves the database, selected assets
 and persistent game files. Source administration logs and private reference configuration stay
 in the private snapshot. OpenSSH checks the pinned source key on transfers and retries.
 
