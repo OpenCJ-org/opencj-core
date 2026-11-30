@@ -24,6 +24,7 @@ from configuration import prompt
 from configuration import validate_host, validate_port
 from operations import operation_lock, read_json, run, save_json, write_private
 from security_updates import host_distribution, security_origins
+from ssh_trust import validate_host_keys
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'server-db/tools'))
@@ -104,11 +105,12 @@ def offsite_account(name):
 def scan_host_key(host, port):
     """Fetch the selected server's SSH host key and let the operator confirm its fingerprint once."""
     keys = run(['ssh-keyscan', '-T', '10', '-t', 'ed25519', '-p', str(port), host], timeout=30)
-    if not keys:
-        raise ValueError('No SSH host key received from ' + host)
-    fingerprint = subprocess.run(['ssh-keygen', '-lf', '-'], input=keys.encode(), capture_output=True,
-                                 timeout=10).stdout.decode().strip()
-    print('Host key of ' + host + ': ' + fingerprint, flush=True)
+    validate_host_keys(host, port, keys)
+    result = subprocess.run(['ssh-keygen', '-lf', '-'], input=keys.encode(), capture_output=True, timeout=10)
+    fingerprint = result.stdout.decode().strip()
+    if result.returncode or not fingerprint:
+        raise ValueError('Could not fingerprint the SSH host key for ' + host)
+    print(f'Host key of {host} (port {port}): {fingerprint}', flush=True)
     print('Compare it with `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` on that machine.', flush=True)
     if not ask_yes_no('Is this the correct fingerprint?', False):
         raise ValueError('SSH host key not confirmed; connection was not configured')

@@ -440,7 +440,8 @@ and `export --allow-player` accepts the same CSV format. Update the source
 checkout too so its export helper understands multiple names.
 
 The SSH private-key question expects a **file path on the destination machine**,
-not key contents. Setup fetches the source host key and shows its fingerprint.
+not key contents. Setup checks the scanned key against the source hostname and port, then shows its fingerprint.
+OpenSSH banner comments in a saved plan are accepted on retry alongside the confirmed key.
 Compare it with `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` on the source
 through an already trusted session or provider console. Confirm only when they
 match. Setup saves the confirmed key with the installation and uses it on retries;

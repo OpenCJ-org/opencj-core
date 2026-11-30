@@ -33,7 +33,7 @@ and expires at a prompt after a foreground command finishes. The PTY expiry chec
 uses the production profile generator with a one-second fixture timer; a separate
 check verifies that the configured 60-minute default produces 3600 seconds.
 Wizard tests use synthetic source paths and mock network/administration boundaries. They check
-development-path derivation, CSV player shutdown guards, confirmed host-key persistence,
+development-path derivation, CSV player shutdown guards, confirmed host-key persistence with OpenSSH banner comments,
 changed-key refusal, compatibility with explicit known_hosts paths, and read-only source
 privilege selection before export. Privilege selection never retries an export operation.
 These portable checks do not reload SSH or perform a real network login.

@@ -635,7 +635,7 @@ def validate_ssh(ssh):
     files = ['key']
     if 'verified_host_keys' in ssh:
         from ssh_trust import validate_host_keys
-        validate_host_keys(ssh)
+        validate_host_keys(ssh['host'], ssh['port'], ssh['verified_host_keys'])
     else:
         files.append('known_hosts')
     for key in files:

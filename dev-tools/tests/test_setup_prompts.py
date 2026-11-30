@@ -134,6 +134,37 @@ class SetupPromptTests(unittest.TestCase):
         self.assertIn('GlobalKnownHostsFile=/dev/null', command)
         self.assertIn('UserKnownHostsFile=' + str(target), command)
 
+    def test_confirmed_keyscan_with_banner_survives_a_saved_plan_retry(self):
+        host = 'Source.Example'
+        banner = '# source.example:1322 SSH-2.0-OpenSSH_10.0'
+        scan = banner + '\n[source.example]:1322 ' + HOST_KEY
+        with patch.object(maintenance, 'run', return_value=scan), patch('builtins.input', return_value='yes'):
+            confirmed = maintenance.scan_host_key(host, 1322)
+        self.assertIn('SHA256:', self.output.getvalue())
+        key = self.root / 'client-key'
+        key.touch()
+        ssh = {'host': host, 'port': 1322, 'user': 'operator', 'key': str(key), 'verified_host_keys': confirmed}
+        configuration.validate_ssh(ssh)
+        pin = self.root / 'known_hosts'
+        ssh_trust.prepare_host_keys(pin, ssh)
+        self.assertEqual(pin.read_text(), scan + '\n')
+        inode = pin.stat().st_ino
+        ssh_trust.prepare_host_keys(pin, ssh)
+        self.assertEqual(pin.stat().st_ino, inode)
+
+    def test_banner_cannot_substitute_for_a_matching_key_or_fingerprint(self):
+        banner = '# source.example:1322 SSH-2.0-OpenSSH_10.0\n'
+        unexpected = 'elsewhere.example ' + HOST_KEY
+        different_port = '[source.example]:22 ' + HOST_KEY
+        correct = '[source.example]:1322 ' + HOST_KEY
+        for keys in ('', unexpected, different_port, correct + '\n' + unexpected,
+                     '[source.example]:1322 ssh-ed25519 YmFk'):
+            with self.subTest(keys=keys), patch.object(maintenance, 'run', return_value=banner + keys), \
+                    patch('builtins.input') as confirm:
+                with self.assertRaises(ValueError):
+                    maintenance.scan_host_key('source.example', 1322)
+                confirm.assert_not_called()
+
     def test_unconfirmed_source_host_key_does_not_produce_ssh_settings(self):
         key = self.root / 'key'
         key.touch()
@@ -149,8 +180,9 @@ class SetupPromptTests(unittest.TestCase):
         for modified in ({'host': 'other.example'}, {'port': 2222}, {'verified_host_keys': ''},
                          {'verified_host_keys': 'source.example ssh-ed25519 invalid!\n'}):
             with self.subTest(modified=modified):
+                candidate = {**ssh, **modified}
                 with self.assertRaises(ValueError):
-                    ssh_trust.validate_host_keys({**ssh, **modified})
+                    ssh_trust.validate_host_keys(candidate['host'], candidate['port'], candidate['verified_host_keys'])
         target = self.root / 'known_hosts'
         target.write_text('previous confirmed host key\n')
         with self.assertRaisesRegex(ValueError, 'differs'):
