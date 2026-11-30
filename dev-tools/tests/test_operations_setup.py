@@ -23,6 +23,7 @@ import manage
 import maps
 import migration
 import monitor
+import offsite
 import source
 import status
 import website
@@ -31,6 +32,41 @@ from operations import save_json
 
 def backup_name(moment):
     return moment.strftime('%Y%m%dT%H%M%SZ') + '.sql.gz.gpg'
+
+
+class BackupReceiverPolicyTests(unittest.TestCase):
+    def test_retry_loads_only_the_missing_upload_policy_and_preserves_the_reader(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            main = root / 'sshd_config'
+            drop_ins = root / 'sshd_config.d'
+            drop_ins.mkdir()
+            reader_policy = 'Match User ocjm-1234abcd\n    Include /example/reader.conf\n'
+            main.write_text(reader_policy)
+            account = 'ocjoff_main-eu'
+            target = root / 'backups'
+            keys = root / 'authorized-keys'
+            required = {f'authorizedkeysfile {keys / account}', 'authenticationmethods publickey', 'permittty no'}
+
+            def sshd_settings(*args):
+                if args[0] == '-t':
+                    return ''
+                config = Path(args[args.index('-f') + 1]) if '-f' in args else main
+                if f'Include {drop_ins}/opencj-{account}.conf' in config.read_text():
+                    return '\n'.join(required)
+                return ''
+
+            with patch.object(offsite, 'KEY_DIRECTORY', keys), \
+                    patch.object(offsite, 'SSHD_CONFIG_DIRECTORY', drop_ins), \
+                    patch.object(offsite.shutil, 'which', return_value='/usr/bin/rrsync'), \
+                    patch.object(offsite.sshd, 'sshd', side_effect=sshd_settings), \
+                    patch.object(offsite.sshd, 'reload'):
+                for attempt in range(2):
+                    offsite.restrict_receiver_ssh(account, target, 'ssh-ed25519 fixture')
+            configured = main.read_text()
+            self.assertTrue(configured.startswith(reader_policy))
+            self.assertEqual(configured.count(f'Match User {account}\n'), 1)
+            self.assertIn(f'restrict,command="/usr/bin/rrsync -wo {target}"', (keys / account).read_text())
 
 
 class GameLogRotationTests(unittest.TestCase):

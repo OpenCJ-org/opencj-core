@@ -59,7 +59,7 @@ def command(text):
 
 
 # Quiet operations get one updating line in an interactive terminal.
-PROGRESS_INTERVAL_SECONDS = 5
+PROGRESS_INTERVAL_SECONDS = 1
 
 
 @contextmanager

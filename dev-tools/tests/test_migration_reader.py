@@ -132,7 +132,7 @@ class MigrationReaderTests(unittest.TestCase):
         required = {'permittty no'}
         with patch.object(offsite.sshd, 'sshd', return_value='permittty no'), \
                 patch.object(offsite.sshd, 'reload') as reload:
-            offsite.include_reader_policy(reader, drop_in, required)
+            offsite.include_transfer_policy(reader, drop_in, required)
         self.assertTrue(main.read_bytes().startswith(existing))
         self.assertIn(f'Match User {reader}\n    Include {drop_in}\n', main.read_text())
         self.assertEqual(main.stat().st_mode & 0o777, 0o640)
@@ -148,13 +148,13 @@ class MigrationReaderTests(unittest.TestCase):
         with patch.object(offsite.sshd, 'sshd', return_value='permittty yes'), \
                 patch.object(offsite.sshd, 'reload') as reload:
             with self.assertRaisesRegex(RuntimeError, 'permittty no'):
-                offsite.include_reader_policy('reader', drop_in, {'permittty no'})
+                offsite.include_transfer_policy('reader', drop_in, {'permittty no'})
             reload.assert_not_called()
         self.assertEqual(main.read_bytes(), original)
         with patch.object(offsite.sshd, 'sshd', return_value='permittty no'), \
                 patch.object(offsite.sshd, 'reload', side_effect=[RuntimeError('reload failed'), None]):
             with self.assertRaisesRegex(RuntimeError, 'reload failed'):
-                offsite.include_reader_policy('reader', drop_in, {'permittty no'})
+                offsite.include_transfer_policy('reader', drop_in, {'permittty no'})
         self.assertEqual(main.read_bytes(), original)
 
     def test_unreachable_source_does_not_prompt_for_cutover(self):

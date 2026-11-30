@@ -202,7 +202,7 @@ sudo opencj install --host-dir /srv/opencj
 On retry, setup prints the first unfinished server and its next phase before checking
 Docker or the firewall. It rechecks host settings and earlier installations first.
 Builds, file transfers, database work and service startup have short status lines.
-Long, quiet operations update one elapsed-time line every five seconds in an interactive terminal.
+Long, quiet operations update one elapsed-time line every second in an interactive terminal.
 
 Completed instances are checked without restarting them. Unfinished instances
 resume with their recorded credentials, Linux users and resource identities.
@@ -802,6 +802,11 @@ from its own opencj-core checkout:
 ```sh
 sudo bash opencj.sh backup-receiver --name main-eu --key 'ssh-ed25519 AAAA... opencj-main-eu-...-offsite'
 ```
+
+On hosts with a custom SSH configuration, setup validates an Include for this
+upload account if SSH has not loaded its policy. If setup stopped at that check,
+rerun the same command with the original name, key, directory and capacity. It
+reuses the mounted backup filesystem and existing files.
 
 The receiver gets a locked account without shell whose key may only *write* files
 into `/srv/opencj-offsite/<name>/` (rsync's `rrsync -wo`). Every hour the receiver

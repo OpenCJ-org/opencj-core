@@ -61,20 +61,22 @@ def missing_ssh_settings(account, required, *options):
     return required.difference(effective.splitlines())
 
 
-def include_reader_policy(account, drop_in, required):
-    """Load one reader's policy on hosts whose main sshd_config ignores the drop-in."""
+def include_transfer_policy(account, drop_in, required):
+    """Load one transfer account's policy on hosts whose main sshd_config ignores the drop-in."""
     main = drop_in.parent.parent / 'sshd_config'
     if main.is_symlink() or not main.is_file():
         raise RuntimeError(f'Include {drop_in} for {account} in the active SSH configuration, then retry')
     # An explicit Match starts a new block even when the existing file ends in
     # a conditional section. Other users and unrelated drop-ins stay outside it.
-    block = f'\n# OpenCJ migration reader\nMatch User {account}\n    Include {drop_in}\n'.encode()
+    scope = f'Match User {account}\n    Include {drop_in}\n'.encode()
+    block = b'\n# OpenCJ transfer account\n' + scope
+    # Share the lock with installed migration helpers that use the original name.
     with operation_lock(drop_in.parent / '.opencj-reader.lock'), tempfile.TemporaryDirectory(dir=main.parent) as work:
         original = Path(work) / 'original'
         candidate = Path(work) / 'candidate'
         os.link(main, original)
         before = original.read_bytes()
-        if block in before:
+        if b'\n' + scope in b'\n' + before:
             raise RuntimeError('Existing SSH policy still overrides: ' +
                                ', '.join(sorted(missing_ssh_settings(account, required))))
         candidate.write_bytes(before + block)
@@ -84,14 +86,14 @@ def include_reader_policy(account, drop_in, required):
         sshd.sshd('-t', '-f', str(candidate))
         missing = missing_ssh_settings(account, required, '-f', str(candidate))
         if missing:
-            raise RuntimeError('Source SSH policy prevents the required reader settings: ' + ', '.join(sorted(missing)))
+            raise RuntimeError(f'SSH policy prevents the required settings for {account}: ' + ', '.join(sorted(missing)))
         if not main.samefile(original) or main.read_bytes() != before:
-            raise RuntimeError('SSH configuration changed during validation. Rerun the source command.')
+            raise RuntimeError('SSH configuration changed during validation. Rerun the setup command.')
         os.replace(candidate, main)
         try:
             sshd.sshd('-t')
             if missing_ssh_settings(account, required):
-                raise RuntimeError('The active SSH configuration did not load the verified reader policy')
+                raise RuntimeError(f'The active SSH configuration did not load the verified policy for {account}')
             sshd.reload()
         except BaseException:
             if main.read_bytes() == before + block:
@@ -137,12 +139,10 @@ def restrict_receiver_ssh(account, target, public_key, *, read_only=False):
     if read_only:
         required.update({'forcecommand ' + forced, 'disableforwarding yes'})
     missing = missing_ssh_settings(account, required)
-    if missing and read_only:
-        include_reader_policy(account, config_path, required)
-        return
     if missing:
-        raise RuntimeError('Host SSH policy prevents the required receiver settings: ' + ', '.join(sorted(missing)))
-    sshd.reload()
+        include_transfer_policy(account, config_path, required)
+    else:
+        sshd.reload()
 
 
 def receiver_storage_paths(directory):
@@ -266,4 +266,7 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
+        raise SystemExit('Backup receiver setup stopped. ' + str(error)) from None
