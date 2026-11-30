@@ -275,6 +275,21 @@ class ServerSetupTests(unittest.TestCase):
         runtime = json.loads((self.instance / 'runtime.json').read_text())
         self.assertEqual(runtime['name'], 'main', 'the instance name becomes the server ID')
 
+    def test_menu_names_the_release_and_the_date_it_was_built(self):
+        settings = self.prepared()
+        config = (self.instance / 'server.cfg').read_text()
+        self.assertIn('set opencj_release_date ""', config, 'a server not yet built has no build date')
+        settings['release'] = 'beta-0.1.0'
+        settings['built_on'] = '2026-11-30'
+        install.write_instance_files(self.instance, settings, replace=True)
+        config = (self.instance / 'server.cfg').read_text()
+        self.assertIn('set opencj_release_name "Beta 0.1.0"', config)
+        self.assertIn('set opencj_release_date "November 30th, 2026"', config)
+        for built_on, shown in (('2026-12-01', 'December 1st, 2026'), ('2026-12-02', 'December 2nd, 2026'),
+                                ('2026-12-03', 'December 3rd, 2026'), ('2026-12-11', 'December 11th, 2026'),
+                                ('2026-12-12', 'December 12th, 2026'), ('2026-12-22', 'December 22nd, 2026')):
+            self.assertEqual(install.release_display_date(built_on), shown)
+
     def test_server_without_dns_uses_its_bound_address_and_published_port(self):
         self.answers['port'] = 31234
         settings = self.prepared()

@@ -1,12 +1,18 @@
 onInit()
 {
-    level.motd_title = "Beta";
+    // Setup names the installed release and the date it was built or upgraded.
+    // A development server has neither.
+    level.motd_title = getCvar("opencj_release_name");
+    if (level.motd_title == "")
+    {
+        level.motd_title = "Development";
+    }
     level.motd_content = "OpenCJ is a work-in-progress open-source CoDJumper mod for CoD4." +
                          " Anyone can contribute via Pull Requests on GitHub (opencj-org). " +
                          "The Beta helps us find crashes and game-breaking bugs. " +
                          "Our website is opencj.org. " +
                          "Join our Discord at discord.opencj.org for updates.";
-    level.motd_date = "November 16th, 2026";
+    level.motd_date = getCvar("opencj_release_date");
 }
 
 onPlayerConnected()

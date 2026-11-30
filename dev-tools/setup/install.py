@@ -3,6 +3,7 @@
 
 import argparse
 from contextlib import contextmanager
+from datetime import date
 import fcntl
 import hashlib
 import importlib.util
@@ -327,6 +328,8 @@ def write_instance_files(instance, settings, *, replace=False):
     cvars['opencj_server_address'] = browser_address(settings)
     if settings.get('location'):
         cvars['opencj_server_location'] = settings['location']
+    cvars['opencj_release_name'] = release_display_name(settings['release'])
+    cvars['opencj_release_date'] = release_display_date(settings.get('built_on', ''))
     if discord_bridge_active(settings):
         write_discord_files(instance, settings, replace=replace)
     write_generated(instance / 'server.cfg', ''.join(f'set {key} "{value}"\n' for key, value in cvars.items())
@@ -383,6 +386,27 @@ def validate_source():
     return source_revision, engine_revision
 
 
+def release_display_name(release):
+    """The release as players read it in the in-game menu, for example 'Beta 0.1.0' for 'beta-0.1.0'."""
+    stage, separator, version = release.partition('-')
+    if not separator:
+        return release
+    return stage.capitalize() + ' ' + version
+
+
+def release_display_date(built_on):
+    """An ISO build date as 'November 30th, 2026', or '' for a server not yet built by this setup."""
+    if not built_on:
+        return ''
+    day = date.fromisoformat(built_on)
+    # 11th to 13th take "th" although they end in 1 to 3.
+    if 11 <= day.day % 100 <= 13:
+        suffix = 'th'
+    else:
+        suffix = {1: 'st', 2: 'nd', 3: 'rd'}.get(day.day % 10, 'th')
+    return day.strftime('%B') + ' ' + str(day.day) + suffix + ', ' + str(day.year)
+
+
 def build_release(instance, settings):
     """Build inside Docker; no compiler writes to the canonical or running engine tree."""
     ui.subheading('Checking the source checkout and pinned engine version')
@@ -401,6 +425,8 @@ def build_release(instance, settings):
         build_optional_images(instance, settings)
     settings['source_revision'] = source_revision
     settings['engine_revision'] = engine_revision
+    # Shown in the in-game menu as the date this server was last installed or upgraded.
+    settings['built_on'] = date.today().isoformat()
     settings['image_id'] = run(['docker', 'image', 'inspect', settings['image'], '--format', '{{.Id}}'])
 
 
