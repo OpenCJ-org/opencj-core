@@ -278,15 +278,13 @@ Compass arrows use the nearest available palette color because the compass
 cannot apply arbitrary RGB tint. Legacy checkpoints retain their fixed-color
 materials.
 
-During normal CoD4x jumping, small names float above the next checkpoint areas
-while no route is selected, or when a successor belongs to a different route.
-Shared openings use their authored name until a single finish route is known.
-Continuing the selected route and entering a merge do not add a name. Labels
-follow moving checkpoints and respect both marker display modes; disabling
-markers, entering the editor, spectating, death or ending a run stops them.
-Any% finish pointers and demo playback do not show these choice labels. Text
-uses CoD4x world drawing without additional HUD elements with a short lifetime
-based on the player's reported FPS (roughly 0.3 seconds at a steady frame rate).
+When the next checkpoints lead to different named routes, the statistics text in
+the bottom left lists them on its route line in marker order, for example
+`Route: Advanced / Easy`, colored with the nearest text color of each route.
+This includes a selected route's own continuation. A merge does not count as a
+choice, and any% finish pointers and demo playback do not list choices. When the
+names need a second line, it takes the progress line's place until the choice is
+made. The list is guidance only; checkpoint scoring still decides the route.
 
 Finishing saves checkpoint statistics before marking the run complete. The
 leaderboard uses the finish snapshot of FPS mode, elevator use, any%, halfbeat

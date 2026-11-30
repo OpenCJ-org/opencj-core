@@ -192,32 +192,15 @@ separate accounting: a timer lives 3.5 seconds and has no explicit concurrent
 count cap. Baseline CoD4 weapons have no grenade, but map scripts can add one.
 The exact archival/global worst case remains unverified.
 
-### Route-choice world text
+### Route choices
 
-[Checkpoint route labels](../../server-gsc/opencj/checkpointpointers.gsc) use the
-CoD4x `M t` world-text command, also used by the checkpoint editor. They add
-**zero HUD elements, localized configstrings, shaders or fonts**. The client
-[command parser](https://github.com/callofduty4x/CoD4x_Client_pub/blob/17182c7bf04b859dea5c0db4acdb0b83c28d6dd2/src/cg_servercmds.c)
-passes the text to the separate client debug-string list through
-[CL_AddDebugString](https://github.com/callofduty4x/CoD4x_Client_pub/blob/17182c7bf04b859dea5c0db4acdb0b83c28d6dd2/src/cl_ui.c).
-The underlying `CreateDebugStringsIfNeeded` disassembly in
-`cod4x-server/tools/cod4_dasm/src/_cl_debugdata.asm` allocates 128 entries for
-each client/server string list; this is a source reference, not a measured
-Windows high-water mark or verified capacity for every client binary.
-
-At most 16 displayed checkpoints receive labels. Updates use at most eight
-disposable commands before yielding 50 ms, then wait 200 ms after each pass;
-the frame-based string lifetime targets 0.3 seconds at the player's reported
-FPS, bounded to 1-300 rendered frames. A steady sixteen-label scenario can overlap
-two passes (32 entries, 25% of the referenced 128). Rapid checkpoint/settings
-refreshes, FPS drops and delayed packet delivery can overlap more; that estimate is not a
-universal peak. Names are bounded by the authored 20-character alphabet.
-Editor/demo modes do not send these labels, and refresh, death, spectating and
-run cleanup cancel the old sending thread. Disposable commands can be dropped
-under pressure; the next pass redraws the labels instead of requiring delivery.
-The client decrements lifetimes once per rendered frame, not by elapsed
-milliseconds (`CL_FlushDebugClientData` in the same disassembly). Client
-rendering, transition peaks and packet-loss behavior need client testing.
+Route choices at a split are shown in the existing statistics text, not as world
+text: CoD4x `M t` world text (the checkpoint editor's labels) only renders with
+developer mode, and only material HUD elements can be placed in the world
+(`CG_AddDrawSurfsFor3dHudElems` in `_cg_hudelem.asm` draws waypoint materials only).
+The choices add **no HUD elements, configstrings, shaders or fonts**; they reuse the
+`openCJ_statistics` client cvar. At most two lines of 22 visible characters keep the
+text left of the run mode icons; remaining names are counted as "+N".
 
 ## Memory and other workload-dependent limits
 
