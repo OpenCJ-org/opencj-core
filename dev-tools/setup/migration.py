@@ -15,7 +15,7 @@ import shutil
 import terminal_ui as ui
 from assets import sha256_file, shared_assets_root, validate_assets
 from operations import inspect_container, read_json, run, save_json, TRANSFER_TIMEOUT_SECONDS
-from operations import require_migration_space
+from operations import CommandFailed, OperationInProgress, require_migration_space
 from source import copy_file, database_inventory, export_source, resume_source, FORMAT_VERSION
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -173,6 +173,8 @@ def prepare_bundle(instance, settings):
             source = str(Path(migration['bundle']).resolve()) + '/'
             command = ['rsync', '-rt', '--protect-args', '--no-links', '--partial', '--partial-dir=.partial', source, str(bundle) + '/']
         else:
+            if migration['transport'] == 'local' and Path(migration['source_instance']).resolve() == instance.resolve():
+                raise ValueError('The snapshot source and destination must be different installation directories')
             source_bundle = migration['source_bundle']
             arguments = [
                 'python3', '-B', migration['source_root'] + '/dev-tools/setup/migration.py', 'export',
@@ -209,8 +211,19 @@ def prepare_bundle(instance, settings):
                     transfer_bundle(command, bundle, instance / 'migration-transfer.log')
                 migration['assets_transferred'] = True
                 save_json(instance / 'installation.json', settings)
-            with ui.activity('Taking a consistent snapshot of the source database and game data'):
-                run(export_command, timeout=TRANSFER_TIMEOUT_SECONDS, log=instance / 'migration-export.log')
+            log = instance / 'migration-export.log'
+            source_directory = migration['source_instance']
+            with ui.activity(f'Waiting for exclusive access to {source_directory} and taking its snapshot'):
+                try:
+                    run(export_command, timeout=TRANSFER_TIMEOUT_SECONDS, log=log)
+                except CommandFailed as error:
+                    if error.returncode != os.EX_TEMPFAIL:
+                        raise
+                    message = (f'The source snapshot is busy ({source_directory}). Let the active operation finish, '
+                               f'then rerun the same install command. Check locks on the source with '
+                               f'sudo lslocks --notruncate --output PID,COMMAND,PATH. Details are in {log}')
+                    ui.warning(message)
+                    raise RuntimeError(message) from error
         with ui.activity('Copying and verifying the migration snapshot'):
             transfer_bundle(command, bundle, instance / 'migration-transfer.log')
             manifest = validate_bundle(bundle)
@@ -454,4 +467,8 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    except OperationInProgress as error:
+        print(str(error), file=sys.stderr)
+        sys.exit(os.EX_TEMPFAIL)

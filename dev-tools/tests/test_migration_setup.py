@@ -17,6 +17,7 @@ sys.path.insert(0, str(ROOT / 'dev-tools/setup'))
 import host_plan
 import migration
 import maintenance
+import operations
 import source
 import website
 from operations import save_json
@@ -124,6 +125,50 @@ class MigrationSetupTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             migration.publish_shared_assets(instance, {'migration': {}}, exported, manifest)
         self.assertTrue((exported / 'game/usermaps/mp_fixture/mp_fixture.ff').is_file())
+
+    def test_busy_source_stays_untouched_and_waits_for_exclusive_access(self):
+        directory = self.root / 'main'
+        directory.mkdir()
+        lock_path = directory / '.setup.lock'
+        target = self.root / 'snapshot'
+        with ExitStack() as owner, patch.object(source, 'export_locked', return_value='snapshot') as export:
+            owner.enter_context(operations.operation_lock(lock_path))
+            with patch.object(source, 'SOURCE_LOCK_WAIT_SECONDS', 0):
+                with self.assertRaisesRegex(operations.OperationInProgress, 'main/.setup.lock'):
+                    source.export_source(directory, target, intent='rehearsal', without_assets=True)
+            export.assert_not_called()
+            self.assertFalse(target.exists())
+
+            def inspect_exclusive_lock(*args, **kwargs):
+                with self.assertRaises(operations.OperationInProgress):
+                    with operations.operation_lock(lock_path):
+                        self.fail('Snapshot lost its exclusive lock')
+                return 'snapshot'
+
+            export.side_effect = inspect_exclusive_lock
+            with patch.object(operations.time, 'sleep', side_effect=lambda seconds: owner.close()) as wait:
+                result = source.export_source(directory, target, intent='rehearsal', without_assets=True)
+            self.assertEqual(result, 'snapshot')
+            wait.assert_called_once()
+            export.assert_called_once()
+
+    def test_busy_local_copy_reports_source_and_can_retry_without_reset(self):
+        instance = self.root / 'acceptance'
+        instance.mkdir()
+        selected = {'transport': 'local', 'shared_assets': True, 'intent': 'rehearsal',
+                    'source_instance': str(self.root / 'main'), 'source_bundle': str(self.bundle),
+                    'source_root': str(ROOT)}
+        settings = {'migration': selected, 'database': {}}
+        with patch.object(migration, 'run', side_effect=operations.CommandFailed('fixture lock', os.EX_TEMPFAIL)):
+            with self.assertRaisesRegex(RuntimeError, r'snapshot is busy .*main.*sudo lslocks'):
+                migration.prepare_bundle(instance, settings)
+        self.assertFalse(selected.get('verified'))
+        def transfer(command, bundle, log):
+            shutil.copytree(self.bundle, bundle, dirs_exist_ok=True)
+        with patch.object(migration, 'run'), patch.object(migration, 'transfer_bundle', side_effect=transfer), \
+                patch.object(migration, 'publish_shared_assets'):
+            self.assertEqual(migration.prepare_bundle(instance, settings), self.manifest)
+        self.assertTrue(selected['verified'])
 
     def test_source_export_cannot_change_game_selection_on_retry(self):
         selected = {'directory': str(self.root / 'source'), 'game': str(self.bundle / 'game'),

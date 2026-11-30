@@ -8,11 +8,18 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import time
 
 CONTROL_TIMEOUT_SECONDS = 180
 BUILD_TIMEOUT_SECONDS = 1800
 TRANSFER_TIMEOUT_SECONDS = 7200
 MIGRATION_FREE_RESERVE_BYTES = 2 * 1024 ** 3
+
+
+class CommandFailed(RuntimeError):
+    def __init__(self, message, returncode):
+        super().__init__(message)
+        self.returncode = returncode
 
 
 def run(command, *, timeout=CONTROL_TIMEOUT_SECONDS, log=None, stdin=None):
@@ -25,7 +32,7 @@ def run(command, *, timeout=CONTROL_TIMEOUT_SECONDS, log=None, stdin=None):
         result = subprocess.run(command, stdin=stdin, capture_output=True, timeout=timeout)
     if result.returncode:
         detail = f'; see private log {log}' if log else ''
-        raise RuntimeError(f'{command[0]} {command[1]} failed{detail}')
+        raise CommandFailed(f'{command[0]} {command[1]} failed{detail}', result.returncode)
     if not log:
         return result.stdout.decode().strip()
     return ''
@@ -66,13 +73,20 @@ class OperationInProgress(RuntimeError):
 
 
 @contextmanager
-def operation_lock(path):
-    """A lost connection must not allow a second process to overlap the same operation."""
+def operation_lock(path, *, wait_seconds=0):
+    """Hold the same file descriptor throughout the operation, including after contention."""
     with Path(path).open('a') as lock:
-        try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            raise OperationInProgress('Another operation still owns this installation; retry after it finishes') from None
+        deadline = time.monotonic() + wait_seconds
+        while True:
+            try:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise OperationInProgress(f'Another operation still owns {path}. '
+                                              'Retry after it finishes.') from None
+                time.sleep(min(1, remaining))
         yield
 
 

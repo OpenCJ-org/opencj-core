@@ -172,6 +172,11 @@ The suggested topology is:
 | map-test | new; assets from main-eu | Empty player database with its own runtime, sharing only read-only asset files |
 | later main region | owner (switched off, see below) | Shared production database through a restricted SSH tunnel, with separately revocable SQL credentials |
 
+Taking a snapshot for a copy briefly pauses the source game and restores its previous map.
+If another job holds the source installation lock, the exporter waits up to two minutes.
+If it stays busy, check the source with `sudo lslocks --notruncate --output PID,COMMAND,PATH`
+and rerun the install command once the job finishes. Leave the lock file in place.
+
 **On demand.** Every server except `main-*` is off until started by default
 (`"on_demand": true` in a plan). Installation checks it while running and then stops
 it; `sudo opencj start NAME` and `sudo opencj stop NAME` switch it on and off. Stop

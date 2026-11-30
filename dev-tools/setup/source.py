@@ -24,6 +24,8 @@ from mysql_session import MySQL
 from runtime_access import quote_identifier, quote_literal
 
 SOURCE_START_TIMEOUT_SECONDS = 180
+# Source snapshots can overlap a short watchdog inspection or a finishing database job.
+SOURCE_LOCK_WAIT_SECONDS = 120
 FILE_CHUNK_BYTES = 1024 * 1024
 # Version 2 records logical table digests. Version 1 used CHECKSUM TABLE, which
 # reports a mismatch after any restore that rounds FLOAT values.
@@ -472,7 +474,7 @@ def export_source(source_directory, bundle, *, intent, allowed_player='', prepar
                   without_assets=False, without_base_game=False, allow_offline=False):
     # Serialize maintenance across destination machines, not just repeated calls
     # using one bundle. Reuse the installed instance's own setup lock.
-    with operation_lock(source_directory.resolve() / '.setup.lock'):
+    with operation_lock(source_directory.resolve() / '.setup.lock', wait_seconds=SOURCE_LOCK_WAIT_SECONDS):
         return export_locked(source_directory, bundle, intent=intent, allowed_player=allowed_player,
                              prepare_only=prepare_only, without_assets=without_assets,
                              without_base_game=without_base_game, allow_offline=allow_offline)
