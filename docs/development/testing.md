@@ -19,6 +19,8 @@ with `TMPDIR=/var/tmp` to use disk-backed temporary storage with more than 2 GiB
 This changes test scratch storage, not the installer's asset staging directory.
 
 The setup tests cover interactive prompt defaults, width, color opt-out and redirected output.
+They verify section numbering for each server in a host plan, single-instance restore and
+adding a server that shares a database. Discord settings and the host website have separate headings.
 They check Ubuntu/Debian Docker repository selection, security-only
 APT policies and required/current/unknown kernel reboot states with mocked host commands.
 Recovery checks cover a running release's container-only links, preserved drafts and rejection
