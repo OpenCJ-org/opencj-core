@@ -165,6 +165,8 @@ def upgrade_checks(host, instances, image):
             assert not (instance / service_control.MAINTENANCE_RECORD).exists()
         with install.database_client(instances[1], install.load_installation(instances[1])) as db:
             assert db.query('SELECT COUNT(*) FROM recoveryUpgrade;') == '0'
+        # Still inside the migration-source patch: the ledger now includes the fixture migration.
+        same_release_rebuild_checks(host, instances, image)
 
 
 def same_release_rebuild_checks(host, instances, image):
@@ -263,7 +265,6 @@ def main():
         refresh_checks(host, owner, settings, peer, shared, args, instances)
         checks.append('real source snapshot, shared-target refresh and runtime preservation')
         upgrade_checks(host, instances, args.image)
-        same_release_rebuild_checks(host, instances, args.image)
         checks.append('interrupted upgrade retry, older migration prefix and shared-account grants')
         receiver_checks(host)
         checks.append('repeat bounded-storage setup, real ENOSPC and unmounted-storage refusal')
