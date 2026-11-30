@@ -129,7 +129,19 @@ _onCmdPID(args)
 
 _onCommandResetRun(args)
 {
-    self thread openCJ\playerRuns::stopRun(true);
+    self thread _resetRunInNextFrame();
+}
+
+// Chat commands run inside the client-command callback, between server frames.
+// A reset of a run with nothing stored respawns the player at once, and the
+// engine's spawn needs the shared game state (bgs) that only exists during a
+// frame: spawning here crashed the server (ClientSpawn -> BG_UpdatePlayerDObj
+// with a null bgs). Waiting one server frame runs the reset inside G_RunFrame.
+_resetRunInNextFrame()
+{
+    self endon("disconnect");
+    wait 0.05;
+    self openCJ\playerRuns::stopRun(true);
 }
 
 _onCmdSaveRun(args)
