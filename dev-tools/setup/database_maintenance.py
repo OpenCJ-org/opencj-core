@@ -8,6 +8,17 @@ from configuration import ask_yes_no
 from operations import operation_lock, read_json, save_json
 import service_control
 import source
+import terminal_ui as ui
+
+
+def restart_label(name, map_name, *, reason=''):
+    """The heading for a restart, which also waits for health checks and the map to load."""
+    label = 'Restarting ' + name
+    if reason:
+        label += ' ' + reason
+    if map_name:
+        label += ' and loading ' + map_name
+    return label
 
 
 class DatabaseMaintenance:
@@ -117,8 +128,10 @@ class DatabaseMaintenance:
                 settings = install.load_installation(directory, allow_other_release=True)
                 previous = self.journal['members'][str(directory)]
                 if 'server' in previous['services']:
-                    start_services(directory, settings, recreate=True, active_map=previous['active']['map'])
-                    install.check_ready(directory, settings)
+                    previous_map = previous['active']['map']
+                    with ui.activity(restart_label(settings['name'], previous_map)):
+                        start_services(directory, settings, recreate=True, active_map=previous_map)
+                        install.check_ready(directory, settings)
                 else:
                     optional = [name for name in install.optional_services(settings) if name in previous['services']]
                     if optional:

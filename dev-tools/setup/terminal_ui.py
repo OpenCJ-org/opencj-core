@@ -63,10 +63,22 @@ def command(text):
 
 # Quiet operations get one updating line in an interactive terminal.
 PROGRESS_INTERVAL_SECONDS = 1
+# Clears what is left of the longer "Working..." text when the line is rewritten.
+ERASE_TO_LINE_END = '\033[K'
+
+
+def elapsed_text(started):
+    minutes, seconds = divmod(int(time.monotonic() - started), 60)
+    return f'{minutes}m {seconds:02d}s'
 
 
 @contextmanager
 def activity(label):
+    """Show the label and, on a terminal, a running time that ends as "Done in" or "Stopped after".
+
+    The final line must not look like a live counter: later steps without their own
+    activity would otherwise appear to hang on the last number shown.
+    """
     subheading(label)
     if not sys.stdout.isatty() or os.environ.get('TERM') == 'dumb':
         yield
@@ -74,20 +86,24 @@ def activity(label):
 
     started = time.monotonic()
     finished = threading.Event()
+    outcome = {'failed': False}
 
     def show_elapsed():
         displayed = False
         while not finished.wait(PROGRESS_INTERVAL_SECONDS):
-            minutes, seconds = divmod(int(time.monotonic() - started), 60)
-            print(f'\r  Working... {minutes}m {seconds:02d}s', end='', flush=True)
+            print('\r  Working... ' + elapsed_text(started), end='', flush=True)
             displayed = True
         if displayed:
-            print(flush=True)
+            result = 'Stopped after ' if outcome['failed'] else 'Done in '
+            print('\r  ' + result + elapsed_text(started) + ERASE_TO_LINE_END, flush=True)
 
     reporter = threading.Thread(target=show_elapsed, daemon=True)
     reporter.start()
     try:
         yield
+    except BaseException:
+        outcome['failed'] = True
+        raise
     finally:
         finished.set()
         reporter.join()

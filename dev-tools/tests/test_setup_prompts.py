@@ -9,6 +9,7 @@ import subprocess
 from pathlib import Path
 import sys
 import tempfile
+import time
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
@@ -77,6 +78,21 @@ class SetupPromptTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'fixture failure'), terminal_ui.activity('Preparing files'):
             raise RuntimeError('fixture failure')
         self.assertEqual(self.output.getvalue().splitlines(), ['', '  --- Preparing files'])
+
+    def test_interactive_activity_ends_with_its_outcome_instead_of_a_frozen_counter(self):
+        with patch.object(self.output, 'isatty', return_value=True), \
+                patch.dict(os.environ, {'NO_COLOR': '1', 'TERM': 'xterm'}), \
+                patch.object(terminal_ui, 'PROGRESS_INTERVAL_SECONDS', 0.01):
+            with terminal_ui.activity('Copying files'):
+                time.sleep(0.05)
+            with self.assertRaisesRegex(RuntimeError, 'fixture failure'), terminal_ui.activity('Checking files'):
+                time.sleep(0.05)
+                raise RuntimeError('fixture failure')
+        lines = self.output.getvalue().split('\n')
+        finished = [line.rsplit('\r', 1)[-1] for line in lines if 'Working...' in line]
+        self.assertEqual(len(finished), 2, self.output.getvalue())
+        self.assertRegex(finished[0], r'^  Done in 0m 00s')
+        self.assertRegex(finished[1], r'^  Stopped after 0m 00s')
 
     def test_source_handoff_breaks_after_external_output_and_pastes_as_one_command(self):
         plan = {'ssh': {'key': str(self.root / 'reader'), 'user': 'ocjm-1234abcd'},

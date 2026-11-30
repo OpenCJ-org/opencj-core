@@ -25,7 +25,8 @@ import maintenance
 import migration
 import source as source_export
 import service_control
-from database_maintenance import DatabaseMaintenance
+import terminal_ui as ui
+from database_maintenance import DatabaseMaintenance, restart_label
 import website as managed_website
 import fast_downloads
 
@@ -370,12 +371,12 @@ def configure_instance(host, name, *, apply_pending=False):
         install.save_installation(instance, changed)
         maintenance.prepare_offsite(instance, changed)
         maintenance.configure_instance_jobs(instance, changed)
-        print('Restarting ' + name + ' with the new settings...', flush=True)
         # A retry brings back the map running now. The recorded map only matters when an
         # interrupted apply left the server stopped; otherwise it can be hours out of date.
         resume_map = active['map'] or read_json(pending).get('active_map', '')
-        start_services(instance, changed, recreate=True, active_map=resume_map)
-        install.check_ready(instance, changed)
+        with ui.activity(restart_label(name, resume_map, reason='with the new settings')):
+            start_services(instance, changed, recreate=True, active_map=resume_map)
+            install.check_ready(instance, changed)
         # The new settings were checked while running; an on-demand server that was off stays off.
         off_again = was_off and changed.get('on_demand', False)
         if off_again:
@@ -539,7 +540,8 @@ def upgrade_instance(instance, settings, *, source_revision=None):
         upgrade['migrations_before'] = applied_migrations(instance, settings, allow_pending=True)
         upgrade['backup'] = ''
         if owns_database(settings):
-            upgrade_backup(instance, settings, upgrade)
+            with ui.activity('Backing up the ' + settings['name'] + ' database before the upgrade'):
+                upgrade_backup(instance, settings, upgrade)
         upgrade['stage'] = 'backed-up'
         install.save_installation(instance, settings)
     if upgrade['stage'] == 'backed-up':
@@ -551,7 +553,8 @@ def upgrade_instance(instance, settings, *, source_revision=None):
         install.save_installation(instance, settings)
     if upgrade['stage'] == 'built':
         if owns_database(settings):
-            upgrade_database(instance, settings)
+            with ui.activity('Applying database migrations for ' + settings['name']):
+                upgrade_database(instance, settings)
         upgrade['migrations_after'] = applied_migrations(instance, settings)
         upgrade['stage'] = 'database-ready'
         install.save_installation(instance, settings)
