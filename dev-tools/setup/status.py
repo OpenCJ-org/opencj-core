@@ -222,7 +222,7 @@ def live_server(container):
 
 
 def show_servers(host, plan, report):
-    print(f"{'server':13} {'release':12} {'port':6} {'access':8} {'state':18} {'map':22} {'players':8} crashes")
+    print(f"{'server':13} {'release':12} {'source':10} {'port':6} {'access':8} {'state':18} {'map':22} {'players':8} crashes")
     installations = []
     for name in plan.get('completed', []):
         instance = host / name
@@ -231,7 +231,7 @@ def show_servers(host, plan, report):
         container = install.compose(instance, settings, 'ps', '--all', '--quiet', 'server')
         if not container:
             report.check(False, name + ': the game server container is missing')
-            print(f"{name:13} {settings['release']:12} {settings['port']:<6} {'-':8} {'missing':18}")
+            print(f"{name:13} {settings['release']:12} {short_source(settings):10} {settings['port']:<6} {'-':8} {'missing':18}")
             continue
         fields = install.run(['docker', 'inspect', '--format', '{{.State.Status}} '
                               '{{if .State.Health}}{{.State.Health.Status}}{{end}} {{.RestartCount}}',
@@ -239,15 +239,20 @@ def show_servers(host, plan, report):
         state, restarts = ' '.join(fields[:-1]), fields[-1]
         access = 'public' if settings['public'] else 'private'
         if is_switched_off(settings, fields[0]):
-            print(f"{name:13} {settings['release']:12} {settings['port']:<6} {access:8} {'off (on demand)':18}")
+            print(f"{name:13} {settings['release']:12} {short_source(settings):10} {settings['port']:<6} {access:8} {'off (on demand)':18}")
             continue
         if fields[0] in ('exited', 'created') and install.held(instance, settings):
-            print(f"{name:13} {settings['release']:12} {settings['port']:<6} {access:8} {'stopped by you':18}")
+            print(f"{name:13} {settings['release']:12} {short_source(settings):10} {settings['port']:<6} {access:8} {'stopped by you':18}")
             continue
         map_name, players = live_server(container)
-        print(f"{name:13} {settings['release']:12} {settings['port']:<6} {access:8} {state:18} {map_name:22} "
+        print(f"{name:13} {settings['release']:12} {short_source(settings):10} {settings['port']:<6} {access:8} {state:18} {map_name:22} "
               f"{players:8} {restarts}")
     return installations
+
+
+def short_source(settings):
+    """The commit a server was built from, shortened; older records may not have one."""
+    return (settings.get('source_revision') or 'unknown')[:9]
 
 
 def is_switched_off(settings, container_state):

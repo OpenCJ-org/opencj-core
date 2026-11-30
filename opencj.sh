@@ -29,7 +29,7 @@ usage() {
         '  sudo opencj refresh NAME                    Fresh copy of the source (for example acceptance)' \
         '  sudo opencj install                         Recheck all servers and finish interrupted work' \
         '' \
-        'Upgrading (from the NEW release checkout):' \
+        'Upgrading (from the NEW release checkout, or after pulling newer commits):' \
         '  sudo bash opencj.sh upgrade' \
         '' \
         'On the external backup server:' \

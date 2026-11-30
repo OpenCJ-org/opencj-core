@@ -167,6 +167,33 @@ def upgrade_checks(host, instances, image):
             assert db.query('SELECT COUNT(*) FROM recoveryUpgrade;') == '0'
 
 
+def same_release_rebuild_checks(host, instances, image):
+    """A newer commit of the installed release is rebuilt in place, keeping its map, then left alone."""
+    owner = instances[0]
+    settings = install.load_installation(owner)
+    built_revision = run(['docker', 'image', 'inspect', image,
+                          '--format', '{{index .Config.Labels "org.opencontainers.image.revision"}}'])
+    settings['source_revision'] = 'fixture-older-commit'
+    install.save_installation(owner, settings)
+    source.set_source_map(container(owner, settings), 'mp_crash')
+    before = container(owner, settings)
+    with patch.object(install, 'checkout_revision', return_value=built_revision), \
+            patch.object(install, 'build_release',
+                         side_effect=lambda directory, settings: use_image(directory, settings, image)):
+        manage.upgrade_host(host)
+        settings = install.load_installation(owner)
+        assert settings['release'] == configuration.RELEASE, 'A same-release rebuild changed the release'
+        assert settings['source_revision'] == built_revision, 'The rebuilt commit was not recorded'
+        assert 'upgrade' not in settings, 'The rebuild left an unfinished upgrade record'
+        assert not (owner / service_control.MAINTENANCE_RECORD).exists(), 'Writers stayed fenced'
+        rebuilt = container(owner, settings)
+        assert rebuilt != before, 'The same-release rebuild did not recreate the game'
+        assert service_control.active_game(owner, settings)['map'] == 'mp_crash', 'The map was not restored'
+        manage.upgrade_host(host)
+        assert container(owner, install.load_installation(owner)) == rebuilt, \
+            'An up-to-date server was restarted by a repeated upgrade'
+
+
 def receiver_checks(host):
     receiver = Path('/srv') / ('opencj-receiver-fixture-' + uuid.uuid4().hex[:8])
     name = 'fixture-' + uuid.uuid4().hex[:8]
@@ -236,6 +263,7 @@ def main():
         refresh_checks(host, owner, settings, peer, shared, args, instances)
         checks.append('real source snapshot, shared-target refresh and runtime preservation')
         upgrade_checks(host, instances, args.image)
+        same_release_rebuild_checks(host, instances, args.image)
         checks.append('interrupted upgrade retry, older migration prefix and shared-account grants')
         receiver_checks(host)
         checks.append('repeat bounded-storage setup, real ENOSPC and unmounted-storage refusal')

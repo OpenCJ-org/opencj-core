@@ -416,3 +416,83 @@ class ConfigureTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class SameReleaseRebuildTests(unittest.TestCase):
+    """`opencj.sh upgrade` rebuilds a newer commit of the installed release without a version bump."""
+
+    def run_upgrade(self, installations, checkout_revision):
+        """Run upgrade_host over fixture records; return the names rebuilt and the revision passed."""
+        upgraded = []
+        activated = []
+
+        class FakeMaintenance:
+            def __init__(self, owner, purpose):
+                self.owner = owner
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+            def resume(self, start):
+                activated.append(self.owner.name)
+
+        with tempfile.TemporaryDirectory() as directory:
+            host = Path(directory)
+            for name in installations:
+                (host / name).mkdir()
+                (host / name / 'installation.json').write_text('{}')
+            records = {}
+            for name, settings in installations.items():
+                record = dict(settings)
+                owner = record.get('database', {}).get('owner_instance')
+                if owner:
+                    # Records name their database owner by its installation directory.
+                    record['database'] = {'owner_instance': str(host / owner)}
+                records[host / name] = record
+            with patch.object(manage, 'host_plan', return_value={'completed': list(installations)}), \
+                    patch.object(manage.install, 'load_installation',
+                                 side_effect=lambda instance, **options: records[instance]), \
+                    patch.object(manage.install, 'checkout_revision', return_value=checkout_revision), \
+                    patch.object(manage, 'DatabaseMaintenance', FakeMaintenance), \
+                    patch.object(manage, 'upgrade_instance',
+                                 lambda instance, settings, *, source_revision=None:
+                                 upgraded.append((instance.name, source_revision))), \
+                    patch.object(manage.install, 'save_installation'), \
+                    patch.object(manage.maintenance, 'configure_instance_jobs'), \
+                    patch.object(manage.maintenance, 'install_command_link'), \
+                    patch('builtins.print'):
+                manage.upgrade_host(host)
+        return upgraded, activated
+
+    def record(self, revision, release=manage.RELEASE, **extra):
+        return {'release': release, 'source_revision': revision, 'database': {}, **extra}
+
+    def test_a_server_on_the_checkout_commit_is_left_alone(self):
+        upgraded, activated = self.run_upgrade({'main-de': self.record('a' * 40)}, 'a' * 40)
+        self.assertEqual(upgraded, [])
+        self.assertEqual(activated, [], 'An up-to-date server must not be stopped')
+
+    def test_a_newer_commit_of_the_same_release_is_rebuilt(self):
+        upgraded, activated = self.run_upgrade({'main-de': self.record('a' * 40)}, 'b' * 40)
+        self.assertEqual(upgraded, [('main-de', 'b' * 40)])
+        self.assertEqual(activated, ['main-de'])
+
+    def test_a_different_release_and_an_unfinished_upgrade_still_upgrade(self):
+        installations = {'main-de': self.record('b' * 40, release='beta-0.0.9'),
+                         'map-test': self.record('b' * 40, upgrade={'stage': 'built'})}
+        upgraded, activated = self.run_upgrade(installations, 'b' * 40)
+        self.assertEqual(sorted(name for name, revision in upgraded), ['main-de', 'map-test'])
+
+    def test_only_out_of_date_members_of_a_database_group_are_rebuilt(self):
+        installations = {'main-de': self.record('b' * 40),
+                         'acceptance': self.record('a' * 40, database={'owner_instance': 'main-de'})}
+        upgraded, activated = self.run_upgrade(installations, 'b' * 40)
+        self.assertEqual([name for name, revision in upgraded], ['acceptance'])
+        self.assertEqual(activated, ['main-de'], 'The group resumes once, through its owner')
+
+    def test_needs_upgrade_treats_a_missing_revision_as_out_of_date(self):
+        self.assertTrue(manage.member_needs_upgrade({'release': manage.RELEASE}, 'b' * 40))
+        self.assertFalse(manage.member_needs_upgrade(self.record('b' * 40), 'b' * 40))

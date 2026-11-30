@@ -501,12 +501,33 @@ def upgrade_database(instance, settings):
             managed_website.provision(db, settings)
 
 
-def upgrade_instance(instance, settings):
+def short_revision(revision):
+    """The first 9 characters of a commit, or 'unknown' for an older record without one."""
+    return revision[:9] if revision else 'unknown'
+
+
+def member_needs_upgrade(settings, source_revision):
+    """A server needs this checkout's build when its release or source commit differs.
+
+    A newer commit of the same release (for example a fix) is rebuilt the same way as
+    a new release; an unfinished upgrade always resumes.
+    """
+    return (settings['release'] != RELEASE or 'upgrade' in settings
+            or settings.get('source_revision') != source_revision)
+
+
+def upgrade_instance(instance, settings, *, source_revision=None):
     """Upgrade one server in resumable stages recorded in its installation record."""
-    upgrade = settings.setdefault('upgrade', {'from': settings['release'], 'to': RELEASE, 'stage': 'start'})
+    upgrade = settings.setdefault('upgrade', {'from': settings['release'], 'to': RELEASE, 'stage': 'start',
+                                              'from_revision': settings.get('source_revision', '')})
     if upgrade['to'] != RELEASE:
         raise RuntimeError('An upgrade to ' + upgrade['to'] + ' is unfinished; run that release\'s setup first')
-    print('Upgrading ' + settings['name'] + ' from ' + upgrade['from'] + ' to ' + RELEASE + '...', flush=True)
+    if upgrade['from'] == RELEASE:
+        print('Rebuilding ' + settings['name'] + ' (' + RELEASE + ') from source '
+              + short_revision(upgrade.get('from_revision')) + ' to ' + short_revision(source_revision) + '...',
+              flush=True)
+    else:
+        print('Upgrading ' + settings['name'] + ' from ' + upgrade['from'] + ' to ' + RELEASE + '...', flush=True)
     if upgrade['stage'] == 'start':
         install.verify_managed_files(instance, settings)
         upgrade['previous_image'] = settings['image']
@@ -548,6 +569,7 @@ def upgrade_instance(instance, settings):
 def upgrade_host(host):
     """Upgrade database groups while all their writers are stopped, including retries."""
     plan = host_plan(host)
+    source_revision = install.checkout_revision()
     owners = []
     for name in plan.get('completed', []):
         instance = host / name
@@ -563,15 +585,15 @@ def upgrade_host(host):
             settings = install.load_installation(directory, allow_other_release=True)
             if directory == owner or settings['database'].get('owner_instance') == str(owner):
                 members.append((directory, settings))
-        if all(settings['release'] == RELEASE and 'upgrade' not in settings for directory, settings in members):
+        if not any(member_needs_upgrade(settings, source_revision) for directory, settings in members):
             if not (owner / service_control.MAINTENANCE_RECORD).exists():
                 continue
         # Owners migrate first, but no game starts until all group members are ready.
         members.sort(key=lambda member: member[0] != owner)
         with DatabaseMaintenance(owner, 'upgrade') as maintenance_group:
             for directory, settings in members:
-                if settings['release'] != RELEASE or 'upgrade' in settings:
-                    upgrade_instance(directory, settings)
+                if member_needs_upgrade(settings, source_revision):
+                    upgrade_instance(directory, settings, source_revision=source_revision)
             maintenance_group.resume(start_services)
             for directory, settings in members:
                 settings.pop('upgrade', None)
@@ -579,7 +601,8 @@ def upgrade_host(host):
                 (directory / service_control.UPGRADE_FILES_RECORD).unlink(missing_ok=True)
                 maintenance.configure_instance_jobs(directory, settings)
     maintenance.install_command_link()
-    print('All servers run ' + RELEASE + '; `sudo opencj` now uses this release.')
+    print('All servers run ' + RELEASE + ' (source ' + short_revision(source_revision)
+          + '); `sudo opencj` now uses this checkout.')
 
 
 def import_dump(instance, settings, bundle, manifest):
@@ -738,7 +761,8 @@ def main():
     commands.add_parser('status', help='Check everything on this machine, then list what needs attention')
     commands.add_parser('alerts', help='Set or change the Discord webhook for alerts and send a test alert')
     commands.add_parser('dns', help='DNS records to create for the website and servers, and whether they point here')
-    commands.add_parser('upgrade', help='Upgrade all servers on this machine to this checkout\'s release')
+    commands.add_parser('upgrade', help='Upgrade all servers on this machine to this checkout\'s release and'
+                        ' commit (also rebuilds a newer commit of the same release)')
     refresh = commands.add_parser('refresh', help='Replace a copied server\'s data with a fresh copy of its source')
     refresh.add_argument('name')
     refresh.add_argument('--yes', action='store_true', help='Do not ask for confirmation')

@@ -982,7 +982,7 @@ than 4 weeks.
 sudo opencj add-server         # add another server to this machine
 sudo opencj configure map-test # name, public/private, slots, port, on demand, map, downloads, Discord
 sudo opencj start map-test     # switch an on-demand server on; stop switches it off
-sudo bash opencj.sh upgrade            # from the new release's checkout: all servers on this machine
+sudo bash opencj.sh upgrade            # from the new release's checkout (or a newer commit): all servers
 sudo opencj refresh acceptance # replace acceptance's data with a fresh copy of main
 ```
 
@@ -1004,7 +1004,10 @@ a new join password. RCON passwords are at most 28 characters, the longest the C
 client's `rcon login` accepts; `configure` asks again for a longer current one. Interrupted file replacement is journaled so retries can finish
 while still refusing intervening operator edits.
 
-`upgrade` runs from the new release checkout and accepts an intact older migration
+`upgrade` also rebuilds servers whose recorded source commit differs from the checkout,
+so a newer commit of the same release (for example a fix after `git pull`) reaches
+the game without a version bump; servers already on that commit are left alone.
+`sudo opencj status` shows each server's source commit. `upgrade` runs from the new release checkout and accepts an intact older migration
 history. It coordinates each database owner with every managed local server sharing
 that database. All writers stop, their active maps are recorded, and MySQL's
 persistent read-only setting blocks runtime writes. A full recovery backup is taken

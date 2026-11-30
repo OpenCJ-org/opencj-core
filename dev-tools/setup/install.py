@@ -356,6 +356,11 @@ def verify_managed_files(instance, settings):
             raise RuntimeError(f'{name} has operator changes; preserved without restarting or rewriting it')
 
 
+def checkout_revision():
+    """The core commit this checkout builds; upgrade compares it with each server's record."""
+    return run(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'])
+
+
 def validate_source():
     if (ROOT / 'VERSION').read_text().strip() != RELEASE:
         raise RuntimeError('Installer and source release versions disagree')
