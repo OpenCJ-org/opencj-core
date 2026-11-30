@@ -321,7 +321,7 @@ def write_instance_files(instance, settings, *, replace=False):
              'sv_floodProtect': '4', 'g_password': settings['join_password'],
              'rcon_password': settings['rcon_password'], 'db_host': connection_host(settings),
              'db_port': str(port), 'db_user': database['user'], 'db_pass': database['password'],
-             'db_base': database['name'][:-1], 'opencj_checkpoint_editor': '0'}
+             'db_base': database['name'][:-1]}
     cvars.update(download_cvars(settings['downloads']))
     cvars['opencj_server_id'] = settings['name']
     cvars['opencj_server_address'] = browser_address(settings)

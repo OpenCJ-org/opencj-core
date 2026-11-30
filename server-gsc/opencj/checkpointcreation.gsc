@@ -46,11 +46,6 @@ command(commandArguments)
         self iprintln("Checkpoint editing requires the cpedit permission");
         return;
     }
-    if (!getCvarInt("opencj_checkpoint_editor"))
-    {
-        self iprintln("Enable opencj_checkpoint_editor on the development server first");
-        return;
-    }
     if (commandArguments.size == 0)
     {
         if (self isEditing())
