@@ -122,12 +122,23 @@ void Gsc_Utils_constructMessage()
    stackPushString(buf);
 }
 
+// The engine stops the whole server on an index outside its config string table,
+// so a script's index is checked before it gets there.
+static bool isConfigStringIndex(int index)
+{
+    return index >= 0 && index < MAX_CONFIGSTRINGS;
+}
+
 void Gsc_Utils_setConfigStringByIndex()
 {
     int index = 0;
-    stackGetParamInt(0, &index);
     char *value = NULL;
-    stackGetParamString(1, &value);
+    if (!stackGetParamInt(0, &index) || !stackGetParamString(1, &value) || !value ||
+        !isConfigStringIndex(index))
+    {
+        stackError("setConfigStringByIndex() needs a valid config string index and a string");
+        return;
+    }
     SV_SetConfigstring(index, value);
 }
 
@@ -135,7 +146,7 @@ void Gsc_SV_GetConfigString()
 {
     char buf[1024] = {0};
     int idx = 0;
-    if (stackGetParamInt(0, &idx))
+    if (stackGetParamInt(0, &idx) && isConfigStringIndex(idx))
     {
         SV_GetConfigstring(idx, buf, sizeof(buf));
     }

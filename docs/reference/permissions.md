@@ -153,6 +153,10 @@ row per member that actually changed.
 - A new ban replaces the account's active bans. A temporary ban never replaces a
   permanent one. `!untempban` lifts only temporary bans; `!unpermban` only permanent ones.
 - Bans are stored in `playerBans` and never deleted; lifted and expired rows stay as history.
+- The engine's connection ban list holds IPv4 addresses only. Servers are started
+  and published on IPv4; enabling IPv6 would need IPv6 support in
+  `server-ext/opencj_bans.cpp` first, or address bans would not stop a banned
+  player before login.
 - The engine's ban list is reloaded at every map start and after every ban change.
   Bans made on another server that shares the database apply there at its next map start.
 

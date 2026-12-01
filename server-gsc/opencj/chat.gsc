@@ -5,6 +5,8 @@ onInit()
     thread _getMessages();
     thread _pruneOldMessages();
     cmd = openCJ\commands_base::registerCommand("pm", "Send a pm to a player. Usage: !pm [player] [message]", ::_onCommandPM, 2, undefined);
+    // A private message is not for the server log.
+    cmd.redactArgs = true;
     openCJ\commands_base::addAlias(cmd, "whisper");
     openCJ\commands_base::addAlias(cmd, "message");
     openCJ\commands_base::registerCommand(
