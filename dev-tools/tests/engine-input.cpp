@@ -1,5 +1,6 @@
-// Exercise production input notification state without a game server or scripts.
+// Exercise production input and fast-frame notifications without a game server or scripts.
 #include "../../cod4x-server/src/opencj_main.cpp"
+#include "../../server-ext/opencj_fps.cpp"
 #include <cassert>
 #include <cstdio>
 #include <cstdlib>
@@ -11,6 +12,8 @@ static gclient_t playerClient = {};
 static std::vector<int> arguments;
 static int callbackCount;
 static int releasedThreadCount;
+static int lastCallbackHook;
+static unsigned int lastArgumentCount;
 static int checks;
 
 static void check(bool passed, const char *scenario)
@@ -36,8 +39,8 @@ void Scr_AddInt(int value)
 short Scr_ExecEntThread(gentity_t *entity, int callbackHook, unsigned int argumentCount)
 {
     assert(entity == &playerEntity);
-    assert(callbackHook == 41);
-    assert(argumentCount == 4);
+    lastCallbackHook = callbackHook;
+    lastArgumentCount = argumentCount;
     ++callbackCount;
     return 7;
 }
@@ -64,6 +67,8 @@ static void checkInputChanges()
           "initial notification pushes ground, time, right and forward in script order");
     check(callbackCount == 1 && releasedThreadCount == 1,
           "notification releases its script thread");
+    check(lastCallbackHook == 41 && lastArgumentCount == 4,
+          "input notification uses its own callback with four arguments");
 
     arguments.clear();
     movementCommand.serverTime = 1004;
@@ -100,8 +105,72 @@ static void checkInputChanges()
     check(callbackCount == releasedThreadCount, "every created callback thread was released");
 }
 
+static void runCommandFrames(client_t *client, int frameMs, int frameCount)
+{
+    for (int frame = 0; frame < frameCount; ++frame)
+    {
+        playerClient.ps.commandTime += frameMs;
+        reportFastFrames(client);
+    }
+}
+
+// The engine reports fast frames from the command time it simulated. Each new finding
+// reaches scripts once, with the 125-run mode and the mix-run verdict.
+static void checkFastFrameReports()
+{
+    client_t *client = &svs.clients[0];
+    client->gentity = &playerEntity;
+    playerEntity.client = &playerClient;
+    opencj_callbacks[OPENCJ_CB_FASTFRAMES] = 42;
+    opencj_clearPlayerFPS(0);
+    arguments.clear();
+    const int callbacksBefore = callbackCount;
+    const int steadyFrames = 20;
+    const int frameMs125 = 8;
+    const int frameMs200 = 5;
+
+    playerClient.ps.commandTime = 50000;
+    reportFastFrames(client);
+    runCommandFrames(client, frameMs125, steadyFrames);
+    check(callbackCount == callbacksBefore, "steady 125 command times call no script");
+
+    runCommandFrames(client, frameMs200, 3);
+    check(callbackCount == callbacksBefore + 1, "three 200 FPS frames call scripts once");
+    check(lastCallbackHook == 42 && lastArgumentCount == 2,
+          "fast frames use their own callback with two arguments");
+    check(arguments == std::vector<int>({1, FAST_FRAMES_HAX}),
+          "report pushes the mix-run verdict, then the 125-run mode, in script order");
+
+    arguments.clear();
+    runCommandFrames(client, frameMs200, 1);
+    check(arguments.empty(), "the same finding is not reported every frame");
+
+    opencj_rearmFastFrameReports(0);
+    opencj_forgetFrameTime(0);
+    runCommandFrames(client, frameMs200, 3);
+    check(arguments.empty(), "after leaving play, the first command only sets the start");
+    runCommandFrames(client, frameMs200, 1);
+    check(arguments == std::vector<int>({0, FAST_FRAMES_HAX}),
+          "re-armed reports return; no clean step from a steady cap, so mix stays");
+
+    arguments.clear();
+    opencj_callbacks[OPENCJ_CB_FASTFRAMES] = 0;
+    opencj_rearmFastFrameReports(0);
+    runCommandFrames(client, 1, 3);
+    check(arguments.empty(), "a missing script callback is skipped");
+
+    FastFrameReport report;
+    const bool rejectsNegativeIndex = !opencj_observeFrameTime(-1, 0, &report);
+    const bool rejectsIndexPastLimit = !opencj_observeFrameTime(MAX_CLIENTS, 0, &report);
+    check(rejectsNegativeIndex && rejectsIndexPastLimit, "invalid client indices are rejected");
+    opencj_forgetFrameTime(MAX_CLIENTS);
+    opencj_rearmFastFrameReports(-1);
+    check(callbackCount == releasedThreadCount, "every fast-frame callback thread was released");
+}
+
 int main()
 {
     checkInputChanges();
+    checkFastFrameReports();
     std::printf("ENGINE INPUT COMPLETE checks=%d\n", checks);
 }

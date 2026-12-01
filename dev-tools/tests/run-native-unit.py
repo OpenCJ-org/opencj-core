@@ -1,4 +1,4 @@
-"""Build and run current geometry, player and demo-technique fixtures without a game server."""
+"""Build and run current geometry, player, FPS and demo-technique fixtures without a game server."""
 
 from pathlib import Path
 import shutil
@@ -18,6 +18,7 @@ def main():
         "demo-technique-24.cpp",
         "native-player.cpp",
         "engine-input.cpp",
+        "fps-fast-frames.cpp",
         "platform-wall-geometry.cpp",
         "platform-collision-sources.cpp",
     ]

@@ -56,6 +56,7 @@
 {"clearAutoFPSTarget", Gsc_AutoFps_ClearTarget, 0},
 #endif
 {"clearfpsfilter", Gsc_Player_ClearFPSFilter, 0},
+{"resetfastframereports", Gsc_Player_ResetFastFrameReports, 0},
 {"addplayertohidelist", Gsc_Vis_AddPlayerToHideList, 0},
 {"removeplayerfromhidelist", Gsc_Vis_RemovePlayerFromHideList, 0},
 {"hideforall", Gsc_Vis_HideForAll, 0},

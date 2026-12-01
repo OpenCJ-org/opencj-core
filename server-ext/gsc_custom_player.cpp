@@ -320,6 +320,14 @@ void Gsc_Player_ClearFPSFilter(int id)
 	opencj_clearPlayerFPS(ps->clientNum);
 }
 
+// Scripts call this when a load, run start or resume has set the run's FPS mode,
+// so evidence of fast frames is reported again against that mode.
+void Gsc_Player_ResetFastFrameReports(int id)
+{
+	playerState_t *ps = SV_GameClientNum(id);
+	opencj_rearmFastFrameReports(ps->clientNum);
+}
+
 #ifdef __cplusplus
 }
 #endif // __cplusplus

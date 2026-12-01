@@ -7,6 +7,7 @@
  **************************************************************************/
 
 #include "shared.hpp"
+#include "opencj_fps.hpp"
 
 #include <math.h>
 #include <string.h>
@@ -26,6 +27,9 @@ static int opencj_clientFrameTimes[MAX_CLIENTS][NR_SAMPLES_FPS_AVERAGING] = {{0}
 static int opencj_clientFrameTimesSampleIdx[MAX_CLIENTS] = {0}; // Index in opencj_clientFrameTimes, per client
 static int opencj_prevClientFrameTimes[MAX_CLIENTS] = {0};
 static int opencj_avgFrameTimeMs[MAX_CLIENTS] = {0};
+
+// Per-frame evidence of brief fast FPS, see opencj_fps_evidence.hpp.
+static FrameTimeEvidence opencj_frameTimeEvidence[MAX_CLIENTS];
 
 /**************************************************************************
  * API functions                                                          *
@@ -72,4 +76,35 @@ void opencj_clearPlayerFPS(int clientNum)
     opencj_clientFrameTimesSampleIdx[clientNum] = 0;
     opencj_prevClientFrameTimes[clientNum] = 0;
     opencj_avgFrameTimeMs[clientNum] = 0;
+    FPS_ClearFrameEvidence(opencj_frameTimeEvidence[clientNum]);
+}
+
+static bool isValidClientNum(int clientNum)
+{
+    return clientNum >= 0 && clientNum < MAX_CLIENTS;
+}
+
+bool opencj_observeFrameTime(int clientNum, int commandTimeMs, FastFrameReport *report)
+{
+    if (!isValidClientNum(clientNum) || !report)
+    {
+        return false;
+    }
+    return FPS_ObserveCommandTime(opencj_frameTimeEvidence[clientNum], commandTimeMs, *report);
+}
+
+void opencj_forgetFrameTime(int clientNum)
+{
+    if (isValidClientNum(clientNum))
+    {
+        FPS_ForgetPreviousCommand(opencj_frameTimeEvidence[clientNum]);
+    }
+}
+
+void opencj_rearmFastFrameReports(int clientNum)
+{
+    if (isValidClientNum(clientNum))
+    {
+        FPS_RearmFastFrameReports(opencj_frameTimeEvidence[clientNum]);
+    }
 }
