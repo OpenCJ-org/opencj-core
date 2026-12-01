@@ -469,9 +469,12 @@ disconnect a client, render the menu or write to the database.
 `permissions-unit` checks that the [permission table](../reference/permissions.md),
 the GSC catalogue, every command registration and the SQL bit numbers agree; it
 reads source only. `permissions-sql` bootstraps a disposable database and calls
-the grant, ban, unban and name-reset functions through the gameplay account,
-covering every refusal code, the 7-day limit, blank reasons, uber protection and
-denied direct writes. The focused `permission-rules.gsc` fixture checks masks,
+the grant, ban, unban, mute, unmute and name-reset functions through the gameplay
+account, covering every refusal code, the 7-day limits, blank reasons, uber
+protection and denied direct writes. For mutes it also checks that a timed mute
+reaches other accounts from the same address or game installation, that unmuting
+one of them lifts it, and, by rerunning migration 036 on the earlier layout, that
+running mutes are carried over. The focused `permission-rules.gsc` fixture checks masks,
 duration and reason parsing, target lookup and uber protection with real engine
 clients. None of them connects a banned client to the engine connection check.
 
@@ -509,7 +512,9 @@ The focused `chat-limits.gsc` fixture uses two real engine clients. It checks th
 six-line burst, the one-line-per-second refill, that a long pause restores one
 burst only, that `!pm` spends the same allowance, and that the 31st command in a
 second is dropped before it reaches chat. Synthetic relay rows check oldest-first
-display, the receiving player's ignore list and the next poll's starting row. Outgoing
+display, the receiving player's ignore list and the next poll's starting row. The
+`!mute` and `!unmute` commands are checked against a stand-in database: the request
+sent, a refused mute, rejected durations and the session-only mute. Outgoing
 lines and SQL requests are recorded in the fixture's script copy; it uses no
 database, so it checks only that the relay *asks* for the eight newest rows.
 It also sends upper- and mixed-case chat commands, and commands from a dead and

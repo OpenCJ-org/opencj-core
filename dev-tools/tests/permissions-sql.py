@@ -2,8 +2,9 @@
 """Exercise the permission and ban functions in a disposable, network-isolated MySQL.
 
 Bootstraps an empty schema with every migration, seeds synthetic accounts, then calls
-setPlayerPermissions, banPlayer, liftPlayerBan and resetPreferredNameByModerator
-through the gameplay account, as the game does. Proves the database enforces the
+setPlayerPermissions, banPlayer, liftPlayerBan, mutePlayer, unmutePlayer and
+resetPreferredNameByModerator through the gameplay account, as the game does. It also
+reruns migration 036 on the earlier layout to prove running mutes are carried over. Proves the database enforces the
 rules in docs/reference/permissions.md even if the game's own checks are bypassed.
 Does not run the engine or the GSC commands.
 """
@@ -37,7 +38,14 @@ MODERATOR = 2
 PLAIN_PLAYER = 3
 BANNED_PLAYER = 4
 OTHER_UBER_ADMIN = 5
+ALTERNATE_ACCOUNT = 6  # Shares BANNED_PLAYER's address, as a returning player would.
 MISSING_PLAYER = 999
+SHARED_IP = "203.0.113.7"
+SHARED_CLIENT_ID = "1234567890"
+UNRELATED_IP = "198.51.100.1"
+UNRELATED_CLIENT_ID = "999"
+# Allowance for the time between the database's clock readings in one check.
+CLOCK_TOLERANCE_SECONDS = 5
 ONE_HOUR_SECONDS = 60 * 60
 SEVEN_DAYS_SECONDS = 7 * 24 * 60 * 60
 
@@ -175,6 +183,122 @@ def verify_name_reset(game, checks):
     checks.expect(reset(PLAIN_PLAYER, MODERATOR), -6, "resetting needs the names permission")
 
 
+def carry_over_legacy_mutes(admin, container):
+    """Rebuild the layout from before migration 036 with two old-style mutes and migrate again.
+
+    Replacing a routine drops the grants on it, as in a real upgrade, where the
+    runtime permissions are reapplied after migrating.
+    """
+    admin.query(f"""
+        DROP TABLE playerMutes;
+        UPDATE playerInformation SET mutedUntil = NOW() + INTERVAL 1 HOUR
+        WHERE playerID = {PLAIN_PLAYER};
+        UPDATE playerInformation SET mutedUntil = NOW() - INTERVAL 1 HOUR
+        WHERE playerID = {BANNED_PLAYER};
+    """)
+    admin.query((ROOT / "server-db/migrations/036-player-mutes.sql").read_text())
+    subprocess.run(
+        [sys.executable, str(ROOT / "server-db/tools/runtime_access.py"),
+         "--container", container, "--confirm-database", "openCJ_cod4"],
+        check=True, capture_output=True,
+    )
+
+
+def mute_seconds(game, player_id, ip, client_id):
+    """Seconds of mute left for a login, or None when it is not muted."""
+    result = game.query(f"SELECT activeMuteSeconds({player_id}, '{ip}', '{client_id}');")
+    return None if result == "NULL" else int(result)
+
+
+def about(seconds, expected_seconds):
+    return seconds is not None and \
+        expected_seconds - CLOCK_TOLERANCE_SECONDS <= seconds <= expected_seconds + 1
+
+
+def verify_carried_over_mutes(game, admin, checks):
+    checks.expect(about(mute_seconds(game, PLAIN_PLAYER, UNRELATED_IP, UNRELATED_CLIENT_ID),
+                        ONE_HOUR_SECONDS), True,
+                  "a mute that was running before the migration keeps its remaining time")
+    checks.expect(mute_seconds(game, BANNED_PLAYER, UNRELATED_IP, UNRELATED_CLIENT_ID), None,
+                  "a mute that had already ended is not carried over")
+    checks.expect(admin.query("SELECT COUNT(*) FROM playerMutes WHERE mutedIP IS NOT NULL"
+                              " OR mutedClientID IS NOT NULL;"), "0",
+                  "a carried-over mute keeps its old scope: the account only")
+    checks.expect(admin.query("SELECT COUNT(*) FROM playerInformation"
+                              " WHERE mutedUntil IS NOT NULL;"), "0",
+                  "the old mute column is emptied")
+    admin.query("UPDATE playerMutes SET liftedAt = UTC_TIMESTAMP(6) WHERE liftedAt IS NULL;")
+
+
+def verify_mutes(game, admin, checks):
+    def mute(actor, target, seconds):
+        return int(game.query(f"SELECT mutePlayer({actor}, {target}, {seconds});"))
+
+    def unmute(actor, target):
+        return int(game.query(f"SELECT unmutePlayer({actor}, {target});"))
+
+    admin.query(f"""
+        INSERT INTO playerInformation (playerID, playerName, permissions, lastIP, lastClientID)
+        VALUES ({ALTERNATE_ACCOUNT}, 'Alternate', 0, '{SHARED_IP}', '5555555555');
+    """)
+
+    checks.expect(mute(MODERATOR, BANNED_PLAYER, ONE_HOUR_SECONDS) > 0, True,
+                  "a mute holder mutes for an hour")
+    checks.expect(about(mute_seconds(game, BANNED_PLAYER, UNRELATED_IP, UNRELATED_CLIENT_ID),
+                        ONE_HOUR_SECONDS), True,
+                  "the muted account is muted from any address")
+    checks.expect(about(mute_seconds(game, ALTERNATE_ACCOUNT, SHARED_IP, UNRELATED_CLIENT_ID),
+                        ONE_HOUR_SECONDS), True,
+                  "another account from the muted address is muted too")
+    checks.expect(about(mute_seconds(game, ALTERNATE_ACCOUNT, UNRELATED_IP, SHARED_CLIENT_ID),
+                        ONE_HOUR_SECONDS), True,
+                  "another account from the muted game installation is muted too")
+    checks.expect(mute_seconds(game, ALTERNATE_ACCOUNT, UNRELATED_IP, UNRELATED_CLIENT_ID), None,
+                  "an unrelated login is not muted")
+    checks.expect(mute_seconds(game, ALTERNATE_ACCOUNT, UNRELATED_IP, ""), None,
+                  "a login without an installation ID matches no mute by ID")
+
+    checks.expect(mute(PLAIN_PLAYER, BANNED_PLAYER, ONE_HOUR_SECONDS), -1,
+                  "an account without the mute permission cannot mute")
+    checks.expect(mute(MODERATOR, BANNED_PLAYER, 30), -2, "mutes shorter than a minute refused")
+    checks.expect(mute(MODERATOR, BANNED_PLAYER, SEVEN_DAYS_SECONDS + 1), -2,
+                  "mutes longer than 7 days are refused")
+    checks.expect(mute(MODERATOR, BANNED_PLAYER, "NULL"), -2, "a mute needs a duration")
+    checks.expect(mute(MODERATOR, MISSING_PLAYER, ONE_HOUR_SECONDS), -4, "missing target reported")
+    checks.expect(mute(MODERATOR, OTHER_UBER_ADMIN, ONE_HOUR_SECONDS), -5,
+                  "uber-admins cannot be muted by others")
+    checks.expect(mute(MODERATOR, MODERATOR, ONE_HOUR_SECONDS), -6, "nobody mutes themselves")
+
+    two_minutes_seconds = 2 * 60
+    checks.expect(mute(MODERATOR, BANNED_PLAYER, two_minutes_seconds) > 0, True,
+                  "a new mute is accepted while one is running")
+    checks.expect(about(mute_seconds(game, BANNED_PLAYER, UNRELATED_IP, UNRELATED_CLIENT_ID),
+                        two_minutes_seconds), True,
+                  "the new mute replaces the running one")
+
+    checks.expect(unmute(PLAIN_PLAYER, BANNED_PLAYER), -1,
+                  "an account without the mute permission cannot unmute")
+    checks.expect(unmute(MODERATOR, MISSING_PLAYER), -4, "unmuting a missing account is reported")
+    checks.expect(unmute(MODERATOR, OTHER_UBER_ADMIN), -5,
+                  "a moderator cannot change an uber-admin's mutes")
+    checks.expect(unmute(MODERATOR, ALTERNATE_ACCOUNT), 1,
+                  "unmuting the returning account lifts the mute that reached it")
+    checks.expect(mute_seconds(game, BANNED_PLAYER, SHARED_IP, SHARED_CLIENT_ID), None,
+                  "after that the originally muted account is unmuted as well")
+    checks.expect(unmute(MODERATOR, BANNED_PLAYER), 0, "unmuting again finds nothing to lift")
+    checks.expect(int(game.query("SELECT COUNT(*) FROM playerMutes WHERE mutedByPlayerID IS NOT NULL;")),
+                  2, "lifted and replaced mutes are kept as history")
+
+    try:
+        game.query(f"INSERT INTO playerMutes (mutedPlayerID, expiresAt)"
+                   f" VALUES ({PLAIN_PLAYER}, UTC_TIMESTAMP(6) + INTERVAL 1 HOUR);")
+    except RuntimeError as error:
+        checks.expect("denied" in str(error).lower(), True,
+                      "gameplay cannot write mutes except through mutePlayer")
+    else:
+        checks.expect(False, True, "gameplay cannot write mutes except through mutePlayer")
+
+
 def verify_direct_writes_denied(game, checks):
     try:
         game.query(f"INSERT INTO playerBans (bannedPlayerID, reason, bannedByPlayerID)"
@@ -212,10 +336,14 @@ def main():
             raise RuntimeError("Bootstrap failed; inspect " + str(evidence / "bootstrap.log"))
         with MySQL(name, "openCJ_cod4") as admin:
             seed_accounts(admin)
-        with MySQL(name, "openCJ_cod4", runtime=True) as game:
-            verify_permission_changes(game, checks)
-            verify_bans(game, checks)
-            verify_name_reset(game, checks)
+            carry_over_legacy_mutes(admin, name)
+        with MySQL(name, "openCJ_cod4") as admin:
+            with MySQL(name, "openCJ_cod4", runtime=True) as game:
+                verify_carried_over_mutes(game, admin, checks)
+                verify_permission_changes(game, checks)
+                verify_bans(game, checks)
+                verify_name_reset(game, checks)
+                verify_mutes(game, admin, checks)
         with MySQL(name, "openCJ_cod4", runtime=True) as game:
             verify_direct_writes_denied(game, checks)
     finally:

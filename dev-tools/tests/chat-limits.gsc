@@ -10,6 +10,8 @@ main()
     level.recordedWrites = [];
     level.backgroundQueries = [];
     level.engineCommands = 0;
+    level.muteQueries = [];
+    level.muteResult = "1";
     level.relayRows = [];
     level.relayQueryCount = 0;
     level.lastRelayQuery = "";
@@ -43,6 +45,7 @@ main()
     verifyRelay(sender, receiver);
     verifyCommandSpelling(sender, receiver);
     verifyNotReadyPlayers(sender, receiver);
+    verifyMuteCommands(sender, receiver);
     finish();
 }
 
@@ -114,6 +117,61 @@ verifyNotReadyPlayers(sender, receiver)
     check(level.engineCommands == 1, "before login, menu responses still reach the engine");
     sender.login_playerID = 1;
     sender.sessionState = "playing";
+}
+
+// !mute with a time asks the database and mutes only when it agrees; without a
+// time it mutes for the session only. !unmute lifts both.
+verifyMuteCommands(moderator, target)
+{
+    moderator.permissions = openCJ\permissions::permissionNamed("mute").flag;
+    muteArguments = [];
+    muteArguments[0] = "" + target.login_playerID;
+    muteArguments[1] = "30m";
+    moderator openCJ\chat::_onCommandmute(muteArguments);
+    wait 0.1;
+    thirtyMinutesSeconds = 30 * 60;
+    check(level.muteQueries.size == 1 &&
+              isSubStr(level.muteQueries[0], "mutePlayer(1, 2, " + thirtyMinutesSeconds + ")"),
+          "a timed mute is requested from the database in seconds");
+    check(target.muted, "the player is muted once the database agreed");
+
+    unmuteArguments = [];
+    unmuteArguments[0] = "" + target.login_playerID;
+    moderator openCJ\chat::_onCommandUnmute(unmuteArguments);
+    wait 0.1;
+    check(level.muteQueries.size == 2 && isSubStr(level.muteQueries[1], "unmutePlayer(1, 2)"),
+          "unmuting asks the database to lift the stored mutes");
+    check(!target.muted, "the player is unmuted in this session too");
+
+    notAllowed = "-1";
+    level.muteResult = notAllowed;
+    moderator openCJ\chat::_onCommandmute(muteArguments);
+    wait 0.1;
+    check(level.muteQueries.size == 3 && !target.muted,
+          "a mute the database refuses mutes nobody");
+    level.muteResult = "1";
+
+    invalidDurations = [];
+    invalidDurations[0] = "99999d";
+    invalidDurations[1] = "8d";
+    invalidDurations[2] = "-5m";
+    invalidDurations[3] = "soon";
+    for (i = 0; i < invalidDurations.size; i++)
+    {
+        muteArguments[1] = invalidDurations[i];
+        moderator openCJ\chat::_onCommandmute(muteArguments);
+        wait 0.05;
+    }
+    check(level.muteQueries.size == 3 && !target.muted,
+          "malformed, negative and over-long durations are refused before the database");
+
+    sessionMuteArguments = [];
+    sessionMuteArguments[0] = "" + target.login_playerID;
+    moderator openCJ\chat::_onCommandmute(sessionMuteArguments);
+    check(level.muteQueries.size == 3 && target.muted,
+          "a mute without a time is applied for the session and not stored");
+    target.muted = false;
+    moderator.permissions = 0;
 }
 
 // Send one command as the engine callback would: the name, then its arguments.
@@ -335,6 +393,16 @@ recordChatLine(text)
 recordChatWrite(query)
 {
     level.recordedWrites[level.recordedWrites.size] = query;
+}
+
+// Answers mutePlayer and unmutePlayer with the result the check selected.
+muteWrite(query, key)
+{
+    level.muteQueries[level.muteQueries.size] = query;
+    rows = [];
+    rows[0] = [];
+    rows[0][0] = level.muteResult;
+    return rows;
 }
 
 recordEngineCommand()

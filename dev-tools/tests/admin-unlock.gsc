@@ -426,6 +426,12 @@ relayQuery(query)
     return rows;
 }
 
+muteWrite(query, key)
+{
+    rows = [];
+    return rows;
+}
+
 escapeText(text)
 {
     return text;

@@ -179,7 +179,7 @@
     {
       "id": "permissions-sql",
       "category": "integration",
-      "description": "Permission grants, bans, unbans and name resets enforced by the database functions.",
+      "description": "Permission grants, bans, unbans, timed mutes (also by address and installation, and carried over by migration 036) and name resets enforced by the database functions.",
       "requires": "Docker and mysql:8.0 image; resources for a separate database.",
       "effects": "Creates then removes a network-isolated container and credentials; keeps private evidence.",
       "files": [

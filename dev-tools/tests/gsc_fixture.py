@@ -237,6 +237,10 @@ def install_observation_hooks(mod, fixture_name):
                     r"openCJ\platformTest::relayQuery(",
                 ),
                 (
+                    r"openCJ\\mySQL::mysqlAsyncWrite\s*\(",
+                    r"openCJ\platformTest::muteWrite(",
+                ),
+                (
                     r"openCJ\\mySQL::mysqlAsyncBackground\s*\(",
                     r"openCJ\platformTest::recordBackground(",
                 ),

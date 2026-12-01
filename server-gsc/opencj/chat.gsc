@@ -7,7 +7,12 @@ onInit()
     cmd = openCJ\commands_base::registerCommand("pm", "Send a pm to a player. Usage: !pm [player] [message]", ::_onCommandPM, 2, undefined);
     openCJ\commands_base::addAlias(cmd, "whisper");
     openCJ\commands_base::addAlias(cmd, "message");
-    openCJ\commands_base::registerCommand("mute", "Mute a player. Usage: !mute [player] [time]. Time is optional and formatted in either [m]inutes, [h]ours or [d]ays", ::_onCommandmute, 1, 2, "mute");
+    openCJ\commands_base::registerCommand(
+        "mute",
+        "Mute a player. Usage: !mute <player> [30m|12h|7d]. With a time (at most 7 days) the " +
+        "mute also covers their address and game installation; without one it lasts until " +
+        "they reconnect.",
+        ::_onCommandmute, 1, 2, "mute");
     openCJ\commands_base::registerCommand("unmute", "Unmute a player. Usage: !unmute [player]", ::_onCommandUnmute, 1, 1, "mute");
     cmd = openCJ\commands_base::registerCommand("ignore", "Temporarily ignore a specific player until map change. Usage: !ignore <playerName|playerId>", ::_onCommandIgnore, 1, 1);
     openCJ\commands_base::addAlias(cmd, "tignore");
@@ -96,42 +101,64 @@ _onCommandmute(args)
     {
         return;
     }
-    time = undefined;
-    if(isDefined(args[1]) && isValidInt(getsubstr(args[1], 0, args[1].size - 1)))
+    if(!isDefined(args[1]))
     {
-        time = int(getsubstr(args[1], 0, args[1].size - 1));
-        switch(args[1][args[1].size - 1])
-        {
-            case "d":
-                time *= 24;
-            case "h":
-                time *= 60;
-            case "m":
-                time *= 60;
-                break;
-            default:
-            {
-                self sendLocalChatMessage("Incorrect time format given", true);
-                return;
-            }
-        }
-        if(time > 60 * 60 * 24 * 7)
-        {
-            self sendLocalChatMessage("Cannot mute for more than 7 days", true);
-            return;
-        }
-        query = "UPDATE playerInformation SET mutedUntil = ADDTIME(NOW(), SEC_TO_TIME(" + time + ")) WHERE playerID = " + player openCJ\login::getPlayerID();
-        openCJ\mySQL::mysqlAsyncQueryNosave(query);
+        // Without a time the mute is not stored, so it ends when the player reconnects.
+        player setMuted(true);
+        self openCJ\moderation::reportAction("muted", player _moderationLabel(),
+                                             "until they reconnect", "");
+        return;
     }
-    player setMuted(true);
-    player unmuteAfterTime(time);
-    // Without a time the mute is not stored, so it ends when the player reconnects.
-    muteLength = "until they reconnect";
-    if(isDefined(time))
+
+    durationSeconds = openCJ\moderation::parseDurationSeconds(args[1]);
+    if(!isDefined(durationSeconds) || durationSeconds > openCJ\moderation::maximumTempBanSeconds())
     {
-        muteLength = "for " + openCJ\moderation::formatDuration(time);
+        self sendLocalChatMessage("Use a duration like 30m, 12h or 7d (at most 7 days).", true);
+        return;
     }
-    self openCJ\moderation::reportAction("muted", player _moderationLabel(), muteLength, "");
+    self thread _muteForDuration(player, durationSeconds);
+}
+
+// Store a timed mute through the database, which decides whether it is allowed,
+// then apply it to the player if they are still online. The mute also covers the
+// address and game installation the account last used.
+_muteForDuration(player, durationSeconds)
+{
+    self endon("disconnect");
+    targetPlayerID = player openCJ\login::getPlayerID();
+    targetLabel = player _moderationLabel();
+    if(!self openCJ\moderation::beginRequest())
+    {
+        return;
+    }
+    rows = self openCJ\mySQL::mysqlAsyncWrite(
+        "SELECT mutePlayer(" + self openCJ\login::getPlayerID() + ", " + targetPlayerID + ", " +
+        durationSeconds + ")",
+        "mute:" + targetPlayerID);
+    self openCJ\moderation::endRequest();
+    if(!hasResult(rows))
+    {
+        self sendLocalChatMessage("Could not mute; try again later.", true);
+        return;
+    }
+    muteResult = int(rows[0][0]);
+    if(muteResult < 0)
+    {
+        self sendLocalChatMessage(_muteFailureText(muteResult), true);
+        return;
+    }
+
+    // Look the target up again: they may have left while the database answered.
+    onlineTarget = getPlayerByPlayerID(targetPlayerID);
+    if(isDefined(onlineTarget))
+    {
+        onlineTarget setMuted(true);
+        onlineTarget unmuteAfterTime(durationSeconds);
+    }
+    self sendLocalChatMessage("Muted " + targetLabel + " for " +
+                              openCJ\moderation::formatDuration(durationSeconds) + ".");
+    self openCJ\moderation::reportAction(
+        "muted", targetLabel, "for " + openCJ\moderation::formatDuration(durationSeconds), "");
 }
 
 _onCommandUnmute(args)
@@ -142,10 +169,75 @@ _onCommandUnmute(args)
     {
         return;
     }
-    query = "UPDATE playerInformation SET mutedUntil = NULL WHERE playerID = " + player openCJ\login::getPlayerID();
-    openCJ\mySQL::mysqlAsyncQueryNosave(query);
-    player setMuted(false);
-    self openCJ\moderation::reportAction("unmuted", player _moderationLabel(), "", "");
+    self thread _liftMutes(player);
+}
+
+// Lift the stored mutes that reach the player (their account, address or game
+// installation) and the mute in this session.
+_liftMutes(player)
+{
+    self endon("disconnect");
+    targetPlayerID = player openCJ\login::getPlayerID();
+    targetLabel = player _moderationLabel();
+    if(!self openCJ\moderation::beginRequest())
+    {
+        return;
+    }
+    rows = self openCJ\mySQL::mysqlAsyncWrite(
+        "SELECT unmutePlayer(" + self openCJ\login::getPlayerID() + ", " + targetPlayerID + ")",
+        "mute:" + targetPlayerID);
+    self openCJ\moderation::endRequest();
+    if(!hasResult(rows))
+    {
+        self sendLocalChatMessage("Could not unmute; try again later.", true);
+        return;
+    }
+    unmuteResult = int(rows[0][0]);
+    if(unmuteResult < 0)
+    {
+        self sendLocalChatMessage(_muteFailureText(unmuteResult), true);
+        return;
+    }
+
+    onlineTarget = getPlayerByPlayerID(targetPlayerID);
+    if(isDefined(onlineTarget))
+    {
+        onlineTarget setMuted(false);
+    }
+    self sendLocalChatMessage("Unmuted " + targetLabel + ".");
+    self openCJ\moderation::reportAction("unmuted", targetLabel, "", "");
+}
+
+// Translate mutePlayer's and unmutePlayer's negative result codes.
+_muteFailureText(resultCode)
+{
+    actorNotAllowed = -1;
+    invalidDuration = -2;
+    targetMissing = -4;
+    targetIsUber = -5;
+    targetIsActor = -6;
+
+    if(resultCode == actorNotAllowed)
+    {
+        return "You are not allowed to mute or unmute.";
+    }
+    if(resultCode == invalidDuration)
+    {
+        return "Mutes last from one minute to 7 days.";
+    }
+    if(resultCode == targetMissing)
+    {
+        return "No account has that playerID.";
+    }
+    if(resultCode == targetIsUber)
+    {
+        return "Uber-admins cannot be moderated.";
+    }
+    if(resultCode == targetIsActor)
+    {
+        return "You cannot do that to yourself.";
+    }
+    return "Could not change the mute (code " + resultCode + ").";
 }
 
 // "Name (#12)", as moderation messages name their targets.
