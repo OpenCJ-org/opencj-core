@@ -75,6 +75,7 @@ to their listed harnesses, not standalone commands.
 | Persistent SQL-client transport and cleanup | `database-client-unit` |
 | Fresh schema, permissions or backup | `database-bootstrap`, `database-volume` |
 | Player permissions, kicks and bans | `permissions-unit`, `permissions-sql`, `focused-gsc` |
+| Chat limits, command budget or chat retention | `focused-gsc`, `chat-retention-sql` |
 | Challenge routes, shop or finish ranking | `feature-sql`, `notification-sql` |
 | Challenge catalogue keys, ranks and progress | `focused-gsc` |
 | Notification and finish-sound lifetimes | `notifications-engine` |
@@ -471,6 +472,22 @@ covering every refusal code, the 7-day limit, blank reasons, uber protection and
 denied direct writes. The focused `permission-rules.gsc` fixture checks masks,
 duration and reason parsing, target lookup and uber protection with real engine
 clients. None of them connects a banned client to the engine connection check.
+
+### Chat limits and retention
+
+The focused `chat-limits.gsc` fixture uses two real engine clients. It checks the
+six-line burst, the one-line-per-second refill, that a long pause restores one
+burst only, that `!pm` spends the same allowance, and that the 31st command in a
+second is dropped before it reaches chat. Synthetic relay rows check oldest-first
+display, the database's ignore list and the next poll's starting row. Outgoing
+lines and SQL requests are recorded in the fixture's script copy; it uses no
+database, so it checks only that the relay *asks* for the eight newest rows.
+
+`chat-retention-sql` bootstraps a disposable database and, through the gameplay
+account, checks that new rows are timestamped, that `pruneChatMessages()` deletes
+only rows older than 14 days in bounded batches, that the relay's query returns the
+newest eight rows oldest first, and that gameplay cannot delete chat rows directly.
+Neither test sends a flood through the network or measures a client's command queue.
 
 ### Leaderboard menus
 

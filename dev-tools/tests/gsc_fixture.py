@@ -202,6 +202,28 @@ def install_observation_hooks(mod, fixture_name):
                 ),
             ),
         ),
+        "chat-limits.gsc": (
+            "opencj/chat.gsc",
+            (
+                (r"\bsendChatMessage\s*\(", r"openCJ\platformTest::recordChatLine("),
+                (
+                    r"openCJ\\mySQL::mysqlAsyncQueryNosave\s*\(",
+                    r"openCJ\platformTest::recordChatWrite(",
+                ),
+                (
+                    r"openCJ\\mySQL::mysqlAsyncQuery\s*\(",
+                    r"openCJ\platformTest::relayQuery(",
+                ),
+                (
+                    r"openCJ\\mySQL::mysqlAsyncBackground\s*\(",
+                    r"openCJ\platformTest::recordBackground(",
+                ),
+                (
+                    r"openCJ\\mySQL::escapeString\s*\(",
+                    r"openCJ\platformTest::escapeText(",
+                ),
+            ),
+        ),
         "cpc-spectators.gsc": (
             "opencj/checkpointcreation.gsc",
             (

@@ -1,0 +1,276 @@
+// Exercise the chat allowance, the per-player command budget and the cross-server
+// relay with real engine clients. Outgoing chat lines and SQL requests are observed
+// in this fixture's script copy only (see gsc_fixture.py); no database is used, so
+// the relay's SQL is checked for the bound it requests, not executed.
+main()
+{
+    level.chatChecks = 0;
+    level.chatFailures = 0;
+    level.recordedLines = [];
+    level.recordedWrites = [];
+    level.backgroundQueries = [];
+    level.relayRows = [];
+    level.relayQueryCount = 0;
+    level.lastRelayQuery = "";
+    openCJ\mySQL::_initConstants();
+    openCJ\AFK::onInit();
+    openCJ\commands_base::onInit();
+    openCJ\chat::onInit();
+    wait 1;
+
+    sender = addTestClient();
+    receiver = addTestClient();
+    wait 0.2;
+    check(isDefined(sender) && isDefined(receiver), "two isolated test clients connected");
+    spawnpoints = getEntArray("mp_dm_spawn", "classname");
+    check(spawnpoints.size > 0, "map provides a spawn for the test clients");
+    if (!isDefined(sender) || !isDefined(receiver) || spawnpoints.size == 0)
+    {
+        finish();
+        return;
+    }
+    spawnHeightUnits = 32;
+    sender prepareClient(1, spawnpoints[0].origin + (0, 0, spawnHeightUnits));
+    receiver prepareClient(2, spawnpoints[0].origin + (64, 0, spawnHeightUnits));
+
+    check(level.backgroundQueries.size == 1 &&
+              level.backgroundQueries[0] == "SELECT pruneChatMessages()",
+          "map start asks the database once to delete expired chat rows");
+    verifyChatAllowance(sender, receiver);
+    verifyPrivateMessages(sender, receiver);
+    verifyCommandBudget(sender, receiver);
+    verifyRelay(sender, receiver);
+    finish();
+}
+
+// The agreed limit: six lines at once, then one further line per second.
+verifyChatAllowance(sender, receiver)
+{
+    burstLines = 6;
+    sender sendLines(burstLines + 2, "burst");
+    check(linesReceivedBy(receiver) == burstLines,
+          "a quiet player may send six lines at once and no more");
+    check(linesReceivedBy(sender) == burstLines, "the sender sees the same six lines");
+    check(level.recordedWrites.size == burstLines,
+          "refused lines are not stored for other servers");
+    check(isDefined(sender.chatLimitNoticeAt), "the sender is told once why lines were refused");
+
+    wait 1.1;
+    forgetRecordedLines();
+    sender sendLines(2, "after one second");
+    check(linesReceivedBy(receiver) == 1, "one further line is allowed per second");
+
+    wait 3.2;
+    forgetRecordedLines();
+    sender sendLines(5, "after three seconds");
+    check(linesReceivedBy(receiver) == 3,
+          "three seconds restore three lines, not the whole burst");
+
+    // Long enough to restore more than a burst if quiet time were banked.
+    wait 8;
+    forgetRecordedLines();
+    sender sendLines(burstLines + 3, "after a long pause");
+    check(linesReceivedBy(receiver) == burstLines, "a long pause restores at most one burst");
+
+    forgetRecordedLines();
+    receiver sendLines(1, "other player");
+    check(linesReceivedBy(sender) == 1, "another player's allowance is unaffected");
+}
+
+// !pm reaches one player but spends the same allowance as public chat.
+verifyPrivateMessages(sender, receiver)
+{
+    wait 2.1;
+    forgetRecordedLines();
+    messageArguments = [];
+    messageArguments[0] = receiver.name;
+    messageArguments[1] = "hello";
+    sender openCJ\chat::_onCommandPM(messageArguments);
+    check(linesReceivedBy(receiver) == 1 && linesReceivedBy(sender) == 1,
+          "a private message is shown to its target and echoed to its sender");
+    sender sendLines(1, "second restored line");
+    forgetRecordedLines();
+    sender openCJ\chat::_onCommandPM(messageArguments);
+    check(level.recordedLines.size == 0,
+          "private messages are refused once the chat allowance is spent");
+}
+
+// Thirty commands per second are processed; further ones are dropped unhandled.
+verifyCommandBudget(sender, receiver)
+{
+    wait 1.1;
+    commandsPerSecond = 30;
+    acceptedCommands = 0;
+    for (i = 0; i < commandsPerSecond + 5; i++)
+    {
+        if (receiver openCJ\events\playerCommand::withinCommandBudget())
+        {
+            acceptedCommands++;
+        }
+    }
+    check(acceptedCommands == commandsPerSecond, "thirty commands per second are accepted");
+
+    chatArguments = [];
+    chatArguments[0] = "say";
+    chatArguments[1] = "over budget";
+    forgetRecordedLines();
+    receiver openCJ\events\playerCommand::main(chatArguments);
+    check(level.recordedLines.size == 0,
+          "a command over the budget is dropped before it reaches chat");
+
+    wait 1.1;
+    receiver openCJ\events\playerCommand::main(chatArguments);
+    check(linesReceivedBy(sender) == 1, "the next second's commands are handled again");
+}
+
+// Relayed lines arrive oldest first, skip players the database lists, and move the
+// next poll past the newest relayed row.
+verifyRelay(sender, receiver)
+{
+    check(level.relayQueryCount > 0, "the relay polls for other servers' lines");
+    check(isSubStr(level.lastRelayQuery, "ORDER BY messageID DESC LIMIT 8"),
+          "each poll asks the database for at most the eight newest lines");
+    check(isSubStr(level.lastRelayQuery, "messageID > 100"),
+          "polling starts after the newest row present at map start");
+
+    forgetRecordedLines();
+    relayRows = [];
+    relayRows[0] = relayRow("101", "First", "one", undefined);
+    relayRows[1] = relayRow("102", "Second", "two", "" + receiver.login_playerID);
+    relayRows[2] = relayRow("103", "Third", "three", undefined);
+    level.relayRows = relayRows;
+    // Two polls: one to hand over the rows, one to observe the advanced position.
+    wait 1.2;
+
+    senderLines = linesFor(sender);
+    check(senderLines.size == 3 && isSubStr(senderLines[0], "First") &&
+              isSubStr(senderLines[1], "Second") && isSubStr(senderLines[2], "Third"),
+          "relayed lines are shown oldest first");
+    check(senderLines.size == 3 && isSubStr(senderLines[0], "other-server"),
+          "a relayed line names the server it came from");
+    receiverLines = linesFor(receiver);
+    check(receiverLines.size == 2 && isSubStr(receiverLines[1], "Third"),
+          "a player listed by the database does not receive that sender's line");
+    check(isSubStr(level.lastRelayQuery, "messageID > 103"),
+          "the next poll starts after the newest relayed row");
+}
+
+relayRow(messageID, playerName, message, ignoredByList)
+{
+    row = [];
+    row[0] = messageID;
+    row[1] = playerName;
+    row[2] = message;
+    row[3] = ignoredByList;
+    row[4] = "other-server";
+    return row;
+}
+
+sendLines(lineCount, text)
+{
+    for (i = 0; i < lineCount; i++)
+    {
+        chatArguments = [];
+        chatArguments[0] = "say";
+        chatArguments[1] = text;
+        chatArguments[2] = "" + i;
+        self openCJ\chat::onChatMessage(chatArguments);
+    }
+}
+
+forgetRecordedLines()
+{
+    level.recordedLines = [];
+}
+
+linesFor(player)
+{
+    lines = [];
+    for (i = 0; i < level.recordedLines.size; i++)
+    {
+        if (level.recordedLines[i].player == player)
+        {
+            lines[lines.size] = level.recordedLines[i].text;
+        }
+    }
+    return lines;
+}
+
+linesReceivedBy(player)
+{
+    return linesFor(player).size;
+}
+
+prepareClient(playerID, spawnOrigin)
+{
+    self.sessionTeam = "allies";
+    self.sessionState = "playing";
+    self.pers["team"] = "allies";
+    self spawn(spawnOrigin, (0, 0, 0));
+    self freezeControls(true);
+    self.login_playerID = playerID;
+    self.permissions = 0;
+    self.settingsLoaded = true;
+    self.ignoreList = [];
+    self.muted = false;
+    // Already active, so chat only refreshes the idle timer.
+    self.isAFK = false;
+}
+
+// Observation hooks installed by gsc_fixture.py in this fixture's copy of chat.gsc.
+
+recordChatLine(text)
+{
+    line = spawnStruct();
+    line.player = self;
+    line.text = text;
+    level.recordedLines[level.recordedLines.size] = line;
+}
+
+recordChatWrite(query)
+{
+    level.recordedWrites[level.recordedWrites.size] = query;
+}
+
+recordBackground(query, key)
+{
+    level.backgroundQueries[level.backgroundQueries.size] = query;
+}
+
+escapeText(text)
+{
+    return text;
+}
+
+// Answer the relay's two reads: the newest row at map start, then each poll.
+relayQuery(query)
+{
+    rows = [];
+    if (isSubStr(query, "MAX(messageID)"))
+    {
+        rows[0] = [];
+        rows[0][0] = "100";
+        return rows;
+    }
+    level.relayQueryCount++;
+    level.lastRelayQuery = query;
+    rows = level.relayRows;
+    level.relayRows = [];
+    return rows;
+}
+
+check(condition, message)
+{
+    level.chatChecks++;
+    if (!condition)
+    {
+        level.chatFailures++;
+    }
+    printf("CHAT LIMITS CHECK " + int(condition) + ": " + message + "\n");
+}
+
+finish()
+{
+    printf("CHAT LIMITS COMPLETE failures=" + level.chatFailures + " checks=" +
+           level.chatChecks + "\n");
+}

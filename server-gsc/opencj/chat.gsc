@@ -3,6 +3,7 @@
 onInit()
 {
     thread _getMessages();
+    thread _pruneOldMessages();
     cmd = openCJ\commands_base::registerCommand("pm", "Send a pm to a player. Usage: !pm [player] [message]", ::_onCommandPM, 2, undefined);
     openCJ\commands_base::addAlias(cmd, "whisper");
     openCJ\commands_base::addAlias(cmd, "message");
@@ -173,6 +174,62 @@ _findModerationTarget(targetText)
 onPlayerConnect()
 {
     self applyMute(false);
+    self.chatAllowance = undefined;
+    self.chatAllowanceAt = undefined;
+    self.chatLimitNoticeAt = undefined;
+}
+
+// Every chat line is sent to each player as a guaranteed command, and the engine
+// disconnects a client that falls 128 such commands behind. One player must
+// therefore not be able to send lines faster than the others can receive them.
+chatBurstLines()
+{
+    return 6; // Lines a player may send at once after being quiet.
+}
+
+chatRefillMs()
+{
+    return 1000; // After the burst, one further line per second.
+}
+
+// Spend one line of this player's chat allowance. Returns false when none is
+// left, after telling the player at most once per notice interval.
+takeChatAllowance()
+{
+    nowMs = getTime();
+    if(!isDefined(self.chatAllowance))
+    {
+        self.chatAllowance = chatBurstLines();
+        self.chatAllowanceAt = nowMs;
+    }
+
+    refilledLines = int((nowMs - self.chatAllowanceAt) / chatRefillMs());
+    if(refilledLines > 0)
+    {
+        self.chatAllowance += refilledLines;
+        self.chatAllowanceAt += refilledLines * chatRefillMs();
+    }
+    if(self.chatAllowance >= chatBurstLines())
+    {
+        // A full allowance does not bank time towards lines beyond the burst.
+        self.chatAllowance = chatBurstLines();
+        self.chatAllowanceAt = nowMs;
+    }
+
+    if(self.chatAllowance > 0)
+    {
+        self.chatAllowance--;
+        return true;
+    }
+
+    // The notice is itself a guaranteed line to this player, so it is limited too.
+    noticeIntervalMs = 3000;
+    if(!isDefined(self.chatLimitNoticeAt) || nowMs - self.chatLimitNoticeAt >= noticeIntervalMs)
+    {
+        self.chatLimitNoticeAt = nowMs;
+        self sendLocalChatMessage("You are sending messages too quickly. Wait a moment.", true);
+    }
+    return false;
 }
 
 onPlayerLogin()
@@ -291,7 +348,9 @@ _getMessages(previousMessageID) // CSC: Get player messages from servers that ar
     if(!isDefined(previousMessageID))
     {
         // Initially, function is called without argument, so obtain last messageID
-        rows = openCJ\mySQL::mysqlAsyncQuery("SELECT MAX(messageID) FROM messages");
+        // An empty table has no maximum; start before the first row instead of
+        // skipping it.
+        rows = openCJ\mySQL::mysqlAsyncQuery("SELECT COALESCE(MAX(messageID), 0) FROM messages");
         if(isDefined(rows) && isDefined(rows[0]) && isDefined(rows[0][0]))
         {
             previousMessageID = rows[0][0];
@@ -301,7 +360,21 @@ _getMessages(previousMessageID) // CSC: Get player messages from servers that ar
     {
         // Every subsequent call to this function will only obtain any new messages (from other servers)
         players = getEntArray("player", "classname");
-        rows = openCJ\mySQL::mysqlAsyncQuery("SELECT a.messageID, b.playerName, a.message, a.ignoredBy, a.server FROM (SELECT messageID, playerID, message, getIgnoredBy(playerID) ignoredBy, server FROM messages WHERE SERVER != '" + openCJ\mySQL::escapeString(getServerName()) + "' AND messageID > " + previousMessageID + ") a INNER JOIN playerInformation b ON a.playerID = b.playerID");
+        // Relay only the newest lines of a poll, oldest first. Every relayed line is
+        // a guaranteed command to each player here, so a backlog or a burst on
+        // another server must not reach them all at once; older lines are skipped.
+        newestLinesQuery =
+            "SELECT messageID, playerID, message, getIgnoredBy(playerID) ignoredBy, server" +
+            " FROM messages" +
+            " WHERE server != '" + openCJ\mySQL::escapeString(getServerName()) + "'" +
+            " AND messageID > " + previousMessageID +
+            " ORDER BY messageID DESC" +
+            " LIMIT " + relayLinesPerPoll();
+        rows = openCJ\mySQL::mysqlAsyncQuery(
+            "SELECT a.messageID, b.playerName, a.message, a.ignoredBy, a.server" +
+            " FROM (" + newestLinesQuery + ") a" +
+            " INNER JOIN playerInformation b ON a.playerID = b.playerID" +
+            " ORDER BY a.messageID");
         // Retry cross-server polling after the usual delay.
         if(!isDefined(rows))
         {
@@ -335,7 +408,7 @@ _getMessages(previousMessageID) // CSC: Get player messages from servers that ar
             }
         }
 
-        // If we got a result, set the message's id as the latest id that has been processed
+        // The rows are ordered by ID, so the last one is the newest line processed.
         if(rows.size > 0)
         {
             previousMessageID = rows[rows.size - 1][0];
@@ -347,6 +420,19 @@ _getMessages(previousMessageID) // CSC: Get player messages from servers that ar
 
     // And do the whole thing again!
     thread _getMessages(previousMessageID);
+}
+
+relayLinesPerPoll()
+{
+    return 8; // With the 0.5 second poll: at most 16 relayed lines per second.
+}
+
+// Delete chat rows past the database's retention period. The database function
+// removes one bounded batch per call; calling it at every map start clears any
+// backlog over time without a long-running delete.
+_pruneOldMessages()
+{
+    openCJ\mySQL::mysqlAsyncBackground("SELECT pruneChatMessages()", "chat-prune");
 }
 
 onChatMessage(args)
@@ -362,6 +448,10 @@ onChatMessage(args)
     if(self isMuted())
     {
         self sendLocalChatMessage("You are currently muted", true);
+        return;
+    }
+    if(!self takeChatAllowance())
+    {
         return;
     }
 
@@ -453,6 +543,10 @@ _onCommandPM(args)
     if(player == self)
     {
         self sendLocalChatMessage("Cannot pm self", true);
+        return;
+    }
+    if(!self takeChatAllowance())
+    {
         return;
     }
 
