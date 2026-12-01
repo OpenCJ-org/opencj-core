@@ -75,6 +75,7 @@ to their listed harnesses, not standalone commands.
 | Persistent SQL-client transport and cleanup | `database-client-unit` |
 | Fresh schema, permissions or backup | `database-bootstrap`, `database-volume` |
 | Player permissions, kicks and bans | `permissions-unit`, `permissions-sql`, `focused-gsc` |
+| Admin unlock and admin codes | `permissions-unit`, `admin-codes-sql`, `focused-gsc` |
 | Chat limits, command budget or chat retention | `focused-gsc`, `chat-retention-sql` |
 | Challenge routes, shop or finish ranking | `feature-sql`, `notification-sql` |
 | Challenge catalogue keys, ranks and progress | `focused-gsc` |
@@ -472,6 +473,23 @@ covering every refusal code, the 7-day limit, blank reasons, uber protection and
 denied direct writes. The focused `permission-rules.gsc` fixture checks masks,
 duration and reason parsing, target lookup and uber protection with real engine
 clients. None of them connects a banned client to the engine connection check.
+
+### Admin unlock
+
+The focused `admin-unlock.gsc` fixture uses two real engine clients. It checks that
+loaded and newly granted permissions stay locked, that a locked uber-admin keeps
+its protection but cannot issue codes, that the code window's announcement plus
+code and the console form both unlock, that a code never reaches the engine's
+command handler or chat, lockouts, the unlock surviving a map change only for the
+same account, installation and address, and that code-shaped words from an account
+with permissions are kept out of chat. The database, the CoD4x player ID and the
+address are replaced in the fixture's script copy; a reference value checks that
+the game hashes a code as the database does. It does not load the compiled menu,
+so the code window itself, pasting into it and a real map change are not exercised.
+
+`admin-codes-sql` bootstraps a disposable database and, through the gameplay
+account, checks who may issue a code, its shape and stored hash, per-installation
+codes, replacement, lockouts that double and denied direct writes.
 
 ### Chat limits and retention
 

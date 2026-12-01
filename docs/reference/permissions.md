@@ -59,6 +59,46 @@ UPDATE playerInformation SET permissions = permissions | 1 WHERE playerID = <id>
 
 The player must reconnect for a database change to take effect.
 
+## Admin unlock
+
+Permissions take effect only after the account's **admin code** was entered in the
+current connection. Until then an account that holds permissions behaves like any
+other account, except that others still treat it by the permissions it holds: a
+locked uber-admin cannot be muted, kicked or renamed by a moderator.
+
+Why: the login token is stored in the player's game files and is sent to every
+server that runs the mod, so it can be copied. A copied token alone must not give
+anyone admin powers.
+
+- A code is eight random characters, issued by an unlocked uber-admin with
+  `!admin setup <player>` (the player must be online) or by the database owner.
+  The issuer sees the code once and passes it on privately. Only a salted hash
+  is stored.
+- A code belongs to one account **on one game installation** (CoD4x player ID).
+  Another PC or a reinstalled game needs its own code; issuing one leaves codes
+  for other installations valid. Issuing again for the same installation replaces
+  that code.
+- The player types `!admin`, which opens the code window, enters the code and
+  presses Unlock. `/admin <code>` in the console does the same and allows pasting.
+  The code is never accepted from chat, and a chat line or `!pm` that contains a
+  code-shaped word from an account with permissions is not sent.
+- An unlock lasts until the player disconnects or the server restarts. It survives
+  map changes for the same account, installation and address.
+- Every third wrong code in a row starts a lockout: 2 minutes, then 4, 8 and so
+  on, up to one day. A correct code ends the series.
+- Permissions granted in game stay locked until the target has a code and enters
+  it. `!permissions` marks held but locked permissions.
+
+The first uber-admin's code comes from the database console, after that account
+logged in once from the installation it will use:
+
+```sql
+SELECT issueAdminCode(NULL, <id>);
+```
+
+Only CoD4 has the code window and the player ID a code belongs to; on CoD2
+permissions take effect at login as before.
+
 ## Permission groups
 
 A group is a named set of the permissions above. It is not stored: granting a group
@@ -84,6 +124,8 @@ may not contain `uber` or `perms`.
 | `!permissions grant <player> <name>` (`add`) | `perms` | Grant a permission or group you hold. |
 | `!permissions revoke <player> <name>` (`remove`) | `perms` | Revoke a permission or group you hold. |
 | `!playerid [player]` | everyone | Your playerID, or the IDs of matching online players. |
+| `!admin` | everyone | Open the code window to unlock the permissions you hold. |
+| `!admin setup <player>` | `uber` | Issue a new admin code for an online player's current game installation. |
 
 `<player>` is a playerID or part of an online player's name. A name must match one
 player exactly or be the only partial match; otherwise the reply lists the matching
@@ -120,6 +162,8 @@ rules above under row locks, so a stale or crafted request cannot bypass them.
 | `banPlayer(actor, target, seconds or NULL, reason)` | Create a temporary or permanent ban. |
 | `liftPlayerBan(actor, target, permanent)` | Lift active temporary or permanent bans. |
 | `resetPreferredNameByModerator(actor, target)` | Requires `names`; refuses uber targets for non-uber actors. |
+| `issueAdminCode(actor or NULL, target)` | Requires `uber` (NULL: the database owner). Returns a new code for the target's last used game installation; negative results are listed in migration 033. |
+| `tryAdminUnlock(player, installation, hash)` | Compare an entered code's hash, count wrong attempts and apply lockouts. |
 
 Migration 029 converted the old levels: level 100 or higher became `uber`, and every
 lower level was cleared.

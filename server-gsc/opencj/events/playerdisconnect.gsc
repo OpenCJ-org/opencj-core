@@ -21,6 +21,7 @@ main() // Threaded
 
     // Call functions that need to use 'self' before the next frame
     self openCJ\commands::onPlayerDisconnect();
+    self openCJ\adminUnlock::onPlayerDisconnect();
     self openCJ\menus\endMapVote::onPlayerDisconnect();
     self stopFollowingMe();
     self openCJ\huds\hudSpectatorList::onPlayerDisconnect();

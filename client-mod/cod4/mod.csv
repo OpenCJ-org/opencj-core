@@ -122,6 +122,7 @@ menufile,ui_mp/scriptmenus/opencj_shop.menu
 material,weapon_desert_eagle
 material,weapon_rpg7
 menufile,ui_mp/scriptmenus/opencj_shop_confirm.menu
+menufile,ui_mp/scriptmenus/opencj_admin.menu
 
 sound,opencj_finish,,all_mp
 material,loadscreen_mp_dark

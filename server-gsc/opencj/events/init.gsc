@@ -16,6 +16,7 @@ main()
     openCJ\savePosition::onInit();
     openCJ\commands_base::onInit();
     openCJ\moderation::onInit();
+    openCJ\adminUnlock::onInit();
     openCJ\commands::onInit();
     openCJ\scoreboard::onInit();
     openCJ\challenges::onInit();

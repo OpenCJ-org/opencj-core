@@ -435,6 +435,19 @@ _pruneOldMessages()
     openCJ\mySQL::mysqlAsyncBackground("SELECT pruneChatMessages()", "chat-prune");
 }
 
+// An admin who pastes their code into chat by mistake (a missing slash, a
+// misspelled command) must not show it to anyone. Returns true after refusing.
+_refusedAsAdminCode(words, firstWordIndex)
+{
+    if(!self openCJ\adminUnlock::wouldRevealCode(words, firstWordIndex))
+    {
+        return false;
+    }
+    self sendLocalChatMessage(
+        "That looks like an admin code, so it was not sent. Never type a code in chat.", true);
+    return true;
+}
+
 // Chat needs the account: the sender's identity, mutes and ignore lists are only
 // known once login and settings have loaded. It does not need the player to be
 // alive, so a dead player's chat is handled here and not by the engine.
@@ -469,6 +482,10 @@ onChatMessage(args)
     if(self isMuted())
     {
         self sendLocalChatMessage("You are currently muted", true);
+        return;
+    }
+    if(self _refusedAsAdminCode(args, 1))
+    {
         return;
     }
     if(!self takeChatAllowance())
@@ -571,6 +588,10 @@ _onCommandPM(args)
     if(player == self)
     {
         self sendLocalChatMessage("Cannot pm self", true);
+        return;
+    }
+    if(self _refusedAsAdminCode(args, 1))
+    {
         return;
     }
     if(!self takeChatAllowance())

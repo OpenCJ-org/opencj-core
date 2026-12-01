@@ -114,7 +114,8 @@ _getPlayerInformation(uid)
         self.login_playerID = int(rows[0][0]);
         self openCJ\playerNames::onAccountIdentified();
         self openCJ\mapPlays::onAccountIdentified();
-        self openCJ\permissions::setPermissions(int(rows[0][1]));
+        // Stored permissions stay locked until the admin code is entered.
+        self openCJ\adminUnlock::onAccountPermissionsLoaded(int(rows[0][1]));
         if(isDefined(rows[0][2])) //muted until [seconds] into future
         {
             self openCJ\chat::applyMute(true);
