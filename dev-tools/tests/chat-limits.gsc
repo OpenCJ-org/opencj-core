@@ -219,31 +219,31 @@ receiverSaw(receiver, text)
     return false;
 }
 
-// The agreed limit: six lines at once, then one further line per second.
+// The agreed limit: four lines at once, then one further line every two seconds.
 verifyChatAllowance(sender, receiver)
 {
-    burstLines = 6;
+    burstLines = 4;
     sender sendLines(burstLines + 2, "burst");
     check(linesReceivedBy(receiver) == burstLines,
-          "a quiet player may send six lines at once and no more");
-    check(linesReceivedBy(sender) == burstLines, "the sender sees the same six lines");
+          "a quiet player may send four lines at once and no more");
+    check(linesReceivedBy(sender) == burstLines, "the sender sees the same four lines");
     check(level.recordedWrites.size == burstLines,
           "refused lines are not stored for other servers");
     check(isDefined(sender.chatLimitNoticeAt), "the sender is told once why lines were refused");
 
-    wait 1.1;
+    wait 2.1;
     forgetRecordedLines();
-    sender sendLines(2, "after one second");
-    check(linesReceivedBy(receiver) == 1, "one further line is allowed per second");
+    sender sendLines(2, "after two seconds");
+    check(linesReceivedBy(receiver) == 1, "one further line is allowed every two seconds");
 
-    wait 3.2;
+    wait 4.2;
     forgetRecordedLines();
-    sender sendLines(5, "after three seconds");
-    check(linesReceivedBy(receiver) == 3,
-          "three seconds restore three lines, not the whole burst");
+    sender sendLines(4, "after four seconds");
+    check(linesReceivedBy(receiver) == 2,
+          "four seconds restore two lines, not the whole burst");
 
     // Long enough to restore more than a burst if quiet time were banked.
-    wait 8;
+    wait 10.2;
     forgetRecordedLines();
     sender sendLines(burstLines + 3, "after a long pause");
     check(linesReceivedBy(receiver) == burstLines, "a long pause restores at most one burst");
@@ -256,7 +256,8 @@ verifyChatAllowance(sender, receiver)
 // !pm reaches one player but spends the same allowance as public chat.
 verifyPrivateMessages(sender, receiver)
 {
-    wait 2.1;
+    // Two lines are restored: one for the private message, one for the public line.
+    wait 4.2;
     forgetRecordedLines();
     messageArguments = [];
     messageArguments[0] = receiver.name;
