@@ -346,6 +346,12 @@ onVoteChanged(slotNumber)
     {
         return;
     }
+    // A player who joins during the vote is shown it before their account is
+    // known. Until then they are nobody: a ballot needs a logged-in player.
+    if (!self openCJ\login::isLoggedIn())
+    {
+        return;
+    }
     if (slotNumber < 1 || slotNumber > level.endVote["maps"].size)
     {
         return;
@@ -439,7 +445,74 @@ isVoteButton(response)
     return isDefined(response) && getSubStr(response, 0, buttonPrefix.size) == buttonPrefix;
 }
 
-// Accept only complete vote buttons from this menu while its voting phase is active.
+// The menu answers with this when it was closed. A player cannot close it (Esc
+// does nothing), but other features close a player's menus, for example while a
+// newly joined player logs in and spawns.
+closedResponse()
+{
+    return "vote_menu_closed";
+}
+
+// Whether a menu response comes from the vote menu itself: one of its vote
+// buttons, or its report that it was closed.
+isVoteMenuResponse(response)
+{
+    return isVoteButton(response) || (isDefined(response) && response == closedResponse());
+}
+
+// From the start of the vote until the map changes, keep every player frozen and
+// in front of the vote. It runs every server frame, because a player can join and
+// spawn during the vote, and other features release a player's controls or close
+// their menus on their own events.
+holdPlayersInVote()
+{
+    for (;;)
+    {
+        players = getEntArray("player", "classname");
+        for (i = 0; i < players.size; i++)
+        {
+            if (players[i].sessionState == "playing")
+            {
+                players[i] freezeControls(true);
+            }
+            players[i] _reopenClosedVote();
+        }
+        wait 0.05;
+    }
+}
+
+// Show the vote again to a player whose menu was closed while the votes or the
+// result are still shown. At most once per interval for each player, so a client
+// that keeps closing the menu cannot make the server send menu commands without end.
+_reopenClosedVote()
+{
+    if (!isDefined(self.endVoteMenuClosed) || !self.endVoteMenuClosed)
+    {
+        return;
+    }
+    voteIsShown = level.endVote["status"] == level.endVote["phaseVoting"] ||
+                  level.endVote["status"] == level.endVote["phaseLoading"];
+    if (!voteIsShown)
+    {
+        self.endVoteMenuClosed = false;
+        return;
+    }
+    reopenIntervalMs = 1000;
+    nowMs = getTime();
+    if (isDefined(self.endVoteReopenedAtMs) &&
+        nowMs - self.endVoteReopenedAtMs < reopenIntervalMs)
+    {
+        return;
+    }
+    self.endVoteReopenedAtMs = nowMs;
+    self.endVoteMenuClosed = false;
+    // Only this menu is opened. Closing the player's other menus first, as at the
+    // start of the vote, would close this menu again if it was in fact still open.
+    self openMenu(level.endVote["menu"]);
+}
+
+// Accept only complete vote buttons from this menu while its voting phase is active,
+// and note when the menu reports that it was closed.
 _menuResponse()
 {
     self endon("disconnect");
@@ -453,6 +526,12 @@ _menuResponse()
             continue;
         }
 
+        if (response == closedResponse())
+        {
+            // holdPlayersInVote shows it again.
+            self.endVoteMenuClosed = true;
+            continue;
+        }
         if (!isVoteButton(response))
         {
             continue;

@@ -371,6 +371,16 @@ clearing the native history forgets remembered platforms. It calls the lookup
 directly; standing on a platform, saving and loading through player commands is not
 exercised, and unscored saves (number -1) are not tracked.
 
+### End-of-map vote
+
+The focused `end-map-vote.gsc` fixture uses one real engine client. It checks that
+a playing player is kept frozen from the start of the vote and a spectator is left
+alone, that a player who connects during the vote is shown it, that a ballot counts
+only once the player is logged in, and that a vote menu reported as closed is shown
+again, at most once per second and not after the vote. Opening a menu and freezing
+controls are observed in the fixture's script copy. The compiled menu's own report
+that it was closed, and the vote's phases and timing, are not exercised.
+
 ### Movement command time limit
 
 `run-usercmd-time.py` builds `usercmd-time-engine.cpp` as a plugin and loads it into

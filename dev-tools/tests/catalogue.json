@@ -402,6 +402,19 @@
       ]
     },
     {
+      "id": "end-map-vote-hold",
+      "category": "integration",
+      "description": "End-of-map vote: playing players are kept frozen, a player who connects during the vote is shown it, a closed vote menu is shown again at most once per second, and only logged-in players' ballots count.",
+      "requires": "Initialized Compose, matching engine/compiled mod and mp_killhouse.",
+      "effects": "Isolated fixture server and a synthetic client; gameplay database callbacks disabled. Menu opening and control freezing are observed in the fixture's script copy; the compiled menu and the vote's timing are not exercised.",
+      "files": [
+        "dev-tools/tests/end-map-vote.gsc"
+      ],
+      "commands": [
+        "python3 -B dev-tools/tests/gsc_fixture.py mp_killhouse --fixture dev-tools/tests/end-map-vote.gsc --completion-marker \"END MAP VOTE COMPLETE\""
+      ]
+    },
+    {
       "id": "usercmd-time-limit",
       "category": "integration",
       "description": "Movement commands dated more than five seconds ahead of server time are refused, and many refusals from one client write one log line.",
