@@ -482,6 +482,11 @@ second is dropped before it reaches chat. Synthetic relay rows check oldest-firs
 display, the receiving player's ignore list and the next poll's starting row. Outgoing
 lines and SQL requests are recorded in the fixture's script copy; it uses no
 database, so it checks only that the relay *asks* for the eight newest rows.
+It also sends upper- and mixed-case chat commands, and commands from a dead and
+from a not-yet-logged-in client, and counts what the dispatcher still passes to
+the engine's command handler: chat never, other commands only `mr` and, once
+logged in, `score`. The engine handler itself is replaced by a counter, so the
+engine's reaction to those commands is not exercised.
 
 `chat-retention-sql` bootstraps a disposable database and, through the gameplay
 account, checks that new rows are timestamped, that `pruneChatMessages()` deletes

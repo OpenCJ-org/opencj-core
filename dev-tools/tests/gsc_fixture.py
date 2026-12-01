@@ -327,6 +327,18 @@ def install_observation_hooks(mod, fixture_name):
                 ((r"openCJ\\mySQL::mysqlAsyncMenuQuery\s*\(", r"openCJ\platformTest::boardQuery("),),
             )
         )
+    if fixture_name == "chat-limits.gsc":
+        targets.append(
+            (
+                "opencj/events/playercommand.gsc",
+                (
+                    (
+                        r"\bself\s+clientCommand\s*\(",
+                        r"self openCJ\platformTest::recordEngineCommand(",
+                    ),
+                ),
+            )
+        )
     for relative_path, replacements in targets:
         path = mod / relative_path
         source = path.read_text()

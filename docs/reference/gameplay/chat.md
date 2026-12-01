@@ -22,6 +22,22 @@ applies its own limits instead.
 A long pause restores one burst of six lines, never more. There is no automatic
 mute; moderators use `!mute`.
 
+## Who can chat, and what reaches the engine
+
+Chat is always handled by the mod, never by the engine's own chat, whatever the
+spelling of the command (`say`, `SAY`, `Say_Team`). The engine's chat knows nothing
+of mutes, ignore lists or the limits above, and its `$` and `/` prefixes run the
+engine's in-game admin commands.
+
+- A player can chat once their account and settings have loaded, also while dead.
+  Before that, a line is refused with a notice.
+- Chat commands (`!help`) run only while the player is ready: logged in, settings
+  loaded, and playing or spectating. Typed at another moment, a registered command
+  is answered with "Commands are not available right now" and is not shown as chat.
+- While a player is not ready, only menu responses (`mr`) reach the engine, plus
+  the scoreboard request (`score`) once the account is known. Menu responses carry
+  the client's startup handshake, so they are allowed before login.
+
 ## Cross-server chat and retention
 
 Public `say` lines are written to the `messages` table. Every server that shares
