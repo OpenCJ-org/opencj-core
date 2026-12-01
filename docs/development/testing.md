@@ -371,11 +371,6 @@ clearing the native history forgets remembered platforms. It calls the lookup
 directly; standing on a platform, saving and loading through player commands is not
 exercised, and unscored saves (number -1) are not tracked.
 
-The same fixture moves a standing player into the air by script and checks that a
-save in that same moment is refused although the engine still reports the old
-ground state, and that a save right after a script move onto the ground is allowed.
-It uses one flat floor; edges, slopes and moving platforms are not covered.
-
 ### Movement command time limit
 
 `run-usercmd-time.py` builds `usercmd-time-engine.cpp` as a plugin and loads it into

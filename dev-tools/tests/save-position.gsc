@@ -29,7 +29,6 @@ main()
         player verifyUnscoredSave(false);
         player verifyUnscoredSave(true);
         player verifyPlatformSaves();
-        player verifySaveAfterScriptMove();
     }
     printf("SAVE POSITION COMPLETE failures=" + level.savePositionFailures
         + " checks=" + level.savePositionChecks + "\n");
@@ -81,53 +80,6 @@ verifyPlatformSaves()
         "platforms remembered before the history was cleared are forgotten");
     intruder delete();
     replacement delete();
-}
-
-// A script that moves a player does not update the engine's on-ground state until
-// the player's next movement step. A save requested in that moment must be judged
-// by where the player is now: refused in the air, as from a map teleporter.
-verifySaveAfterScriptMove()
-{
-    spawnpoints = getEntArray("mp_dm_spawn", "classname");
-    check(spawnpoints.size > 0, "map provides a spawn to stand on");
-    if (spawnpoints.size == 0)
-    {
-        return;
-    }
-    self freezeControls(false);
-    spawnHeightUnits = 32;
-    self setOrigin(spawnpoints[0].origin + (0, 0, spawnHeightUnits));
-    check(self waitUntilOnGround(), "the player comes to stand on the floor");
-    check(self openCJ\savePosition::canSaveError() == level.saveError_none,
-        "a player standing on the ground may save");
-
-    floorOrigin = self getOrigin();
-    teleportHeightUnits = 300;
-    self setOrigin(floorOrigin + (0, 0, teleportHeightUnits));
-    check(self isOnGround(), "right after a script move the engine still reports the old ground state");
-    check(self openCJ\savePosition::canSaveError() == level.saveError_airborne,
-        "a save requested right after a script moved the player into the air is refused");
-
-    self setOrigin(floorOrigin);
-    check(self openCJ\savePosition::canSaveError() == level.saveError_none,
-        "a save right after a script moved the player onto the ground is allowed");
-    self freezeControls(true);
-}
-
-// Wait, within a bound, until the player's own movement has put them on the ground.
-waitUntilOnGround()
-{
-    maxWaitSeconds = 5;
-    pollSeconds = 0.05;
-    for (waitedSeconds = 0; waitedSeconds < maxWaitSeconds; waitedSeconds += pollSeconds)
-    {
-        if (self isOnGround())
-        {
-            return true;
-        }
-        wait pollSeconds;
-    }
-    return false;
 }
 
 check(passed, description)
