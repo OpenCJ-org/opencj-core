@@ -359,19 +359,18 @@ _getMessages(previousMessageID) // CSC: Get player messages from servers that ar
     else
     {
         // Every subsequent call to this function will only obtain any new messages (from other servers)
-        players = getEntArray("player", "classname");
         // Relay only the newest lines of a poll, oldest first. Every relayed line is
         // a guaranteed command to each player here, so a backlog or a burst on
         // another server must not reach them all at once; older lines are skipped.
         newestLinesQuery =
-            "SELECT messageID, playerID, message, getIgnoredBy(playerID) ignoredBy, server" +
+            "SELECT messageID, playerID, message, server" +
             " FROM messages" +
             " WHERE server != '" + openCJ\mySQL::escapeString(getServerName()) + "'" +
             " AND messageID > " + previousMessageID +
             " ORDER BY messageID DESC" +
             " LIMIT " + relayLinesPerPoll();
         rows = openCJ\mySQL::mysqlAsyncQuery(
-            "SELECT a.messageID, b.playerName, a.message, a.ignoredBy, a.server" +
+            "SELECT a.messageID, b.playerName, a.message, a.playerID, a.server" +
             " FROM (" + newestLinesQuery + ") a" +
             " INNER JOIN playerInformation b ON a.playerID = b.playerID" +
             " ORDER BY a.messageID");
@@ -380,31 +379,25 @@ _getMessages(previousMessageID) // CSC: Get player messages from servers that ar
         {
             rows = [];
         }
+        // Read the player list after the database answered: players may have
+        // joined or left while the query was waiting.
+        players = getEntArray("player", "classname");
         for(i = 0; i < rows.size; i++)
         {
             name = rows[i][1];
             msg = rows[i][2];
-            ignoredByCsv = rows[i][3];
+            senderPlayerID = int(rows[i][3]);
             server = rows[i][4];
-            ignoredByList = undefined;
-
-            // The sender may or may not be ignored by anyone
-            ignoredByListInt = [];
-            if(isDefined(ignoredByCsv) && (ignoredByCsv.size > 0))
-            {
-                ignoredByListString = strtok(ignoredByCsv, ",");
-                ignoredByListInt = StringArrayToIntArray(ignoredByListString);
-            }
 
             // This message will have to be sent to all players in this server..
             for(j = 0; j < players.size; j++)
             {
                 // ..unless the player is ignoring the sender
-                playerId = players[j] openCJ\login::getPlayerID();
-                if(!isInArray(playerId, ignoredByListInt))
+                if(players[j] isIgnoringPlayerID(senderPlayerID))
                 {
-                    players[j] sendChatMessage("^3[^7" + server + "^3]^7 " + name + ":^7 " +  msg);
+                    continue;
                 }
+                players[j] sendChatMessage("^3[^7" + server + "^3]^7 " + name + ":^7 " +  msg);
             }
         }
 
@@ -510,6 +503,13 @@ isIgnoring(player)
 {
     playerID = player openCJ\login::getPlayerID();
     return isInArray(playerID, self.ignoreList);
+}
+
+// Whether this player ignores an account that may be on another server. A player
+// who has not logged in yet has no ignore list and ignores nobody.
+isIgnoringPlayerID(playerID)
+{
+    return isDefined(self.ignoreList) && isInArray(playerID, self.ignoreList);
 }
 
 // Identify this server in the shared chat table. Installations set opencj_server_id

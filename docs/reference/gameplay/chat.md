@@ -27,7 +27,8 @@ mute; moderators use `!mute`.
 Public `say` lines are written to the `messages` table. Every server that shares
 the database reads the newest lines from other servers twice per second and shows
 them oldest first, prefixed with the sending server's ID. `say_team` lines stay on
-their own server.
+their own server. A relayed line is not shown to a player who ignores its sender,
+whether through `!ignore` or `!pignore`.
 
 Rows carry a `sentAt` time and are kept for 14 days. Each server calls
 `pruneChatMessages()` at map start; one call deletes at most 5000 expired rows, so
