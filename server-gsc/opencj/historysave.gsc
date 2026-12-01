@@ -393,8 +393,16 @@ _restoreOlderRow(row)
     fpsMode = openCJ\fps::FPSModeToInt(row[10]);
     saveFlags = int(row[11]);
     saveNumber = int(row[0]);
-    return self savePosition_addOlder(origin, angles, entity, explosiveJumps, doubleExplosives,
-                                      checkpointID, fpsMode, saveFlags, saveNumber);
+    restoreStatus = self savePosition_addOlder(origin, angles, entity, explosiveJumps,
+                                               doubleExplosives, checkpointID, fpsMode, saveFlags,
+                                               saveNumber);
+    restoredStatus = 0; // The native result for a save that entered the history.
+    if(isDefined(restoreStatus) && restoreStatus == restoredStatus && isDefined(entity))
+    {
+        // A restored save is checked against its platform like one made in this session.
+        self openCJ\savePosition::rememberPlatform(saveNumber, row[12], intOrUndefined(row[13]));
+    }
+    return restoreStatus;
 }
 
 _getEntNum(targetName, numOfEnt)

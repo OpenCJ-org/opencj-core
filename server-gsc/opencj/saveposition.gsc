@@ -281,6 +281,103 @@ _findEntitySiblingIndex(entity)
     return undefined;
 }
 
+// A save made on a moving platform stores its position relative to that platform.
+// Native history keeps only the platform's entity slot, and a map can delete a
+// platform, after which another entity (a rocket, for example) may get the slot.
+// The script therefore remembers each such save's platform by name, per save
+// number, and a load checks it before using the slot's entity.
+//
+// Native history restarts with a new generation number whenever it is cleared;
+// remembered platforms of an earlier generation belong to other saves.
+_currentSavePlatforms()
+{
+    historyInfo = self savePosition_historyInfo();
+    historyGeneration = historyInfo[2];
+    if(!isDefined(self.savePlatforms) || self.savePlatformsGeneration != historyGeneration)
+    {
+        self.savePlatforms = [];
+        self.savePlatformsGeneration = historyGeneration;
+    }
+    return self.savePlatforms;
+}
+
+// Remember (or, without a target name, forget) the platform a numbered save was
+// made on. Unscored saves share the number -1 and are not tracked.
+rememberPlatform(saveNumber, targetName, siblingIndex)
+{
+    if(!isDefined(saveNumber) || saveNumber < 0)
+    {
+        return;
+    }
+    savePlatforms = self _currentSavePlatforms();
+    if(!isDefined(targetName))
+    {
+        savePlatforms[saveNumber] = undefined;
+        self.savePlatforms = savePlatforms;
+        return;
+    }
+    platform = spawnStruct();
+    platform.targetName = targetName;
+    platform.siblingIndex = siblingIndex;
+    savePlatforms[saveNumber] = platform;
+    self.savePlatforms = self _withoutExpiredPlatforms(savePlatforms);
+}
+
+// Native history is bounded; drop platforms of saves it no longer holds, so this
+// list cannot grow beyond it over a long run.
+_withoutExpiredPlatforms(savePlatforms)
+{
+    historyInfo = self savePosition_historyInfo();
+    oldestSaveNumber = historyInfo[1];
+    historyCapacity = historyInfo[3];
+    if(savePlatforms.size <= historyCapacity || !isDefined(oldestSaveNumber))
+    {
+        return savePlatforms;
+    }
+    keptPlatforms = [];
+    saveNumbers = getArrayKeys(savePlatforms);
+    for(i = 0; i < saveNumbers.size; i++)
+    {
+        if(saveNumbers[i] >= oldestSaveNumber)
+        {
+            keptPlatforms[saveNumbers[i]] = savePlatforms[saveNumbers[i]];
+        }
+    }
+    return keptPlatforms;
+}
+
+// The platform a save's position is relative to. entity is undefined for a save on
+// ordinary ground. isMissing is set when the save was made on a platform that no
+// longer exists; its stored offset then means nothing and the save cannot be loaded.
+platformForSave(saveNumber, slotEntity)
+{
+    result = spawnStruct();
+    result.entity = slotEntity;
+    result.isMissing = false;
+    savePlatforms = self _currentSavePlatforms();
+    if(!isDefined(saveNumber) || !isDefined(savePlatforms[saveNumber]))
+    {
+        return result;
+    }
+
+    remembered = savePlatforms[saveNumber];
+    slotStillHoldsPlatform = isDefined(slotEntity) && isDefined(slotEntity.targetName) &&
+                             slotEntity.targetName == remembered.targetName;
+    if(slotStillHoldsPlatform)
+    {
+        return result;
+    }
+    // The slot was freed or reused. The platform may exist again under its name.
+    result.entity = undefined;
+    if(isDefined(remembered.siblingIndex))
+    {
+        siblings = getEntArray(remembered.targetName, "targetname");
+        result.entity = siblings[remembered.siblingIndex];
+    }
+    result.isMissing = !isDefined(result.entity);
+    return result;
+}
+
 // Store platform-relative coordinates, then publish the accepted save to persistence and demos.
 setSavedPosition()
 {
@@ -323,6 +420,7 @@ setSavedPosition()
         self iprintln("^1Could not save this position.");
         return undefined;
     }
+    self rememberPlatform(saveNumber, entityTargetName, entitySiblingIndex);
 
     self thread openCJ\historySave::saveToDatabase(
         origin, angles, entityTargetName, entitySiblingIndex, self openCJ\statistics::getExplosiveJumps(),
@@ -349,7 +447,12 @@ getSavedPosition(backwardsCount)
         save.FPSMode = self openCJ\fps::FPSModeToString(self savePosition_getFPSMode());
         save.saveNum = self savePosition_getSaveNum();
 
-        groundEntity = self savePosition_getGroundEntity();
+        platform = self platformForSave(save.saveNum, self savePosition_getGroundEntity());
+        if(platform.isMissing)
+        {
+            return undefined;
+        }
+        groundEntity = platform.entity;
 
         if(isDefined(groundEntity))
         {

@@ -28,9 +28,58 @@ main()
         player verifySuccessfulSave();
         player verifyUnscoredSave(false);
         player verifyUnscoredSave(true);
+        player verifyPlatformSaves();
     }
     printf("SAVE POSITION COMPLETE failures=" + level.savePositionFailures
         + " checks=" + level.savePositionChecks + "\n");
+}
+
+// A save on a moving platform is only loaded relative to that same platform: not
+// to whatever later occupies its entity slot, and not at all when it is gone.
+verifyPlatformSaves()
+{
+    self seedPosition();
+    platformName = "fixture_save_platform";
+    platform = spawn("script_origin", (300, 400, 500));
+    platform.targetName = platformName;
+    platformSaveNumber = 8;
+    groundSaveNumber = 9;
+    inserted = self savePosition_save((1, 2, 3), (0, 0, 0), platform getEntityNumber(),
+        0, 0, 1, level.savePositionClassicFPS, 0, platformSaveNumber);
+    check(isDefined(inserted) && inserted == 0, "a save on a platform is accepted");
+    self openCJ\savePosition::rememberPlatform(platformSaveNumber, platformName, 0);
+
+    found = self openCJ\savePosition::platformForSave(platformSaveNumber, platform);
+    check(!found.isMissing && isDefined(found.entity) && found.entity == platform,
+        "the platform in the saved slot is used while it is still that platform");
+    found = self openCJ\savePosition::platformForSave(groundSaveNumber, undefined);
+    check(!found.isMissing && !isDefined(found.entity), "a save on ordinary ground has no platform");
+
+    intruder = spawn("script_origin", (9000, 9000, 9000));
+    intruder.targetName = "fixture_other_entity";
+    found = self openCJ\savePosition::platformForSave(platformSaveNumber, intruder);
+    check(!found.isMissing && isDefined(found.entity) && found.entity == platform,
+        "another entity in the saved slot is ignored and the platform is found by name");
+
+    platform delete();
+    found = self openCJ\savePosition::platformForSave(platformSaveNumber, intruder);
+    check(found.isMissing && !isDefined(found.entity),
+        "a save whose platform was deleted is reported as not loadable");
+
+    replacement = spawn("script_origin", (700, 800, 900));
+    replacement.targetName = platformName;
+    found = self openCJ\savePosition::platformForSave(platformSaveNumber, intruder);
+    check(!found.isMissing && isDefined(found.entity) && found.entity == replacement,
+        "a platform spawned again under the same name is used");
+
+    // Clearing native history starts a new generation: remembered platforms of the
+    // earlier saves must not be applied to new saves with the same numbers.
+    self savePosition_initClient();
+    found = self openCJ\savePosition::platformForSave(platformSaveNumber, undefined);
+    check(!found.isMissing && !isDefined(found.entity),
+        "platforms remembered before the history was cleared are forgotten");
+    intruder delete();
+    replacement delete();
 }
 
 check(passed, description)

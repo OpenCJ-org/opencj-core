@@ -361,6 +361,16 @@ preservation and source/output aliases. This group does not load game assets or
 replace deployed map files. A real rebuild additionally requires the original
 IWD and the [artwork procedure](../../client-mod/assets/map-previews/README.md).
 
+### Saves on moving platforms
+
+The save-position fixture also checks the platform a save is loaded relative to,
+with real script entities: the saved slot's entity is used only while it is still
+the named platform, another entity in that slot is ignored, a deleted platform makes
+the save not loadable, a platform spawned again under its name is found, and
+clearing the native history forgets remembered platforms. It calls the lookup
+directly; standing on a platform, saving and loading through player commands is not
+exercised, and unscored saves (number -1) are not tracked.
+
 ### Map finish handlers
 
 The Blue2 and Descent runners use the shared isolated-server harness and require
