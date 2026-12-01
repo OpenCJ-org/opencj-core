@@ -629,8 +629,9 @@ onChatMessage(args)
         }
     }
 
-    // Save into database for cross-server chat, but only if this message was not meant for current server only (say_team)
-    if (!isLocalMessage)
+    // Save into database for cross-server chat, but only if this message was not meant for current server only (say_team).
+    // A hidden server's chat stays on it: other servers would show it with this server's name.
+    if (!isLocalMessage && !serverHasJoinPassword())
     {
         thread openCJ\mySQL::mysqlAsyncQueryNosave("INSERT INTO messages (playerID, message, server) VALUES (" + self openCJ\login::getPlayerID() + ", '" + openCJ\mySQL::escapeString(msg) + "', '" + openCJ\mySQL::escapeString(getServerName()) + "')");
     }

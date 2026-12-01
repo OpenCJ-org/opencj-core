@@ -100,7 +100,7 @@ _publish()
     {
         playerCount = level.playerCount;
     }
-    listed = int(getCvar("g_password") == "");
+    listed = int(!serverHasJoinPassword());
     serverName = getSubStr(getCvar("sv_hostname"), 0, level.serverList.maxNameLength);
     location = getSubStr(level.serverList.location, 0, level.serverList.maxLocationLength);
     query = "INSERT INTO gameServers"

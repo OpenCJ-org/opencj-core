@@ -46,6 +46,7 @@ main()
     verifyCommandSpelling(sender, receiver);
     verifyNotReadyPlayers(sender, receiver);
     verifyMuteCommands(sender, receiver);
+    verifyHiddenServer(sender, receiver);
     finish();
 }
 
@@ -117,6 +118,25 @@ verifyNotReadyPlayers(sender, receiver)
     check(level.engineCommands == 1, "before login, menu responses still reach the engine");
     sender.login_playerID = 1;
     sender.sessionState = "playing";
+}
+
+// A server with a join password shows chat to its own players but does not store
+// it for other servers.
+verifyHiddenServer(sender, receiver)
+{
+    wait 2.1;
+    forgetRecordedLines();
+    storedLinesBefore = level.recordedWrites.size;
+    setCvar("g_password", "fixture-password");
+    sender sendLines(1, "on a hidden server");
+    check(linesReceivedBy(receiver) == 1, "chat on a hidden server reaches its own players");
+    check(level.recordedWrites.size == storedLinesBefore,
+          "chat on a hidden server is not stored for other servers");
+
+    setCvar("g_password", "");
+    sender sendLines(1, "on a public server");
+    check(level.recordedWrites.size == storedLinesBefore + 1,
+          "chat on a public server is stored for other servers again");
 }
 
 // !mute with a time asks the database and mutes only when it agrees; without a
