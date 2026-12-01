@@ -15,11 +15,11 @@ applies its own limits instead.
 
 | Limit | Value | When exceeded |
 | --- | --- | --- |
-| Chat lines per player (`say`, `say_team`, `!pm`) | 6 at once, then 1 per second | The line is not shown, stored or sent to Discord. The player is told at most once every 3 seconds. |
+| Chat lines per player (`say`, `say_team`, `!pm`) | 4 at once, then 1 every 2 seconds | The line is not shown, stored or sent to Discord. The player is told at most once every 3 seconds. |
 | Commands per player | 30 per second | The command is dropped unhandled. |
 | Relayed lines from other servers | 8 per poll (two polls per second) | Older lines of that poll are skipped. |
 
-A long pause restores one burst of six lines, never more. There is no automatic
+A long pause restores one burst of four lines, never more. There is no automatic
 mute; moderators use `!mute`.
 
 ## Who can chat, and what reaches the engine

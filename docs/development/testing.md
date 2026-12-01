@@ -522,7 +522,7 @@ its grants. The game's own login and the server log line are not exercised.
 ### Chat limits and retention
 
 The focused `chat-limits.gsc` fixture uses two real engine clients. It checks the
-six-line burst, the one-line-per-second refill, that a long pause restores one
+four-line burst, the refill of one line every two seconds, that a long pause restores one
 burst only, that `!pm` spends the same allowance, and that the 31st command in a
 second is dropped before it reaches chat. Synthetic relay rows check oldest-first
 display, the receiving player's ignore list and the next poll's starting row. The

@@ -278,12 +278,12 @@ onPlayerConnect()
 // therefore not be able to send lines faster than the others can receive them.
 chatBurstLines()
 {
-    return 6; // Lines a player may send at once after being quiet.
+    return 4; // Lines a player may send at once after being quiet.
 }
 
 chatRefillMs()
 {
-    return 1000; // After the burst, one further line per second.
+    return 2000; // After the burst, one further line every two seconds.
 }
 
 // Spend one line of this player's chat allowance. Returns false when none is
