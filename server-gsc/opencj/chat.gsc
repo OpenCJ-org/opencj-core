@@ -529,8 +529,8 @@ _pruneOldMessages()
     openCJ\mySQL::mysqlAsyncBackground("SELECT pruneChatMessages()", "chat-prune");
 }
 
-// An admin who pastes their code into chat by mistake (a missing slash, a
-// misspelled command) must not show it to anyone. Returns true after refusing.
+// An admin who types their code into chat by mistake must not show it to anyone.
+// Returns true after refusing.
 _refusedAsAdminCode(words, firstWordIndex)
 {
     if(!self openCJ\adminUnlock::wouldRevealCode(words, firstWordIndex))

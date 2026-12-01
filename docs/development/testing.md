@@ -494,8 +494,10 @@ clients. None of them connects a banned client to the engine connection check.
 The focused `admin-unlock.gsc` fixture uses two real engine clients. It checks that
 loaded and newly granted permissions stay locked, that a locked uber-admin keeps
 its protection but cannot issue codes, that the code window's announcement plus
-code and the console form both unlock, that a code never reaches the engine's
-command handler or chat, lockouts, the unlock surviving a map change only for the
+code unlocks, that whatever follows the announcement is never run as a command or
+sent as chat (text that cannot be a code is answered without a database check),
+that a console command with a code is not accepted, that a code never reaches the
+engine's command handler or chat, lockouts, the unlock surviving a map change only for the
 same account, installation and address, and that code-shaped words from an account
 with permissions are kept out of chat. The database, the CoD4x player ID and the
 address are replaced in the fixture's script copy; a reference value checks that
