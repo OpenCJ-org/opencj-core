@@ -123,8 +123,8 @@ verifyCommandBudget(sender, receiver)
     check(linesReceivedBy(sender) == 1, "the next second's commands are handled again");
 }
 
-// Relayed lines arrive oldest first, skip players the database lists, and move the
-// next poll past the newest relayed row.
+// Relayed lines arrive oldest first, skip players who ignore the sender, and move
+// the next poll past the newest relayed row.
 verifyRelay(sender, receiver)
 {
     check(level.relayQueryCount > 0, "the relay polls for other servers' lines");
@@ -135,9 +135,13 @@ verifyRelay(sender, receiver)
 
     forgetRecordedLines();
     relayRows = [];
-    relayRows[0] = relayRow("101", "First", "one", undefined);
-    relayRows[1] = relayRow("102", "Second", "two", "" + receiver.login_playerID);
-    relayRows[2] = relayRow("103", "Third", "three", undefined);
+    ignoredSenderID = 72;
+    receiver.ignoreList[receiver.ignoreList.size] = ignoredSenderID;
+    // The sender stands in for a player whose account is not identified yet.
+    sender.ignoreList = undefined;
+    relayRows[0] = relayRow("101", "First", "one", "71");
+    relayRows[1] = relayRow("102", "Second", "two", "" + ignoredSenderID);
+    relayRows[2] = relayRow("103", "Third", "three", "73");
     level.relayRows = relayRows;
     // Two polls: one to hand over the rows, one to observe the advanced position.
     wait 1.2;
@@ -150,18 +154,21 @@ verifyRelay(sender, receiver)
           "a relayed line names the server it came from");
     receiverLines = linesFor(receiver);
     check(receiverLines.size == 2 && isSubStr(receiverLines[1], "Third"),
-          "a player listed by the database does not receive that sender's line");
+          "a player who ignores the sender's account does not receive that line");
+    check(senderLines.size == 3,
+          "a player without an ignore list yet receives every relayed line");
+    sender.ignoreList = [];
     check(isSubStr(level.lastRelayQuery, "messageID > 103"),
           "the next poll starts after the newest relayed row");
 }
 
-relayRow(messageID, playerName, message, ignoredByList)
+relayRow(messageID, playerName, message, senderPlayerID)
 {
     row = [];
     row[0] = messageID;
     row[1] = playerName;
     row[2] = message;
-    row[3] = ignoredByList;
+    row[3] = senderPlayerID;
     row[4] = "other-server";
     return row;
 }

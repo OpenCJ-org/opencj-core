@@ -97,7 +97,7 @@ def verify_relay_read(game, checks):
     newest_before = int(game.query("SELECT MAX(messageID) FROM messages WHERE server = 'other-server';"))
     rows = game.query(f"""
         SELECT a.messageID
-        FROM (SELECT messageID, playerID, message, getIgnoredBy(playerID) ignoredBy, server
+        FROM (SELECT messageID, playerID, message, server
               FROM messages
               WHERE server != 'this-server' AND messageID > 0
               ORDER BY messageID DESC

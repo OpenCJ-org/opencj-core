@@ -479,7 +479,7 @@ The focused `chat-limits.gsc` fixture uses two real engine clients. It checks th
 six-line burst, the one-line-per-second refill, that a long pause restores one
 burst only, that `!pm` spends the same allowance, and that the 31st command in a
 second is dropped before it reaches chat. Synthetic relay rows check oldest-first
-display, the database's ignore list and the next poll's starting row. Outgoing
+display, the receiving player's ignore list and the next poll's starting row. Outgoing
 lines and SQL requests are recorded in the fixture's script copy; it uses no
 database, so it checks only that the relay *asks* for the eight newest rows.
 
