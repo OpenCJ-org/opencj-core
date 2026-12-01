@@ -29,6 +29,7 @@ CREATE TABLE adminCodes (
 DROP FUNCTION IF EXISTS randomAdminCode;
 DROP FUNCTION IF EXISTS issueAdminCode;
 DROP FUNCTION IF EXISTS tryAdminUnlock;
+DROP FUNCTION IF EXISTS revokeAdminCodes;
 
 DELIMITER //
 
@@ -104,6 +105,36 @@ BEGIN
         issuedByPlayerID = VALUES(issuedByPlayerID),
         issuedAt = VALUES(issuedAt);
     RETURN _code;
+END//
+
+-- Delete every admin code of _target, for all its game installations, so its
+-- permissions cannot be unlocked until a new code is issued. _actor must be an
+-- uber-admin (bit 0); NULL means the database owner at the SQL console. Returns
+-- how many codes were deleted, or a negative code: -1 actor is not an uber-admin,
+-- -4 target account does not exist, -6 actor and target are the same account.
+CREATE FUNCTION revokeAdminCodes(_actor INT, _target INT)
+RETURNS INT MODIFIES SQL DATA
+BEGIN
+    DECLARE _uberBit INT DEFAULT 0;
+    DECLARE _targetExists INT DEFAULT 0;
+    DECLARE CONTINUE HANDLER FOR NOT FOUND BEGIN END;
+
+    IF _actor IS NOT NULL AND _actor = _target THEN
+        RETURN -6;
+    END IF;
+    IF _actor IS NOT NULL AND NOT playerHasPermission(_actor, _uberBit) THEN
+        RETURN -1;
+    END IF;
+    SELECT 1 INTO _targetExists
+    FROM playerInformation
+    WHERE playerID = _target
+    FOR UPDATE;
+    IF _targetExists = 0 THEN
+        RETURN -4;
+    END IF;
+
+    DELETE FROM adminCodes WHERE playerID = _target;
+    RETURN ROW_COUNT();
 END//
 
 -- Compare an entered code's hash with the one stored for this account and game

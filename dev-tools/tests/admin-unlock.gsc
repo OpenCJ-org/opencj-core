@@ -11,6 +11,7 @@ main()
     level.engineCommands = 0;
     level.issueQueries = [];
     level.unlockQueries = 0;
+    level.revokeQueries = [];
     level.fakeInstallationID = "installation-a";
     level.fakeAddress = "203.0.113.5";
     resetFakeCode();
@@ -45,6 +46,7 @@ main()
     verifyCodesStayOutOfChat(admin, moderator);
     verifyIssuing(admin, moderator);
     verifyGrantedPermissions(moderator);
+    verifyRevoking(admin, moderator);
     finish();
 }
 
@@ -243,6 +245,41 @@ verifyGrantedPermissions(moderator)
           "revoking everything leaves nothing to unlock");
 }
 
+// Revoking a player's codes locks them again at once; nobody revokes their own.
+verifyRevoking(admin, moderator)
+{
+    kickFlag = openCJ\permissions::permissionNamed("kick").flag;
+    moderatorDvar = "opencj_admin_unlock_" + moderator getEntityNumber();
+    moderator openCJ\adminUnlock::onAccountPermissionsLoaded(kickFlag);
+    moderator sendCommand2("admin", "7abcdefg");
+    wait 0.1;
+    check(moderator.permissions == kickFlag && getCvar(moderatorDvar) != "",
+          "the moderator unlocked their permissions");
+
+    revokeArguments = [];
+    revokeArguments[0] = "revoke";
+    revokeArguments[1] = "" + admin.login_playerID;
+    admin openCJ\adminUnlock::onAdminCommand(revokeArguments);
+    wait 0.1;
+    check(level.revokeQueries.size == 0, "an uber-admin cannot revoke their own codes");
+
+    revokeArguments[1] = "" + moderator.login_playerID;
+    moderator openCJ\adminUnlock::onAdminCommand(revokeArguments);
+    wait 0.1;
+    check(level.revokeQueries.size == 0, "a moderator cannot revoke codes");
+
+    admin openCJ\adminUnlock::onAdminCommand(revokeArguments);
+    wait 0.1;
+    check(level.revokeQueries.size == 1 &&
+              isSubStr(level.revokeQueries[0], "revokeAdminCodes(1, 2)"),
+          "an unlocked uber-admin asks the database to revoke the player's codes");
+    check(moderator.permissions == 0 && moderator openCJ\adminUnlock::isLocked() &&
+              getCvar(moderatorDvar) == "",
+          "the online player is locked again at once and the unlock is forgotten");
+    check(moderator openCJ\adminUnlock::storedPermissions() == kickFlag,
+          "revoking codes leaves the stored permissions untouched");
+}
+
 // Send a command as the engine callback would: the name, then its arguments.
 sendCommand1(name)
 {
@@ -321,7 +358,8 @@ codeStateRead(query)
     return rows;
 }
 
-// Answers issueAdminCode and tryAdminUnlock as migration 033's functions would.
+// Answers issueAdminCode, revokeAdminCodes and tryAdminUnlock as migration 033's
+// functions would.
 adminWrite(query, key)
 {
     rows = [];
@@ -330,6 +368,12 @@ adminWrite(query, key)
     {
         level.issueQueries[level.issueQueries.size] = query;
         rows[0][0] = "7abcdefg";
+        return rows;
+    }
+    if (isSubStr(query, "revokeAdminCodes"))
+    {
+        level.revokeQueries[level.revokeQueries.size] = query;
+        rows[0][0] = "1";
         return rows;
     }
     level.unlockQueries++;

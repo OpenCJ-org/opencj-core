@@ -88,6 +88,11 @@ anyone admin powers.
   on, up to one day. A correct code ends the series.
 - Permissions granted in game stay locked until the target has a code and enters
   it. `!permissions` marks held but locked permissions.
+- `!admin revoke <player>` (uber-admins, online or offline target by playerID)
+  deletes every code of that account, for example when a code leaked or an admin
+  left. The stored permissions are untouched but cannot be unlocked until a new
+  code is issued; an online target is locked again at once. Nobody revokes their
+  own codes. Use `!permissions revoke` to take the permissions themselves away.
 
 The first uber-admin's code comes from the database console, after that account
 logged in once from the installation it will use:
@@ -126,6 +131,7 @@ may not contain `uber` or `perms`.
 | `!playerid [player]` | everyone | Your playerID, or the IDs of matching online players. |
 | `!admin` | everyone | Open the code window to unlock the permissions you hold. |
 | `!admin setup <player>` | `uber` | Issue a new admin code for an online player's current game installation. |
+| `!admin revoke <player>` | `uber` | Delete every admin code of an account and lock it again. |
 
 `<player>` is a playerID or part of an online player's name. A name must match one
 player exactly or be the only partial match; otherwise the reply lists the matching
@@ -164,6 +170,21 @@ rules above under row locks, so a stale or crafted request cannot bypass them.
 | `resetPreferredNameByModerator(actor, target)` | Requires `names`; refuses uber targets for non-uber actors. |
 | `issueAdminCode(actor or NULL, target)` | Requires `uber` (NULL: the database owner). Returns a new code for the target's last used game installation; negative results are listed in migration 033. |
 | `tryAdminUnlock(player, installation, hash)` | Compare an entered code's hash, count wrong attempts and apply lockouts. |
+| `revokeAdminCodes(actor or NULL, target)` | Requires `uber` (NULL: the database owner). Deletes all of the target's codes; refuses the actor's own account. |
+
+## Login tokens and installations
+
+An account is identified by a login token: four random numbers the game stores in
+the player's files. The database keeps only their SHA-256 hash (`playerLogin.tokenHash`,
+migration 034), so a dump or backup contains no working logins. `getPlayerID` and
+`createNewAccount` still take the four numbers and hash them.
+
+A token is sent to every server that runs the mod and can therefore be copied; that
+is why permissions need an admin code. For ordinary accounts the game records each
+game installation (CoD4x player ID) an account logs in from in `playerInstallations`
+(migration 035, `recordPlayerInstallation`). The first login from an additional
+installation writes one line to the server log. Nothing is blocked and no player
+is told.
 
 Migration 029 converted the old levels: level 100 or higher became `uber`, and every
 lower level was cleared.

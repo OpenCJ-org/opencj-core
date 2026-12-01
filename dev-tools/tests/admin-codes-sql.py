@@ -5,7 +5,8 @@ Bootstraps an empty schema with every migration, seeds synthetic accounts, then
 calls issueAdminCode and tryAdminUnlock through the gameplay account, as the game
 does. Proves who may issue a code, the code's shape and stored hash, that a code
 belongs to one account on one game installation, and that wrong codes cause
-lockouts that double. Does not run the engine or the GSC unlock code.
+lockouts that double, and who may revoke codes. Does not run the engine or the GSC
+unlock code.
 """
 
 from pathlib import Path
@@ -205,6 +206,31 @@ def verify_replacement(game, admin, checks, moderator_code):
         "the first installation's code keeps working")
 
 
+def verify_revoking(game, checks):
+    def revoke(actor, target):
+        return int(game.query(f"SELECT revokeAdminCodes({actor}, {target});"))
+
+    def codes_of(player_id):
+        return int(game.query(f"SELECT COUNT(*) FROM adminCodes WHERE playerID = {player_id};"))
+
+    checks.expect(revoke(MODERATOR, UBER_ADMIN), -1, "a moderator cannot revoke codes")
+    checks.expect(revoke(UBER_ADMIN, UBER_ADMIN), -6, "nobody revokes their own codes")
+    checks.expect(revoke(UBER_ADMIN, MISSING_PLAYER), -4, "a missing account is reported")
+    checks.expect(codes_of(MODERATOR), 2, "the moderator has a code for each installation")
+    checks.expect(revoke(UBER_ADMIN, MODERATOR), 2,
+                  "an uber-admin revokes a player's codes for every installation")
+    checks.expect(codes_of(MODERATOR), 0, "revoked codes are gone")
+    checks.expect(int(game.query(
+        f"SELECT tryAdminUnlock({MODERATOR}, '{MODERATOR_INSTALLATION}', '{WRONG_HASH}');")), -1,
+        "after revoking, no code can be tried")
+    checks.expect(revoke(UBER_ADMIN, MODERATOR), 0, "revoking again finds nothing")
+    checks.expect(game.query(f"SELECT permissions FROM playerInformation"
+                             f" WHERE playerID = {MODERATOR};"), str(KICK),
+                  "revoking codes leaves the stored permissions untouched")
+    checks.expect(revoke("NULL", UBER_ADMIN), 1,
+                  "the database owner can revoke an uber-admin's code")
+
+
 def verify_direct_writes_denied(game, checks):
     try:
         game.query(f"UPDATE adminCodes SET failedAttempts = 0, lockedUntil = NULL;")
@@ -246,6 +272,7 @@ def main():
                 _, moderator_code = verify_issuing(game, checks)
                 verify_unlocking(game, admin, checks, moderator_code)
                 verify_replacement(game, admin, checks, moderator_code)
+                verify_revoking(game, checks)
         with MySQL(name, "openCJ_cod4", runtime=True) as game:
             verify_direct_writes_denied(game, checks)
     finally:

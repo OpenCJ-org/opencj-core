@@ -23,7 +23,8 @@ onInit()
     command = openCJ\commands_base::registerCommand(
         "admin",
         "Unlock your admin permissions. Usage: !admin (opens the code window). " +
-        "Uber-admins issue a code with !admin setup <player>.",
+        "Uber-admins: !admin setup <player> issues a code, !admin revoke <player> removes " +
+        "a player's codes.",
         ::onAdminCommand, 0, undefined);
     // An argument could be a code typed into chat by mistake; never log arguments.
     command.redactArgs = true;
@@ -169,8 +170,9 @@ onPlayerDisconnect()
 // Commands
 // ---------------------------------------------------------------------------
 
-// !admin opens the code window; !admin setup <player> issues a code. Anything else
-// may be a code typed into chat, which is refused without being shown or logged.
+// !admin opens the code window; !admin setup <player> issues a code and
+// !admin revoke <player> removes a player's codes. Anything else may be a code
+// typed into chat, which is refused without being shown or logged.
 onAdminCommand(commandArguments)
 {
     if(commandArguments.size == 0)
@@ -186,6 +188,16 @@ onAdminCommand(commandArguments)
             return;
         }
         self thread _issueCode(commandArguments[1]);
+        return;
+    }
+    if(toLower(commandArguments[0]) == "revoke")
+    {
+        if(commandArguments.size != 2)
+        {
+            self sendLocalChatMessage("Usage: !admin revoke <player>", true);
+            return;
+        }
+        self thread _revokeCodes(commandArguments[1]);
         return;
     }
     self sendLocalChatMessage(
@@ -273,6 +285,99 @@ _issueCode(targetText)
             "type !admin.");
     }
     self openCJ\moderation::reportAction("issued an admin code for", target.displayName, "", "");
+}
+
+// Remove every admin code of a player, online or not, for example when a code
+// leaked or an admin left. Their permissions stay stored but cannot be unlocked
+// until an uber-admin issues a new code; an online target is locked again at once.
+_revokeCodes(targetText)
+{
+    self endon("disconnect");
+    if(!self openCJ\permissions::isUberAdmin())
+    {
+        self sendLocalChatMessage("Only an unlocked uber-admin can revoke admin codes.", true);
+        return;
+    }
+    target = self openCJ\moderation::resolveTarget(targetText);
+    if(!isDefined(target) || !self openCJ\moderation::canModerate(target))
+    {
+        return;
+    }
+    if(!self openCJ\moderation::beginRequest())
+    {
+        return;
+    }
+    actorPlayerID = self openCJ\login::getPlayerID();
+    rows = self openCJ\mySQL::mysqlAsyncWrite(
+        "SELECT revokeAdminCodes(" + actorPlayerID + ", " + target.playerID + ")",
+        "admin:" + target.playerID);
+    self openCJ\moderation::endRequest();
+    if(!hasResult(rows))
+    {
+        self sendLocalChatMessage("Could not revoke the codes; try again later.", true);
+        return;
+    }
+
+    revokedCodeCount = int(rows[0][0]);
+    if(revokedCodeCount < 0)
+    {
+        self sendLocalChatMessage(_revokeFailureText(revokedCodeCount), true);
+        return;
+    }
+    printf("Admin unlock: player " + actorPlayerID + " revoked the codes of player " +
+           target.playerID + "\n");
+    // Look the target up again: they may have left while the database answered.
+    onlineTarget = getPlayerByPlayerID(target.playerID);
+    if(isDefined(onlineTarget))
+    {
+        onlineTarget _lockAgain();
+    }
+    if(revokedCodeCount == 0)
+    {
+        self sendLocalChatMessage(target.displayName + "^7 had no admin codes.");
+        return;
+    }
+    self sendLocalChatMessage(
+        "Revoked the admin codes of " + target.displayName + "^7. Their permissions stay " +
+        "locked until a new code is issued with !admin setup.");
+    self openCJ\moderation::reportAction("revoked the admin codes of", target.displayName, "", "");
+}
+
+// Take an online player's unlock away after their codes were revoked.
+_lockAgain()
+{
+    wasUnlocked = self isUnlocked();
+    self.adminUnlocked = false;
+    self _forgetUnlock();
+    if(!wasUnlocked)
+    {
+        return;
+    }
+    self openCJ\permissions::setPermissions(0);
+    self sendLocalChatMessage(
+        "An uber-admin revoked your admin code. Your permissions are locked.", true);
+}
+
+// Translate revokeAdminCodes' negative result codes.
+_revokeFailureText(resultCode)
+{
+    actorNotUber = -1;
+    targetMissing = -4;
+    targetIsActor = -6;
+
+    if(resultCode == actorNotUber)
+    {
+        return "Only an uber-admin can revoke admin codes.";
+    }
+    if(resultCode == targetMissing)
+    {
+        return "No account has that playerID.";
+    }
+    if(resultCode == targetIsActor)
+    {
+        return "You cannot do that to yourself.";
+    }
+    return "Could not revoke the codes (code " + resultCode + ").";
 }
 
 // Translate issueAdminCode's negative result codes.
