@@ -606,6 +606,10 @@ enforceBanAtLogin(accountPlayerID)
         "UPDATE playerInformation" +
         " SET lastIP = '" + escapedIP + "', lastClientID = NULLIF('" + escapedClientID + "', '')" +
         " WHERE playerID = " + accountPlayerID);
+    if (currentClientID != "")
+    {
+        self thread recordInstallation(accountPlayerID, escapedClientID);
+    }
 
     rows = self readRows(
         "SELECT expiresAt IS NULL, TIMESTAMPDIFF(SECOND, UTC_TIMESTAMP(), expiresAt), reason" +
@@ -633,6 +637,23 @@ enforceBanAtLogin(accountPlayerID)
     printf("Moderation: refused banned account " + accountPlayerID + "\n");
     kick(self getEntityNumber(), "You are banned " + lengthText + ": " + reason);
     return true;
+}
+
+// Remember which game installations (CoD4x player IDs) an account uses, and note
+// the first login from an additional one in the server log. A copied login token
+// shows up this way. Nothing is blocked and the player is not told.
+recordInstallation(accountPlayerID, escapedClientID)
+{
+    self endon("disconnect");
+    rows = self writeRows(
+        "SELECT recordPlayerInstallation(" + accountPlayerID + ", '" + escapedClientID + "')",
+        "installation:" + accountPlayerID);
+    additionalInstallation = 2; // See recordPlayerInstallation in migration 035.
+    if (hasResult(rows) && int(rows[0][0]) == additionalInstallation)
+    {
+        printf("Login: account " + accountPlayerID +
+               " logged in from a game installation it has not used before\n");
+    }
 }
 
 // ---------------------------------------------------------------------------

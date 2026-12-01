@@ -76,6 +76,7 @@ to their listed harnesses, not standalone commands.
 | Fresh schema, permissions or backup | `database-bootstrap`, `database-volume` |
 | Player permissions, kicks and bans | `permissions-unit`, `permissions-sql`, `focused-gsc` |
 | Admin unlock and admin codes | `permissions-unit`, `admin-codes-sql`, `focused-gsc` |
+| Login tokens, account creation or the installation log | `login-tokens-sql` |
 | Chat limits, command budget or chat retention | `focused-gsc`, `chat-retention-sql` |
 | Challenge routes, shop or finish ranking | `feature-sql`, `notification-sql` |
 | Challenge catalogue keys, ranks and progress | `focused-gsc` |
@@ -489,7 +490,18 @@ so the code window itself, pasting into it and a real map change are not exercis
 
 `admin-codes-sql` bootstraps a disposable database and, through the gameplay
 account, checks who may issue a code, its shape and stored hash, per-installation
-codes, replacement, lockouts that double and denied direct writes.
+codes, replacement, lockouts that double, who may revoke codes and denied direct
+writes.
+
+### Login tokens and installations
+
+`login-tokens-sql` bootstraps a disposable database, rebuilds the table layout from
+before migrations 034 and 035 with synthetic accounts and runs those two migration
+files again. It checks that existing accounts still log in, that only hashes are
+stored, that an installation already in use counts as known, account creation and
+duplicate tokens, and the installation log's results. It reapplies the runtime
+permissions after the rerun, as an upgrade does, because replacing a routine drops
+its grants. The game's own login and the server log line are not exercised.
 
 ### Chat limits and retention
 

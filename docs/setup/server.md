@@ -774,8 +774,10 @@ instances, no for others**. Shared clients use the database owner's schedule.
 Defaults are 03:30 Europe/Amsterdam, up to seven encrypted, compressed SQL snapshots, a **2 GiB
 combined storage limit** and **2 GiB minimum free space**. All are configurable.
 
-**Encryption and recovery key.** SQL includes players' bearer login UIDs in
-`playerLogin`, even though service/configuration passwords are excluded. Every
+**Encryption and recovery key.** SQL contains player records, addresses and the
+hashes of login tokens and admin codes, even though service/configuration passwords
+are excluded. Since migration 034 a snapshot no longer holds working login tokens;
+snapshots made before it still do. Every
 scheduled snapshot is streamed through gzip and GnuPG public-key encryption into
 `automatic-backups/YYYYMMDDTHHMMSSZ.sql.gz.gpg`. No plaintext SQL copy is staged.
 The same ciphertext is uploaded off-site; neither nightly jobs nor the receiver
