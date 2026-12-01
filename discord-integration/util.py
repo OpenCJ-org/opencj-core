@@ -6,6 +6,7 @@ mention people, so it is escaped and only explicitly allowed users can be pinged
 This module only uses the standard library so the portable tests can import it.
 """
 
+import collections
 import re
 
 PLAYER_NAME_MIN_CHARACTERS = 2
@@ -18,6 +19,15 @@ COLOR_CODE_PATTERN = re.compile(r'\^[0-9]')
 CONTROL_CHARACTERS_PATTERN = re.compile(r'[\x00-\x1F\x7F]+')
 # Quotes and backslashes would end or escape the quoted server command that carries chat text.
 GAME_UNSAFE_CHARACTERS_PATTERN = re.compile(r'["\\]+')
+# The game refuses these from its own players because CoD4 clients mishandle them in
+# chat (see Gsc_Utils_ContainsIllegalChars in server-ext/gsc_custom_utils.cpp). Text
+# from Discord is shown to the same clients, so it must not carry them either.
+GAME_REJECTED_CHARACTERS_PATTERN = re.compile(r'[%&~]+')
+# Every relayed line is a guaranteed command to each player in the game, and a client
+# that falls too far behind on those is disconnected. A busy Discord channel must not
+# be able to do that, so only this many lines are relayed per window.
+RELAY_LINES_PER_WINDOW = 5
+RELAY_WINDOW_SECONDS = 5.0
 # Characters Discord can treat as Markdown, a mention (@, <@id>), a channel, emoji or
 # timestamp reference (<#id>, <:name:id>, <t:...>) or a masked link. Headings and lists
 # only start a line, and bridge messages always start with the bot's own text.
@@ -72,7 +82,36 @@ def to_game_text(text):
     without_colors = strip_color_codes(ascii_text)
     without_controls = replace_control_characters(without_colors)
     without_unsafe = GAME_UNSAFE_CHARACTERS_PATTERN.sub("'", without_controls)
-    return ' '.join(without_unsafe.split())
+    without_rejected = GAME_REJECTED_CHARACTERS_PATTERN.sub('', without_unsafe)
+    return ' '.join(without_rejected.split())
+
+
+class RelayLimiter:
+    """Decide which Discord lines may still be relayed to the game in the current window."""
+
+    def __init__(self, lines_per_window=RELAY_LINES_PER_WINDOW,
+                 window_seconds=RELAY_WINDOW_SECONDS):
+        self.lines_per_window = lines_per_window
+        self.window_seconds = window_seconds
+        self.relayed_at_seconds = collections.deque()
+        self.skipped_lines = 0
+
+    def allows(self, now_seconds):
+        """Count one line at now_seconds; False when the window is already full."""
+        while self.relayed_at_seconds and \
+                now_seconds - self.relayed_at_seconds[0] >= self.window_seconds:
+            self.relayed_at_seconds.popleft()
+        if len(self.relayed_at_seconds) >= self.lines_per_window:
+            self.skipped_lines += 1
+            return False
+        self.relayed_at_seconds.append(now_seconds)
+        return True
+
+    def take_skipped_count(self):
+        """How many lines were refused since this was last asked, for one log line."""
+        skipped_lines = self.skipped_lines
+        self.skipped_lines = 0
+        return skipped_lines
 
 
 def replace_custom_emoji(text):
