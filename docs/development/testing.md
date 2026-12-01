@@ -376,6 +376,16 @@ save in that same moment is refused although the engine still reports the old
 ground state, and that a save right after a script move onto the ground is allowed.
 It uses one flat floor; edges, slopes and moving platforms are not covered.
 
+### Movement command time limit
+
+`run-usercmd-time.py` builds `usercmd-time-engine.cpp` as a plugin and loads it into
+an isolated server with one synthetic client. It checks that a movement command
+dated up to five seconds ahead of server time is accepted, that one dated a
+millisecond further is refused, and that 200 refusals from one client write a
+single log line. It calls the engine's time check directly. It does not send a
+movement packet, so it does not prove that `SV_UserMove` applies the check; the
+cost of refused commands was measured separately on the development server.
+
 ### Map finish handlers
 
 The Blue2 and Descent runners use the shared isolated-server harness and require
