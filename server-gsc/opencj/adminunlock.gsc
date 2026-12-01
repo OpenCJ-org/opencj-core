@@ -10,7 +10,8 @@
 // database owner. It is random and belongs to one account on one game installation
 // (CoD4x player ID). The database stores a salted hash and counts wrong attempts.
 // The code never passes through chat: the code window sends it as a command of
-// its own, and /admin <code> in the console does the same for pasted codes.
+// its own. No chat or console command takes a code, because a console command
+// typed without its slash is sent as chat.
 
 onInit()
 {
@@ -39,9 +40,12 @@ codeLength()
     return 8; // Matches randomAdminCode() in migration 033.
 }
 
+// How long the field's text may follow the code window's announcement. The client
+// sends both together, so the wait only needs to be short. It matters after an
+// empty field, when nothing follows and the player's next command is unrelated.
 codeWaitMs()
 {
-    return 3000; // How long the code may follow the code window's announcement.
+    return 1000;
 }
 
 // ---------------------------------------------------------------------------
@@ -412,8 +416,8 @@ _issueFailureText(resultCode)
 // ---------------------------------------------------------------------------
 
 // Called for every client command before it is treated as anything else. Returns
-// true when the command was an admin code, which must not be handled, logged or
-// forwarded as a command.
+// true when the command was the text of the code window's field, which must not be
+// handled, logged or forwarded as a command.
 onPlayerCommand(args)
 {
     if(getCodVersion() != 4)
@@ -421,42 +425,39 @@ onPlayerCommand(args)
         return false;
     }
     command = args[0];
+    isMenuResponse = command == "mr";
 
-    // The code window announces the code with a menu response, then sends the code
-    // as a command of its own (see opencj_admin.menu). The response itself is an
-    // ordinary menu response and continues to its normal handling.
-    if(command == "mr" && isDefined(args[3]) && args[3] == "admin_code_follows")
+    // The code window announces the code with a menu response, then sends the
+    // field's text as a command of its own (see opencj_admin.menu). The response
+    // itself is an ordinary menu response and continues to its normal handling.
+    if(isMenuResponse && isDefined(args[3]) && args[3] == "admin_code_follows")
     {
         self.adminCodeExpectedUntilMs = getTime() + codeWaitMs();
         return false;
     }
-    if(isDefined(self.adminCodeExpectedUntilMs))
+    if(!isDefined(self.adminCodeExpectedUntilMs))
     {
-        codeIsDue = getTime() <= self.adminCodeExpectedUntilMs;
-        self.adminCodeExpectedUntilMs = undefined;
-        // Only something shaped like a code is taken as one. An empty code field
-        // sends nothing, and the player's next ordinary command must stay ordinary.
-        if(codeIsDue && args.size == 1 && isCodeFormat(command))
-        {
-            self thread _submitCode(command, true);
-            return true;
-        }
+        return false;
+    }
+    textIsDue = getTime() <= self.adminCodeExpectedUntilMs;
+    self.adminCodeExpectedUntilMs = undefined;
+    // An empty field sends nothing. A menu response is never the field's text, and
+    // neither is a command that arrives after the wait.
+    if(!textIsDue || isMenuResponse)
+    {
+        return false;
     }
 
-    // Console form, for players who paste their code: /admin <code>
-    if(command == "admin")
+    // Whatever follows the announcement is what the player typed in the field. It
+    // is never run as a command, also when it cannot be a code: a mistyped code
+    // must get an answer, and "say ..." typed there must not become chat.
+    enteredCode = undefined;
+    if(args.size == 1)
     {
-        if(args.size == 2)
-        {
-            self thread _submitCode(toLower(args[1]), false);
-        }
-        else
-        {
-            self openCodeWindow();
-        }
-        return true;
+        enteredCode = command;
     }
-    return false;
+    self thread _submitCode(enteredCode);
+    return true;
 }
 
 // Codes use characters that are hard to confuse and start with a digit, so the
@@ -525,9 +526,10 @@ codeHash(salt, code)
     return toLower(sha256(salt + ":" + code));
 }
 
-// Check one entered code with the database and unlock on success. One check per
-// player at a time, so a repeated submission cannot race the first one's result.
-_submitCode(code, enteredInWindow)
+// Check the text entered in the code window (undefined when it was several words)
+// with the database and unlock on success. One check per player at a time, so a
+// repeated submission cannot race the first one's result.
+_submitCode(code)
 {
     self endon("disconnect");
     // The window's field is cleared whatever the outcome.
@@ -549,8 +551,9 @@ _submitCode(code, enteredInWindow)
     }
     if(!isCodeFormat(code))
     {
-        self _reportOutcome("That is not an admin code. Codes have " + codeLength() +
-                            " characters.", true);
+        // Text that cannot be a code is not a guess: it is not checked or counted.
+        self _reportOutcome("Not a valid code: " + codeLength() +
+                            " characters, never 0, 1, i, l or o.", true);
         return;
     }
     if(isDefined(self.adminUnlockBusy) && self.adminUnlockBusy)
@@ -573,11 +576,8 @@ _submitCode(code, enteredInWindow)
     self _reportOutcome("Admin permissions unlocked: " +
                         openCJ\permissions::describeMask(self.adminStoredPermissions) + ".",
                         false);
-    if(enteredInWindow)
-    {
-        self closeMenu();
-        self closeInGameMenu();
-    }
+    self closeMenu();
+    self closeInGameMenu();
 }
 
 // Ask the database whether the code is right. Returns true only for a confirmed

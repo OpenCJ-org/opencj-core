@@ -1,5 +1,5 @@
 // Exercise the admin unlock with real engine clients: locked permissions, entering
-// a code through the code window and the console form, lockouts, keeping an unlock
+// a code through the code window (the only way), lockouts, keeping an unlock
 // across a map change, issuing codes and keeping codes out of chat. The database,
 // the CoD4x player ID and the address are replaced in this fixture's script copy
 // only (see gsc_fixture.py); the SQL functions are covered by admin-codes-sql.py.
@@ -42,7 +42,7 @@ main()
     verifyWrongCodesAndLockout(admin);
     verifyCodeWindow(admin);
     verifyMapChange(admin);
-    verifyConsoleFormAndDisconnect(admin);
+    verifyDisconnectAndNoConsoleForm(admin);
     verifyCodesStayOutOfChat(admin, moderator);
     verifyIssuing(admin, moderator);
     verifyGrantedPermissions(moderator);
@@ -96,20 +96,20 @@ verifyLockedAdmin(admin, moderator)
 verifyWrongCodesAndLockout(admin)
 {
     level.engineCommands = 0;
-    admin sendCommand2("admin", "7zzzzzzz");
+    admin enterCode("7zzzzzzz");
     wait 0.1;
     check(admin openCJ\adminUnlock::isLocked() && level.fakeCode.failedAttempts == 1,
           "a wrong code is counted and unlocks nothing");
-    check(level.engineCommands == 0 && level.recordedLines.size == 0,
-          "an entered code reaches neither the engine nor chat");
+    check(level.engineCommands == 1 && level.recordedLines.size == 0,
+          "of an entered code only the announcement reaches the engine, and nothing reaches chat");
 
-    admin sendCommand2("admin", "7zzzzzzz");
+    admin enterCode("7zzzzzzz");
     wait 0.1;
-    admin sendCommand2("admin", "7zzzzzzz");
+    admin enterCode("7zzzzzzz");
     wait 0.1;
     check(level.fakeCode.lockSeconds > 0, "the third wrong code starts a lockout");
     unlockQueriesBefore = level.unlockQueries;
-    admin sendCommand2("admin", "7abcdefg");
+    admin enterCode("7abcdefg");
     wait 0.1;
     check(admin openCJ\adminUnlock::isLocked() && level.unlockQueries == unlockQueriesBefore,
           "during a lockout the right code is not even checked");
@@ -125,12 +125,33 @@ verifyCodeWindow(admin)
     check(level.engineCommands == 1 && admin openCJ\adminUnlock::isLocked(),
           "a code-shaped command that was not announced is an ordinary command");
 
+    // Whatever follows the announcement is the field's text, whatever it looks like.
+    level.engineCommands = 0;
+    unlockQueriesBefore = level.unlockQueries;
+    admin enterCode("12345678");
+    admin announceCode();
+    admin sendCommand2("say", "7zzz");
+    wait 0.1;
+    check(level.engineCommands == 2 && level.recordedLines.size == 0,
+          "text entered in the window is never run as a command or sent as chat");
+    check(level.fakeCode.failedAttempts == 0 && level.unlockQueries == unlockQueriesBefore &&
+              admin openCJ\adminUnlock::isLocked(),
+          "entered text that cannot be a code is not checked and counts no failure");
+
+    // An empty field sends nothing after the announcement.
     level.engineCommands = 0;
     admin announceCode();
+    millisecondsPerSecond = 1000;
+    marginSeconds = 0.2;
+    wait openCJ\adminUnlock::codeWaitMs() / millisecondsPerSecond + marginSeconds;
     admin sendCommand1("score");
-    wait 0.1;
-    check(level.engineCommands == 2 && level.fakeCode.failedAttempts == 0,
-          "an ordinary command after the announcement stays ordinary and counts no failure");
+    check(level.engineCommands == 2,
+          "after an empty field, a later command is an ordinary command again");
+    admin announceCode();
+    admin sendMenuResponse("fixture_other_response");
+    admin sendCommand1("score");
+    check(level.engineCommands == 5,
+          "a menu response after the announcement is not taken as the field's text");
 
     level.engineCommands = 0;
     admin announceCode();
@@ -159,20 +180,27 @@ verifyMapChange(admin)
     level.fakeInstallationID = "installation-a";
 }
 
-verifyConsoleFormAndDisconnect(admin)
+// Disconnecting forgets the unlock. No console command takes a code: typed
+// without its slash, such a command would be sent as chat.
+verifyDisconnectAndNoConsoleForm(admin)
 {
     uberFlag = openCJ\permissions::permissionNamed("uber").flag;
     level.fakeCode.exists = false;
-    admin sendCommand2("admin", "7abcdefg");
+    admin enterCode("7abcdefg");
     wait 0.1;
     check(admin openCJ\adminUnlock::isLocked(),
           "without a code for this installation nothing unlocks");
     level.fakeCode.exists = true;
 
-    admin sendCommand2("ADMIN", "7ABCDEFG");
+    unlockQueriesBefore = level.unlockQueries;
+    admin sendCommand2("admin", "7abcdefg");
     wait 0.1;
-    check(admin.permissions == uberFlag,
-          "the console form unlocks too, whatever the capitalisation");
+    check(admin openCJ\adminUnlock::isLocked() && level.unlockQueries == unlockQueriesBefore,
+          "a code given to a console command is not accepted");
+
+    admin enterCode("7ABCDEFG");
+    wait 0.1;
+    check(admin.permissions == uberFlag, "a code entered in capitals unlocks too");
     check(getCvar("opencj_admin_unlock_" + admin getEntityNumber()) != "",
           "an unlock is remembered for the connection");
     admin openCJ\adminUnlock::onPlayerDisconnect();
@@ -181,11 +209,11 @@ verifyConsoleFormAndDisconnect(admin)
 
     // Unlock again for the checks that follow.
     admin openCJ\adminUnlock::onAccountPermissionsLoaded(uberFlag);
-    admin sendCommand2("admin", "7abcdefg");
+    admin enterCode("7abcdefg");
     wait 0.1;
 }
 
-// A code typed or pasted into chat by mistake is never shown to anyone.
+// A code typed into chat by mistake is never shown to anyone.
 verifyCodesStayOutOfChat(admin, moderator)
 {
     unlockQueriesBefore = level.unlockQueries;
@@ -251,7 +279,7 @@ verifyRevoking(admin, moderator)
     kickFlag = openCJ\permissions::permissionNamed("kick").flag;
     moderatorDvar = "opencj_admin_unlock_" + moderator getEntityNumber();
     moderator openCJ\adminUnlock::onAccountPermissionsLoaded(kickFlag);
-    moderator sendCommand2("admin", "7abcdefg");
+    moderator enterCode("7abcdefg");
     wait 0.1;
     check(moderator.permissions == kickFlag && getCvar(moderatorDvar) != "",
           "the moderator unlocked their permissions");
@@ -308,12 +336,24 @@ sendCommand3(name, firstArgument, secondArgument)
 // The menu response opencj_admin.menu sends before the code: mr <server> <menu> <response>.
 announceCode()
 {
+    self sendMenuResponse("admin_code_follows");
+}
+
+sendMenuResponse(response)
+{
     commandArguments = [];
     commandArguments[0] = "mr";
     commandArguments[1] = "0";
     commandArguments[2] = "0";
-    commandArguments[3] = "admin_code_follows";
+    commandArguments[3] = response;
     self openCJ\events\playerCommand::main(commandArguments);
+}
+
+// What the code window does on Unlock: the announcement, then the field's text.
+enterCode(fieldText)
+{
+    self announceCode();
+    self sendCommand1(fieldText);
 }
 
 prepareClient(playerID, spawnOrigin)

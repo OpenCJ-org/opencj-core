@@ -79,8 +79,10 @@ anyone admin powers.
   for other installations valid. Issuing again for the same installation replaces
   that code.
 - The player types `!admin`, which opens the code window, enters the code and
-  presses Unlock. `/admin <code>` in the console does the same and allows pasting.
-  The code is never accepted from chat, and a chat line or `!pm` that contains a
+  presses Unlock. The window is the only way to enter a code, and the code is
+  typed: the game's menu fields do not take pasted text. Text entered there that
+  cannot be a code is answered without counting as a wrong code. No chat or
+  console command takes a code, and a chat line or `!pm` that contains a
   code-shaped word from an account with permissions is not sent.
 - An unlock lasts until the player disconnects or the server restarts. It survives
   map changes for the same account, installation and address.
