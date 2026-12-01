@@ -141,23 +141,6 @@ onRunCreated()
     self resetBackwardsCount();
 }
 
-// isOnGround() is the result of the player's last movement step. When a script
-// moves the player (a map teleporter, for example), it keeps the old position's
-// answer until the player's next step, so a save requested in that moment was
-// accepted in the air. This looks for something solid directly below the
-// player's current position, with a trace the size of the player.
-hasGroundDirectlyBelow()
-{
-    probeDepthUnits = 4;
-    // On the ground the probe cannot move down at all, and in free air it moves
-    // the whole depth. A script that places a player on a floor leaves them one
-    // unit above it, which is still standing; half the depth allows for that.
-    maxGroundGapUnits = 2;
-    origin = self getOrigin();
-    probeEnd = playerPhysicsTrace(origin, origin - (0, 0, probeDepthUnits));
-    return origin[2] - probeEnd[2] < maxGroundGapUnits;
-}
-
 // Return a save restriction without changing the player's current save.
 canSaveError()
 {
@@ -169,7 +152,7 @@ canSaveError()
     {
         return level.saveError_notPlaying;
     }
-    if(!self isOnGround() || !self hasGroundDirectlyBelow())
+    if(!self isOnGround())
     {
         return level.saveError_airborne;
     }
