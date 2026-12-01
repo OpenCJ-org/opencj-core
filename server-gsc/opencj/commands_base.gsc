@@ -53,6 +53,41 @@ isCommandAllowed(command, permissionMask)
     return openCJ\permissions::maskHasPermission(permissionMask, command.requiredPermission);
 }
 
+// The registered command a chat line addresses, or undefined for ordinary chat.
+// The chat verb precedes the command token, for example: say !help. An alias
+// resolves to its primary command.
+commandFromChat(chatArguments)
+{
+    if(chatArguments.size < 2)
+    {
+        return undefined;
+    }
+
+    chatVerb = chatArguments[0];
+    commandToken = chatArguments[1];
+    if((chatVerb != "say" && chatVerb != "say_team") || commandToken.size == 0)
+    {
+        return undefined;
+    }
+
+    commandPrefix = commandToken[0];
+    if(commandPrefix != "!" && commandPrefix != "." && commandPrefix != "/" && commandPrefix != "$")
+    {
+        return undefined;
+    }
+
+    command = level.commands[getsubstr(tolower(commandToken), 1)];
+    if(!isDefined(command))
+    {
+        return undefined;
+    }
+    if(isDefined(command.cmd))
+    {
+        command = command.cmd; // Redirect alias commands to their real command counterpart
+    }
+    return command;
+}
+
 // Return true for recognized commands, including permission/argument failures, to suppress chat.
 onPlayerCommand(chatArguments)
 {
@@ -60,38 +95,15 @@ onPlayerCommand(chatArguments)
     {
         return;
     }
-    // The chat verb precedes the command token, for example: say !help.
-    if(chatArguments.size < 2)
-    {
-        return false;
-    }
-
-    chatVerb = chatArguments[0];
-    commandToken = chatArguments[1];
-    if((chatVerb != "say" && chatVerb != "say_team") || commandToken.size == 0)
-    {
-        return false;
-    }
-
-    commandPrefix = commandToken[0];
-    if(commandPrefix != "!" && commandPrefix != "." && commandPrefix != "/" && commandPrefix != "$")
-    {
-        return false;
-    }
-    chatArguments[1] = getsubstr(tolower(commandToken), 1);
-
-    commandText = arrayConcat(subArray(chatArguments, 1));
-
     // Is it even a command we support?
-    command = level.commands[chatArguments[1]];
+    command = commandFromChat(chatArguments);
     if(!isDefined(command))
     {
         return false;
     }
-    if(isDefined(command.cmd))
-    {
-        command = command.cmd; // Redirect alias commands to their real command counterpart
-    }
+    chatArguments[1] = getsubstr(tolower(chatArguments[1]), 1);
+
+    commandText = arrayConcat(subArray(chatArguments, 1));
 
     if(isDefined(command.redactArgs) && command.redactArgs)
     {

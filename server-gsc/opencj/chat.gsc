@@ -222,14 +222,21 @@ takeChatAllowance()
         return true;
     }
 
-    // The notice is itself a guaranteed line to this player, so it is limited too.
+    self _limitedChatNotice("You are sending messages too quickly. Wait a moment.");
+    return false;
+}
+
+// Tell the player why a chat line was refused. The notice is itself a guaranteed
+// line to this player, so repeated refusals share one notice per interval.
+_limitedChatNotice(text)
+{
     noticeIntervalMs = 3000;
+    nowMs = getTime();
     if(!isDefined(self.chatLimitNoticeAt) || nowMs - self.chatLimitNoticeAt >= noticeIntervalMs)
     {
         self.chatLimitNoticeAt = nowMs;
-        self sendLocalChatMessage("You are sending messages too quickly. Wait a moment.", true);
+        self sendLocalChatMessage(text, true);
     }
-    return false;
 }
 
 onPlayerLogin()
@@ -428,10 +435,31 @@ _pruneOldMessages()
     openCJ\mySQL::mysqlAsyncBackground("SELECT pruneChatMessages()", "chat-prune");
 }
 
+// Chat needs the account: the sender's identity, mutes and ignore lists are only
+// known once login and settings have loaded. It does not need the player to be
+// alive, so a dead player's chat is handled here and not by the engine.
+_accountReadyForChat()
+{
+    return self openCJ\login::isLoggedIn() && self openCJ\settings::areSettingsLoaded();
+}
+
+// Chat from a player who cannot run commands right now, for example while dead.
+// A chat command typed in that moment must not be shown to everyone as text.
+onChatWhileNotReady(args)
+{
+    if(isDefined(openCJ\commands_base::commandFromChat(args)))
+    {
+        self _limitedChatNotice("Commands are not available right now.");
+        return;
+    }
+    self onChatMessage(args);
+}
+
 onChatMessage(args)
 {
-    if(!self isPlayerReady())
+    if(!self _accountReadyForChat())
     {
+        self _limitedChatNotice("Your account is still loading; chat is not available yet.");
         return;
     }
 

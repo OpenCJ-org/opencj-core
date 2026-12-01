@@ -1,5 +1,5 @@
-// Exercise the chat allowance, the per-player command budget and the cross-server
-// relay with real engine clients. Outgoing chat lines and SQL requests are observed
+// Exercise the chat allowance, the per-player command budget, the cross-server relay
+// and what players who are not ready may send, with real engine clients. Outgoing chat lines and SQL requests are observed
 // in this fixture's script copy only (see gsc_fixture.py); no database is used, so
 // the relay's SQL is checked for the bound it requests, not executed.
 main()
@@ -9,6 +9,7 @@ main()
     level.recordedLines = [];
     level.recordedWrites = [];
     level.backgroundQueries = [];
+    level.engineCommands = 0;
     level.relayRows = [];
     level.relayQueryCount = 0;
     level.lastRelayQuery = "";
@@ -40,7 +41,104 @@ main()
     verifyPrivateMessages(sender, receiver);
     verifyCommandBudget(sender, receiver);
     verifyRelay(sender, receiver);
+    verifyCommandSpelling(sender, receiver);
+    verifyNotReadyPlayers(sender, receiver);
     finish();
+}
+
+// The engine ignores the case of a command name; chat must not escape through it.
+verifyCommandSpelling(sender, receiver)
+{
+    wait 1.1;
+    forgetRecordedLines();
+    level.engineCommands = 0;
+    sender sendCommand("SAY", "upper case");
+    check(linesReceivedBy(receiver) == 1 && level.engineCommands == 0,
+          "an upper-case chat command is handled as chat, not passed to the engine");
+
+    sender.muted = true;
+    forgetRecordedLines();
+    sender sendCommand("Say_Team", "muted");
+    check(level.recordedLines.size == 0 && level.engineCommands == 0,
+          "a muted player's mixed-case chat command is neither shown nor passed on");
+    sender.muted = false;
+}
+
+// A player who is not ready reaches the engine only with menu responses, and with
+// the scoreboard request once logged in; chat stays with the mod's own chat.
+verifyNotReadyPlayers(sender, receiver)
+{
+    wait 3.1;
+    // Dead, as for two seconds after every death: logged in, but not ready.
+    sender.sessionState = "dead";
+    forgetRecordedLines();
+    level.engineCommands = 0;
+    sender sendCommand("say", "while dead");
+    check(linesReceivedBy(receiver) == 1 && level.engineCommands == 0,
+          "a dead player's chat goes through the mod's chat");
+
+    sender.muted = true;
+    forgetRecordedLines();
+    sender sendCommand("say", "muted while dead");
+    check(level.recordedLines.size == 0 && level.engineCommands == 0,
+          "a muted player cannot chat by dying first");
+    sender.muted = false;
+
+    forgetRecordedLines();
+    sender sendCommand("say", "$ministatus");
+    check(level.engineCommands == 0,
+          "the engine's own admin command prefix never reaches the engine");
+    sender sendCommand("say", "!help");
+    check(linesReceivedBy(receiver) <= 1 && !receiverSaw(receiver, "!help"),
+          "a chat command typed while not ready is not shown to others as text");
+
+    level.engineCommands = 0;
+    sender sendCommand("kill", undefined);
+    sender sendCommand("callvote", "map_restart");
+    check(level.engineCommands == 0, "other engine commands wait until the player is ready");
+    sender sendCommand("mr", "0");
+    sender sendCommand("score", undefined);
+    check(level.engineCommands == 2,
+          "menu responses and the scoreboard request still reach the engine");
+
+    // Before login: only menu responses, and no chat at all.
+    wait 3.1;
+    sender.login_playerID = undefined;
+    forgetRecordedLines();
+    level.engineCommands = 0;
+    sender sendCommand("say", "before login");
+    sender sendCommand("score", undefined);
+    check(level.recordedLines.size == 0 && level.engineCommands == 0,
+          "before login, chat and the scoreboard request are refused");
+    sender sendCommand("mr", "0");
+    check(level.engineCommands == 1, "before login, menu responses still reach the engine");
+    sender.login_playerID = 1;
+    sender.sessionState = "playing";
+}
+
+// Send one command as the engine callback would: the name, then its arguments.
+sendCommand(name, text)
+{
+    commandArguments = [];
+    commandArguments[0] = name;
+    if (isDefined(text))
+    {
+        commandArguments[1] = text;
+    }
+    self openCJ\events\playerCommand::main(commandArguments);
+}
+
+receiverSaw(receiver, text)
+{
+    lines = linesFor(receiver);
+    for (i = 0; i < lines.size; i++)
+    {
+        if (isSubStr(lines[i], text))
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 // The agreed limit: six lines at once, then one further line per second.
@@ -237,6 +335,11 @@ recordChatLine(text)
 recordChatWrite(query)
 {
     level.recordedWrites[level.recordedWrites.size] = query;
+}
+
+recordEngineCommand()
+{
+    level.engineCommands++;
 }
 
 recordBackground(query, key)

@@ -42,6 +42,11 @@ main(args)
             return;
         }
 
+        // The engine matches command names without regard to case. Use one spelling
+        // here too, or "SAY" would skip the chat handling below and reach the
+        // engine's own chat.
+        args[0] = toLower(args[0]);
+
         // UID related things
         if(self openCJ\login::onPlayerCommand(args))
         {
@@ -111,7 +116,37 @@ main(args)
         }
         else
         {
-            self clientCommand();
+            self _onCommandWhileNotReady(args);
         }
     }
+}
+
+// A player who is not ready (still logging in, loading settings, dead or changing
+// map) must not reach the engine's command handler freely: its chat knows nothing
+// of mutes, ignores or the chat allowance, and its "$" prefix runs the engine's
+// in-game admin commands, which list every player's IDs and address.
+_onCommandWhileNotReady(args)
+{
+    command = args[0];
+    if(command == "say" || command == "say_team")
+    {
+        self openCJ\chat::onChatWhileNotReady(args);
+        return;
+    }
+    if(self _mayUseEngineCommandWhileNotReady(command))
+    {
+        self clientCommand();
+    }
+}
+
+// Menu responses carry the client's startup handshake and every menu button, so
+// they are needed before login. The scoreboard request is allowed once the account
+// is known. Everything else waits until the player is ready.
+_mayUseEngineCommandWhileNotReady(command)
+{
+    if(command == "mr")
+    {
+        return true;
+    }
+    return command == "score" && self openCJ\login::isLoggedIn();
 }
