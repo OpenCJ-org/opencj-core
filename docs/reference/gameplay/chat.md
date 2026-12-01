@@ -34,6 +34,11 @@ engine's in-game admin commands.
 - Chat commands (`!help`) run only while the player is ready: logged in, settings
   loaded, and playing or spectating. Typed at another moment, a registered command
   is answered with "Commands are not available right now" and is not shown as chat.
+- From the start of the end-of-map vote until the next map loads, chat is refused
+  with a notice and every command except the vote menu's buttons is dropped.
+  Queued saves, loads and respawns are dropped and every run counts as paused, so
+  no run changes while the server is about to leave the map. A player who is
+  still logging in keeps the menu responses the login needs.
 - While a player is not ready, only menu responses (`mr`) reach the engine, plus
   the scoreboard request (`score`) once the account is known. Menu responses carry
   the client's startup handshake, so they are allowed before login.

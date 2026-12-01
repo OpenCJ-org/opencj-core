@@ -58,6 +58,13 @@ onLoadPositionRequest(backwardsAmount)
 
 whileSpectating()
 {
+    // After the map has ended nobody spawns into a run any more.
+    if(openCJ\events\onMapEnded::hasMapEnded())
+    {
+        self.eventQueue = [];
+        return;
+    }
+
     // Load bind while spectating spawns you at your latest save
     if (isDefined(self.eventQueue["load"]))
     {
@@ -74,6 +81,14 @@ onSpawnSpectator()
 
 whileAlive()
 {
+    // After the map has ended a run must not change: saves, loads, suicides and
+    // teleports are dropped, whichever button, bind or menu asked for them.
+    if(openCJ\events\onMapEnded::hasMapEnded())
+    {
+        self.eventQueue = [];
+        return;
+    }
+
     if(isDefined(self.eventQueue["suicide"]))
     {
         self suicide();

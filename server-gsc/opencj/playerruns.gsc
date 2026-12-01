@@ -528,7 +528,14 @@ hasRunStarted()
     return (isDefined(self.playerRuns_runStarted) && self.playerRuns_runStarted);
 }
 
+// A run is paused by its player (see pauseRun), and every run counts as paused once
+// the map has ended: no checkpoint, finish or play time is recorded during the
+// end-of-map vote.
 isRunPaused()
 {
+    if(openCJ\events\onMapEnded::hasMapEnded())
+    {
+        return true;
+    }
     return self.playerRuns_runPaused;
 }

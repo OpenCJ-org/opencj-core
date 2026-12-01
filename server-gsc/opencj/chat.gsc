@@ -320,6 +320,12 @@ takeChatAllowance()
     return false;
 }
 
+// Chat is closed once the end-of-map vote has started.
+onChatDuringMapVote()
+{
+    self _limitedChatNotice("Chat is paused during the map vote.");
+}
+
 // Tell the player why a chat line was refused. The notice is itself a guaranteed
 // line to this player, so repeated refusals share one notice per interval.
 _limitedChatNotice(text)

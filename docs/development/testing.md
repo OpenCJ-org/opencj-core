@@ -534,7 +534,10 @@ its grants. The game's own login and the server log line are not exercised.
 The focused `chat-limits.gsc` fixture uses two real engine clients. It checks the
 four-line burst, the refill of one line every two seconds, that a long pause restores one
 burst only, that `!pm` spends the same allowance, and that the 31st command in a
-second is dropped before it reaches chat. Synthetic relay rows check oldest-first
+second is dropped before it reaches chat. For the end-of-map vote it checks that
+chat and commands are refused, that only a vote button reaches the engine, that a
+queued suicide is dropped and that runs count as paused; the vote menu itself and
+its timing are not exercised. Synthetic relay rows check oldest-first
 display, the receiving player's ignore list and the next poll's starting row. The
 `!mute` and `!unmute` commands are checked against a stand-in database: the request
 sent, a refused mute, rejected durations and the session-only mute. With a join

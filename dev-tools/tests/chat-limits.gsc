@@ -47,6 +47,7 @@ main()
     verifyNotReadyPlayers(sender, receiver);
     verifyMuteCommands(sender, receiver);
     verifyHiddenServer(sender, receiver);
+    verifyMapVoteLock(sender, receiver);
     finish();
 }
 
@@ -192,6 +193,59 @@ verifyMuteCommands(moderator, target)
           "a mute without a time is applied for the session and not stored");
     target.muted = false;
     moderator.permissions = 0;
+}
+
+// From the start of the end-of-map vote, chat and every command except the vote
+// menu's buttons are refused, queued requests are dropped and runs count as paused.
+// It runs last: nothing reopens before the next map.
+verifyMapVoteLock(sender, receiver)
+{
+    receiver.playerRuns_runPaused = false;
+    check(!receiver openCJ\playerRuns::isRunPaused(), "a run is not paused before the map vote");
+    openCJ\events\onMapEnded::main();
+    check(receiver openCJ\playerRuns::isRunPaused(), "every run counts as paused during the map vote");
+
+    forgetRecordedLines();
+    level.engineCommands = 0;
+    receiver sendCommand("say", "during the vote");
+    receiver sendCommand("say", "!help");
+    receiver sendCommand("kill", undefined);
+    receiver sendCommand("score", undefined);
+    check(level.recordedLines.size == 0 && level.engineCommands == 0,
+          "during the map vote, chat and commands are refused");
+
+    receiver sendMenuResponse("click_vote3");
+    check(level.engineCommands == 1, "a vote button still reaches the engine during the map vote");
+    receiver sendMenuResponse("fixture_other_menu_button");
+    check(level.engineCommands == 1, "another menu's button is refused during the map vote");
+
+    // A synthetic client has no health until it is given some; a suicide takes it away.
+    fullHealth = 100;
+    receiver.health = fullHealth;
+    receiver.eventQueue = [];
+    receiver.eventQueue["suicide"] = true;
+    receiver openCJ\events\eventHandler::whileAlive();
+    check(receiver.health == fullHealth && receiver.eventQueue.size == 0,
+          "a request queued for a player's run is dropped during the map vote");
+
+    // A player who is still logging in needs menu responses for the login itself.
+    receiverPlayerID = receiver.login_playerID;
+    receiver.login_playerID = undefined;
+    receiver sendMenuResponse("fixture_login_response");
+    check(level.engineCommands == 2,
+          "a player who is still logging in keeps menu responses during the map vote");
+    receiver.login_playerID = receiverPlayerID;
+}
+
+// A menu button's command: mr <server> <menu> <response>.
+sendMenuResponse(response)
+{
+    commandArguments = [];
+    commandArguments[0] = "mr";
+    commandArguments[1] = "0";
+    commandArguments[2] = "0";
+    commandArguments[3] = response;
+    self openCJ\events\playerCommand::main(commandArguments);
 }
 
 // Send one command as the engine callback would: the name, then its arguments.
