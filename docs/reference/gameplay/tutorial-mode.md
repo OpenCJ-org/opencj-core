@@ -43,7 +43,7 @@ runs. A run's mode is fixed when the run is created:
 
 While a tutorial run is being played (started, playing, not in a demo or the
 checkpoint editor), the server chooses the FPS. When that stops, the player's
-own `com_maxfps` from before is given back. The mix/hax FPS settings never
+own `com_maxfps` from before is given back. The standard/hax FPS settings never
 load a tutorial run back, because the server changes the FPS on purpose.
 
 ## FPS rule

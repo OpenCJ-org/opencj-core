@@ -8,7 +8,9 @@ onInit()
     level.allowMixStr = "allowmix";
     underlyingCmd = openCJ\settings::addSettingBool(level.allowHaxStr, false, "Set whether hax fps is allowed. Usage: !hax [on/off]", ::_onSettingAllowHax);
     openCJ\commands_base::addAlias(underlyingCmd, "hax");
-    underlyingCmd = openCJ\settings::addSettingBool(level.allowMixStr, true, "Set whether mix fps is allowed. Usage: !mix [on/off]", ::_onSettingAllowMix);
+    // Players know the mix category as standard; !mix stays for existing binds
+    underlyingCmd = openCJ\settings::addSettingBool(level.allowMixStr, true, "Set whether standard fps (250/333) is allowed. Usage: !standard [on/off]", ::_onSettingAllowMix);
+    openCJ\commands_base::addAlias(underlyingCmd, "standard");
     openCJ\commands_base::addAlias(underlyingCmd, "mix");
 }
 
@@ -253,9 +255,11 @@ userSettingsPreventFPSMode(currentFPSMode, newFPSMode)
     }
 
     fpsTypeStr = "hax";
+    fpsTypeLabel = "hax";
     if (newFPSMode == "mix")
     {
         fpsTypeStr = "mix";
+        fpsTypeLabel = "standard";
     }
 
     allowThisFPSMode = undefined;
@@ -273,7 +277,7 @@ userSettingsPreventFPSMode(currentFPSMode, newFPSMode)
         // Load back upon hax/mix detection when the user doesn't allow it
         if(self openCJ\savePosition::canLoadError(0) == 0)
         {
-            self iprintln("^5Prevented " + fpsTypeStr + " fps based on your settings");
+            self iprintln("^5Prevented " + fpsTypeLabel + " fps based on your settings");
             self setSafeFPS();
 
             // Force the player back to their load
@@ -284,7 +288,7 @@ userSettingsPreventFPSMode(currentFPSMode, newFPSMode)
         else
         {
             // Allow because we have no other option
-            self iprintlnbold("^1Detected " + fpsTypeStr + " fps, but failed to load back. Reset your run to clear!");
+            self iprintlnbold("^1Detected " + fpsTypeLabel + " fps, but failed to load back. Reset your run to clear!");
         }
     }
 

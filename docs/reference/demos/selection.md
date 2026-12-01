@@ -18,7 +18,7 @@ without first entering a route.
 - Walkthrough/low-RPG requests outside a checkpoint ask the player to stand in
   one. Missing recordings give a local no-match message, never a route chooser.
 - Existing FPS and run-mode filters still apply. Walkthroughs use clean modes;
-  hax viewers use mix walkthroughs.
+  hax viewers use standard (mix) walkthroughs.
 - Selection uses physical checkpoint pieces, normalized to their shared parent.
   It does not read a stale route to exclude other shared-start choices or modify
   checkpoint/run progress. Leaderboard selections still play the full recording.

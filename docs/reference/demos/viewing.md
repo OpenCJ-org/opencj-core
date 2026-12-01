@@ -102,7 +102,7 @@ The owner's original map-session clip lifetime is unchanged.
 
 New OCJ5 chunks retain actual elevation events so trimming excludes events
 outside the selected range. OCJ1-4 remain readable. Legacy elevation stays
-unknown. Airborne FPS determines 125/Mix/Hax; footage with no airborne samples
+unknown. Airborne FPS determines 125/Standard/Hax; footage with no airborne samples
 has no inferred category.
 
 ## Converted camera limitations
