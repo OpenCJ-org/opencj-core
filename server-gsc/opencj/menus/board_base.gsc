@@ -74,6 +74,11 @@ _onFPSFilterChange(newStr)
 {
     allowed = false;
     newStr = tolower(newStr);
+    // Players know the mix category as standard; the database calls it mix
+    if (newStr == "standard")
+    {
+        newStr = "mix";
+    }
     switch (newStr)
     {
         case "125": // Fallthrough
