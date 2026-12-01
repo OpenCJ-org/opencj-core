@@ -433,8 +433,11 @@ After joining privately and identifying your account, use the database owner's
 administration console to inspect `playerInformation` / `playerDisplayNames` and
 give that verified player the uber permission (bit 0):
 `UPDATE playerInformation SET permissions = permissions | 1 WHERE playerID = <id>;`
-Reconnect to reload permissions. Do not grant it based merely on arrival order or
-an assumed player ID. Grant other permissions in game with `!permissions grant`;
+Then issue that account's admin code in the same console and keep the result private:
+`SELECT issueAdminCode(NULL, <id>);`
+Reconnect to reload permissions, type `!admin` and enter the code; permissions stay
+locked until then (see [admin unlock](../reference/permissions.md#admin-unlock)).
+Do not grant the permission based merely on arrival order or an assumed player ID. Grant other permissions in game with `!permissions grant`;
 see the [permission table](../reference/permissions.md).
 
 The owner can open the SQL console without putting its password in command arguments:

@@ -1,0 +1,404 @@
+// Exercise the admin unlock with real engine clients: locked permissions, entering
+// a code through the code window and the console form, lockouts, keeping an unlock
+// across a map change, issuing codes and keeping codes out of chat. The database,
+// the CoD4x player ID and the address are replaced in this fixture's script copy
+// only (see gsc_fixture.py); the SQL functions are covered by admin-codes-sql.py.
+main()
+{
+    level.adminChecks = 0;
+    level.adminFailures = 0;
+    level.recordedLines = [];
+    level.engineCommands = 0;
+    level.issueQueries = [];
+    level.unlockQueries = 0;
+    level.fakeInstallationID = "installation-a";
+    level.fakeAddress = "203.0.113.5";
+    resetFakeCode();
+    openCJ\mySQL::_initConstants();
+    openCJ\AFK::onInit();
+    openCJ\commands_base::onInit();
+    openCJ\adminUnlock::onInit();
+    wait 1;
+
+    verifyHashAndFormat();
+    admin = addTestClient();
+    moderator = addTestClient();
+    wait 0.2;
+    check(isDefined(admin) && isDefined(moderator), "two isolated test clients connected");
+    spawnpoints = getEntArray("mp_dm_spawn", "classname");
+    check(spawnpoints.size > 0, "map provides a spawn for the test clients");
+    if (!isDefined(admin) || !isDefined(moderator) || spawnpoints.size == 0)
+    {
+        finish();
+        return;
+    }
+    spawnHeightUnits = 32;
+    admin prepareClient(1, spawnpoints[0].origin + (0, 0, spawnHeightUnits));
+    moderator prepareClient(2, spawnpoints[0].origin + (64, 0, spawnHeightUnits));
+    setCvar("opencj_admin_unlock_" + admin getEntityNumber(), "");
+
+    verifyLockedAdmin(admin, moderator);
+    verifyWrongCodesAndLockout(admin);
+    verifyCodeWindow(admin);
+    verifyMapChange(admin);
+    verifyConsoleFormAndDisconnect(admin);
+    verifyCodesStayOutOfChat(admin, moderator);
+    verifyIssuing(admin, moderator);
+    verifyGrantedPermissions(moderator);
+    finish();
+}
+
+// The game and the database must hash a code the same way. The expected value is
+// SHA-256 of "00112233445566778899aabbccddeeff:7abcdefg", computed outside the game.
+verifyHashAndFormat()
+{
+    check(openCJ\adminUnlock::codeHash("00112233445566778899aabbccddeeff", "7abcdefg") ==
+              "ff7d36e193442d12ab8ea7bc23b1b9f8f07440e176ad0672687a0db0f12cadd3",
+          "the game's code hash matches the reference value");
+    check(openCJ\adminUnlock::isCodeFormat("7abcdefg"), "an issued code is recognised");
+    check(!openCJ\adminUnlock::isCodeFormat("abcdefg7"), "a code must start with a digit");
+    check(!openCJ\adminUnlock::isCodeFormat("7abcdef"), "a shorter text is not a code");
+    check(!openCJ\adminUnlock::isCodeFormat("7abcdefo"),
+          "easily confused characters are never part of a code");
+    check(!openCJ\adminUnlock::isCodeFormat("save"), "an ordinary command is not a code");
+}
+
+// An uber-admin who has not entered a code has no powers, but keeps an
+// uber-admin's protection against other moderators.
+verifyLockedAdmin(admin, moderator)
+{
+    uberFlag = openCJ\permissions::permissionNamed("uber").flag;
+    kickFlag = openCJ\permissions::permissionNamed("kick").flag;
+    admin openCJ\adminUnlock::onAccountPermissionsLoaded(uberFlag);
+    check(admin.permissions == 0 && admin openCJ\adminUnlock::isLocked(),
+          "permissions loaded at login stay locked");
+    check(!admin openCJ\permissions::isUberAdmin(), "a locked uber-admin has no uber powers");
+
+    setupArguments = [];
+    setupArguments[0] = "setup";
+    setupArguments[1] = moderator.name;
+    admin openCJ\adminUnlock::onAdminCommand(setupArguments);
+    wait 0.1;
+    check(level.issueQueries.size == 0, "a locked uber-admin cannot issue codes");
+
+    moderator.permissions = kickFlag;
+    target = spawnStruct();
+    target.player = admin;
+    target.playerID = admin.login_playerID;
+    check(!moderator openCJ\moderation::canModerate(target),
+          "a locked uber-admin still cannot be moderated by a moderator");
+    moderator.permissions = 0;
+}
+
+// Three wrong codes start a lockout, during which even the right code is refused.
+verifyWrongCodesAndLockout(admin)
+{
+    level.engineCommands = 0;
+    admin sendCommand2("admin", "7zzzzzzz");
+    wait 0.1;
+    check(admin openCJ\adminUnlock::isLocked() && level.fakeCode.failedAttempts == 1,
+          "a wrong code is counted and unlocks nothing");
+    check(level.engineCommands == 0 && level.recordedLines.size == 0,
+          "an entered code reaches neither the engine nor chat");
+
+    admin sendCommand2("admin", "7zzzzzzz");
+    wait 0.1;
+    admin sendCommand2("admin", "7zzzzzzz");
+    wait 0.1;
+    check(level.fakeCode.lockSeconds > 0, "the third wrong code starts a lockout");
+    unlockQueriesBefore = level.unlockQueries;
+    admin sendCommand2("admin", "7abcdefg");
+    wait 0.1;
+    check(admin openCJ\adminUnlock::isLocked() && level.unlockQueries == unlockQueriesBefore,
+          "during a lockout the right code is not even checked");
+    resetFakeCode();
+}
+
+// The code window announces the code, then sends it as a command of its own.
+verifyCodeWindow(admin)
+{
+    uberFlag = openCJ\permissions::permissionNamed("uber").flag;
+    level.engineCommands = 0;
+    admin sendCommand1("7abcdefg");
+    check(level.engineCommands == 1 && admin openCJ\adminUnlock::isLocked(),
+          "a code-shaped command that was not announced is an ordinary command");
+
+    level.engineCommands = 0;
+    admin announceCode();
+    admin sendCommand1("score");
+    wait 0.1;
+    check(level.engineCommands == 2 && level.fakeCode.failedAttempts == 0,
+          "an ordinary command after the announcement stays ordinary and counts no failure");
+
+    level.engineCommands = 0;
+    admin announceCode();
+    admin sendCommand1("7abcdefg");
+    wait 0.1;
+    check(level.engineCommands == 1, "only the announcement reaches the engine, not the code");
+    check(admin.permissions == uberFlag && admin openCJ\adminUnlock::isUnlocked(),
+          "the right code from the code window unlocks the stored permissions");
+    check(admin openCJ\permissions::isUberAdmin(), "an unlocked uber-admin has uber powers");
+}
+
+// A map change restarts the scripts; the same connection stays unlocked, but
+// another installation or address in the same slot does not inherit the unlock.
+verifyMapChange(admin)
+{
+    uberFlag = openCJ\permissions::permissionNamed("uber").flag;
+    admin openCJ\adminUnlock::onAccountPermissionsLoaded(uberFlag);
+    check(admin.permissions == uberFlag, "the same connection stays unlocked after a map change");
+
+    level.fakeInstallationID = "installation-b";
+    admin openCJ\adminUnlock::onAccountPermissionsLoaded(uberFlag);
+    check(admin.permissions == 0 && admin openCJ\adminUnlock::isLocked(),
+          "the same account from another installation in that slot is locked again");
+    check(getCvar("opencj_admin_unlock_" + admin getEntityNumber()) == "",
+          "the remembered unlock is discarded when the connection differs");
+    level.fakeInstallationID = "installation-a";
+}
+
+verifyConsoleFormAndDisconnect(admin)
+{
+    uberFlag = openCJ\permissions::permissionNamed("uber").flag;
+    level.fakeCode.exists = false;
+    admin sendCommand2("admin", "7abcdefg");
+    wait 0.1;
+    check(admin openCJ\adminUnlock::isLocked(),
+          "without a code for this installation nothing unlocks");
+    level.fakeCode.exists = true;
+
+    admin sendCommand2("ADMIN", "7ABCDEFG");
+    wait 0.1;
+    check(admin.permissions == uberFlag,
+          "the console form unlocks too, whatever the capitalisation");
+    check(getCvar("opencj_admin_unlock_" + admin getEntityNumber()) != "",
+          "an unlock is remembered for the connection");
+    admin openCJ\adminUnlock::onPlayerDisconnect();
+    check(getCvar("opencj_admin_unlock_" + admin getEntityNumber()) == "",
+          "disconnecting forgets the unlock");
+
+    // Unlock again for the checks that follow.
+    admin openCJ\adminUnlock::onAccountPermissionsLoaded(uberFlag);
+    admin sendCommand2("admin", "7abcdefg");
+    wait 0.1;
+}
+
+// A code typed or pasted into chat by mistake is never shown to anyone.
+verifyCodesStayOutOfChat(admin, moderator)
+{
+    unlockQueriesBefore = level.unlockQueries;
+    level.recordedLines = [];
+    admin sendCommand2("say", "7abcdefg");
+    admin sendCommand3("say", "admn", "7abcdefg");
+    admin sendCommand2("say", "!admn 7ABCDEFG");
+    admin sendCommand2("say", "code:7abcdefg.");
+    check(level.recordedLines.size == 0,
+          "a line with a code-shaped word from an account with permissions is not sent");
+
+    admin sendCommand3("say", "!admin", "7abcdefg");
+    wait 0.1;
+    check(level.recordedLines.size == 0 && level.unlockQueries == unlockQueriesBefore,
+          "a code given to the chat command is neither shown nor accepted");
+
+    admin sendCommand2("say", "hello everyone");
+    check(level.recordedLines.size > 0, "ordinary chat from an admin is still sent");
+
+    level.recordedLines = [];
+    moderator sendCommand2("say", "7abcdefg");
+    check(level.recordedLines.size > 0,
+          "a player without permissions can say a code-shaped word");
+}
+
+// An unlocked uber-admin issues a code; the database decides and generates it.
+verifyIssuing(admin, moderator)
+{
+    setupArguments = [];
+    setupArguments[0] = "setup";
+    setupArguments[1] = "" + moderator.login_playerID;
+    admin openCJ\adminUnlock::onAdminCommand(setupArguments);
+    wait 0.1;
+    check(level.issueQueries.size == 1 &&
+              isSubStr(level.issueQueries[0], "issueAdminCode(1, 2)"),
+          "an unlocked uber-admin asks the database for a code for the player");
+
+    setupArguments[1] = "999";
+    admin openCJ\adminUnlock::onAdminCommand(setupArguments);
+    wait 0.1;
+    check(level.issueQueries.size == 1, "a code is only issued for a player who is online");
+}
+
+// Permissions granted in game stay locked until the player enters a code.
+verifyGrantedPermissions(moderator)
+{
+    kickFlag = openCJ\permissions::permissionNamed("kick").flag;
+    moderator openCJ\adminUnlock::onAccountPermissionsLoaded(0);
+    check(moderator.permissions == 0 && !moderator openCJ\adminUnlock::isLocked(),
+          "an account without permissions is not locked");
+    moderator openCJ\adminUnlock::onPermissionsChanged(kickFlag);
+    check(moderator.permissions == 0 && moderator openCJ\adminUnlock::isLocked() &&
+              moderator openCJ\adminUnlock::storedPermissions() == kickFlag,
+          "newly granted permissions are held but locked");
+    moderator openCJ\adminUnlock::onPermissionsChanged(0);
+    check(moderator.permissions == 0 && !moderator openCJ\adminUnlock::isLocked(),
+          "revoking everything leaves nothing to unlock");
+}
+
+// Send a command as the engine callback would: the name, then its arguments.
+sendCommand1(name)
+{
+    commandArguments = [];
+    commandArguments[0] = name;
+    self openCJ\events\playerCommand::main(commandArguments);
+}
+
+sendCommand2(name, firstArgument)
+{
+    commandArguments = [];
+    commandArguments[0] = name;
+    commandArguments[1] = firstArgument;
+    self openCJ\events\playerCommand::main(commandArguments);
+}
+
+sendCommand3(name, firstArgument, secondArgument)
+{
+    commandArguments = [];
+    commandArguments[0] = name;
+    commandArguments[1] = firstArgument;
+    commandArguments[2] = secondArgument;
+    self openCJ\events\playerCommand::main(commandArguments);
+}
+
+// The menu response opencj_admin.menu sends before the code: mr <server> <menu> <response>.
+announceCode()
+{
+    commandArguments = [];
+    commandArguments[0] = "mr";
+    commandArguments[1] = "0";
+    commandArguments[2] = "0";
+    commandArguments[3] = "admin_code_follows";
+    self openCJ\events\playerCommand::main(commandArguments);
+}
+
+prepareClient(playerID, spawnOrigin)
+{
+    self.sessionTeam = "allies";
+    self.sessionState = "playing";
+    self.pers["team"] = "allies";
+    self spawn(spawnOrigin, (0, 0, 0));
+    self freezeControls(true);
+    self.login_playerID = playerID;
+    self.permissions = 0;
+    self.settingsLoaded = true;
+    self.ignoreList = [];
+    self.muted = false;
+    // Already active, so chat only refreshes the idle timer.
+    self.isAFK = false;
+}
+
+// The stand-in for the adminCodes row: the right code is "7abcdefg".
+resetFakeCode()
+{
+    level.fakeCode = spawnStruct();
+    level.fakeCode.exists = true;
+    level.fakeCode.salt = "00112233445566778899aabbccddeeff";
+    level.fakeCode.hash = "ff7d36e193442d12ab8ea7bc23b1b9f8f07440e176ad0672687a0db0f12cadd3";
+    level.fakeCode.failedAttempts = 0;
+    level.fakeCode.lockSeconds = 0;
+}
+
+// Observation hooks installed by gsc_fixture.py in this fixture's script copies.
+
+codeStateRead(query)
+{
+    rows = [];
+    if (!level.fakeCode.exists)
+    {
+        return rows;
+    }
+    rows[0] = [];
+    rows[0][0] = level.fakeCode.salt;
+    rows[0][1] = "" + level.fakeCode.lockSeconds;
+    return rows;
+}
+
+// Answers issueAdminCode and tryAdminUnlock as migration 033's functions would.
+adminWrite(query, key)
+{
+    rows = [];
+    rows[0] = [];
+    if (isSubStr(query, "issueAdminCode"))
+    {
+        level.issueQueries[level.issueQueries.size] = query;
+        rows[0][0] = "7abcdefg";
+        return rows;
+    }
+    level.unlockQueries++;
+    if (isSubStr(query, "'" + level.fakeCode.hash + "'"))
+    {
+        level.fakeCode.failedAttempts = 0;
+        rows[0][0] = "1";
+        return rows;
+    }
+    level.fakeCode.failedAttempts++;
+    if (level.fakeCode.failedAttempts % 3 == 0)
+    {
+        level.fakeCode.lockSeconds = 120;
+    }
+    rows[0][0] = "0";
+    return rows;
+}
+
+installationID()
+{
+    return level.fakeInstallationID;
+}
+
+address()
+{
+    return level.fakeAddress;
+}
+
+recordEngineCommand()
+{
+    level.engineCommands++;
+}
+
+recordChatLine(text)
+{
+    level.recordedLines[level.recordedLines.size] = text;
+}
+
+recordChatWrite(query)
+{
+}
+
+recordBackground(query, key)
+{
+}
+
+relayQuery(query)
+{
+    rows = [];
+    return rows;
+}
+
+escapeText(text)
+{
+    return text;
+}
+
+check(condition, message)
+{
+    level.adminChecks++;
+    if (!condition)
+    {
+        level.adminFailures++;
+    }
+    printf("ADMIN UNLOCK CHECK " + int(condition) + ": " + message + "\n");
+}
+
+finish()
+{
+    printf("ADMIN UNLOCK COMPLETE failures=" + level.adminFailures + " checks=" +
+           level.adminChecks + "\n");
+}

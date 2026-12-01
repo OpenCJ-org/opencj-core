@@ -1,0 +1,182 @@
+#include "ui/menudef.h"
+#include "ui_mp/scriptmenus/opencj_common.inc"
+
+// Admin unlock: the player enters the admin code an uber-admin issued for them.
+//
+// The code must reach the server without passing through chat. "Unlock" first
+// announces it with a menu response, then runs the field's text as a console
+// command. A code starts with a digit, so the client knows no such command and
+// forwards it to the server, which takes it as the announced code (see
+// server-gsc/opencj/adminunlock.gsc). The server clears the field afterwards and
+// reports the outcome in ocj_admin_status.
+
+#define ADMIN_PANEL_X 170
+#define ADMIN_PANEL_Y 170
+#define ADMIN_PANEL_WIDTH 300
+#define ADMIN_PANEL_HEIGHT 132
+#define ADMIN_ACCENT 0 0.8 0.9 1
+#define ADMIN_BUTTON_IDLE .10 .19 .22 .95
+#define ADMIN_BUTTON_HOVER .08 .38 .44 1
+
+#define ADMIN_SEND_CODE \
+    scriptMenuResponse "admin_code_follows"; \
+    exec "vstr ui_ocj_admin_code";
+
+#define ADMIN_BUTTON(buttonName, buttonText, originX, buttonAction) \
+        itemDef \
+        { \
+            name buttonName \
+            rect 0 0 100 22 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT \
+            origin originX (ADMIN_PANEL_Y + 96) \
+            type ITEM_TYPE_BUTTON \
+            style WINDOW_STYLE_FILLED \
+            border WINDOW_BORDER_FULL \
+            bordersize 1 \
+            bordercolor .2 .4 .44 1 \
+            backcolor ADMIN_BUTTON_IDLE \
+            forecolor 1 1 1 1 \
+            text buttonText \
+            textfont UI_FONT_NORMAL \
+            textscale 0.23 \
+            textalign ITEM_ALIGN_MIDDLE_CENTER \
+            visible 1 \
+            mouseEnter \
+            { \
+                setitemcolor buttonName backcolor ADMIN_BUTTON_HOVER; \
+            } \
+            mouseExit \
+            { \
+                setitemcolor buttonName backcolor ADMIN_BUTTON_IDLE; \
+            } \
+            action \
+            { \
+                play "mouse_click"; \
+                buttonAction \
+            } \
+        }
+
+{
+    menuDef
+    {
+        name opencj_admin
+        rect 0 0 640 480
+        style WINDOW_STYLE_EMPTY
+        popup
+        focuscolor WHITE_COLOR
+        onOpen
+        {
+            setdvar ui_ocj_admin_code "";
+            setfocus code;
+        }
+        onClose
+        {
+            setdvar ui_ocj_admin_code "";
+        }
+        onEsc
+        {
+            close self;
+        }
+
+        itemDef
+        {
+            name panel
+            rect 0 0 ADMIN_PANEL_WIDTH ADMIN_PANEL_HEIGHT HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            origin ADMIN_PANEL_X ADMIN_PANEL_Y
+            style WINDOW_STYLE_FILLED
+            backcolor 0 0 0 0.9
+            visible 1
+            decoration
+        }
+
+        itemDef
+        {
+            name accent
+            rect 0 0 ADMIN_PANEL_WIDTH 1 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            origin ADMIN_PANEL_X ADMIN_PANEL_Y
+            style WINDOW_STYLE_FILLED
+            backcolor ADMIN_ACCENT
+            visible 1
+            decoration
+        }
+
+        itemDef
+        {
+            name title
+            rect 0 0 260 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            origin (ADMIN_PANEL_X + 20) (ADMIN_PANEL_Y + 10)
+            type ITEM_TYPE_TEXT
+            text "ADMIN UNLOCK"
+            textfont UI_FONT_NORMAL
+            textscale 0.25
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor ADMIN_ACCENT
+            visible 1
+            decoration
+        }
+
+        itemDef
+        {
+            name status
+            rect 0 0 260 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            origin (ADMIN_PANEL_X + 20) (ADMIN_PANEL_Y + 34)
+            type ITEM_TYPE_TEXT
+            dvar "ocj_admin_status"
+            textfont UI_FONT_NORMAL
+            textscale 0.2
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor 1 1 1 1
+            visible 1
+            decoration
+        }
+
+        itemDef
+        {
+            name code_label
+            rect 0 0 40 22 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            origin (ADMIN_PANEL_X + 20) (ADMIN_PANEL_Y + 62)
+            type ITEM_TYPE_TEXT
+            text "Code:"
+            textfont UI_FONT_NORMAL
+            textscale 0.23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .7 .7 .7 1
+            visible 1
+            decoration
+        }
+
+        itemDef
+        {
+            name code
+            rect 0 0 216 22 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            origin (ADMIN_PANEL_X + 64) (ADMIN_PANEL_Y + 62)
+            type ITEM_TYPE_EDITFIELD
+            text " "
+            dvar "ui_ocj_admin_code"
+            maxChars 8
+            maxPaintChars 8
+            textfont UI_FONT_NORMAL
+            textscale .24
+            textalign ITEM_ALIGN_LEFT
+            textalignx 4
+            textaligny 16
+            style WINDOW_STYLE_FILLED
+            backcolor .17 .21 .23 .98
+            border WINDOW_BORDER_FULL
+            bordersize 1
+            bordercolor .3 .55 .6 1
+            forecolor 1 1 1 1
+            visible 1
+            action
+            {
+                play "mouse_click";
+            }
+            accept
+            {
+                ADMIN_SEND_CODE
+            }
+        }
+
+        ADMIN_BUTTON(unlock, "Unlock", (ADMIN_PANEL_X + 64), ADMIN_SEND_CODE)
+        ADMIN_BUTTON(cancel, "Close", (ADMIN_PANEL_X + 180), close self;)
+    }
+}

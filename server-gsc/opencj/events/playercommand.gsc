@@ -47,6 +47,13 @@ main(args)
         // engine's own chat.
         args[0] = toLower(args[0]);
 
+        // An admin code arrives as a command of its own and must not be treated,
+        // logged or forwarded as anything else.
+        if(self openCJ\adminUnlock::onPlayerCommand(args))
+        {
+            return;
+        }
+
         // UID related things
         if(self openCJ\login::onPlayerCommand(args))
         {

@@ -169,7 +169,7 @@ canModerate(target)
         self sendLocalChatMessage("You cannot do that to yourself.", true);
         return false;
     }
-    isTargetUber = isDefined(target.player) && isUber(target.player);
+    isTargetUber = isDefined(target.player) && holdsUber(target.player);
     if (isTargetUber && !isUber(self))
     {
         self sendLocalChatMessage("Uber-admins cannot be moderated.", true);
@@ -649,7 +649,7 @@ onPermissionsCommand(commandArguments)
     }
     if (commandArguments.size == 0)
     {
-        self sendLocalChatMessage("Your permissions: " + openCJ\permissions::describeMask(self.permissions));
+        self sendLocalChatMessage("Your permissions: " + describeHeld(self));
         return;
     }
 
@@ -727,8 +727,7 @@ showPlayerPermissions(targetText)
     // Online players show the permissions in effect now; offline ones show the stored value.
     if (isDefined(target.player))
     {
-        self sendLocalChatMessage(target.displayName + ": " +
-                                  openCJ\permissions::describeMask(target.player.permissions));
+        self sendLocalChatMessage(target.displayName + ": " + describeHeld(target.player));
         return;
     }
     rows = self readRows(
@@ -828,7 +827,8 @@ changePermission(targetText, permissionText, isGrant)
     }
     if (isDefined(onlineTarget))
     {
-        onlineTarget openCJ\permissions::setPermissions(result);
+        // The new permissions stay locked unless the target already unlocked.
+        onlineTarget openCJ\adminUnlock::onPermissionsChanged(result);
         onlineTarget sendLocalChatMessage(self.name + "^7 " + toLower(actionText) + " " +
                                           grantable.name + ". Your permissions: " +
                                           openCJ\permissions::describeMask(result));
@@ -929,6 +929,30 @@ accountID(player)
 isUber(player)
 {
     return player openCJ\permissions::isUberAdmin();
+}
+
+// Protection follows the permissions an account holds, also while they are locked:
+// an uber-admin who has not entered their admin code yet is still an uber-admin
+// to everyone else.
+holdsUber(player)
+{
+    return openCJ\permissions::isUberMask(heldPermissions(player));
+}
+
+heldPermissions(player)
+{
+    return player openCJ\adminUnlock::storedPermissions();
+}
+
+// An online player's held permissions, marked when they are still locked.
+describeHeld(player)
+{
+    description = openCJ\permissions::describeMask(heldPermissions(player));
+    if(player openCJ\adminUnlock::isLocked())
+    {
+        description += " (locked until !admin)";
+    }
+    return description;
 }
 
 sqlText(text)

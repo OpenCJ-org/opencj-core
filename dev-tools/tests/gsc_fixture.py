@@ -202,6 +202,28 @@ def install_observation_hooks(mod, fixture_name):
                 ),
             ),
         ),
+        "admin-unlock.gsc": (
+            "opencj/adminunlock.gsc",
+            (
+                (
+                    r"openCJ\\mySQL::mysqlAsyncRead\s*\(",
+                    r"openCJ\platformTest::codeStateRead(",
+                ),
+                (
+                    r"openCJ\\mySQL::mysqlAsyncWrite\s*\(",
+                    r"openCJ\platformTest::adminWrite(",
+                ),
+                (
+                    r"openCJ\\mySQL::escapeString\s*\(",
+                    r"openCJ\platformTest::escapeText(",
+                ),
+                (
+                    r"\bself\s+getPlayerID\s*\(",
+                    r"self openCJ\platformTest::installationID(",
+                ),
+                (r"\bself\s+getIp\s*\(", r"self openCJ\platformTest::address("),
+            ),
+        ),
         "chat-limits.gsc": (
             "opencj/chat.gsc",
             (
@@ -327,7 +349,10 @@ def install_observation_hooks(mod, fixture_name):
                 ((r"openCJ\\mySQL::mysqlAsyncMenuQuery\s*\(", r"openCJ\platformTest::boardQuery("),),
             )
         )
-    if fixture_name == "chat-limits.gsc":
+    if fixture_name == "admin-unlock.gsc":
+        # The unlock fixture also watches what chat would send.
+        targets.append(hooks["chat-limits.gsc"])
+    if fixture_name in ("chat-limits.gsc", "admin-unlock.gsc"):
         targets.append(
             (
                 "opencj/events/playercommand.gsc",
