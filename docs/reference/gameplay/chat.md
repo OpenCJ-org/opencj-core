@@ -37,8 +37,11 @@ engine's in-game admin commands.
 - From the start of the end-of-map vote until the next map loads, chat is refused
   with a notice and every command except the vote menu's buttons is dropped.
   Queued saves, loads and respawns are dropped and every run counts as paused, so
-  no run changes while the server is about to leave the map. A player who is
-  still logging in keeps the menu responses the login needs.
+  no run changes while the server is about to leave the map. Playing players are
+  kept frozen. A player who is still logging in keeps the menu responses the
+  login needs; they are shown the vote at once, but their ballot counts only
+  after login. If anything closes a player's vote menu while the vote is on, the
+  menu reports it and the server shows the vote again, at most once per second.
 - While a player is not ready, only menu responses (`mr`) reach the engine, plus
   the scoreboard request (`score`) once the account is known. Menu responses carry
   the client's startup handshake, so they are allowed before login.

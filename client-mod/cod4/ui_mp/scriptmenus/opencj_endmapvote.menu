@@ -128,6 +128,12 @@
         {
             // Don't allow closing
         }
+        // Other features can close a player's menus. Tell the server, which shows
+        // the vote again while it is still running (see menus/endmapvote.gsc).
+        onClose
+        {
+            scriptMenuResponse "vote_menu_closed";
+        }
     
     // Outer background
         itemDef

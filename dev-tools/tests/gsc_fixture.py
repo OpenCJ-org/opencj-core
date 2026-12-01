@@ -224,6 +224,13 @@ def install_observation_hooks(mod, fixture_name):
                 (r"\bself\s+getIp\s*\(", r"self openCJ\platformTest::address("),
             ),
         ),
+        "end-map-vote.gsc": (
+            "opencj/menus/endmapvote.gsc",
+            (
+                (r"\bopenMenu\s*\(", r"openCJ\platformTest::recordOpenMenu("),
+                (r"\bfreezeControls\s*\(", r"openCJ\platformTest::recordFreeze("),
+            ),
+        ),
         "chat-limits.gsc": (
             "opencj/chat.gsc",
             (

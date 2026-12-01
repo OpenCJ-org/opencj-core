@@ -138,7 +138,7 @@ main(args)
 
 // Once the end-of-map vote has started, the map's runs are closed and nothing
 // should distract from the vote: chat is refused with a notice, and of all other
-// commands only the vote menu's own buttons are passed on.
+// commands only the vote menu's own responses are passed on.
 _onCommandDuringMapVote(args)
 {
     command = args[0];
@@ -147,7 +147,7 @@ _onCommandDuringMapVote(args)
         self openCJ\chat::onChatDuringMapVote();
         return;
     }
-    if(command == "mr" && openCJ\menus\endMapVote::isVoteButton(args[3]))
+    if(command == "mr" && openCJ\menus\endMapVote::isVoteMenuResponse(args[3]))
     {
         self clientCommand();
     }
