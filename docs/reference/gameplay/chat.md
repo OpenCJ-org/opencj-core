@@ -1,0 +1,41 @@
+# Chat limits and cross-server chat
+
+Current behavior of player chat in `server-gsc/opencj/chat.gsc` and
+`server-gsc/opencj/events/playercommand.gsc`.
+
+## Why chat is limited
+
+Every chat line is sent to each player as a guaranteed command. The engine
+disconnects a client that falls 128 guaranteed commands behind, so unlimited chat
+would let one player disconnect everyone else. Engine flood protection
+(`sv_floodProtect`) stays off so fast save/load binds are never swallowed; the mod
+applies its own limits instead.
+
+## Limits
+
+| Limit | Value | When exceeded |
+| --- | --- | --- |
+| Chat lines per player (`say`, `say_team`, `!pm`) | 6 at once, then 1 per second | The line is not shown, stored or sent to Discord. The player is told at most once every 3 seconds. |
+| Commands per player | 30 per second | The command is dropped unhandled. |
+| Relayed lines from other servers | 8 per poll (two polls per second) | Older lines of that poll are skipped. |
+
+A long pause restores one burst of six lines, never more. There is no automatic
+mute; moderators use `!mute`.
+
+## Cross-server chat and retention
+
+Public `say` lines are written to the `messages` table. Every server that shares
+the database reads the newest lines from other servers twice per second and shows
+them oldest first, prefixed with the sending server's ID. `say_team` lines stay on
+their own server.
+
+Rows carry a `sentAt` time and are kept for 14 days. Each server calls
+`pruneChatMessages()` at map start; one call deletes at most 5000 expired rows, so
+a backlog is cleared over several map starts. Rows written before migration 032
+count as written when that migration ran.
+
+## Limits of this protection
+
+Delivery of chat stays guaranteed. A burst from many players at once, or relayed
+and Discord lines arriving together, can still fill a slow client's queue; the
+limits above only stop a single player from doing so.

@@ -1,7 +1,34 @@
 #include openCJ\util;
 
+// Commands one player may send per second. Engine flood protection is off so that
+// fast save/load binds are never swallowed; normal play, held binds and menus stay
+// far below this limit. Anything above it is dropped before it can cost script
+// time, database work or messages to other players.
+commandsPerSecondLimit()
+{
+    return 30;
+}
+
+// Count this command against the player's current one-second window.
+withinCommandBudget()
+{
+    windowMs = 1000;
+    nowMs = getTime();
+    if(!isDefined(self.commandWindowStartMs) || nowMs - self.commandWindowStartMs >= windowMs)
+    {
+        self.commandWindowStartMs = nowMs;
+        self.commandWindowCount = 0;
+    }
+    self.commandWindowCount++;
+    return self.commandWindowCount <= commandsPerSecondLimit();
+}
+
 main(args)
 {
+    if(!self withinCommandBudget())
+    {
+        return;
+    }
     if(isDefined(args[0]))
     {
         // No messing around, filter out special characters
