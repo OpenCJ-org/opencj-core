@@ -588,20 +588,57 @@ reloadConnectionBans()
     }
 }
 
+// The address and CoD4x player ID this player connected with: what bans and timed
+// mutes cover besides the account. The ID is empty where the game has none (CoD2).
+connectionIdentity()
+{
+    identity = spawnStruct();
+    identity.clientID = "";
+    if (getCodVersion() == 4)
+    {
+        identity.clientID = self getPlayerID();
+    }
+    identity.escapedIP = sqlText(self getIp());
+    identity.escapedClientID = sqlText(identity.clientID);
+    return identity;
+}
+
+// The same address and player ID as two quoted SQL arguments, for the account
+// lookup at login. They are checked here, not escaped: escaping needs a database
+// connection, and that lookup must fail cleanly when there is none. A value with
+// any other character is sent as empty, which matches nothing.
+connectionSqlArguments()
+{
+    addressCharacters = "0123456789abcdefABCDEF:.";
+    clientIDCharacters =
+        "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ:[]_-";
+    address = self getIp();
+    if (cleanCharacters(address, addressCharacters, address.size) != address)
+    {
+        address = "";
+    }
+    clientID = "";
+    if (getCodVersion() == 4)
+    {
+        clientID = self getPlayerID();
+    }
+    if (cleanCharacters(clientID, clientIDCharacters, clientID.size) != clientID)
+    {
+        clientID = "";
+    }
+    return "'" + address + "', '" + clientID + "'";
+}
+
 // Called when a connecting player's account is identified, before anything about
 // the login is published. Records the address and CoD4x player ID that future bans
 // will cover, then refuses the player if the account, address or player ID is
 // banned. Returns true after kicking a banned player.
 enforceBanAtLogin(accountPlayerID)
 {
-    currentIP = self getIp();
-    currentClientID = "";
-    if (getCodVersion() == 4)
-    {
-        currentClientID = self getPlayerID();
-    }
-    escapedIP = sqlText(currentIP);
-    escapedClientID = sqlText(currentClientID);
+    identity = self connectionIdentity();
+    currentClientID = identity.clientID;
+    escapedIP = identity.escapedIP;
+    escapedClientID = identity.escapedClientID;
     self openCJ\mySQL::mysqlAsyncQueryNosave(
         "UPDATE playerInformation" +
         " SET lastIP = '" + escapedIP + "', lastClientID = NULLIF('" + escapedClientID + "', '')" +

@@ -29,7 +29,7 @@ its row says and nothing more.
 | 0 | `uber` | Everything below, plus the uber-only abilities. Set in the database only. |
 | 1 | `perms` | See other players' permissions; grant and revoke permissions you hold yourself. |
 | 2 | `cpedit` | Create and edit checkpoint routes (`!checkpoint`, `!cp`). |
-| 3 | `mute` | `!mute`, `!unmute`. |
+| 3 | `mute` | `!mute <player> [30m\|12h\|7d]`, `!unmute <player>`. |
 | 4 | `names` | `!frename`, `!resetprefname`. |
 | 5 | `maprestart` | `!maprestart`. |
 | 6 | `mapdebug` | `!ent`, `!setorigin`, `!detectplat`. |
@@ -156,6 +156,22 @@ row per member that actually changed.
 - The engine's ban list is reloaded at every map start and after every ban change.
   Bans made on another server that shares the database apply there at its next map start.
 
+## Mutes
+
+- `!mute <player>` mutes an online player until they reconnect. Nothing is stored.
+- `!mute <player> <30m|12h|7d>` (1 minute to 7 days) is stored and covers the account
+  plus the IP address and CoD4x player ID it last connected with. A login from any
+  of the three is muted for the remaining time, so a new account does not end a
+  mute. Other accounts behind the same address are muted with it.
+- A new timed mute replaces the account's running ones. `!unmute <player>` lifts
+  every running mute that reaches that player's account, address or player ID,
+  and the mute in the current session.
+- Another account from the same address that is already online is not muted until
+  it logs in again.
+- Mutes are stored in `playerMutes` and never deleted; lifted and expired rows stay
+  as history. Mutes that were running before migration 036 keep their remaining
+  time and their old scope, the account only.
+
 ## Database functions
 
 The game asks the database to make every change; these functions repeat all the
@@ -167,6 +183,9 @@ rules above under row locks, so a stale or crafted request cannot bypass them.
 | `setPlayerPermissions(actor, target, mask, grant)` | Grant/revoke one or more bits and record each change; negative result codes are listed in migration 030. |
 | `banPlayer(actor, target, seconds or NULL, reason)` | Create a temporary or permanent ban. |
 | `liftPlayerBan(actor, target, permanent)` | Lift active temporary or permanent bans. |
+| `mutePlayer(actor, target, seconds)` | Requires `mute`. Creates a timed mute of the account, its last address and player ID. |
+| `unmutePlayer(actor, target)` | Requires `mute`. Lifts the running mutes that reach the target. |
+| `activeMuteSeconds(player, address, installation)` | Seconds left of the longest mute that reaches a login, or NULL. |
 | `resetPreferredNameByModerator(actor, target)` | Requires `names`; refuses uber targets for non-uber actors. |
 | `issueAdminCode(actor or NULL, target)` | Requires `uber` (NULL: the database owner). Returns a new code for the target's last used game installation; negative results are listed in migration 033. |
 | `tryAdminUnlock(player, installation, hash)` | Compare an entered code's hash, count wrong attempts and apply lockouts. |

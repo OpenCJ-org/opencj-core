@@ -94,7 +94,14 @@ _lookUpAccountUntilAnswered(uid)
 _getPlayerInformation(uid)
 {
     self endon("disconnect");
-    query = "SELECT playerID, permissions, IF(mutedUntil < NOW(), NULL, TIMESTAMPDIFF(SECOND, NOW(), mutedUntil)) FROM playerInformation WHERE playerID = (SELECT getPlayerID(" + int(uid[0]) + ", " + int(uid[1])  + ", " + int(uid[2]) + ", " + int(uid[3]) + "))";
+    // A timed mute also reaches the address and game installation it was given
+    // to, so the remaining mute is looked up for this connection, not the account alone.
+    query = "SELECT playerID, permissions," +
+            " activeMuteSeconds(playerID, " + self openCJ\moderation::connectionSqlArguments() +
+            ")" +
+            " FROM playerInformation" +
+            " WHERE playerID = (SELECT getPlayerID(" + int(uid[0]) + ", " + int(uid[1]) + ", " +
+            int(uid[2]) + ", " + int(uid[3]) + "))";
     result = openCJ\mySQL::_request(query, level.sqlConstants.policyRead, "", "",
                                     level.sqlConstants.defaultQueueWaitMs, true);
     if(!isDefined(result) || result.status != level.sqlConstants.outcomeOK ||
