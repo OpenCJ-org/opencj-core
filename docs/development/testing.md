@@ -514,7 +514,9 @@ burst only, that `!pm` spends the same allowance, and that the 31st command in a
 second is dropped before it reaches chat. Synthetic relay rows check oldest-first
 display, the receiving player's ignore list and the next poll's starting row. The
 `!mute` and `!unmute` commands are checked against a stand-in database: the request
-sent, a refused mute, rejected durations and the session-only mute. Outgoing
+sent, a refused mute, rejected durations and the session-only mute. With a join
+password set, chat still reaches the server's own players but is not stored for
+other servers. Outgoing
 lines and SQL requests are recorded in the fixture's script copy; it uses no
 database, so it checks only that the relay *asks* for the eight newest rows.
 It also sends upper- and mixed-case chat commands, and commands from a dead and

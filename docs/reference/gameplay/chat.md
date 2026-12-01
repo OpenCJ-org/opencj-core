@@ -46,6 +46,10 @@ them oldest first, prefixed with the sending server's ID. `say_team` lines stay 
 their own server. A relayed line is not shown to a player who ignores its sender,
 whether through `!ignore` or `!pignore`.
 
+A server with a join password is hidden: chat typed on it is shown to its own
+players only and is not written to `messages`, because other servers would show it
+with the hidden server's name. Its players still see chat relayed from other servers.
+
 Rows carry a `sentAt` time and are kept for 14 days. Each server calls
 `pruneChatMessages()` at map start; one call deletes at most 5000 expired rows, so
 a backlog is cleared over several map starts. Rows written before migration 032

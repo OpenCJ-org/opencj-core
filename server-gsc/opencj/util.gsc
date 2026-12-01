@@ -87,6 +87,13 @@ getEyePos()
     return eyePos;
 }
 
+// A server with a join password is hidden: it is not listed in the server browser
+// and what happens on it is not shown on other servers.
+serverHasJoinPassword()
+{
+    return getCvar("g_password") != "";
+}
+
 getPlayerByPlayerID(playerID) //gets a player that's logged in AND has a certain playerID. If player is not on server, returns undefined.
 {
     players = getEntArray("player", "classname");
