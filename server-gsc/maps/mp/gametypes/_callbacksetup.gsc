@@ -123,6 +123,11 @@ CodeCallback_FPSChange(newFrameTime)
 	self thread openCJ\events\fpsChange::onPmoveFPSChange(newFrameTime);
 }
 
+CodeCallback_FastFrames(modeFor125RunCode, haxForMixRun)
+{
+	self openCJ\events\fpsChange::onFastFrames(modeFor125RunCode, haxForMixRun);
+}
+
 /*================
 Called when a gametype is not supported.
 ================*/

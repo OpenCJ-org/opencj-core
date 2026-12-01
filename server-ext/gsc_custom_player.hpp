@@ -23,6 +23,7 @@ void Gsc_Player_GetQueuedReliableMessages(int id);
 void Gsc_Player_GetPingVariation(int id);
 #endif
 void Gsc_Player_ClearFPSFilter(int id);
+void Gsc_Player_ResetFastFrameReports(int id);
 void Gsc_Player_setOriginAndAngles(int id);
 
 #ifdef __cplusplus

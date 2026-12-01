@@ -22,6 +22,8 @@ onPlayerConnect()
 
 onSpawnPlayer()
 {
+    // Spawning and resuming set the FPS mode again, so report fast frames against it
+    self resetFastFrameReports();
     // It may be that the player switched to haxFPS while in spectator mode
     self setFPSMode(self getNewFPSModeStrByFPS(self getCurrentFPSMode(), self getCurrentFPS()));
 }
@@ -115,8 +117,56 @@ onFPSChange(newFPS) // Not called with undefined FPS
     }
 }
 
+// The engine saw frames faster than the run's FPS category allows, even if only for a
+// few frames. See server-ext/opencj_fps_evidence.hpp for the rules.
+onFastFrames(modeFor125Run, haxForMixRun)
+{
+    newFPSMode = getFPSModeForFastFrames(self getCurrentFPSMode(), modeFor125Run, haxForMixRun,
+                                         self openCJ\tutorial::isTutorialRun());
+    if (!isDefined(newFPSMode))
+    {
+        return;
+    }
+
+    // Applies the user's mix/hax settings and never downgrades, like any other change
+    self setFPSMode(newFPSMode);
+}
+
+// Return the FPS mode that fast frames prove for a run, or undefined to keep it.
+// modeFor125Run is "mix", "hax" or undefined: what the frames prove when the run is 125.
+// haxForMixRun is true when the frames also prove hax for a mix run, where 142/167/200
+// frames alone could be a weak PC capped at 250/333.
+getFPSModeForFastFrames(currentFPSMode, modeFor125Run, haxForMixRun, isTutorialRun)
+{
+    // Tutorial changes the player's FPS on purpose and its runs never rank
+    if (isTutorialRun)
+    {
+        return undefined;
+    }
+
+    // CoD2 has its own FPS categories; the engine reports fast frames for CoD4 only
+    if (getCodVersion() == 2)
+    {
+        return undefined;
+    }
+
+    if (currentFPSMode == "125")
+    {
+        return modeFor125Run;
+    }
+
+    if ((currentFPSMode == "mix") && haxForMixRun)
+    {
+        return "hax";
+    }
+
+    return undefined;
+}
+
 forceFPSMode(newFPSMode) // For example called when restoring a previous load or when FPS is not present in UserInfo
 {
+    // Fast frames already reported belong to the mode being replaced
+    self resetFastFrameReports();
     self _setFPSMode(newFPSMode, true); // force
 }
 
