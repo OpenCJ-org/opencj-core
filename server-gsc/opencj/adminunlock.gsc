@@ -449,14 +449,15 @@ onPlayerCommand(args)
     }
 
     // Whatever follows the announcement is what the player typed in the field. It
-    // is never run as a command, also when it cannot be a code: a mistyped code
-    // must get an answer, and "say ..." typed there must not become chat.
-    enteredCode = undefined;
-    if(args.size == 1)
+    // is never run as a command and always counts as an attempt, also when it
+    // cannot be a code: every entry must get the same answer, and "say ..." typed
+    // there must not become chat.
+    enteredText = command;
+    for(i = 1; i < args.size; i++)
     {
-        enteredCode = command;
+        enteredText += " " + args[i];
     }
-    self thread _submitCode(enteredCode);
+    self thread _submitCode(enteredText);
     return true;
 }
 
@@ -526,9 +527,10 @@ codeHash(salt, code)
     return toLower(sha256(salt + ":" + code));
 }
 
-// Check the text entered in the code window (undefined when it was several words)
-// with the database and unlock on success. One check per player at a time, so a
-// repeated submission cannot race the first one's result.
+// Check the text entered in the code window with the database and unlock on
+// success. Any text that is not the code counts as a wrong attempt, whatever it
+// looks like; the window says what a code looks like. One check per player at a
+// time, so a repeated submission cannot race the first one's result.
 _submitCode(code)
 {
     self endon("disconnect");
@@ -547,13 +549,6 @@ _submitCode(code)
     if(!self isLocked())
     {
         self _reportOutcome("This account has no admin permissions.", true);
-        return;
-    }
-    if(!isCodeFormat(code))
-    {
-        // Text that cannot be a code is not a guess: it is not checked or counted.
-        self _reportOutcome("Not a valid code: " + codeLength() +
-                            " characters, never 0, 1, i, l or o.", true);
         return;
     }
     if(isDefined(self.adminUnlockBusy) && self.adminUnlockBusy)
