@@ -14,6 +14,7 @@ main()
     checkPlayerNameCleanup();
     checkHudRegistrations();
     checkConfigstringLookup();
+    checkConfigstringIndexBounds();
     checkMapAndTextHelpers();
     checkPlayerHelpers();
     checkNonPlayerHelpers();
@@ -117,6 +118,19 @@ checkConfigstringLookup()
     {
         setconfigstringbyindex(index, savedStrings[index]);
     }
+}
+
+// An index outside the engine table used to stop the whole server.
+checkConfigstringIndexBounds()
+{
+    engineConfigStringCount = 4883; // MAX_CONFIGSTRINGS in the CoD4x server.
+    check(sv_getConfigString(-1) == "", "a negative config string index reads as empty");
+    check(sv_getConfigString(engineConfigStringCount) == "",
+          "a config string index past the table reads as empty");
+    check(!isDefined(getConfigStringByIndex(-1)),
+          "the engine lookup refuses a negative config string index");
+    check(!isDefined(getConfigStringByIndex(engineConfigStringCount)),
+          "the engine lookup refuses an index past the table");
 }
 
 checkMapAndTextHelpers()

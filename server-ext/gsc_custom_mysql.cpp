@@ -671,7 +671,14 @@ void gsc_mysql_real_escape_string()
 		return;
 	}
 
+	// Worst case every byte is escaped, plus the terminating NUL.
 	char *to = (char *)malloc(strlen(str) * 2 + 1);
+	if (!to)
+	{
+		// Undefined makes the caller's query fail instead of using unescaped text.
+		stackPushUndefined();
+		return;
+	}
 	mysql_real_escape_string((MYSQL *)mysql, to, str, strlen(str));
 	stackPushString(to);
 	free(to);

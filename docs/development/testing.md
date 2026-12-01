@@ -390,7 +390,8 @@ cleanup; it does not inspect the client's rendered menu.
 
 ### Numeric input boundaries
 
-The native-helper fixture checks complete signed decimal integers, the signed
+The native-helper fixture checks that config string indices outside the engine
+table are refused instead of stopping the server. It also checks complete signed decimal integers, the signed
 32-bit boundaries and finite floating-point input. It rejects numeric prefixes,
 whitespace, overflow, underflow and non-finite values. Valid signs, leading
 integer zeros and decimal exponents remain supported. Its settings cases call
