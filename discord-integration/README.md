@@ -20,6 +20,11 @@ changes and players' name changes.
 Without that channel these are not posted at all. Player and map names are bold, and
 only notable events start with an emoji.
 
+Text from Discord is shown to every player, so it loses the characters the game
+refuses from its own players (`%`, `&`, `~`, quotes, backslashes, control and
+non-ASCII characters), and at most 5 Discord messages per 5 seconds are relayed;
+further ones are skipped and counted in the bridge log.
+
 Managed password-protected servers keep the whole bridge off. Applying public access in setup activates a configured bridge.
 
 Installations made with `dev-tools/setup` set this up for you; these notes are for

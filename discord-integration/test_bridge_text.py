@@ -10,7 +10,7 @@ from opencj_events import (FIELD_SEPARATOR, FirstRouteFinishEvent, MapPoolChange
                            MapVotePassedEvent, ModerationActionEvent, PlayerCountChangedEvent, PlayerJoinedEvent,
                            PlayerLeftEvent, PlayerMessageEvent, PlayerRenamedEvent, RankUpEvent, ServerOfflineEvent,
                            ServerRecordEvent, ServerStartedEvent, parse_game_event)
-from util import get_clean_name, to_discord_text, to_game_text
+from util import RelayLimiter, get_clean_name, to_discord_text, to_game_text
 
 SOCKET_ENVIRONMENT = {'OPENCJ_DISCORD_SOCKET': '/run/opencj-discord/events.sock'}
 FIXTURE_GUILD_ID = '100000000000000001'
@@ -213,6 +213,19 @@ class DiscordTextTests(unittest.TestCase):
 
     def test_game_text_cannot_break_the_server_command(self):
         self.assertEqual(to_game_text('say "hi"\\ \n^1x é\U0001F600'), "say 'hi' x")
+
+    def test_game_text_drops_characters_the_game_refuses_from_players(self):
+        self.assertEqual(to_game_text('100% sure & ~done~ %s%n'), '100 sure done sn')
+        self.assertEqual(to_game_text('%&~'), '')
+
+    def test_relay_limit_allows_a_burst_then_waits_for_the_window(self):
+        limiter = RelayLimiter(lines_per_window=3, window_seconds=5.0)
+        self.assertEqual([limiter.allows(second) for second in (0.0, 0.1, 0.2, 0.3, 4.9)],
+                         [True, True, True, False, False])
+        self.assertEqual(limiter.take_skipped_count(), 2, 'refused lines are counted once')
+        self.assertEqual(limiter.take_skipped_count(), 0)
+        self.assertTrue(limiter.allows(5.0), 'the first line of the burst has left the window')
+        self.assertFalse(limiter.allows(5.05), 'the other two lines are still inside it')
 
 
 class ConfigTests(unittest.TestCase):

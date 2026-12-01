@@ -9,6 +9,7 @@ import discord
 from announcements import MODERATION_CHANNEL, GameEventMessages
 from opencj_events import PlayerMessageEvent, ServerOfflineEvent
 from util import (CHAT_MESSAGE_MAX_CHARACTERS, PLAYER_NAME_MAX_CHARACTERS, PLAYER_NAME_MIN_CHARACTERS,
+                  RelayLimiter,
                   replace_custom_emoji, to_game_text, truncate)
 
 LOG = logging.getLogger(__name__)
@@ -64,6 +65,7 @@ class OpenCJDiscord(discord.Client):
         super().__init__(intents=intents, allowed_mentions=allowed_mentions)
         self.config = config
         self.gameserver = None
+        self.relay_limiter = RelayLimiter()
         self.channel = None
         self.moderation_channel = None
         self.event_messages = GameEventMessages(
@@ -224,4 +226,10 @@ class OpenCJDiscord(discord.Client):
         text = game_text_for_message(message)
         if len(text) == 0:
             return
+        if not self.relay_limiter.allows(time.monotonic()):
+            return
+        skipped_lines = self.relay_limiter.take_skipped_count()
+        if skipped_lines:
+            LOG.info('Skipped %d Discord messages: more than the game is sent per window',
+                     skipped_lines)
         await self.gameserver.on_discord_message(game_safe_author_name(message.author), text)
