@@ -6,14 +6,27 @@
 // The code must reach the server without passing through chat. "Unlock" first
 // announces it with a menu response, then runs the field's text as a console
 // command. A code starts with a digit, so the client knows no such command and
-// forwards it to the server, which takes it as the announced code (see
-// server-gsc/opencj/adminunlock.gsc). The server clears the field afterwards and
-// reports the outcome in ocj_admin_status.
+// forwards it to the server, which takes whatever follows the announcement as the
+// entered text (see server-gsc/opencj/adminunlock.gsc). The server clears the
+// field afterwards and reports the outcome in ocj_admin_status.
 
 #define ADMIN_PANEL_X 170
 #define ADMIN_PANEL_Y 170
 #define ADMIN_PANEL_WIDTH 300
-#define ADMIN_PANEL_HEIGHT 132
+#define ADMIN_PANEL_HEIGHT 120
+// The text starts at the left content edge. The close button, the Unlock button
+// and the text lines all end at the right content edge.
+#define ADMIN_CONTENT_X (ADMIN_PANEL_X + 14)
+#define ADMIN_CONTENT_RIGHT (ADMIN_PANEL_X + ADMIN_PANEL_WIDTH - 14)
+#define ADMIN_CONTENT_WIDTH (ADMIN_PANEL_WIDTH - 28)
+// The width OPENCJ_CLOSE_BUTTON draws.
+#define ADMIN_CLOSE_WIDTH 26
+#define ADMIN_CODE_ROW_Y (ADMIN_PANEL_Y + 60)
+#define ADMIN_CODE_LABEL_WIDTH 40
+#define ADMIN_CODE_FIELD_X (ADMIN_CONTENT_X + ADMIN_CODE_LABEL_WIDTH + 4)
+#define ADMIN_UNLOCK_WIDTH 72
+#define ADMIN_UNLOCK_X (ADMIN_CONTENT_RIGHT - ADMIN_UNLOCK_WIDTH)
+#define ADMIN_CODE_FIELD_WIDTH (ADMIN_UNLOCK_X - 8 - ADMIN_CODE_FIELD_X)
 #define ADMIN_ACCENT 0 0.8 0.9 1
 #define ADMIN_BUTTON_IDLE .10 .19 .22 .95
 #define ADMIN_BUTTON_HOVER .08 .38 .44 1
@@ -21,39 +34,6 @@
 #define ADMIN_SEND_CODE \
     scriptMenuResponse "admin_code_follows"; \
     exec "vstr ui_ocj_admin_code";
-
-#define ADMIN_BUTTON(buttonName, buttonText, originX, buttonAction) \
-        itemDef \
-        { \
-            name buttonName \
-            rect 0 0 100 22 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT \
-            origin originX (ADMIN_PANEL_Y + 96) \
-            type ITEM_TYPE_BUTTON \
-            style WINDOW_STYLE_FILLED \
-            border WINDOW_BORDER_FULL \
-            bordersize 1 \
-            bordercolor .2 .4 .44 1 \
-            backcolor ADMIN_BUTTON_IDLE \
-            forecolor 1 1 1 1 \
-            text buttonText \
-            textfont UI_FONT_NORMAL \
-            textscale 0.23 \
-            textalign ITEM_ALIGN_MIDDLE_CENTER \
-            visible 1 \
-            mouseEnter \
-            { \
-                setitemcolor buttonName backcolor ADMIN_BUTTON_HOVER; \
-            } \
-            mouseExit \
-            { \
-                setitemcolor buttonName backcolor ADMIN_BUTTON_IDLE; \
-            } \
-            action \
-            { \
-                play "mouse_click"; \
-                buttonAction \
-            } \
-        }
 
 {
     menuDef
@@ -102,8 +82,8 @@
         itemDef
         {
             name title
-            rect 0 0 260 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            origin (ADMIN_PANEL_X + 20) (ADMIN_PANEL_Y + 10)
+            rect 0 0 200 22 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            origin ADMIN_CONTENT_X (ADMIN_PANEL_Y + 9)
             type ITEM_TYPE_TEXT
             text "ADMIN UNLOCK"
             textfont UI_FONT_NORMAL
@@ -114,11 +94,13 @@
             decoration
         }
 
+        OPENCJ_CLOSE_BUTTON(exit, close self, (ADMIN_CONTENT_RIGHT - ADMIN_CLOSE_WIDTH), (ADMIN_PANEL_Y + 9))
+
         itemDef
         {
             name status
-            rect 0 0 260 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            origin (ADMIN_PANEL_X + 20) (ADMIN_PANEL_Y + 34)
+            rect 0 0 ADMIN_CONTENT_WIDTH 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            origin ADMIN_CONTENT_X (ADMIN_PANEL_Y + 36)
             type ITEM_TYPE_TEXT
             dvar "ocj_admin_status"
             textfont UI_FONT_NORMAL
@@ -132,8 +114,8 @@
         itemDef
         {
             name code_label
-            rect 0 0 40 22 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            origin (ADMIN_PANEL_X + 20) (ADMIN_PANEL_Y + 62)
+            rect 0 0 ADMIN_CODE_LABEL_WIDTH 22 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            origin ADMIN_CONTENT_X ADMIN_CODE_ROW_Y
             type ITEM_TYPE_TEXT
             text "Code:"
             textfont UI_FONT_NORMAL
@@ -147,8 +129,8 @@
         itemDef
         {
             name code
-            rect 0 0 216 22 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            origin (ADMIN_PANEL_X + 64) (ADMIN_PANEL_Y + 62)
+            rect 0 0 ADMIN_CODE_FIELD_WIDTH 22 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            origin ADMIN_CODE_FIELD_X ADMIN_CODE_ROW_Y
             type ITEM_TYPE_EDITFIELD
             text " "
             dvar "ui_ocj_admin_code"
@@ -176,7 +158,53 @@
             }
         }
 
-        ADMIN_BUTTON(unlock, "Unlock", (ADMIN_PANEL_X + 64), ADMIN_SEND_CODE)
-        ADMIN_BUTTON(cancel, "Close", (ADMIN_PANEL_X + 180), close self;)
+        itemDef
+        {
+            name unlock
+            rect 0 0 ADMIN_UNLOCK_WIDTH 22 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            origin ADMIN_UNLOCK_X ADMIN_CODE_ROW_Y
+            type ITEM_TYPE_BUTTON
+            style WINDOW_STYLE_FILLED
+            border WINDOW_BORDER_FULL
+            bordersize 1
+            bordercolor .2 .4 .44 1
+            backcolor ADMIN_BUTTON_IDLE
+            forecolor 1 1 1 1
+            text "Unlock"
+            textfont UI_FONT_NORMAL
+            textscale 0.23
+            textalign ITEM_ALIGN_MIDDLE_CENTER
+            visible 1
+            mouseEnter
+            {
+                setitemcolor unlock backcolor ADMIN_BUTTON_HOVER;
+            }
+            mouseExit
+            {
+                setitemcolor unlock backcolor ADMIN_BUTTON_IDLE;
+            }
+            action
+            {
+                play "mouse_click";
+                ADMIN_SEND_CODE
+            }
+        }
+
+        // What a code looks like, so a mistyped character is noticed before it
+        // counts as a wrong attempt.
+        itemDef
+        {
+            name code_tip
+            rect 0 0 ADMIN_CONTENT_WIDTH 18 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            origin ADMIN_CONTENT_X (ADMIN_PANEL_Y + 90)
+            type ITEM_TYPE_TEXT
+            text "A code has 8 characters and never contains 0, 1, i, l or o."
+            textfont UI_FONT_NORMAL
+            textscale 0.18
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .7 .7 .7 1
+            visible 1
+            decoration
+        }
     }
 }

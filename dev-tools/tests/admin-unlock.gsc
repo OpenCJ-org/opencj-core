@@ -134,9 +134,9 @@ verifyCodeWindow(admin)
     wait 0.1;
     check(level.engineCommands == 2 && level.recordedLines.size == 0,
           "text entered in the window is never run as a command or sent as chat");
-    check(level.fakeCode.failedAttempts == 0 && level.unlockQueries == unlockQueriesBefore &&
+    check(level.fakeCode.failedAttempts == 2 && level.unlockQueries == unlockQueriesBefore + 2 &&
               admin openCJ\adminUnlock::isLocked(),
-          "entered text that cannot be a code is not checked and counts no failure");
+          "entered text counts as a wrong attempt also when it cannot be a code");
 
     // An empty field sends nothing after the announcement.
     level.engineCommands = 0;

@@ -80,8 +80,9 @@ anyone admin powers.
   that code.
 - The player types `!admin`, which opens the code window, enters the code and
   presses Unlock. The window is the only way to enter a code, and the code is
-  typed: the game's menu fields do not take pasted text. Text entered there that
-  cannot be a code is answered without counting as a wrong code. No chat or
+  typed: the game's menu fields do not take pasted text. Whatever is entered
+  there counts as an attempt, also text that cannot be a code; the window says
+  which characters a code never contains. No chat or
   console command takes a code, and a chat line or `!pm` that contains a
   code-shaped word from an account with permissions is not sent.
 - An unlock lasts until the player disconnects or the server restarts. It survives
