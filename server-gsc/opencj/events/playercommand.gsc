@@ -60,6 +60,14 @@ main(args)
             return;
         }
 
+        // A player who is still logging in keeps the not-ready rules below, which
+        // allow the menu responses a login needs.
+        if(openCJ\events\onMapEnded::hasMapEnded() && self openCJ\login::isLoggedIn())
+        {
+            self _onCommandDuringMapVote(args);
+            return;
+        }
+
         // Non-chat commands
         if(self isPlayerReady())
         {
@@ -125,6 +133,23 @@ main(args)
         {
             self _onCommandWhileNotReady(args);
         }
+    }
+}
+
+// Once the end-of-map vote has started, the map's runs are closed and nothing
+// should distract from the vote: chat is refused with a notice, and of all other
+// commands only the vote menu's own buttons are passed on.
+_onCommandDuringMapVote(args)
+{
+    command = args[0];
+    if(command == "say" || command == "say_team")
+    {
+        self openCJ\chat::onChatDuringMapVote();
+        return;
+    }
+    if(command == "mr" && openCJ\menus\endMapVote::isVoteButton(args[3]))
+    {
+        self clientCommand();
     }
 }
 

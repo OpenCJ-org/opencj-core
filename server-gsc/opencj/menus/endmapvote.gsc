@@ -425,11 +425,25 @@ _updateVotes(prevVoteIdx, newVoteIdx)
     }
 }
 
+// A vote button of opencj_endmapvote.menu answers with this text followed by its
+// slot number.
+voteButtonPrefix()
+{
+    return "click_vote";
+}
+
+// Whether a menu response comes from one of the vote buttons.
+isVoteButton(response)
+{
+    buttonPrefix = voteButtonPrefix();
+    return isDefined(response) && getSubStr(response, 0, buttonPrefix.size) == buttonPrefix;
+}
+
 // Accept only complete vote buttons from this menu while its voting phase is active.
 _menuResponse()
 {
     self endon("disconnect");
-    voteButtonPrefix = "click_vote";
+    buttonPrefix = voteButtonPrefix();
 
     for (;;)
     {
@@ -439,12 +453,12 @@ _menuResponse()
             continue;
         }
 
-        if (getSubStr(response, 0, voteButtonPrefix.size) != voteButtonPrefix)
+        if (!isVoteButton(response))
         {
             continue;
         }
 
-        slotText = getSubStr(response, voteButtonPrefix.size);
+        slotText = getSubStr(response, buttonPrefix.size);
         if (!isValidInt(slotText))
         {
             continue;
