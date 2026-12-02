@@ -40,15 +40,16 @@ detection, FPS history, or the measured fallback's 0.2-second stability check.
 The engine measures the frame time it actually simulated for each command of a
 playing client, after its own limit on commands that claim to be from the future.
 A client capped at 125 never runs a frame shorter than 8 ms; a weak PC only makes
-frames longer. An honest client may still make a single odd short frame when it
-corrects its clock after lag, so every rule needs several frames.
+frames longer. But on every snapshot, about 20 times a second, an honest client
+nudges its clock by 1 ms (2 ms after extrapolating), so one isolated frame runs 1-2
+ms shorter or longer than its cap: 7 ms at 125, 2 ms at 250, 2 or 1 ms at 333.
+Nudges never come in consecutive commands, so every rule needs fast frames in a row.
 
-- **125 runs:** 3 frames shorter than 8 ms, less than 0.1 s apart. If any of those
-  three is a 250/333 frame (4 or 3 ms), the run becomes mix, because a weak PC that
-  switched to 250/333 can dip to 5-7 ms. Otherwise it becomes hax. A client
-  alternating 125 and hax frames is caught this way too.
+- **125 runs:** 3 frames in a row shorter than 8 ms. If any of those three is a
+  250/333 frame (4 or 3 ms), the run becomes mix, because a weak PC that switched to
+  250/333 can dip to 5-7 ms. Otherwise it becomes hax.
 - **Mix runs** (and 125 runs), hax when either:
-  - 3 frames of 2 ms or less (500/1000 FPS), less than 0.1 s apart; or
+  - 3 frames in a row of 2 ms or less (500/1000 FPS); or
   - a clean step: at least 5 of the previous 8 frames exactly 3, 4 or 8 ms (one
     of these values), then 3 frames in a row of 5-7 ms (142/167/200).
 - **Hax runs:** nothing more to prove.
@@ -65,7 +66,9 @@ each finding once; a load, a run start, a spawn or a resumed run re-arms it.
   3 in a row (for example a modified client alternating 333 and 200 frames, or one
   that fakes irregular frames before switching). Timing cannot tell these apart from
   a weak PC capped at 250/333, which the owner chose not to punish.
-- Fewer than 3 fast frames, or fast frames spread over 0.1 s or more.
+- Fewer than 3 fast frames in a row. A modified client that alternates hax and
+  normal frames (for example 1, 8, 1, 8 ms) looks like clock nudges and is not
+  caught here.
 - A save made in the few milliseconds between the first fast frame and the finding
   keeps the earlier mode.
 
@@ -75,9 +78,11 @@ each finding once; a load, a run start, a spawn or a resumed run re-arms it.
   in a row, makes a mix run hax.
 - A PC that switches from 125 to 250/333 but can only render 142-200 for its first
   frames makes a 125 run hax, as the average already does when that lasts 0.2 s.
-- The tolerance for honest clock corrections (isolated short frames) is assumed from
-  the Quake 3 engine family. It was not measured with CoD4 clients and needs an
-  in-game check.
+- Clock nudges were first assumed rare. Counting 3 fast frames within 0.1 s then
+  made honest 333 players hax in game (about 14 times a minute in a simulation of
+  OpenCJ's timing), so the rules now need frames in a row. Simulated 125, 250 and
+  333 clients under lag, loss, jitter and hitches prove nothing under these rules;
+  a real client trace has not been checked.
 
 ## Implementation
 

@@ -7,10 +7,11 @@
 ///
 /// Hax FPS only has to be used for a few frames to help, for example while gliding
 /// up a bounce. An average over many frames, or a value that must persist, misses
-/// that. These rules therefore look at single frames, but need several of them:
-/// an honest client may make one odd short frame when it corrects its estimate of
-/// the server time after lag (assumed from the Quake 3 lineage, not measured for
-/// CoD4 clients).
+/// that. These rules therefore look at single frames, but need several in a row:
+/// on every snapshot (about 20 a second) an honest client nudges its clock by 1 ms,
+/// or 2 ms after extrapolating, which makes one isolated frame 1-2 ms shorter or
+/// longer than its cap. Nudges never come in consecutive commands, while a hax
+/// bind runs every frame at its value.
 ///
 /// The frame time is the time the engine simulated for one movement command. CoD4
 /// clients run whole milliseconds: 125 FPS = 8 ms, 142 = 7, 167 = 6, 200 = 5,
@@ -20,9 +21,9 @@
 /// count in a mix run only after a clean step away from a steady cap.
 ///
 /// Rules agreed with the owner:
-/// - Faster than 125: 3 frames shorter than 8 ms within 0.1 s. If any of those three
-///   is a 250/333 frame (3 or 4 ms), they prove mix; otherwise hax.
-/// - Faster than mix: 3 frames of 2 ms or less within 0.1 s prove hax.
+/// - Faster than 125: 3 frames in a row shorter than 8 ms. If any of those three is
+///   a 250/333 frame (3 or 4 ms), they prove mix; otherwise hax.
+/// - Faster than mix: 3 frames in a row of 2 ms or less prove hax.
 /// - Step to a hax value: at least 5 of the previous 8 frames exactly 3, 4 or 8 ms
 ///   (one of these values), then 3 frames in a row of 5-7 ms prove hax.
 ///
@@ -47,16 +48,14 @@ static constexpr int FRAME_MS_333 = 3;
 static constexpr int FASTEST_HAX_VALUE_FRAME_MS = 5; // 200 FPS
 static constexpr int SLOWEST_HAX_VALUE_FRAME_MS = 7; // 142 FPS
 static constexpr int SLOWEST_BEYOND_MIX_FRAME_MS = 2; // 500 FPS; 1000 FPS is 1 ms
-static constexpr int FAST_FRAME_BURST_COUNT = 3;
-static constexpr int FAST_FRAME_BURST_WINDOW_MS = 100;
+static constexpr int FAST_FRAME_RUN_FRAMES = 3;
 static constexpr int STEADY_HISTORY_FRAMES = 8;
 static constexpr int STEADY_MIN_MATCHING_FRAMES = 5;
 static constexpr int HAX_VALUE_STEP_FRAMES = 3;
 
-// The newest few frames that were faster than a limit, oldest first from `next`.
-struct FastFrameBurst {
-    int endTimeMs[FAST_FRAME_BURST_COUNT];
-    int frameMs[FAST_FRAME_BURST_COUNT];
+// The newest frames of the current run of frames faster than a limit.
+struct FastFrameRun {
+    int frameMs[FAST_FRAME_RUN_FRAMES];
     int count;
     int next;
 };
@@ -68,8 +67,8 @@ struct FrameTimeEvidence {
     int recentFrameMs[STEADY_HISTORY_FRAMES];
     int recentFrameCount;
     int recentFrameNext;
-    FastFrameBurst fasterThan125;
-    FastFrameBurst fasterThanMix;
+    FastFrameRun fasterThan125;
+    FastFrameRun fasterThanMix;
     // Consecutive 5-7 ms frames, and whether the client held a cap just before them.
     int haxValueRunFrames;
     bool haxValueRunAfterSteady;
@@ -108,30 +107,28 @@ inline void FPS_ForgetPreviousCommand(FrameTimeEvidence &evidence)
     FPS_BreakFrameSequence(evidence);
 }
 
-// Add one fast frame and return whether the newest FAST_FRAME_BURST_COUNT of them
-// ended less than FAST_FRAME_BURST_WINDOW_MS apart. Strictly less, so an honest
-// clock correction on every 50 ms snapshot (three frames 100 ms apart) passes.
-inline bool FPS_AddBurstFrame(FastFrameBurst &burst, int endTimeMs, int frameMs)
+// Extend the run when this frame is fast, end it otherwise, and return whether the
+// run now holds FAST_FRAME_RUN_FRAMES frames.
+inline bool FPS_ObserveRunFrame(FastFrameRun &run, bool isFast, int frameMs)
 {
-    burst.endTimeMs[burst.next] = endTimeMs;
-    burst.frameMs[burst.next] = frameMs;
-    burst.next = (burst.next + 1) % FAST_FRAME_BURST_COUNT;
-    if (burst.count < FAST_FRAME_BURST_COUNT) {
-        ++burst.count;
-    }
-    if (burst.count < FAST_FRAME_BURST_COUNT) {
+    if (!isFast) {
+        run.count = 0;
         return false;
     }
-    const int oldestEndTimeMs = burst.endTimeMs[burst.next];
-    return endTimeMs - oldestEndTimeMs < FAST_FRAME_BURST_WINDOW_MS;
+    run.frameMs[run.next] = frameMs;
+    run.next = (run.next + 1) % FAST_FRAME_RUN_FRAMES;
+    if (run.count < FAST_FRAME_RUN_FRAMES) {
+        ++run.count;
+    }
+    return run.count >= FAST_FRAME_RUN_FRAMES;
 }
 
-// 250/333 frames among the burst mean the client may only be a weak PC capped at
-// 250/333 that dipped, so the burst proves mix. Without them it proves hax.
-inline FastFrameMode FPS_BurstModeFor125Run(const FastFrameBurst &burst)
+// 250/333 frames among the run mean the client may only be a weak PC capped at
+// 250/333 that dipped, so the run proves mix. Without them it proves hax.
+inline FastFrameMode FPS_RunModeFor125Run(const FastFrameRun &run)
 {
-    for (int index = 0; index < burst.count; ++index) {
-        const int frameMs = burst.frameMs[index];
+    for (int index = 0; index < run.count; ++index) {
+        const int frameMs = run.frameMs[index];
         if (frameMs == FRAME_MS_250 || frameMs == FRAME_MS_333) {
             return FAST_FRAMES_MIX;
         }
@@ -238,12 +235,11 @@ inline bool FPS_ObserveCommandTime(FrameTimeEvidence &evidence, int commandTimeM
 
     FastFrameMode modeFor125Run = FAST_FRAMES_NONE;
     bool haxForMixRun = false;
-    if (frameMs < FRAME_MS_125 &&
-        FPS_AddBurstFrame(evidence.fasterThan125, commandTimeMs, frameMs)) {
-        modeFor125Run = FPS_BurstModeFor125Run(evidence.fasterThan125);
+    if (FPS_ObserveRunFrame(evidence.fasterThan125, frameMs < FRAME_MS_125, frameMs)) {
+        modeFor125Run = FPS_RunModeFor125Run(evidence.fasterThan125);
     }
-    if (frameMs <= SLOWEST_BEYOND_MIX_FRAME_MS &&
-        FPS_AddBurstFrame(evidence.fasterThanMix, commandTimeMs, frameMs)) {
+    if (FPS_ObserveRunFrame(evidence.fasterThanMix, frameMs <= SLOWEST_BEYOND_MIX_FRAME_MS,
+                            frameMs)) {
         haxForMixRun = true;
     }
     if (FPS_ObserveHaxValueStep(evidence, frameMs)) {

@@ -144,10 +144,8 @@ static void alternatingFramesInA125Run()
     ClientTimeline alternating;
     alternating.runFrames(8, ONE_SECOND_AT_125);
     alternating.runSequence({5, 8, 5, 8, 5, 8});
-    check(alternating.modeFor125Run() == FAST_FRAMES_HAX,
-          "alternating 200 and 125 frames make a 125 run hax");
-    check(!alternating.haxForMixRun(),
-          "alternation is no clean step, so a mix run is left alone (agreed limit)");
+    check(alternating.reports.empty(),
+          "isolated fast frames look like clock nudges, so alternation proves nothing (agreed limit)");
 }
 
 static void weakPCSwitchingTo333()
@@ -216,8 +214,29 @@ static void fasterThanMixInAMixRun()
 {
     ClientTimeline fps500;
     fps500.runFrames(3, ONE_SECOND_AT_333);
-    fps500.runSequence({2, 3, 2, 3, 2});
-    check(fps500.haxForMixRun(), "three 500 FPS frames within 0.1 s prove hax");
+    fps500.runFrames(2, 3);
+    check(fps500.haxForMixRun(), "three 500 FPS frames in a row prove hax");
+
+    ClientTimeline interrupted;
+    interrupted.runFrames(3, ONE_SECOND_AT_333);
+    interrupted.runSequence({2, 3, 2, 3, 2});
+    check(!interrupted.haxForMixRun(), "500 FPS frames that are not in a row prove nothing");
+
+    // Remote clients nudge their clock on every snapshot, about 20 times a second: at
+    // 333 one frame becomes 2 ms, or 1 ms after extrapolating. Jitter can bring three
+    // of them within 0.1 s; this pattern made honest 333 players hax in game.
+    ClientTimeline nudged333;
+    for (int second = 0; second < 30; ++second)
+    {
+        nudged333.runFrames(3, 10);
+        nudged333.runSequence({2});
+        nudged333.runFrames(3, 10);
+        nudged333.runSequence({1});
+        nudged333.runFrames(3, 10);
+        nudged333.runSequence({2, 4});
+        nudged333.runFrames(3, 250);
+    }
+    check(!nudged333.haxForMixRun(), "clock nudges of a 333 client never prove hax");
 
     ClientTimeline clockCorrections;
     // 15 x 3 ms, one 4 ms frame (+1 ms drift) and one 1 ms frame (-2 ms): 50 ms per snapshot.
@@ -242,19 +261,19 @@ static void honestTimingAnomaliesIn125()
     check(corrections.reports.empty(),
           "a 2 ms clock correction on every 50 ms snapshot proves nothing");
 
-    // The same corrections 1 ms closer together fall inside the agreed 0.1 s window.
-    ClientTimeline closerCorrections;
-    for (int snapshot = 0; snapshot < 3; ++snapshot)
+    // 7 ms nudges of a remote 125 client, three of them within 0.1 s.
+    ClientTimeline nudged125;
+    for (int second = 0; second < 30; ++second)
     {
-        closerCorrections.runFrames(8, 4);
-        closerCorrections.runSequence({6, 11});
+        nudged125.runFrames(8, 4);
+        nudged125.runSequence({7, 9, 8, 8, 7, 8, 8, 7, 8, 9});
+        nudged125.runFrames(8, 100);
     }
-    check(closerCorrections.modeFor125Run() == FAST_FRAMES_HAX,
-          "three fast frames less than 0.1 s apart are counted");
+    check(nudged125.reports.empty(), "clock nudges of a 125 client prove nothing");
 
     ClientTimeline lag;
     lag.runFrames(8, ONE_SECOND_AT_125);
-    lag.runSequence({200, 1, 8, 8, 120, 3, 8});
+    lag.runSequence({200, 1, 8, 8, 120, 3, 8, 2, 7, 8});
     lag.runFrames(8, ONE_SECOND_AT_125);
     check(lag.reports.empty(), "isolated short frames around lag prove nothing");
 
