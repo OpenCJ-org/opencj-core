@@ -17,7 +17,8 @@ ROOT = Path(__file__).resolve().parents[2]
 AWARD_TARGET = "INSERT IGNORE INTO challengeCompletions(playerID,challengeKey,runID,pointsAwarded)"
 CHALLENGE_COLUMNS = ("challengeKey", "points", "mapID", "routeID", "active", "fpsModes",
                      "allowedModes", "requiredModes", "maxTimeMs", "maxRPG")
-ALL_RUN_MODES = 15  # Any%, elevators, halfbeat and hard TAS may all be used.
+# Any%, elevators, halfbeat and hard TAS may all be used; old school (16) is not allowed.
+ALL_RUN_MODES = 15
 
 
 def award_select(run_filter):
@@ -64,6 +65,10 @@ def scenarios():
          [RunFixture(5, player_id=11, tutorial=1), RunFixture(6, player_id=11)], "6"),
         ("an unfinished run earns nothing",
          [RunFixture(7, player_id=12, finished=False)], "none"),
+        ("an old school finish earns nothing when the challenge does not allow it",
+         [RunFixture(8, player_id=13, old_school=1)], "none"),
+        ("the player's finish without old school still counts",
+         [RunFixture(9, player_id=14, old_school=1), RunFixture(10, player_id=14)], "10"),
     ]
 
 

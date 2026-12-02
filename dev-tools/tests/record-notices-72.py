@@ -106,6 +106,7 @@ def cases():
         ("anyPct", "any_percent"),
         ("hb", "halfbeat"),
         ("tas", "hard_tas"),
+        ("oldschool", "old_school"),
     ]:
         add_scenario(
             mode + " relaxed cannot beat strict baseline",
