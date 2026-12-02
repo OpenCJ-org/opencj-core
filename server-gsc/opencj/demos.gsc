@@ -1891,7 +1891,7 @@ rangeLabel(info)
     }
     else if(fpsMode == 1)
     {
-        fpsLabel = "Mix";
+        fpsLabel = "Standard";
     }
     else if(fpsMode == 2)
     {

@@ -9,7 +9,7 @@ onInit()
         underlyingCmd = openCJ\settings::addSettingString("loadsstring", 1, 20, "Loads:", "Set the loads string used in the statistics hud. Usage: !loadsstring [newstring]");
         underlyingCmd = openCJ\settings::addSettingString("jumpsstring", 1, 20, "Jumps:", "Set the jumps string used in the statistics hud. Usage: !jumpsstring [newstring]");
         underlyingCmd = openCJ\settings::addSettingString("fpshaxstring", 1, 20, "FPS[H]:", "Set the hax fps string used in the statistics hud. Usage: !fpshaxstring [newstring]");
-        underlyingCmd = openCJ\settings::addSettingString("fpsmixstring", 1, 20, "FPS[M]:", "Set the mix fps string used in the statistics hud. Usage: !fpsmixstring [newstring]");
+        underlyingCmd = openCJ\settings::addSettingString("fpsmixstring", 1, 20, "FPS[S]:", "Set the standard fps string used in the statistics hud. Usage: !fpsmixstring [newstring]");
         underlyingCmd = openCJ\settings::addSettingString("fpspurestring", 1, 20, "FPS:", "Set the pure fps string used in the statistics hud. Usage: !fpspurestring [newstring]");
         underlyingCmd = openCJ\settings::addSettingString("nadejumpsstring", 1, 20, "Nadejumps:", "Set the nadejumps string used in the statistics hud. Usage: !nadejumpsstring [newstring]");
         underlyingCmd = openCJ\settings::addSettingString("nadethrowsstring", 1, 20, "Nadethrows:", "Set the nadethrows string used in the statistics hud. Usage: !nadethrowsstring [newstring]");
