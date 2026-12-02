@@ -525,6 +525,14 @@ time.sleep(0.05)
 
 ## Applying and maintaining the policy
 
+Keep the shared agent skills in `.agents/skills/` current with the code they
+describe. When a change alters behaviour, commands, settings, schema, file
+locations, tools or a workflow that a skill explains, update that skill in the
+same change, or state in the handoff why it needs no update. Treat a stale skill
+like stale documentation: it is a defect, and the next agent will act on it.
+When a skill's name or description changes, follow
+[agent configuration](../../docs/development/agents.md) to refresh the loaders.
+
 Use minimal instruction pointers for each OpenCJ repository and future
 repositories. Preserve existing operational instructions and keep the policy
 text here rather than duplicating it.
