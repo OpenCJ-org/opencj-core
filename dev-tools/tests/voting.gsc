@@ -108,6 +108,12 @@ verifyCooldown()
     self openCJ\vote::_setVoteCooldown(cooldownSeconds);
     check(abs(self.canVoteAt - getTime() / 1000) < 0.01, "uber-admin bypasses vote cooldown");
     self.permissions = 0;
+
+    // Held but not yet unlocked with the admin code.
+    self.adminStoredPermissions = openCJ\permissions::permissionNamed("uber").flag;
+    self openCJ\vote::_setVoteCooldown(cooldownSeconds);
+    check(abs(self.canVoteAt - getTime() / 1000) < 0.01, "a locked uber-admin also bypasses vote cooldown");
+    self.adminStoredPermissions = undefined;
 }
 
 resetEndVote()
