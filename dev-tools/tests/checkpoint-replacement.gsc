@@ -105,6 +105,7 @@ main()
     check(editor.cpc.rows.size == 3 && editor.cpc.rows[2] == followingRow &&
               editor.cpc.draft.points.size == 0,
           "Discard new geometry preserves finish");
+    checkSelectionErrors();
     printf("REPLACEMENT SELFTEST COMPLETE failures=" + level.replacementFailures + "\n");
 }
 
@@ -154,4 +155,79 @@ sameCorners(expected, actual)
         }
     }
     return true;
+}
+
+// Observe errors before they reach a client and retain the pending edit on rejected selections.
+checkSelectionErrors()
+{
+    editor = spawnStruct();
+    editor.cpc = spawnStruct();
+    editor.cpc.rows = [];
+    editor.cpc.rows[0] = openCJ\checkpointCreation::_encode(area(0));
+    editor.cpc.rows[1] = openCJ\checkpointCreation::_encode(area(200));
+    editor.cpc.history = [];
+    editor.cpc.revision = 0;
+    editor.cpc.route = "selection_test";
+    editor.cpc.routeHex = "#ff7777";
+    editor.cpc.path = "selection_test";
+    editor.cpc.selected = 0;
+    editor.cpc.draft = area(800);
+    editor.fixtureMessages = [];
+    editor.fixtureMessageErrors = [];
+
+    checkRejectedSelection(editor, "0", "Choose 1-2.");
+    checkRejectedSelection(editor, "-1", "Choose 1-2.");
+    checkRejectedSelection(editor, "3", "Choose 1-2.");
+
+    arguments = [];
+    arguments[0] = "select";
+    arguments[1] = "2";
+    editor openCJ\checkpointCreation::selectRequestedCheckpoint(arguments);
+    check(editor.cpc.selected == 1 && editor.fixtureMessages.size == 0,
+          "valid checkpoint selection succeeds without an error");
+    restored = openCJ\checkpointCreation::_read(editor.cpc.path + ".b", editor.cpc.route);
+    check(isDefined(restored) && restored.selected == 1 && restored.rows.size == 2,
+          "valid selection is saved for reopening");
+
+    arguments[1] = "last";
+    editor openCJ\checkpointCreation::selectRequestedCheckpoint(arguments);
+    check(editor.cpc.selected == 1 && editor.fixtureMessages.size == 0,
+          "last selects the final confirmed checkpoint");
+
+    editor.cpc.rows = [];
+    editor.cpc.selected = 0;
+    editor.cpc.draft = area(800);
+    checkRejectedSelection(editor, "1", "no confirmed checkpoints");
+    checkRejectedSelection(editor, "last", "no confirmed checkpoints");
+}
+
+checkRejectedSelection(editor, requestedCheckpoint, expectedMessage)
+{
+    selectedBefore = editor.cpc.selected;
+    pendingBefore = openCJ\checkpointCreation::_encode(editor.cpc.draft);
+    revisionBefore = editor.cpc.revision;
+    historyCountBefore = editor.cpc.history.size;
+    rowCountBefore = editor.cpc.rows.size;
+    arguments = [];
+    arguments[0] = "select";
+    arguments[1] = requestedCheckpoint;
+    editor openCJ\checkpointCreation::selectRequestedCheckpoint(arguments);
+    check(editor.fixtureMessages.size == 1 && editor.fixtureMessageErrors[0] &&
+              isSubStr(editor.fixtureMessages[0], expectedMessage),
+          "missing selection " + requestedCheckpoint + " reports an error with the available range");
+    selectionUnchanged = editor.cpc.selected == selectedBefore &&
+                         openCJ\checkpointCreation::_encode(editor.cpc.draft) == pendingBefore;
+    persistenceUnchanged = editor.cpc.revision == revisionBefore &&
+                           editor.cpc.history.size == historyCountBefore &&
+                           editor.cpc.rows.size == rowCountBefore;
+    check(selectionUnchanged && persistenceUnchanged,
+          "missing selection " + requestedCheckpoint + " preserves the pending edit and draft");
+    editor.fixtureMessages = [];
+    editor.fixtureMessageErrors = [];
+}
+
+recordSelectionMessage(message, isError)
+{
+    self.fixtureMessages[self.fixtureMessages.size] = message;
+    self.fixtureMessageErrors[self.fixtureMessageErrors.size] = isError;
 }

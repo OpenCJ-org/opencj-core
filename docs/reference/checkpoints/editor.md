@@ -19,7 +19,7 @@ See [native/script deployment](../../operations/native-scripts.md).
 
 ## Create a route
 
-`!cp start <route> [#RRGGBB]` chooses the selected area's editor color. Route names
+`!cp <route> [#RRGGBB]` chooses the selected area's editor color. Route names
 are normalized to lowercase and may include `+`. With no explicit hex color,
 reopening uses the saved draft color, then the published route color, then the name-based palette below. An explicit color overrides it
 and is retained in the draft and stored on finalization. The route heading uses this exact color. Gameplay waypoints use a stock neutral waypoint icon tinted with the saved route color.
@@ -35,11 +35,11 @@ and is retained in the draft and stored on finalization. The route heading uses 
 | adv+ / advanced+ | Pink `#ff77cc` |
 | Other names | Cyan `#00ccff` |
 
-For example, `!cp start EASY #ffffff` edits `easy` with a white selection.
+For example, `!cp EASY #ffffff` edits `easy` with a white selection.
 Previous areas remain gray, connections yellow, and alternatives magenta.
 Checkpoint connections run from center to center.
 
-1. Spawn and enter `!cp start easy` in chat. This reopens your saved draft when
+1. Spawn and enter `!cp easy` in chat. This reopens your saved draft when
    one exists for this account, map, and route.
 2. Stand on a platform and use `!cp detect`. Inspect the proposed boundary.
    Detection follows flat or sloped rectangular tops (including rotated slopes).
@@ -57,7 +57,7 @@ Checkpoint connections run from center to center.
    out-of-order areas. `!cp test` again returns to editing.
 6. `!cp finalize` stores the route in the database and activates it immediately. It exits CPC,
    confirms completion in chat, and returns you to spawn with a fresh run. Marking Finish alone only saves a draft.
-7. Continue with `!cp start hard`. Switching directly from another route saves that draft and warns that it still needs `!cp finalize` to become playable. `!cp stop` saves and closes the editor without publishing.
+7. Continue with `!cp hard`. Switching directly from another route saves that draft and warns that it still needs `!cp finalize` to become playable. `!cp stop` saves and closes the editor without publishing.
 
 The panel sits lower on the left to leave room for chat. Status and actions are separate from compact checkpoint properties using the regular crisp font (Double RPG, Finish, and onGround). It identifies new versus confirmed
 checkpoints, and guides detection, review, and confirmation. Gameplay
@@ -71,7 +71,7 @@ Additional commands:
 
 | Command | Behavior |
 | --- | --- |
-| `!cp select 3` | Edit checkpoint 3; Confirm applies the edit |
+| `!cp select 3` | Edit checkpoint 3; Confirm applies the edit. A nonexistent checkpoint reports an error without changing the selection |
 | `!cp new` | Start a new checkpoint after the last confirmed one |
 | `!cp previous` / `!cp next` | Select a confirmed checkpoint |
 | `!cp undo` | Undo the last draft edit; up to 32 edits in this session |
@@ -212,7 +212,7 @@ the paced refresh of larger groups.
 
 ## Automatic numpad shortcuts
 
-Starting CPC (`!cp start <route>`) applies the numpad bindings through the existing
+Starting CPC (`!cp <route>`) applies the numpad bindings through the existing
 OpenCJ client-command menu. No separate client cfg installation or manual exec
 is needed. These replace the listed numpad bindings and remain set after leaving
 CPC, just as with the old cfg. Normal save/load bindings are untouched.

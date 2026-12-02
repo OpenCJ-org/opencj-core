@@ -1098,17 +1098,25 @@ selectRequestedCheckpoint(commandArguments)
     {
         checkpointIndex = int(commandArguments[1]) - 1;
     }
-    if (checkpointIndex >= 0 && checkpointIndex < self.cpc.rows.size)
+    if (checkpointIndex < 0 || checkpointIndex >= self.cpc.rows.size)
     {
-        self _remember();
-        self.cpc.alternativeBlocked = undefined;
-        self.cpc.overlap = undefined;
-        self.cpc.selected = checkpointIndex;
-        self.cpc.draft = _decode(self.cpc.rows[checkpointIndex]);
-        self.cpc.status =
-            "Editing checkpoint " + (checkpointIndex + 1) + "; confirm/apply with Num Enter";
-        self _save();
+        message = "This draft has no confirmed checkpoints.";
+        if (self.cpc.rows.size > 0)
+        {
+            message = "Checkpoint " + commandArguments[1] +
+                      " does not exist in this draft. Choose 1-" + self.cpc.rows.size + ".";
+        }
+        self sendLocalChatMessage(message, true);
+        return;
     }
+    self _remember();
+    self.cpc.alternativeBlocked = undefined;
+    self.cpc.overlap = undefined;
+    self.cpc.selected = checkpointIndex;
+    self.cpc.draft = _decode(self.cpc.rows[checkpointIndex]);
+    self.cpc.status =
+        "Editing checkpoint " + (checkpointIndex + 1) + "; confirm/apply with Num Enter";
+    self _save();
 }
 
 // Handle editor-wide commands and reject edits while testing or inserting.
