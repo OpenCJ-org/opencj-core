@@ -44,6 +44,9 @@ The maintained set is:
   the OpenCJ Desert Eagle and RPG, and tutorial or practice variants.
 - `opencj-menus`: IW3 menu syntax, engine behaviour, OpenCJ menu style and
   verification of compiled menus.
+- `cj-movement-mechanics`: CoD4 CJ movement from the engine code: FPS and
+  rounding effects, jumps, landings, strafing, bounces, slides, elevators and
+  RPG pushes, with measured values and OpenCJ detection.
 - `add-opencj-map`: check, describe, clean up, install and pool a community map;
   includes the map-script cleanup rules (preserve playable content while removing
   obsolete hooks).

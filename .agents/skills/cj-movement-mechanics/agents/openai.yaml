@@ -1,0 +1,4 @@
+interface:
+  display_name: "CJ Movement Mechanics"
+  short_description: "Explain and measure CoD4 CoDJumper movement physics for OpenCJ"
+  default_prompt: "Use $cj-movement-mechanics to explain, predict or measure the requested CoDJumper movement."
