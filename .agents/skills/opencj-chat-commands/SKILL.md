@@ -1,0 +1,116 @@
+---
+name: opencj-chat-commands
+description: Add, change, review or explain OpenCJ chat commands (!commands), command-backed settings, aliases and help, and who may run them - permission bits and groups, the admin code unlock, uber-only abilities, moderation commands such as kick, ban, mute and rename, target matching by playerID or name, chat and command limits, the end-of-map vote lock, and moderation posts to Discord. Use for any new or changed command or setting, permission or moderation change, or chat handling. Also use opencj-coding-guidelines for code.
+---
+
+# OpenCJ chat commands and permissions
+
+Players type `!name args` in chat. `server-gsc/opencj/commands_base.gsc` is the
+single registry: the dispatcher, `!help`, the command browser menu and
+permission checks all read `level.commands`, so a registered command needs no
+menu catalogue. Everything a command does runs on the server and must treat
+its arguments as untrusted input (R14).
+
+Read `opencj-coding-guidelines` and the core instructions first. Before
+touching who may run a command, read `docs/reference/permissions.md` in full
+and `.github/instructions/permissions.instructions.md`. Related:
+`docs/reference/ui/commands.md`, `docs/reference/gameplay/chat.md`.
+
+## Registering a command
+
+From `oldschool.gsc`:
+
+```c
+command = openCJ\commands_base::registerCommand("oldschool",
+    "Jump as high as in old school mode. Marks your run unless the next checkpoint " +
+    "allows old school. Usage: !oldschool [on/off]", ::_onCommand, 0, 1);
+openCJ\commands_base::addAlias(command, "os");
+```
+
+`registerCommand(name, help, callback, minArgs, maxArgs, requiredPermission,
+settingName)`:
+
+- `name` is lowercased; the callback runs as `self [[callback]](arguments)`
+  with the words after the command (strings).
+- `help` is the description and usage shown by `!help <name>`, the browser, and
+  when fewer than `minArgs` arguments are given. Write it as one short sentence
+  plus `Usage: !name <required> [optional]`.
+- More than `maxArgs` arguments are dropped **silently**; parse and answer
+  extra arguments yourself if a message matters.
+- `requiredPermission` is a short name from the permission catalogue or
+  undefined (everyone). An unknown name fails closed to uber-only with a
+  warning.
+- Set `cmd.redactArgs = true` when arguments are secret (admin codes, names
+  under moderation); the server log then omits them.
+- Settings: `openCJ\settings::addSettingBool|Int|Float|String(name, ...,
+  help, updateFunc)` registers the `!name` command and stores the value in
+  `playerSettings`; add a short alias with `addAlias`.
+- Register during the feature's `onInit`; aliases registered later appear on
+  the browser's next refresh.
+
+Also add or update the row in `server-gsc/settings_and_commands.csv`
+(name, aliases, type, default, options, description, game, permission).
+
+## Writing the handler
+
+- **Answer the caller** with `self sendLocalChatMessage(text, isError)`; use
+  `iPrintLnBold` only for important run events. Keep replies short; chat lines
+  are guaranteed commands that cost every client.
+- **Check state on the server**: playing or spectating, in a run, not in a
+  demo or the editor, mode allowances, cooldowns. The dispatcher already
+  refuses commands until the player is ready (logged in, settings loaded) and
+  during the end-of-map vote.
+- **Targets**: use `moderation.gsc` `resolveTarget(text)` (playerID, online or
+  offline, or a unique part of an online name; ambiguous matches list IDs) and
+  `canModerate(target)` (not yourself, uber protected). Do not write another
+  name matcher.
+- **Database changes** go through the stored function that repeats the rules
+  under locks (`setPlayerPermissions`, `banPlayer`, `mutePlayer`, ...); map its
+  negative result codes to clear messages, as `banFailureText` does. Use
+  `mysqlAsyncWrite` with a player key and recheck that the player and request
+  are still current after the wait (see `opencj-database`).
+- **Repeated use**: commands a launcher or bind repeats (`!hardtas`) stay silent
+  when nothing changes; overlapping requests from one player are serialized
+  (`beginRequest`/`endRequest` in moderation).
+- **Moderation actions** call `reportAction(action, target, detail, reason)`,
+  which posts to the private Discord moderation channel only (see
+  `opencj-discord`). Kicks and bans need a reason of at most 150 characters.
+
+## Permissions
+
+- Bits live in `playerInformation.permissions`; there are no levels. Bit 0
+  (`uber`) implies everything and is set only in the database. Bits are
+  permanent: never renumber or reuse one; bits 0-30 are usable.
+- Check with `hasPermission("<name>")` or the command's `requiredPermission`.
+  Permissions work only after the admin code was entered in this connection
+  (`adminunlock.gsc`); a locked account is protected by what it holds but
+  cannot use it.
+- Adding or changing a permission or group updates, in one change: the table
+  in `docs/reference/permissions.md`, `loadCatalogue` in `permissions.gsc`
+  (groups too), the commands and checks, SQL bit checks through a new
+  migration with `_<name>Bit` variables, and tests and docs. Then run
+  `python3 -B dev-tools/scripts/test.py portable permissions-unit`.
+- Uber-only abilities are listed in the permissions reference; keep that list
+  current when a command gains one.
+
+## Chat rules to keep
+
+- All chat goes through the mod (`chat.gsc`, `events/playercommand.gsc`), never
+  the engine's own chat or its `$` and `/` admin commands, whatever the case
+  of `say`/`say_team`.
+- Limits: 4 chat lines at once then 1 per 2 seconds; 30 commands per second
+  per player; relayed lines 8 per poll. Do not add paths that bypass them.
+- Muted players and ignore lists apply to local, relayed and Discord chat.
+- A chat line or `!pm` that contains a code-shaped word from an account with
+  permissions is not sent (admin code protection).
+- A hidden (password) server keeps its chat local and off Discord.
+
+## Tests
+
+- `permissions-unit` (portable): table, catalogue, registrations and SQL bits
+  agree.
+- `focused-gsc`: chat allowance, command budget, commands from players who
+  are not ready, admin unlock and code handling, command browser.
+- `permissions-sql`, `admin-codes-sql`, `chat-retention-sql` for database
+  rules. Add a scenario for the abuse case the command must refuse (wrong
+  permission, locked admin, uber target, repeated or overlapping use).

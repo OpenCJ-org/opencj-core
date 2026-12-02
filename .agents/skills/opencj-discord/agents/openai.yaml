@@ -1,0 +1,4 @@
+interface:
+  display_name: "OpenCJ Discord"
+  short_description: "Change what OpenCJ posts to or reads from Discord"
+  default_prompt: "Use $opencj-discord to make the requested Discord change without breaking the silence rules."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "OpenCJ Engine"
+  short_description: "Change, build, test and pin the CoD4x engine and server-ext"
+  default_prompt: "Use $opencj-engine to make and verify the requested engine change."

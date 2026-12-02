@@ -51,6 +51,19 @@ The maintained set is:
   includes the map-script cleanup rules (preserve playable content while removing
   obsolete hooks).
 - `checkpoint-opencj-routes`: developing geometry/draft/route authoring workflow.
+- `opencj-run-modes`: run modes and categories (FPS modes, elevators, any%,
+  halfbeat, hard TAS, old school, tutorial) and every place a mode is wired.
+- `opencj-engine`: cod4x-server, libcod and server-ext changes, natives,
+  builds, test harnesses, probe plugins, engine commits and pins.
+- `opencj-database`: every table and stored routine, SQL from GSC, read-only
+  inspection, migrations, grants and SQL tests.
+- `opencj-chat-commands`: chat commands, settings, permissions, moderation and
+  chat limits.
+- `opencj-discord`: the chat bridge, announcements, moderation channel, host
+  alerts and the rule that hidden servers stay silent.
+
+Skills follow the code: the coding guidelines require updating a skill in the
+same change as the behaviour it describes.
 
 Moving a developing skill into main does not promote its pilots, merge prototype
 tools or establish gameplay acceptance. Resolve project-specific tools, coaching,

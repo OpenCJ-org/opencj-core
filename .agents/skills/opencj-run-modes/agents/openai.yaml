@@ -1,0 +1,4 @@
+interface:
+  display_name: "OpenCJ Run Modes"
+  short_description: "Add or change run modes and keep run categories correct"
+  default_prompt: "Use $opencj-run-modes to add or change the requested run mode everywhere it applies."

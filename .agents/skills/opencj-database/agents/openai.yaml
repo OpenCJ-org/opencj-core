@@ -1,0 +1,4 @@
+interface:
+  display_name: "OpenCJ Database"
+  short_description: "Understand, query and change the OpenCJ database"
+  default_prompt: "Use $opencj-database to answer the database question or make the requested schema or SQL change."

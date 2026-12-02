@@ -1,0 +1,4 @@
+interface:
+  display_name: "OpenCJ Chat Commands"
+  short_description: "Add or change chat commands, settings and permissions"
+  default_prompt: "Use $opencj-chat-commands to add or change the requested command or permission."
