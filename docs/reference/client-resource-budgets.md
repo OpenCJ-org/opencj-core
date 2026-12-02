@@ -133,7 +133,7 @@ has **2,442 configstring slots and 131,072 bytes of text storage**.
 The dedicated server's 4,883-slot table is not the Windows client capacity.
 
 Current direct first-party CoD4 startup contributions are **24 menu names,
-43 shaders, 6 player models, 4 weapons and 11 explicitly precached localized
+44 shaders, 6 player models, 4 weapons and 11 explicitly precached localized
 strings**. These are not complete totals: stock scripts, map scripts, automatic
 registrations and dynamic text add entries. For example, the tracked Phoenix
 map adds one distinct `musicmenu`, making the known menu contribution 25/31
@@ -153,7 +153,7 @@ loops, includes and active game branches; counting textual calls is insufficient
 
 | Resource | Capacity | Current source assessment |
 | --- | ---: | --- |
-| Per-player current HUD bucket | 31 | First-party scenario 25/31, 80.6%; six slots before map HUDs |
+| Per-player current HUD bucket | 31 | First-party scenario 25/31, 80.6%; 26/31 (83.9%) while an old school badge is shown |
 | Per-player archival HUD bucket | 31 | Four persistent plus mode-dependent markers/text; complete peak unknown |
 | Shared script HUD allocation pool | 1,024 | 23 persistent/player; optional HUDs and maps consume the same pool |
 | Compass objectives per player | 16 | Checkpoint pointers can use all 16 |
@@ -176,6 +176,8 @@ The 23 persistent HUD allocations are 19 current and four archival.
 Optional [position HUD](../../server-gsc/opencj/huds/hudposition.gsc) adds four
 current elements; the notification edge pair adds two, giving 25 current.
 Alpha zero does not free a HUD allocation or exclude it from the bucket.
+The [old school](gameplay/old-school.md) run badge is therefore created only while
+a marked run is shown and destroyed when hidden; it is not persistent.
 
 The installer supports up to 32 players. Persistent HUDs alone request
 736/1,024 (71.9%). A source-permitted normal-play scenario with 16 checkpoint
