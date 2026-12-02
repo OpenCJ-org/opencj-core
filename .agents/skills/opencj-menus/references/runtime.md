@@ -296,6 +296,10 @@ long" limit; move very large action blocks into server logic.
 
 ## Build, inspect and verify
 
+Follow the shared build reference, `docs/operations/client-assets.md`, for
+staging, `mod.csv`, backups, the build and deployment; the steps below are the
+menu-specific checks.
+
 1. Stage only the intended inputs in the existing Mod Tools installation and
    run its `makeMod.py`. Read the whole linker output even when the build
    reports success: `Menu load error: <file>, line <n>` and `ERROR:` lines

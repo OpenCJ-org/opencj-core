@@ -4,15 +4,51 @@ Build from reviewed client-mod sources using a compatible Windows CoD4 Mod Tools
 installation. Supply its location explicitly; do not put an operator's paths,
 game configuration or credentials in project files.
 
+This page is the shared build reference for menu, HUD, weapon, skin, icon,
+sound and map-preview work. The skills for those areas point here and add only
+their own checks.
+
+## What a build produces
+
+| Output | Contents | Built from |
+| --- | --- | --- |
+| `mod.ff` | Everything the Mod Tools linker links: menus and menu lists, materials, techsets, models, weapon definitions, sound aliases, effects, localized strings | `client-mod/cod4/` folders named in `makeMod.py` (`FASTFILE_FOLDERS`), selected by the lines of `mod.csv` |
+| `z_opencj.iwd` | Images, weapon files and license notices (`ARCHIVE_FOLDERS`) | `client-mod/cod4/images`, `weapons`, `licenses` |
+
+- An asset reaches `mod.ff` only through its `mod.csv` line (`menufile,`,
+  `material,`, `xmodel,`, `weapon,` and so on). A new material's images ship
+  in the IWD as well.
+- Everything in `mod.ff` is loaded by the server and every client from map
+  load, owned or not, so new entries count against the
+  [client resource budgets](../reference/client-resource-budgets.md).
+- Generated artwork comes from `client-mod/source/build_*.py` with editable
+  sources in `client-mod/assets/`; keep generator inputs, outputs and
+  attribution together.
+- Map fastfiles (`<map>.ff`, `<map>_load.ff`) are built separately; see the
+  map skills. Rebuilding a map does not rebuild `mod.ff`.
+
 ## Build and compare
 
-1. Stage only the intended source changes in a separate build directory.
+1. Read the private operator notes for the Mod Tools installation, the
+   private build folder and the deployment destinations. Do not guess them.
+2. Stage only the intended source changes in a separate build directory.
    Preserve custom tool files and use the installation's existing makeMod.py.
-2. Generate artwork with the documented dependencies and retain component and
+   Add `mod.csv` lines for new assets; keep installation-only entries.
+3. Before replacing a compiled `mod.ff` or IWD anywhere, keep a private copy of
+   the previous one for comparison and rollback.
+4. Generate artwork with the documented dependencies and retain component and
    third-party license files in the final package.
-3. Inspect the compiled fastfile and IWD, not only the source. Compare changed
-   assets, menu definitions, material/image references and package membership.
-4. Retain rollback copies privately. Keep source, scripts, native executable
+5. Read the whole linker output. The linker prints `done` and writes a
+   fastfile even after `Menu load error` or `ERROR:` lines, and an asset with an
+   error is silently left out. Use only outputs from a build that reports
+   success and has no error lines.
+6. Inspect the compiled fastfile and IWD, not only the source. Dump the changed
+   asset types with Unlinker (`--include-assets <types> --output-folder
+   <private dir>`) and compare with the previous build: changed assets, menu
+   definitions, material/image references, package membership and anything
+   that should not have changed. Run the compiled checks in the test catalogue
+   that cover the change.
+7. Retain rollback copies privately. Keep source, scripts, native executable
    and client assets from compatible revisions.
 
 The Windows helper requires explicit installation arguments:

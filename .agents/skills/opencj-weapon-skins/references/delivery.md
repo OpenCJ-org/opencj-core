@@ -89,6 +89,10 @@ A colour variant needs its own colour map: lit models ignore `colorTint`.
 
 ## Build and deployment checklist
 
+The shared build reference, `docs/operations/client-assets.md`, covers what
+goes into `mod.ff` and the IWD, staging, backups, linker output and compiled
+inspection. This checklist adds the skin-specific steps.
+
 1. Generate or convert assets; inspect textures at full size and at mip 1–2.
 2. Render offline previews on the real mesh (`render_model`) from both sides and
    from the first-person direction; state what offline renders cannot show

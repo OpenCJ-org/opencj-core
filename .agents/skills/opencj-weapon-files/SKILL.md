@@ -113,7 +113,8 @@ OpenCJ. Read opencj-weapons.md before designing push changes.
 3. Edit with a structure-aware script, not a text replacement that can match a
    value elsewhere. Keep the single-line format and remove empty keys first if
    the file grows.
-4. Build mod.ff with the existing Mod Tools build, verify the weapon loads
+4. Build mod.ff with the existing Mod Tools build following the shared build
+   reference (`docs/operations/client-assets.md`), verify the weapon loads
    (no `defaultweapon_mp` fallback, no link warning), then test in game:
    firing rate, raise/drop timing, RPG push and HUD. Record unverified
    behaviour as unverified.

@@ -49,9 +49,10 @@ To add a preview:
 5. Follow the client resource review rule
    (`.github/instructions/client-resources.instructions.md`). Every preview adds
    an image and material to the client mod.
-6. Build with the existing Windows Mod Tools `makeMod.py`. Inspect the compiled
-   fastfile and IWD. Deploy following `docs/operations/client-assets.md`, the
-   operator's restart rules and the user's Windows client copy.
+6. Build with the existing Windows Mod Tools `makeMod.py` following the shared
+   build reference, `docs/operations/client-assets.md`. Inspect the compiled
+   fastfile and IWD. Deploy following the same page, the operator's restart
+   rules and the user's Windows client copy.
 
 A client-mod change reaches every player. Ask whether to ship the preview now or
 with the next client release; until then the pool shows the fallback image.
