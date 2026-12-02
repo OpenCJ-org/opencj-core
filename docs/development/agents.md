@@ -44,7 +44,9 @@ The maintained set is:
   the OpenCJ Desert Eagle and RPG, and tutorial or practice variants.
 - `opencj-menus`: IW3 menu syntax, engine behaviour, OpenCJ menu style and
   verification of compiled menus.
-- `map-script-cleanup`: preserve playable content while removing obsolete hooks.
+- `add-opencj-map`: check, describe, clean up, install and pool a community map;
+  includes the map-script cleanup rules (preserve playable content while removing
+  obsolete hooks).
 - `checkpoint-opencj-routes`: developing geometry/draft/route authoring workflow.
 
 Moving a developing skill into main does not promote its pilots, merge prototype

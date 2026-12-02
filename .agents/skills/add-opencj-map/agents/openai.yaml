@@ -1,0 +1,4 @@
+interface:
+  display_name: "Add OpenCJ Map"
+  short_description: "Check, clean up, install and pool a CoDJumper map"
+  default_prompt: "Use $add-opencj-map to add the named map to OpenCJ, checking the package first."

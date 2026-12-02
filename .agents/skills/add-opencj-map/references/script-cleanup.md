@@ -1,11 +1,9 @@
----
-name: map-script-cleanup
-description: Clean up CoD4 CoDJumper map GSC scripts for OpenCJ, removing obsolete mod integration and private perks while preserving secrets, scripted movement, route geometry, props and mapper credits. Use for map-script fixes and cleanup batches, not map creation or checkpoint authoring.
----
-
 # Map script cleanup
 
-Apply the established OpenCJ cleanup rules to the named maps. The objective is compatible, maintainable map behavior, with the mapper's playable content preserved.
+Step 5 of [adding a map](../SKILL.md), also used on its own for cleanup batches
+of maps that are already installed. Apply the established OpenCJ cleanup rules
+to the named maps. The objective is compatible, maintainable map behavior, with
+the mapper's playable content preserved.
 
 ## Establish the source and behavior
 
