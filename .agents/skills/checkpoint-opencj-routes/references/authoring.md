@@ -114,10 +114,14 @@ client that can create records.
 
 Rendered triangle centers can seed probes, but neither their normals nor
 surface IDs establish route membership. One seed per rendered surface can miss
-disconnected pieces, and one detected rectangle can omit legitimate wings.
-Probe the intended landing center and relevant edges/components, verify
-support, and group its accepted convex pieces. Keep geometric candidate IDs
-separate from route checkpoint numbers.
+disconnected pieces. After detection, audit the landing's usable floor around
+blocking walls: the returned rectangle can omit a connected wing. A shared
+floor brush does not prove connectivity, since walls may split it. Probe the
+relevant centers, edges and openings; judge narrow strips using actual player
+collision and clearance, not plan-view width alone. When the connected pieces
+around a wall belong to one landing, represent them as supported convex
+alternatives of the same checkpoint; never span walls or void with a convex
+hull. Keep geometric candidate IDs separate from route checkpoint numbers.
 
 Record failures and ambiguous coverage rather than widening a rejected
 rectangle. Check encode/decode and the actual draft reader in the engine.
