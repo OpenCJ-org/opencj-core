@@ -1,7 +1,8 @@
 #include openCJ\util;
 
-// Tutorial-mode fixture: the tutorial save flag and the native auto-FPS script
-// API on a test client. Needs an engine built with server-ext/opencj_autofps.cpp.
+// Tutorial-mode fixture: the tutorial save flag, the native auto-FPS script API
+// and the RPG push on test clients. Needs an engine built with
+// server-ext/opencj_autofps.cpp and the per-player RPG push.
 // Test clients never send movement commands through the engine hook, so this
 // cannot observe a chosen FPS; tutorial-autofps-engine.cpp tests the rule
 // itself. Neither proves that a real game client applies com_maxfps.
@@ -13,10 +14,13 @@ main()
     }
     level.tutorialChecks = 0;
     level.tutorialFailures = 0;
+    // Weapons can only be precached before the first wait.
+    precacheItem("rpg_mp");
 
     checkSaveFlag();
     wait 1;
     checkAutoFPSOnTestClient();
+    checkRPGPush();
 
     printf("TUTORIAL MODE COMPLETE failures=" + level.tutorialFailures +
            " checks=" + level.tutorialChecks + "\n");
@@ -59,6 +63,119 @@ checkAutoFPSOnTestClient()
     check(player setAutoFPSEnabled(false), "disabling auto FPS succeeds");
     check(player getAutoFPS() == 0, "disabled auto FPS reports 0");
     checkCheckpointProjection(player);
+}
+
+// Tutorial runs push harder when the RPG fires (64 units/s stock, 85 in tutorial
+// runs). A test client standing on the ground fires the real RPG; its velocity on
+// the firing frame is compared with the push speed. Test clients keep a level
+// view, so this measures the horizontal push; looking down uses the same engine
+// code with a different aim direction.
+checkRPGPush()
+{
+    player = addTestClient();
+    wait 0.2;
+    check(isDefined(player), "RPG test client available");
+    if (!isDefined(player))
+    {
+        return;
+    }
+    spawnpoints = getEntArray("mp_dm_spawn", "classname");
+    check(spawnpoints.size > 0, "stock map provides a player spawn");
+    if (spawnpoints.size == 0)
+    {
+        return;
+    }
+    spawnHeightUnits = 32;
+    groundOrigin = spawnpoints[0].origin + (0, 0, spawnHeightUnits);
+
+    player.sessionTeam = "allies";
+    player.sessionState = "playing";
+    player.pers["team"] = "allies";
+    player spawn(groundOrigin, (0, 0, 0));
+    player botStop();
+    player takeAllWeapons();
+    player giveWeapon("rpg_mp");
+    player giveMaxAmmo("rpg_mp");
+    player setSpawnWeapon("rpg_mp");
+    player botWeapon("rpg_mp");
+    // Controls stay unfrozen so the test client's fire button reaches the weapon.
+    player freezeControls(false);
+    raiseSeconds = 2;
+    wait raiseSeconds;
+
+    checkPushMeasurement(player, groundOrigin);
+    checkPushLimits(player);
+    checkPushFollowsRunMode(player);
+}
+
+checkPushMeasurement(player, groundOrigin)
+{
+    // Speeds are whole units/s after the engine's velocity rounding; allow for
+    // float printing, not for a different push.
+    toleranceUnitsPerSecond = 0.5;
+
+    check(player getRPGPushSpeed() == 64, "a new player starts with the stock RPG push");
+    pushed = player measureRPGPush(groundOrigin);
+    check(abs(pushed - 64) < toleranceUnitsPerSecond,
+          "stock push moves the shooter back 64 units/s (measured " + pushed + ")");
+
+    check(player setRPGPushSpeed(85), "push speed 85 is accepted");
+    pushed = player measureRPGPush(groundOrigin);
+    check(abs(pushed - 85) < toleranceUnitsPerSecond,
+          "push speed 85 moves the shooter back 85 units/s (measured " + pushed + ")");
+}
+
+checkPushLimits(player)
+{
+    check(!player setRPGPushSpeed(-1), "a negative push speed is refused");
+    check(!player setRPGPushSpeed(1001), "a push speed above 1000 is refused");
+    check(player getRPGPushSpeed() == 85, "refused speeds keep the previous push");
+}
+
+// Every run mode change sets the push at once, and a new player in the slot
+// never keeps the previous player's push.
+checkPushFollowsRunMode(player)
+{
+    player openCJ\tutorial::setTutorialRun(false);
+    check(player getRPGPushSpeed() == 64, "a loaded normal run uses the stock push");
+    player openCJ\tutorial::setTutorialRun(true);
+    check(player getRPGPushSpeed() == 85, "a loaded tutorial run uses the stronger push");
+
+    player.tutorialNextRunMode = false;
+    player openCJ\tutorial::onRunCreated();
+    check(player getRPGPushSpeed() == 64, "switching to a new normal run restores the stock push");
+    player.tutorialNextRunMode = true;
+    player openCJ\tutorial::onRunCreated();
+    check(player getRPGPushSpeed() == 85, "a new tutorial run gets the stronger push");
+
+    player player_onconnect();
+    check(player getRPGPushSpeed() == 64, "a player connecting to the slot gets the stock push");
+}
+
+// Fires one rocket while standing still and returns the shooter's speed against
+// the view direction on the frame the rocket leaves (units/s). Ground friction
+// only acts from the next movement frame on.
+measureRPGPush(groundOrigin)
+{
+    settleSeconds = 1;
+    fireTimeoutMs = 2000;
+    pollSeconds = 0.05;
+
+    self setOrigin(groundOrigin);
+    self setVelocity((0, 0, 0));
+    self setWeaponAmmoClip("rpg_mp", 1);
+    wait settleSeconds;
+
+    aimForward = anglesToForward(self getPlayerAngles());
+    self botAction("+fire");
+    deadlineMs = getTime() + fireTimeoutMs;
+    while (self getWeaponAmmoClip("rpg_mp") > 0 && getTime() < deadlineMs)
+    {
+        wait pollSeconds;
+    }
+    velocity = self getVelocity();
+    self botAction("-fire");
+    return -1 * vectorDot(velocity, aimForward);
 }
 
 check(passed, label)
