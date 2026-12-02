@@ -8,7 +8,7 @@ added over time.
 
 ## Runs and rankings
 - Timed runs with checkpoints along the way, and several routes per map, such as easy, inter and hard
-- Leaderboards per route, filterable by FPS mode (125, mix, hax), elevators, shortcuts, halfbeat and TAS
+- Leaderboards per route, filterable by FPS mode (125, standard, hax), elevators, shortcuts, halfbeat and TAS
 - Challenges in tiers: completed challenges earn points, and the Top 10 ranks the most skilled players
 - Save and load positions, with a save history to go back to earlier saves
 
