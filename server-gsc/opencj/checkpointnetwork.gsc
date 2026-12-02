@@ -1282,6 +1282,7 @@ sameCheckpoint(firstCheckpoint, secondCheckpoint)
         return false;
     }
     if(firstCheckpoint.allowEle != secondCheckpoint.allowEle ||
+       firstCheckpoint.allowOldSchool != secondCheckpoint.allowOldSchool ||
        firstCheckpoint.allowSave != secondCheckpoint.allowSave ||
        firstCheckpoint.onGround != secondCheckpoint.onGround)
     {

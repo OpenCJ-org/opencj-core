@@ -42,6 +42,7 @@ noclip,ufo,N/A,N/A,"[speed] min 10, max 120",Enable noclip or ufo with an option
 speedmode,-,N/A,N/A,[value|true/false yes/no on/off],Enable speedmode. This will pause your run.,-,0,,,,,,,,,
 org,-,N/A,N/A,N/A,Show your current position,-,0,,,,,,,,,
 hardtas,-,N/A,N/A,[true/false yes/no on/off],Mark your current run as using hard TAS. Save position for this to take effect.,-,0,,,,,,,,,
+oldschool,os,N/A,N/A,[true/false yes/no on/off],"Jump as high as in old school mode (64). Temporary where the next checkpoint allows it; otherwise it marks your run, which only loading an earlier save removes.",cod4,0,,,,,,,,,
 vote,v,N/A,N/A,<map mapName|extend|yes|no>,"Vote for a map, extend time or register your vote.",-,0,,,,,,,,,
 mute,-,N/A,N/A,<playerName> [time in m/h/d],"Mute a player for a specific time period or the end of their session.
 This also hides the player from everyone.",-,mute,,,,,,,,,

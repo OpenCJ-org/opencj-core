@@ -20,7 +20,7 @@ onPlayerLogin()
 }
 
 // Persist this run's finish; a delayed reply must not finish a replacement run.
-onRunFinished(cp, filterStr)
+onRunFinished(cp, filterStr, usedOldSchool)
 {
     if(self isRunFinished() || !self hasRunID() || self openCJ\cheating::isCheating())
     {
@@ -39,6 +39,10 @@ onRunFinished(cp, filterStr)
     {
         filterStr = self finishSettings();
     }
+    if(!isDefined(usedOldSchool))
+    {
+        usedOldSchool = self openCJ\oldSchool::isOldSchoolRun();
+    }
 
     // A tutorial finish must be marked first so it can never enter rankings.
     if(self openCJ\tutorial::isTutorialRun())
@@ -53,6 +57,18 @@ onRunFinished(cp, filterStr)
             self iPrintLnBold("Could not save this tutorial finish. Try finishing again.");
             return false;
         }
+    }
+
+    // Like the tutorial mark, the category must be stored before the finish can rank.
+    categoryStored = self openCJ\oldSchool::storeFinishCategory(runID, instanceNumber, usedOldSchool);
+    if(!self openCJ\runStorage::isCurrent(runID, instanceNumber))
+    {
+        return false;
+    }
+    if(!categoryStored)
+    {
+        self iPrintLnBold("Could not save this finish. Try finishing again.");
+        return false;
     }
 
     query = "SELECT runFinished(" + runID + ", " + checkpointID + ", " + filterStr + ", " +

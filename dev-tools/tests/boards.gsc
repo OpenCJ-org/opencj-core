@@ -33,6 +33,7 @@ prepareBoard()
     self.currentBoard["filter"]["any"] = 1;
     self.currentBoard["filter"]["hb"] = 1;
     self.currentBoard["filter"]["tas"] = 1;
+    self.currentBoard["filter"]["os"] = 1;
     self.currentBoard["filter"]["fps"] = "any";
     self.currentBoard["routes"][0] = "Fixture route";
     self.currentBoard["sortBy"] = "time";
@@ -64,6 +65,7 @@ leaderboardRow()
     row[9] = "1";                   // Halfbeat.
     row[10] = "0";                  // Hard TAS.
     row[11] = "901";                // Playback run ID.
+    row[12] = "1";                  // Old school.
     return row;
 }
 
@@ -126,8 +128,17 @@ verifyLeaderboardRows()
     check(self.currentBoard["cols"][0]["date"] == "2026-01-02 03:04:05" &&
           self.currentBoard["cols"][0]["fps"] == "Standard", "date and FPS label decode");
     check(self.currentBoard["cols"][0]["ele"] == "X" && self.currentBoard["cols"][0]["any"] == "^7" &&
-          self.currentBoard["cols"][0]["hb"] == "X" && self.currentBoard["cols"][0]["tas"] == "^7",
+          self.currentBoard["cols"][0]["hb"] == "X" && self.currentBoard["cols"][0]["tas"] == "^7" &&
+          self.currentBoard["cols"][0]["os"] == "X",
           "run classifications decode separately");
+    check(isSubStr(self.fixtureQuery, " AND pr.oldschool <= 1"),
+          "allowing old school in the filter includes old school runs");
+    self.currentBoard["filter"]["os"] = 0;
+    self.fixtureRows[0] = leaderboardRow();
+    self openCJ\menus\board_base::updateBoard();
+    check(isSubStr(self.fixtureQuery, " AND pr.oldschool <= 0"),
+          "the default old school filter excludes old school runs");
+    self.currentBoard["filter"]["os"] = 1;
     check(self.currentBoard["demoRunIDs"][0] == 901, "visible row retains its playback run ID");
     check(self.currentBoard["cols"][9]["nr"] == -1 && self.currentBoard["cols"][9]["name"] == "",
           "unused menu slots are cleared");
@@ -310,7 +321,7 @@ verifyRunRows()
     self.login_playerID = 7;
     level.mapid_mapID = 1;
     self.fixtureRows[0] = runRow("901", "Fixture run", 160); // Elevate and halfbeat.
-    self.fixtureRows[1] = runRow("902", "", 832); // Tutorial, any percent and hard TAS.
+    self.fixtureRows[1] = runRow("902", "", 1856); // Tutorial, any percent, hard TAS, old school.
     self openCJ\menus\board_base::updateBoard();
 
     check(self.currentBoard["nrTotalEntries"] == 13 && self.currentBoard["nrEntriesThisPage"] == 2,
@@ -333,16 +344,20 @@ verifyRunRows()
     check(self.currentBoard["cols"][0]["ele"] == "X"
           && self.currentBoard["cols"][0]["hb"] == "X"
           && self.currentBoard["cols"][0]["any"] == "^7"
-          && self.currentBoard["cols"][0]["tas"] == "^7",
+          && self.currentBoard["cols"][0]["tas"] == "^7"
+          && self.currentBoard["cols"][0]["os"] == "^7",
           "ordinary run flags decode independently");
     check(self.currentBoard["cols"][1]["ele"] == "^7"
           && self.currentBoard["cols"][1]["hb"] == "^7"
           && self.currentBoard["cols"][1]["any"] == "X"
-          && self.currentBoard["cols"][1]["tas"] == "X",
+          && self.currentBoard["cols"][1]["tas"] == "X"
+          && self.currentBoard["cols"][1]["os"] == "X",
           "tutorial run retains its other classifications");
     check(self.currentBoard["cols"][9]["nr"] == -1 && self.currentBoard["cols"][9]["name"] == "",
           "unused run slots are cleared");
     check(self.fixtureQueryMenu == "board", "run query uses board ownership");
+    check(isSubStr(self.fixtureQuery, "(a.flags & 1024) <= 1024"),
+          "runs board filter reads the old school save flag");
 
     self.fixtureRows = undefined;
     result = self openCJ\menus\runsboard::fetchUpdatedData();

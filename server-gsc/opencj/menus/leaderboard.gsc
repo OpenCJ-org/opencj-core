@@ -104,7 +104,8 @@ buildLeaderboardQuery(finishCheckpointIDs)
     fpsModes = openCJ\menus\board_base::getFPSModeStr(self.currentBoard["filter"]["fps"]);
 
     query = "SELECT a.totalNr, b.playerName, a.timePlayed, a.explosiveJumps, a.loadCount,"
-                + " a.finishTimeStamp, r.FPSMode, r.ele, r.anyPct, r.hb, r.hardTAS, a.runID "
+                + " a.finishTimeStamp, r.FPSMode, r.ele, r.anyPct, r.hb, r.hardTAS, a.runID,"
+                + " r.oldschool "
             + "FROM ("
                 + "SELECT COUNT(*) OVER() AS totalNr, a.* "
                 + "FROM ("
@@ -121,6 +122,7 @@ buildLeaderboardQuery(finishCheckpointIDs)
                         + " AND pr.anyPct <= " + self.currentBoard["filter"]["any"]
                         + " AND pr.hb <= " + self.currentBoard["filter"]["hb"]
                         + " AND pr.hardTAS <= " + self.currentBoard["filter"]["tas"]
+                        + " AND pr.oldschool <= " + self.currentBoard["filter"]["os"]
                         + " AND pr.tutorial = 0"
                         + " AND pr.FPSMode IN " + fpsModes
                 + ") a "
@@ -130,7 +132,7 @@ buildLeaderboardQuery(finishCheckpointIDs)
                 + " OFFSET " + pageOffset
             + ") a "
             + "INNER JOIN playerDisplayNames b ON a.playerID = b.playerID "
-            + "INNER JOIN (SELECT runID, FPSMode, ele, anyPct, hb, hardTAS FROM playerRuns) r"
+            + "INNER JOIN (SELECT runID, FPSMode, ele, anyPct, hb, hardTAS, oldschool FROM playerRuns) r"
                 + " ON r.runID = a.runID "
             + "ORDER BY " + sortClause + ", a.runID ASC, a.cpID ASC";
     return query;
@@ -181,6 +183,7 @@ leaderboardColumns(row, itemNumber)
     anyPercentColumn = 8;
     halfbeatColumn = 9;
     hardTASColumn = 10;
+    oldSchoolColumn = 12;
 
     columns = [];
     columns["nr"] = itemNumber;
@@ -194,6 +197,7 @@ leaderboardColumns(row, itemNumber)
     columns["any"] = xOrEmpty(int(row[anyPercentColumn]));
     columns["hb"] = xOrEmpty(int(row[halfbeatColumn]));
     columns["tas"] = xOrEmpty(int(row[hardTASColumn]));
+    columns["os"] = xOrEmpty(int(row[oldSchoolColumn]));
     return columns;
 }
 
@@ -211,6 +215,7 @@ emptyLeaderboardColumns()
     columns["any"] = false;
     columns["hb"] = false;
     columns["tas"] = false;
+    columns["os"] = false;
     return columns;
 }
 

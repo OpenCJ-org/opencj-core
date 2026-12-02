@@ -159,6 +159,7 @@ refreshGameplayRoutes()
         player.checkpoints_checkpoint = currentCheckpoint;
         player.route = openCJ\checkpoints::getRouteNameForCheckpoint(currentCheckpoint);
         player openCJ\elevate::_updateAllowEle();
+        player openCJ\oldSchool::refresh();
         for (j = 0; j < player.checkpoints_passed.size; j++)
         {
             player.checkpoints_passed[j] =
@@ -369,7 +370,7 @@ addCheckpointStatements(statements, entry, areaIndex, existingId, mapID, routeID
     values = "x=" + int(origin[0]) + ",y=" + int(origin[1]) + ",z=" + int(origin[2]) +
              ",radius=NULL,elevate=" + int(checkpoint.allowEle) +
              ",allowSave=" + int(checkpoint.allowSave) + ",onGround=" + int(checkpoint.onGround) +
-             ",finishRouteID=" + finishRouteIdSql;
+             ",oldschool=" + int(checkpoint.allowOldSchool) + ",finishRouteID=" + finishRouteIdSql;
     if (isDefined(existingId))
     {
         statements[statements.size] = openCJ\checkpointOperation::statement(
@@ -663,7 +664,7 @@ unchangedPublished(entries, existingAreas)
     }
     areaRows = self openCJ\checkpointOperation::query(
         "SELECT a.vertices,a.allowDoubleRPG,c.onGround,c.finishRouteID,c.allowSave," +
-        "c.elevate,a.platformRef,a.heightAbove,r.routeName " +
+        "c.elevate,a.platformRef,a.heightAbove,r.routeName,c.oldschool " +
         "FROM checkpointAreas a " +
         "JOIN checkpoints c ON c.cpID=a.cpID " +
         "LEFT JOIN routes r ON r.routeID=c.finishRouteID " +
@@ -684,13 +685,15 @@ unchangedPublished(entries, existingAreas)
         storedPlatformRef = areaRows[i][6];
         storedHeightAbove = float(areaRows[i][7]);
         storedRouteName = areaRows[i][8];
+        storedAllowOldSchool = int(areaRows[i][9]);
         checkpoint = entries[i].cp;
         if(!isDefined(storedPoints) || storedPoints.size != entries[i].points.size ||
            storedDoubleRpg != int(checkpoint.double) || storedOnGround != int(checkpoint.onGround))
         {
             return false;
         }
-        if(storedAllowSave != int(checkpoint.allowSave) || storedAllowEle != int(checkpoint.allowEle))
+        if(storedAllowSave != int(checkpoint.allowSave) || storedAllowEle != int(checkpoint.allowEle) ||
+           storedAllowOldSchool != int(checkpoint.allowOldSchool))
         {
             return false;
         }

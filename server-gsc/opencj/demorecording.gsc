@@ -53,6 +53,7 @@ _initConstants()
     level.demoModes.elevators = 2;
     level.demoModes.halfbeat = 4;
     level.demoModes.hardTAS = 8;
+    level.demoModes.oldSchool = 16;
 }
 
 onConnect()
@@ -350,7 +351,8 @@ uploadCandidate(runID, frameCount)
     query = "INSERT INTO demoRuns(" +
             "runID,mapID,routeID,FPSMode,modeMask,timePlayed,explosiveJumps,frameCount)" +
             " SELECT r.runID,r.mapID,c.finishRouteID,r.FPSMode," +
-            "r.anyPct+2*r.ele+4*r.hb+8*r.hardTAS," + "s.timePlayed,s.explosiveJumps," + frameCount +
+            "r.anyPct+2*r.ele+4*r.hb+8*r.hardTAS+16*r.oldschool," +
+            "s.timePlayed,s.explosiveJumps," + frameCount +
             " FROM playerRuns r" + " JOIN checkpoints c ON c.cpID=r.finishcpID" +
             " JOIN checkpointStatistics s ON s.runID=r.runID AND s.cpID=r.finishcpID" +
             " WHERE r.runID=" + runID + " AND r.finishTimeStamp IS NOT NULL";
