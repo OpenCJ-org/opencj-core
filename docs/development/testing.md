@@ -298,6 +298,13 @@ and cleanup after the visible set shrinks. Observation hooks forward material,
 waypoint and platform-center calls to the real engine methods. This checks
 server behavior and selected materials; it does not inspect client rendering.
 
+The HUD-display fixture observes the native command boundary only in its private
+script copy. It checks rapid 333/250/125 FPS-overlay changes sent reliably to the
+player and followers, follow/spawn/free-spectator refreshes, and suppression of
+unchanged values. It does not prove real-client rendering or recovery from packet
+loss. FPS classification, history and the existing 200 ms fallback debounce are
+unchanged by the overlay transport checks.
+
 ### Checkpoint publication
 
 Run `python3 -B dev-tools/tests/run-checkpoint-publication.py` to exercise real GSC

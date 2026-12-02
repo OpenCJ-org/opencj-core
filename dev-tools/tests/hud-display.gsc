@@ -32,6 +32,7 @@ main()
     player openCJ\huds\hudFps::onPlayerConnect();
     player openCJ\huds\hudSpectatorList::onPlayerConnected();
     player verifyFpsPreferences();
+    player verifyFpsDelivery();
     player verifyPositionRows();
     player verifySpectatorLimits();
     finish();
@@ -56,6 +57,105 @@ verifyFpsPreferences()
     check(openCJ\settings::parseSettingValue(level.settings["fpshud"], "0") == 0 &&
               openCJ\settings::parseSettingValue(level.settings["fpshud"], "1") == 1,
           "old saved FPS preferences retain meanings");
+}
+
+// Check the real delivery boundary; transport observation only wraps the fixture copy.
+verifyFpsDelivery()
+{
+    viewer = addTestClient();
+    wait 0.2;
+    check(isDefined(viewer), "FPS spectator connected");
+    if (!isDefined(viewer))
+    {
+        return;
+    }
+    viewer.FPS = 250;
+    viewer.isFirstSpawn = false;
+    viewer openCJ\huds\base::onPlayerConnect();
+    viewer openCJ\huds\hudFps::onPlayerConnect();
+
+    self.sessionTeam = "allies";
+    self.sessionState = "playing";
+    self spawn((0, 0, 700), (0, 0, 0));
+    self freezeControls(true);
+    viewer spawn((64, 0, 700), (0, 0, 0));
+    viewer.sessionTeam = "spectator";
+    viewer.sessionState = "spectator";
+    viewer.spectatorClient = self getEntityNumber();
+    wait 0.1;
+
+    self.testHudCommands = [];
+    viewer.testHudCommands = [];
+    self openCJ\huds\hudFps::onFPSChanged(333);
+    self openCJ\huds\hudFps::onFPSChanged(250);
+    self openCJ\huds\hudFps::onFPSChanged(125);
+    self verifyFpsSequence();
+    viewer verifyFpsSequence();
+
+    self openCJ\huds\hudFps::onFPSChanged(125);
+    check(self.testHudCommands.size == 3 && viewer.testHudCommands.size == 3,
+          "identical FPS does not queue duplicate reliable updates");
+
+    viewer.testHudCommands = [];
+    self.FPS = 333;
+    viewer openCJ\huds\hudFps::onSpectatorClientChanged(self);
+    check(viewer.testHudCommands.size == 1 && viewer.testHudCommands[0].reliable &&
+          viewer.hud["fps"].lastText == "333",
+          "changing spectator target refreshes FPS reliably");
+
+    viewer.testHudCommands = [];
+    viewer.FPS = 250;
+    // Clearing forceSpectatorClient alone leaves ordinary following active.
+    // Use the same native stop-following transition as the game's camera controls.
+    viewer followPlayer(-1);
+    check(viewer.spectatorClient == -1 && viewer.classname == "player",
+          "viewer has actually returned to free spectating");
+    viewer openCJ\huds\hudFps::onSpawnPlayer();
+    check(viewer.testHudCommands.size == 1 && viewer.testHudCommands[0].reliable &&
+          viewer.hud["fps"].lastText == "250",
+          "spawn refreshes FPS reliably");
+
+    viewer.testHudCommands = [];
+    viewer openCJ\huds\hudFps::onFPSChanged(125);
+    check(viewer.testHudCommands.size == 1 && viewer.testHudCommands[0].reliable &&
+          viewer.hud["fps"].lastText == "125",
+          "free spectator FPS changes are reliable");
+}
+
+verifyFpsSequence()
+{
+    check(self.testHudCommands.size == 3, "rapid FPS changes all reach the delivery boundary");
+    if (self.testHudCommands.size != 3)
+    {
+        return;
+    }
+    expectedFPS = [];
+    expectedFPS[0] = 333;
+    expectedFPS[1] = 250;
+    expectedFPS[2] = 125;
+    prefix = "d " + self.hud["fps"].configstringIndex + " ";
+    for (index = 0; index < expectedFPS.size; index++)
+    {
+        command = self.testHudCommands[index];
+        check(command.text == prefix + expectedFPS[index] && command.reliable,
+              "FPS " + expectedFPS[index] + " is sent reliably");
+    }
+    check(self.testHudCommands[2].time == self.testHudCommands[0].time,
+          "rapid FPS updates add no script delay");
+}
+
+recordServerCommand(text, reliable)
+{
+    if (!isDefined(self.testHudCommands))
+    {
+        self.testHudCommands = [];
+    }
+    command = spawnStruct();
+    command.text = text;
+    command.reliable = reliable;
+    command.time = getTime();
+    self.testHudCommands[self.testHudCommands.size] = command;
+    self SV_GameSendServerCommand(text, reliable);
 }
 
 verifyPositionRows()

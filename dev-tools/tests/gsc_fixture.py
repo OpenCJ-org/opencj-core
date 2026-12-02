@@ -369,6 +369,18 @@ def install_observation_hooks(mod, fixture_name):
                 ((r"openCJ\\mySQL::mysqlAsyncMenuQuery\s*\(", r"openCJ\platformTest::boardQuery("),),
             )
         )
+    if fixture_name == "hud-display.gsc":
+        targets.append(
+            (
+                "opencj/huds/infinitehuds.gsc",
+                (
+                    (
+                        r"\bSV_GameSendServerCommand\s*\(",
+                        r"openCJ\platformTest::recordServerCommand(",
+                    ),
+                ),
+            )
+        )
     if fixture_name == "admin-unlock.gsc":
         # The unlock fixture also watches what chat would send.
         targets.append(hooks["chat-limits.gsc"])

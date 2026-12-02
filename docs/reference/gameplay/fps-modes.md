@@ -25,6 +25,16 @@ mode loads them back to their last save instead of changing the run.
 3. **Fast frames.** The engine checks every command, so FPS used for only a few
    frames (for example while gliding up a bounce) is caught. This is described below.
 
+## FPS overlay delivery
+
+The OpenCJ FPS overlay uses the current reported FPS, with the stable measured
+average as its fallback. Changed values are sent reliably to the player and
+their spectators. Optional commands can be discarded under queue pressure while
+the HUD still caches their text, leaving an old value on screen. Reliable
+configstring delivery retains the latest value and coalesces unsent changes.
+Rapid reported changes add no script delay; identical text is still deduplicated. This does not change run classification, fast-frame
+detection, FPS history, or the measured fallback's 0.2-second stability check.
+
 ## Fast-frame rules
 
 The engine measures the frame time it actually simulated for each command of a

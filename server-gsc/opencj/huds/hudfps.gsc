@@ -24,18 +24,23 @@ onPlayerConnect()
 
 onFPSChanged(newFPS)
 {
+    // Optional commands can be discarded under queue pressure, but the HUD text is cached.
+    // Reliable configstring commands retain the latest value and coalesce unsent changes.
     newFPSText = "" + newFPS;
     if (self.sessionState == "playing")
     {
         specsAndSelf = self getSpectatorList(true);
         for(i = 0; i < specsAndSelf.size; i++)
         {
-            specsAndSelf[i].hud[specsAndSelf[i].fpsHudName] openCJ\huds\infiniteHuds::setInfiniteHudText(newFPSText, specsAndSelf[i], false);
+            viewer = specsAndSelf[i];
+            viewer.hud[viewer.fpsHudName] openCJ\huds\infiniteHuds::setInfiniteHudText(
+                newFPSText, viewer, true);
         }
     }
-    else if ((self.spectatorClient == -1) && (self.classname == "player")) // Gets called early, need to check before setting the text otherwise it won't show by the time you spawn in
+    // Early callbacks arrive before the first spawn has made this a player entity.
+    else if ((self.spectatorClient == -1) && (self.classname == "player"))
     {
-        self.hud[self.fpsHudName] openCJ\huds\infiniteHuds::setInfiniteHudText(newFPSText, self, false);
+        self.hud[self.fpsHudName] openCJ\huds\infiniteHuds::setInfiniteHudText(newFPSText, self, true);
     }
 }
 
@@ -49,13 +54,13 @@ onSpectatorClientChanged(newClient)
     {
         currentFPSText = "" + self openCJ\fps::getCurrentFPS();
     }
-    self.hud[self.fpsHudName] openCJ\huds\infiniteHuds::setInfiniteHudText(currentFPSText, self, false);
+    self.hud[self.fpsHudName] openCJ\huds\infiniteHuds::setInfiniteHudText(currentFPSText, self, true);
 }
 
 onSpawnPlayer()
 {
     currentFPSText = "" + self openCJ\fps::getCurrentFPS();
-    self.hud[self.fpsHudName] openCJ\huds\infiniteHuds::setInfiniteHudText(currentFPSText, self, false);
+    self.hud[self.fpsHudName] openCJ\huds\infiniteHuds::setInfiniteHudText(currentFPSText, self, true);
 }
 
 _onFPSHudSetting(displayMode)
@@ -67,7 +72,7 @@ _onFPSHudSetting(displayMode)
     {
         currentFPSText = "" + self openCJ\fps::getCurrentFPS();
         self.hud[self.fpsHudName] openCJ\huds\infiniteHuds::setInfiniteHudText(
-            currentFPSText, self, false);
+            currentFPSText, self, true);
         self openCJ\huds\base::enableHUD(self.fpsHudName);
     }
     else
