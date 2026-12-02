@@ -140,6 +140,10 @@ _switchRunMode(useTutorial)
 {
     self endon("disconnect");
     self.tutorialSwitching = true;
+    // The setting changes inside the client-command callback (chat or menu), between server
+    // frames. A run without saves respawns the player at once, and spawning outside a frame
+    // crashes the engine (ClientSpawn -> BG_UpdatePlayerDObj), as !reset did. Wait a frame.
+    wait 0.05;
 
     // A run without saves can neither be restored nor listed in the runs menu,
     // so it is archived like !reset instead of saved.
