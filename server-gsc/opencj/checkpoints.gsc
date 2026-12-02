@@ -86,6 +86,7 @@ onInit()
     previousGraph = captureCheckpointGraph();
     level.checkpoints_startCheckpoint = spawnStruct();
     level.checkpoints_startCheckpoint.isEleAllowed = false;
+    level.checkpoints_startCheckpoint.isOldSchoolAllowed = false;
     level.checkpoints_startCheckpoint.childs = [];
     level.checkpoints_checkpoints = [];
 
@@ -136,14 +137,15 @@ onInit()
     return true;
 }
 
-// CoD2 retains its older finish columns; both queries return the same row shape.
+// CoD2 retains its older finish columns and has no old school; both queries return the same
+// row shape.
 readCheckpointRows()
 {
     if(getCodVersion() == 4)
     {
         query = "SELECT a.cpID, a.x, a.y, a.z, a.radius, a.onGround, " +
                 "GROUP_CONCAT(b.childCpID), r.routeName, a.elevate, NULL, " +
-                "c.bigBrotherID, a.allowSave, a.finishRouteID " +
+                "c.bigBrotherID, a.allowSave, a.finishRouteID, a.oldschool " +
                 "FROM checkpoints a " +
                 "LEFT JOIN routes r ON r.routeID=a.finishRouteID " +
                 "LEFT JOIN checkpointConnections b ON a.cpID = b.cpID " +
@@ -153,7 +155,7 @@ readCheckpointRows()
     {
         query = "SELECT a.cpID, a.x, a.y, a.z, a.radius, a.onGround, " +
                 "GROUP_CONCAT(b.childCpID), a.ender, a.elevate, a.endShaderColor, " +
-                "c.bigBrotherID, a.allowSave, NULL " +
+                "c.bigBrotherID, a.allowSave, NULL, 0 " +
                 "FROM checkpoints a " +
                 "LEFT JOIN checkpointConnections b ON a.cpID = b.cpID " +
                 "LEFT JOIN checkpointBrothers c ON a.cpID = c.cpID ";
@@ -177,6 +179,7 @@ decodeCheckpointRow(row)
     checkpoint.bigBrother = intOrUndefined(row[10]);
     checkpoint.allowSave = int(row[11]) != 0;
     checkpoint.finishRouteID = intOrUndefined(row[12]);
+    checkpoint.isOldSchoolAllowed = int(row[13]) != 0;
     checkpoint.hasParent = false;
     checkpoint.childIDs = [];
     if(isDefined(childIdsCsv))
@@ -367,6 +370,7 @@ restoreCheckpointGraph(previousGraph)
     // Startup has no earlier graph to recover; leave an explicit empty graph.
     level.checkpoints_startCheckpoint = spawnStruct();
     level.checkpoints_startCheckpoint.isEleAllowed = false;
+    level.checkpoints_startCheckpoint.isOldSchoolAllowed = false;
     level.checkpoints_startCheckpoint.childs = [];
     level.checkpoints_startCheckpoint.checkpointsFromStart = 0;
     level.checkpoints_startCheckpoint.checkpointsTillEnd = 0;
@@ -848,6 +852,19 @@ nextAllowsEle()
     nextCheckpoints = filterOutBrothers(nextCheckpoints);
     return nextCheckpoints.size == 1 && isDefined(nextCheckpoints[0].isEleAllowed) &&
            nextCheckpoints[0].isEleAllowed;
+}
+
+// Old school follows the elevator rule: one next requirement, never a branch's exemption.
+nextAllowsOldSchool()
+{
+    nextCheckpoints = self getCurrentChildCheckpoints();
+    if (!isDefined(nextCheckpoints) || nextCheckpoints.size == 0)
+    {
+        return false;
+    }
+    nextCheckpoints = filterOutBrothers(nextCheckpoints);
+    return nextCheckpoints.size == 1 && isDefined(nextCheckpoints[0].isOldSchoolAllowed) &&
+           nextCheckpoints[0].isOldSchoolAllowed;
 }
 
 hasPassedCheckpoint(checkpoint)

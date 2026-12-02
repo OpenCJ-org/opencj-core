@@ -35,6 +35,7 @@ initBoard(shortName, fullName, menuName, fetchDataFunc, sortChangeFunc)
     level.boards[shortName]["filterNames"]["any"] = shortName + "filteranypct";
     level.boards[shortName]["filterNames"]["hb"]  = shortName + "filterhalfbeat";
     level.boards[shortName]["filterNames"]["tas"] = shortName + "filtertas";
+    level.boards[shortName]["filterNames"]["os"]  = shortName + "filteroldschool";
     level.boards[shortName]["filterNames"]["fps"] = shortName + "filterfps";
 
     precacheMenu(level.boards[shortName]["menu"]);
@@ -44,6 +45,8 @@ initBoard(shortName, fullName, menuName, fetchDataFunc, sortChangeFunc)
     openCJ\settings::addSettingBool(level.boards[shortName]["filterNames"]["any"], false, "Set " + fullName + " shortcuts filter", ::_onAnyPctFilterSet);
     openCJ\settings::addSettingBool(level.boards[shortName]["filterNames"]["hb"], false, "Set " + fullName + " halfbeat filter", ::_onHalfBeatFilterSet);
     openCJ\settings::addSettingBool(level.boards[shortName]["filterNames"]["tas"], false, "Set " + fullName + " TAS filter", ::_onTASFilterSet);
+    openCJ\settings::addSettingBool(level.boards[shortName]["filterNames"]["os"], false,
+                                   "Set " + fullName + " old school filter", ::_onOldSchoolFilterSet);
     openCJ\settings::addSettingString(level.boards[shortName]["filterNames"]["fps"], 3, 8, "any", "Set " + fullName + " FPS filter", ::_onFPSFilterChange); // min len 3: 125, mix, hax
 }
 
@@ -62,6 +65,10 @@ _onHalfBeatFilterSet(newVal)
 _onTASFilterSet(newVal)
 {
     self.currentBoard["filter"]["tas"] = newVal;
+}
+_onOldSchoolFilterSet(newVal)
+{
+    self.currentBoard["filter"]["os"] = newVal;
 }
 _onFPSFilterChange(newStr)
 {
@@ -177,6 +184,7 @@ onBoardOpen(shortName)
     self.currentBoard["filterNames"]["any"] = level.boards[shortName]["filterNames"]["any"];
     self.currentBoard["filterNames"]["hb"]  = level.boards[shortName]["filterNames"]["hb"];
     self.currentBoard["filterNames"]["tas"] = level.boards[shortName]["filterNames"]["tas"];
+    self.currentBoard["filterNames"]["os"]  = level.boards[shortName]["filterNames"]["os"];
     self.currentBoard["filterNames"]["fps"] = level.boards[shortName]["filterNames"]["fps"];
 
     // Filter settings
@@ -185,6 +193,7 @@ onBoardOpen(shortName)
     self.currentBoard["filter"]["any"] = self openCJ\settings::getSetting(self.currentBoard["filterNames"]["any"]);
     self.currentBoard["filter"]["hb"]  = self openCJ\settings::getSetting(self.currentBoard["filterNames"]["hb"]);
     self.currentBoard["filter"]["tas"] = self openCJ\settings::getSetting(self.currentBoard["filterNames"]["tas"]);
+    self.currentBoard["filter"]["os"]  = self openCJ\settings::getSetting(self.currentBoard["filterNames"]["os"]);
     self.currentBoard["filter"]["fps"] = self openCJ\settings::getSetting(self.currentBoard["filterNames"]["fps"]);
     self.currentBoard["filter"]["route"] = 1; // Select first route by default
 
@@ -282,7 +291,7 @@ onMenuResponse()
                 self handlePageChange(button);
             }
             else if ((button == "ele") || (button == "any") || (button == "hb") ||
-                     (button == "tas")) // Filter pressed
+                     (button == "tas") || (button == "os")) // Filter pressed
             {
                 self handleFilterChange(button);
             }
@@ -657,11 +666,13 @@ dbFPSToFullName(dbFPSName)
 
 handleFilterChange(button)
 {
-    if ((button == "ele") || (button == "any") || (button == "hb") || (button == "tas"))
+    if ((button == "ele") || (button == "any") || (button == "hb") || (button == "tas") ||
+        (button == "os"))
     {
         // Filter: toggle allow ele
         // Filter: toggle allow any % (cuts)
         // Filter: toggle allow TAS (Tool Assisted Speedrun)
+        // Filter: toggle allow old school
         self.currentBoard["filter"][button] = !self.currentBoard["filter"][button];
         self openCJ\settings::setSettingByScript(self.currentBoard["filterNames"][button], self.currentBoard["filter"][button]);
         self setClientCvar(level.boardsDvarPrefix + button + "_allow", self.currentBoard["filter"][button]);

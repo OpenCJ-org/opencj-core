@@ -261,10 +261,11 @@ def main():
     output_directory.mkdir(parents=True, exist_ok=True)
     manifest = {
         "logical_dimensions": {"fps": [24, 20], "modifier": [16, 20]},
-        "glyphs": "Lucide 0.468.0 (Tutorial: graduation-cap); Halfbeat original A/D keycaps",
+        "glyphs": "Lucide 0.468.0 (Tutorial: graduation-cap; Oldschool: rabbit); "
+        "Halfbeat original A/D keycaps",
         "icons": {},
     }
-    sheet = Image.new("RGBA", (1100, 240), "#171f26")
+    sheet = Image.new("RGBA", (1240, 240), "#171f26")
     preview_draw = ImageDraw.Draw(sheet)
     for i, (badge_name, label, palette_role) in enumerate(
         [
@@ -275,6 +276,7 @@ def main():
             ("ele", "ELE", "expanded"),
             ("anypct", "ANY%", "expanded"),
             ("halfbeat", "HB", "expanded"),
+            ("oldschool", "OS", "expanded"),
             ("tas", "TAS", "assisted"),
         ]
     ):
@@ -299,11 +301,11 @@ def main():
         sheet.alpha_composite(small_preview, (i * 136 + 10, 120))
     sheet.save(output_directory / "contact-sheet.png")
     (output_directory / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
-    print("Built eight mode badges; FPS 24x20, modifiers 16x20.")
+    print("Built nine mode badges; FPS 24x20, modifiers 16x20.")
 
 
 def export_oldschool():
-    """Export the approved optional badge without changing the eight live modes."""
+    """Export the Oldschool badge with its standalone symbol, for reuse outside the game."""
     import cairosvg
 
     output_directory = ROOT / "assets/mode-icons/oldschool"
@@ -337,8 +339,8 @@ Draw the game texture at 16 x 20 HUD units (or another 4:5 rectangle).
 Do not draw the square texture at a square display size.
 The IWI includes all ten mip levels. Lucide 0.468.0, ISC; see LICENSE-lucide.txt.
 
-Prepared for later integration; not registered in mod.csv or any live mode.
-Integration will need the matching material and appropriate UI/HUD slot.
+The game's opencj_icon_oldschool material is built with the other mode badges
+by source/build_mode_icons.py; this bundle is for use outside the game.
 Regenerate on the source host with the existing image-venv Python:
   source/build_mode_icons.py --oldschool-only
 Dependencies: Pillow, CairoSVG, DejaVuSans-Bold.ttf.

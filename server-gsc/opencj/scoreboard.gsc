@@ -338,6 +338,8 @@ emptyRow(name)
     values["hb"] = 0;
     values["tas"] = 0;
     values["any"] = 0;
+    values["os"] = 0;
+    values["modscale"] = modifierBadgeScale(0);
     return values;
 }
 
@@ -424,7 +426,26 @@ addRunValues(values, player)
     values["hb"] = int(player openCJ\halfBeat::isHalfBeatAllowed());
     values["tas"] = int(player openCJ\tas::hasHardTAS());
     values["any"] = int(player openCJ\anyPct::hasAnyPct());
+    values["os"] = int(player openCJ\oldSchool::isOldSchoolRun());
+    // Any% is shown as progress text, so it does not take a badge slot.
+    badgeCount = values["ele"] + values["hb"] + values["tas"] + values["os"];
+    values["modscale"] = modifierBadgeScale(badgeCount);
     return values;
+}
+
+// Modifier badge width as a fraction of the row's icon height. The menu packs the badges
+// left to right after the FPS badge; four full-size badges would run into the points column,
+// so a fourth one makes all of them smaller.
+modifierBadgeScale(badgeCount)
+{
+    fullSizeScale = 0.8;
+    compactScale = 0.65;
+    fullSizeBadgeLimit = 3;
+    if(badgeCount > fullSizeBadgeLimit)
+    {
+        return compactScale;
+    }
+    return fullSizeScale;
 }
 
 // These selector values are shared with the compiled scoreboard menu.

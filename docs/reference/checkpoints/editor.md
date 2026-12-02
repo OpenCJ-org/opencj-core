@@ -80,6 +80,7 @@ Additional commands:
 | `!cp delete` | Delete the selected checkpoint from the draft; later checkpoints reconnect sequentially |
 | `!cp double` | Toggle double-RPG permission **while approaching this checkpoint**; Confirm applies it |
 | `!cp ele` | Toggle elevator permission for the checkpoint |
+| `!cp os` | Toggle [old school](../gameplay/old-school.md) permission for the checkpoint (also `!cp oldschool`); it has no keypad key |
 | `!cp ground` | Toggle required ground contact |
 | `!cp allowsave` | Toggle saving permission at the checkpoint |
 | `!cp height [units]` | Edit the volume's added height; no value enters interactive height editing |
@@ -128,7 +129,8 @@ before applying the volume. Inspect the resulting footprint and height.
 Double-RPG allowance comes from the next checkpoint and does not require being
 inside its area. Equivalent next landing areas share that permission; an ambiguous
 next checkpoint at a distinct route choice does not grant it. `!cp ele` and
-`!cp allowsave` edit elevator and saving permissions. FPS exceptions have no
+`!cp allowsave` edit elevator and saving permissions; `!cp os` edits the old school
+allowance, which follows the same next-checkpoint rule. FPS exceptions have no
 editor command.
 
 For branches that share landings, use [split/merge editing](shared-sections.md)
@@ -288,7 +290,7 @@ made. The list is guidance only; checkpoint scoring still decides the route.
 
 Finishing saves checkpoint statistics before marking the run complete. The
 leaderboard uses the finish snapshot of FPS mode, elevator use, any%, halfbeat
-allowance, and hard-TAS use. Paused/cheated runs are not recorded as valid finishes.
+allowance, hard-TAS use and old school. Paused/cheated runs are not recorded as valid finishes.
 Migration 003 introduced the finish snapshot. Historical halfbeat use predating
 it cannot be recovered and is treated conservatively as allowed. Installations
 must use the complete migration set, not just that feature migration.

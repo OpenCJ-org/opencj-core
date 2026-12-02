@@ -9,7 +9,7 @@
       20
     ]
   },
-  "glyphs": "Lucide 0.468.0 (Tutorial: graduation-cap); Halfbeat original A/D keycaps",
+  "glyphs": "Lucide 0.468.0 (Tutorial: graduation-cap; Oldschool: rabbit); Halfbeat original A/D keycaps",
   "icons": {
     "fps_classic": {
       "label": "Classic",
@@ -51,6 +51,12 @@
       "label": "HB",
       "role": "expanded",
       "sha256": "f2fe3d2103b25b370352667ab360bd6f0dee32d7e79ef4cc2f2172d195134916",
+      "bytes": 1398128
+    },
+    "oldschool": {
+      "label": "OS",
+      "role": "expanded",
+      "sha256": "1b5f2bcdf9d15a963e9567f08d98be0dfa3c2939de8a16e8118f798d1ba7578e",
       "bytes": 1398128
     },
     "tas": {

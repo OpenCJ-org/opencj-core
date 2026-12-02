@@ -26,10 +26,11 @@ main(checkpoint, timeOffsetMs, routeName)
     runID = self openCJ\playerRuns::getRunID();
     instanceNumber = self openCJ\playerRuns::getRunInstanceNumber();
     filters = self openCJ\playerRuns::finishSettings();
+    usedOldSchool = self openCJ\oldSchool::isOldSchoolRun();
     categoryLabel = openCJ\recordNotices::category(
         self openCJ\fps::getCurrentFPSMode(), self openCJ\elevate::hasUsedEle(),
         self openCJ\anyPct::hasAnyPct(), self openCJ\halfBeat::isHalfBeatAllowed(),
-        self openCJ\tas::hasHardTAS());
+        self openCJ\tas::hasHardTAS(), usedOldSchool);
     explosiveJumpCount = self openCJ\statistics::getExplosiveJumps();
     self openCJ\playTime::setTimePlayed(self openCJ\playTime::getTimePlayed() + timeOffsetMs);
     timePlayedMs = self openCJ\playTime::getTimePlayed();
@@ -44,7 +45,7 @@ main(checkpoint, timeOffsetMs, routeName)
     {
         return;
     }
-    if(!self openCJ\playerRuns::onRunFinished(checkpoint, filters))
+    if(!self openCJ\playerRuns::onRunFinished(checkpoint, filters, usedOldSchool))
     {
         return;
     }

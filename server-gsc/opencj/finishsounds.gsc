@@ -93,6 +93,7 @@ podiumQuery(runID)
         "AND r.anyPct<=f.anyPct " +
         "AND r.hb<=f.hb " +
         "AND r.hardTAS<=f.hardTAS " +
+        "AND r.oldschool<=f.oldschool " +
         "AND (r.FPSMode=f.FPSMode " +
         "OR r.FPSMode='125' " +
         "OR (f.FPSMode='hax' " +

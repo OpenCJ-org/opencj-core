@@ -212,7 +212,7 @@ readPublishedDraft(mapId, routeName)
 {
     areaRows = self openCJ\checkpointOperation::query(
         "SELECT a.cpID,b.bigBrotherID,c.finishRouteID,a.vertices,a.allowDoubleRPG," +
-        "c.onGround,c.allowSave,c.elevate,a.platformRef,a.heightAbove " +
+        "c.onGround,c.allowSave,c.elevate,a.platformRef,a.heightAbove,c.oldschool " +
         "FROM checkpointAreas a " +
         "JOIN checkpoints c ON c.cpID=a.cpID " +
         "LEFT JOIN checkpointBrothers b ON b.cpID=a.cpID " +
@@ -241,6 +241,7 @@ readPublishedDraft(mapId, routeName)
         checkpoint.allowEle = int(areaRows[i][7]);
         checkpoint.platformRef = areaRows[i][8];
         checkpoint.heightAbove = float(areaRows[i][9]);
+        checkpoint.allowOldSchool = int(areaRows[i][10]);
         checkpoint.finish = isDefined(finishRouteId);
         checkpointIds[i] = checkpointId;
         if(i)
@@ -427,13 +428,14 @@ replaceLayout(checkpointIdsSql, retainedIdsSql, mapId, routeName)
 hasDefaultRequirements(checkpoint)
 {
     return checkpoint.heightAbove <= 0 && !checkpoint.double && !checkpoint.allowEle &&
+           !checkpoint.allowOldSchool &&
            checkpoint.allowSave && checkpoint.onGround;
 }
 
 sameRequirements(first, second)
 {
     if(!openCJ\checkpointHeight::same(first, second) || first.double != second.double ||
-       first.allowEle != second.allowEle)
+       first.allowEle != second.allowEle || first.allowOldSchool != second.allowOldSchool)
     {
         return false;
     }

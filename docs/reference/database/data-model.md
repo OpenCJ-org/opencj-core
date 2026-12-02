@@ -8,6 +8,8 @@ statistics, saves or recording. Two different runs may have the same label.
 Only the unused second label column in playerRuns was removed.
 
 playerRuns.tutorial marks [tutorial-mode](../gameplay/tutorial-mode.md) runs.
+playerRuns.oldschool marks [old school](../gameplay/old-school.md) runs, and
+checkpoints.oldschool allows old school in the section before a checkpoint.
 Ranking queries require it to be 0; it is set before a tutorial finish is recorded.
 
 ## Relationships
