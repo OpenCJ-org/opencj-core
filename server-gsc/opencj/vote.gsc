@@ -79,7 +79,7 @@ vote(args) // args[0] = map, extend, yes/no
     }
 
     cooldownSecondsLeft = int(self.canVoteAt - (getTime() / 1000) + 0.5);
-    if(cooldownSecondsLeft > 0 && !self openCJ\permissions::isUberAdmin())
+    if(cooldownSecondsLeft > 0 && !self _skipsVoteCooldown())
     {
         self iprintln("You can vote in another ^1" + cooldownSecondsLeft + "^7 seconds");
         return;
@@ -132,9 +132,17 @@ onPlayerLogin()
     self thread menuResponse();
 }
 
+// An uber-admin never waits to start a vote, also before entering their admin
+// code: skipping the wait gives a copied login token nothing beyond earlier
+// votes, while voting for maps outside the pool still needs the unlock.
+_skipsVoteCooldown()
+{
+    return openCJ\permissions::isUberMask(self openCJ\adminUnlock::storedPermissions());
+}
+
 _setVoteCooldown(cooldownSeconds)
 {
-    if (self openCJ\permissions::isUberAdmin())
+    if (self _skipsVoteCooldown())
     {
         cooldownSeconds = 0;
     }
