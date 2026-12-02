@@ -339,6 +339,11 @@ _findMapByName(searchText)
     {
         return searchText;
     }
+    if (opencjMapExists(searchText))
+    {
+        self sendLocalChatMessage(searchText + " is installed but outside the vote pool.", true);
+        return undefined;
+    }
 
     eligibleMaps = openCJ\maps::voteMaps(self.permissions);
     matchingMapNames = [];
