@@ -105,8 +105,9 @@ python3 -B dev-tools/scripts/test.py portable agent-skills-unit
 These verify matching nonempty discovery sets, canonical names/descriptions,
 Claude symlink identity and local instruction imports. They do not prove a
 model obeys every rule. Review relative reference links and changed policy scope
-alongside these checks. The separate Windows loader check exercises preservation,
-repeat installation, invalid input and rollback in an owned temporary home:
+alongside these checks. The separate Windows loader check exercises a
+multi-skill catalogue, preservation, repeat installation, invalid input and
+rollback in an owned temporary home:
 
 ```powershell
 powershell -NoProfile -File dev-tools/tests/test_agent_loaders.ps1

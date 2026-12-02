@@ -12,6 +12,7 @@ $testRoot = Join-Path ([IO.Path]::GetTempPath()) ('opencj-agent-loaders-' + [Gui
 [IO.Directory]::CreateDirectory($testRoot) | Out-Null
 $catalogue = @(
     @{name='example'; description='Synthetic workflow'; source='.agents/skills/example/SKILL.md'; openai_yaml=$null}
+    @{name='second-example'; description='Second synthetic workflow'; source='.agents/skills/second-example/SKILL.md'; openai_yaml=$null}
 )
 $catalogue = ConvertTo-Json -InputObject @($catalogue)
 $settings = @{
@@ -42,6 +43,10 @@ try {
     $codex = Join-Path $testRoot '.agents/skills/example/SKILL.md'
     $claude = Join-Path $testRoot '.claude/skills/example/SKILL.md'
     Assert-True ((Get-Content -Raw $codex) -ceq (Get-Content -Raw $claude)) 'Loader bodies differ'
+    foreach ($agent in @('.agents', '.claude')) {
+        $secondLoader = Join-Path $testRoot ($agent + '/skills/second-example/SKILL.md')
+        Assert-True (Test-Path -LiteralPath $secondLoader) "No loader for the second catalogue entry in $agent"
+    }
     Assert-True (-not (Test-Path (Join-Path $testRoot '.codex/skills/example'))) 'Legacy duplicate remains'
     Assert-True ((Get-Content -Raw (Join-Path $unrelated 'SKILL.md')) -ceq 'Unrelated') 'Unrelated skill changed'
     $notes = @(Get-ChildItem (Join-Path $testRoot '.opencj-agent-backups') -Recurse -Filter 'private-note.txt')
@@ -85,7 +90,7 @@ try {
     Assert-True ($rolledBack -and $script:failureInjected) 'Failure scenario did not run'
     Assert-True ((Get-FileHash $codex).Hash -ceq $before) 'Codex rollback failed'
     Assert-True ((Get-FileHash $claude).Hash -ceq $before) 'Claude rollback failed'
-    Write-Output 'PASS: discovery parity, preservation, repeat install, invalid input and rollback'
+    Write-Output 'PASS: discovery parity, every catalogue entry, preservation, repeat install, invalid input and rollback'
 }
 finally {
     $resolved = [IO.Path]::GetFullPath($testRoot)

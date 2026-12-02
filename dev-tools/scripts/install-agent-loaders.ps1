@@ -11,7 +11,9 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$skills = @($CatalogueJson | ConvertFrom-Json)
+# Windows PowerShell 5.1 emits a JSON array as one object; unroll it so each
+# catalogue entry is validated and installed separately.
+$skills = @($CatalogueJson | ConvertFrom-Json | ForEach-Object { $_ })
 if ($skills.Count -eq 0) {
     throw 'The canonical skill catalogue is empty.'
 }

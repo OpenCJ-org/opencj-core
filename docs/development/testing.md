@@ -760,7 +760,8 @@ They verify configuration integrity, not model compliance or gameplay.
 
 `agent-loaders-windows` runs `dev-tools/tests/test_agent_loaders.ps1` under
 Windows PowerShell 5.1 or later. It creates an owned temporary home, verifies
-identical loaders, full original preservation, removal of legacy duplicates,
+identical loaders for every entry of a two-skill catalogue, full original
+preservation, removal of legacy duplicates,
 repeat installation and rejected traversal input, then injects a move failure
 to verify rollback. It removes only its temporary home; no real agent settings
 or SSH connection are used. In an SSH-only administrative workspace, read the
