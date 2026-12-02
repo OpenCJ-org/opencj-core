@@ -155,6 +155,15 @@ def install_observation_hooks(mod, fixture_name):
                 ),
             ),
         ),
+        "checkpoint-replacement.gsc": (
+            "opencj/checkpointcreation.gsc",
+            (
+                (
+                    r"\bsendLocalChatMessage\s*\(",
+                    r"openCJ\platformTest::recordSelectionMessage(",
+                ),
+            ),
+        ),
         "checkpoint-list.gsc": (
             "opencj/checkpointlist.gsc",
             (

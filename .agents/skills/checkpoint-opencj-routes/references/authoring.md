@@ -148,6 +148,12 @@ settled. If installing a new draft, verify owner, exact map/route, absence of
 conflicting files/session, and preserve before-state evidence. Do not overwrite
 a newer draft or increment its revision blindly.
 
+Open or resume a draft with !cp <route> (for example !cp hard). Use
+!cp select <number> or !cp edit <number> to select a confirmed checkpoint;
+a number outside this draft reports an error without changing the selection.
+Selection and the previous/next commands change the preview, not the player's
+position.
+
 Normal finalization is !cp finalize after route review/test in CPC. It may
 commit even if graph refresh fails; distinguish these outcomes and inspect the
 durable route before retrying. Existing history and permanent IDs must survive.
