@@ -40,6 +40,8 @@ The maintained set is:
 
 - `opencj-coding-guidelines`: read the current policy and applicable references.
 - `opencj-weapon-skins`: cosmetics, shop integration, builds and visual checks.
+- `opencj-weapon-files`: every IW3 weapon file key, its type, range and effect,
+  the OpenCJ Desert Eagle and RPG, and tutorial or practice variants.
 - `opencj-menus`: IW3 menu syntax, engine behaviour, OpenCJ menu style and
   verification of compiled menus.
 - `map-script-cleanup`: preserve playable content while removing obsolete hooks.

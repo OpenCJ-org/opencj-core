@@ -1,0 +1,4 @@
+interface:
+  display_name: "OpenCJ Weapon Files"
+  short_description: "Explain and change CoD4 weapon file keys for OpenCJ"
+  default_prompt: "Use $opencj-weapon-files to explain or change the requested weapon file keys."
