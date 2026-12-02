@@ -94,12 +94,6 @@ vote(args) // args[0] = map, extend, yes/no
     if(args[0] == "map" && isDefined(args[1]))
     {
         requestedMapName = toLower(args[1]);
-        if(getCvar("mapname") == requestedMapName)
-        {
-            self sendLocalChatMessage("You can't vote for the current map", true);
-            return;
-        }
-
         self thread _doVoteMap(requestedMapName);
     }
     else if(args[0] == "extend")
@@ -339,16 +333,12 @@ _findMapByName(searchText)
     {
         return searchText;
     }
-    if (opencjMapExists(searchText))
-    {
-        self sendLocalChatMessage(searchText + " is installed but outside the vote pool.", true);
-        return undefined;
-    }
 
-    eligibleMaps = openCJ\maps::voteMaps(self.permissions);
+    // An exact hidden name must give the same reply as a missing map, even if a variant is eligible.
     matchingMapNames = [];
-    if (searchText != "")
+    if (searchText != "" && !opencjMapExists(searchText))
     {
+        eligibleMaps = openCJ\maps::voteMaps(self.permissions);
         for (i = 0; i < eligibleMaps.size; i++)
         {
             mapName = eligibleMaps[i]["name"];
@@ -378,7 +368,7 @@ _findMapByName(searchText)
     }
     else
     {
-        self sendLocalChatMessage("Map not installed or unavailable for voting", true);
+        self sendLocalChatMessage("Map doesn't exist.", true);
     }
     return undefined;
 }

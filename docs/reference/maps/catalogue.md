@@ -171,7 +171,7 @@ Regular map votes, exact/partial vote lookup, the map menu and its search,
 pool. Uber-admins retain access to every installed multiplayer map,
 including maps without database rows. All roles still require actual map assets.
 An exact installed name in `!vote map` always refers to that map. If it is outside
-the player's vote pool, the command explains why the vote cannot start. A partial
+the player's vote pool, the command gives the same "Map doesn't exist." reply as for a missing map. A partial
 name still works when it matches one eligible map.
 Authors and historical release dates populate the existing menu metadata.
 

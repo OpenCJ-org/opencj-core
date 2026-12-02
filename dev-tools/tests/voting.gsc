@@ -109,7 +109,7 @@ verifyOverlappingMapVotes()
     args[0] = "map";
     args[1] = "MP_CRASH";
     self.canVoteAt = 0;
-    self openCJ\vote::vote(args);
+    self checkMapVoteReply(args, "Map doesn't exist.", "an out-of-pool map looks missing");
     check(!isDefined(level.vote),
           "a vote for out-of-pool mp_crash cannot start a vote for mp_crash_snow");
     if (isDefined(level.vote))
@@ -120,7 +120,14 @@ verifyOverlappingMapVotes()
     check(self openCJ\vote::_findMapByName("crash") == "mp_crash_snow",
           "a partial name can still select the only eligible variant");
 
+    args[1] = "mp_fixture_missing_vote_map";
+    self checkMapVoteReply(args, "Map doesn't exist.", "a missing map gets the same reply");
+    args[1] = getCvar("mapname");
+    self checkMapVoteReply(args, "Map doesn't exist.", "the current map also looks missing outside the pool");
+
     self.permissions = openCJ\permissions::permissionNamed("uber").flag;
+    self checkMapVoteReply(args, "You can't vote for the current map", "an eligible current map is identified");
+    args[1] = "MP_CRASH";
     self openCJ\vote::vote(args);
     check(isDefined(level.vote) && level.vote.map == "mp_crash",
           "an unlocked uber-admin's vote selects the exact installed map");
@@ -129,6 +136,19 @@ verifyOverlappingMapVotes()
         openCJ\vote::_destroyVote();
     }
     self.permissions = 0;
+}
+
+checkMapVoteReply(args, expectedReply, scenario)
+{
+    self.fixtureVoteReply = undefined;
+    self openCJ\vote::vote(args);
+    check(isDefined(self.fixtureVoteReply) && self.fixtureVoteReply == expectedReply, scenario);
+}
+
+recordVoteReply(message, isError)
+{
+    self.fixtureVoteReply = message;
+    self openCJ\util::sendLocalChatMessage(message, isError);
 }
 
 verifyCooldown()
