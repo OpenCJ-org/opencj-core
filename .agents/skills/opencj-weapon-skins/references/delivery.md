@@ -36,10 +36,10 @@ Settings that belong to the **weapon**, shared by every model index:
 | --- | --- |
 | `hideTags` | hides mesh parts weighted to the named bones |
 | `standMove*`, `standRot*`, `duckedOfs*`, `proneOfs*`, sway/bob keys | where the view model sits and how it moves |
-| `adsZoomFov`, `adsZoomGunFov` | ADS FOV |
+| `adsZoomFov` | ADS FOV |
 | `viewFlashEffect`, `worldFlashEffect`, shell-eject effects | muzzle flash and shells (FX assets) |
 | `projTrailEffect`, `projIgnitionEffect`, `projExplosionEffect` | RPG rocket effects |
-| `projectileDLight`, `projectileRed/Green/Blue` | the rocket's dynamic light radius and colour |
+| `projectileRed/Green/Blue` | the rocket's dynamic light colour |
 | `rocketModel`, `projectileModel`, `handModel` | one each per weapon |
 | `hudIcon`, `killIcon`, `dpadIcon`, `ammoCounterIcon` (+ ratios) | HUD icons |
 

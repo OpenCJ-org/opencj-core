@@ -125,7 +125,8 @@ NUMMATERIALS / MATERIAL i "gdt material" "Lambert" "file.tga" + Maya shading lin
 
 `WEAPONFILE\key\value\…`. The linker and server reject files over 0x27FF bytes: drop
 empty keys. Model keys: `gunModel`, `gunModel2`…`gunModel16` (view) and `worldModel`…
-`worldModel16` (third person), one pair per model index; `handModel`;
-`isHandModelOverridable`; single `rocketModel`, `projectileModel`, `knifeModel`,
-`worldClipModel`. New weapon files load only when linked into mod.ff
+`worldModel16` (third person), one pair per model index; `handModel`; single
+`rocketModel`, `projectileModel`, `knifeModel`, `worldClipModel`. The engine
+ignores keys outside its field table, such as `isHandModelOverridable`,
+`adsZoomGunFov` and `projectileDLight`; see `opencj-weapon-files`. New weapon files load only when linked into mod.ff
 (`weapon,mp/<name>` in mod.csv); stock-name overrides need the same line.
