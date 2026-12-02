@@ -573,10 +573,11 @@ its grants. The game's own login and the server log line are not exercised.
 
 `fps-fast-frames.cpp` in `native-unit` feeds synthetic command times through the
 production [fast-frame rules](../reference/gameplay/fps-modes.md). It checks that
-3 hax frames in a 125 run, an alternating client, 500/1000 frames and a clean step
-from a steady cap to 142/167/200 are found; that steady 125/250/333, normal
-switches, a weak PC at 125, a weak or stuttering PC at 333, one clock correction
-per 50 ms snapshot, lag jumps, repeated times and spawns find nothing new; and that
+3 hax frames in a row in a 125 run, 500/1000 frames in a row and a clean step from
+a steady cap to 142/167/200 are found; that steady 125/250/333, normal switches, a
+weak PC at 125, a weak or stuttering PC at 333, clock nudges at 125 and 333 (three
+within 0.1 s included), alternating frames, lag jumps, repeated times and spawns
+find nothing new; and that
 a finding is reported once until re-armed. `engine-input.cpp` checks that the
 engine measures the simulated command time and calls the script with the right
 arguments once per finding. The focused `fps-fast-frames.gsc` fixture checks in
