@@ -3,6 +3,7 @@ main()
     self openCJ\halfBeat::disableCorrection();
     self openCJ\playTime::pauseTimer();
     self openCJ\elevate::_updateAllowEle();
+    self openCJ\oldSchool::onRunStopped();
     self openCJ\statistics::onRunStopped();
     self openCJ\checkpointPointers::onRunStopped();
     self openCJ\huds\hudStatistics::onRunStopped();

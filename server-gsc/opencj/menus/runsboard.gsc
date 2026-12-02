@@ -86,7 +86,8 @@ buildRunsQuery()
             ") a " +
             "LEFT JOIN runLabels rl ON a.runID = rl.runID " +
             "WHERE a.rn = 1 AND a.playerID = " + playerID +
-                getFilterStr(self.currentBoard["filter"]["ele"], self.currentBoard["filter"]["any"], self.currentBoard["filter"]["hb"], self.currentBoard["filter"]["tas"]) +
+                getFilterStr(self.currentBoard["filter"]["ele"], self.currentBoard["filter"]["any"], self.currentBoard["filter"]["hb"], self.currentBoard["filter"]["tas"],
+                             self.currentBoard["filter"]["os"]) +
                 " AND a.FPSMode IN " +
                 fpsModes +
                 getTutorialFilterStr(self.currentBoard["filter"]["fps"]) +
@@ -163,6 +164,7 @@ runColumns(row)
     columns["any"] = xOrEmpty(flags & level.saveFlags[level.saveFlagName_anyPct]);
     columns["hb"] = xOrEmpty(flags & level.saveFlags[level.saveFlagName_allowHalfbeat]);
     columns["tas"] = xOrEmpty(flags & level.saveFlags[level.saveFlagName_hardTAS]);
+    columns["os"] = xOrEmpty(flags & level.saveFlags[level.saveFlagName_oldSchool]);
     return columns;
 }
 
@@ -180,6 +182,7 @@ emptyRunColumns()
     columns["any"] = false;
     columns["hb"] = false;
     columns["tas"] = false;
+    columns["os"] = false;
     return columns;
 }
 
@@ -204,18 +207,20 @@ getTutorialFilterStr(fpsFilter)
     return "";
 }
 
-getFilterStr(ele, any, halfbeat, tas)
+getFilterStr(ele, any, halfbeat, tas, oldSchool)
 {
     eleVal = int(ele) * level.saveFlags[level.saveFlagName_usedEle];
     anyVal = int(any) * level.saveFlags[level.saveFlagName_anyPct];
     halfBeatVal = int(halfbeat) * level.saveFlags[level.saveFlagName_allowHalfBeat];
     tasVal = int(tas) * level.saveFlags[level.saveFlagName_hardTAS];
+    oldSchoolVal = int(oldSchool) * level.saveFlags[level.saveFlagName_oldSchool];
 
     flagsBeginStr = " AND (a.flags & ";
     str = flagsBeginStr + level.saveFlags[level.saveFlagName_usedEle] + ") <= " + eleVal;
     str += flagsBeginStr + level.saveFlags[level.saveFlagName_anyPct] + ") <= " + anyVal;
     str += flagsBeginStr + level.saveFlags[level.saveFlagName_allowHalfBeat] + ") <= " + halfBeatVal;
     str += flagsBeginStr + level.saveFlags[level.saveFlagName_hardTAS] + ") <= " + tasVal;
+    str += flagsBeginStr + level.saveFlags[level.saveFlagName_oldSchool] + ") <= " + oldSchoolVal;
 
     return str;
 }

@@ -45,6 +45,7 @@ main()
     self openCJ\healthRegen::onSpawnSpectator();
     self openCJ\playerRuns::onSpawnSpectator();
     self openCJ\elevate::_updateAllowEle();
+    self openCJ\oldSchool::onSpawnSpectator();
     self openCJ\showRecords::onSpawnSpectator();
     self openCJ\checkpointPointers::onSpawnSpectator();
     self openCJ\huds\hudProgressBar::onSpawnSpectator();

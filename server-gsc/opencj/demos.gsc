@@ -119,7 +119,8 @@ request(kind)
     modeMask = level.demoModes.anyPercent * int(self openCJ\anyPct::hasAnyPct()) +
                level.demoModes.elevators * int(self openCJ\elevate::hasUsedEle()) +
                level.demoModes.halfbeat * int(self openCJ\halfBeat::isHalfBeatAllowed()) +
-               level.demoModes.hardTAS * int(self openCJ\tas::hasHardTAS());
+               level.demoModes.hardTAS * int(self openCJ\tas::hasHardTAS()) +
+               level.demoModes.oldSchool * int(self openCJ\oldSchool::isOldSchoolRun());
     rows = self openCJ\mySQL::mysqlAsyncRead(
         candidateQuery(location, kind, fpsMode, modeMask, openCJ\mapID::getMapID()));
     if(!isDefined(rows))
@@ -1862,6 +1863,10 @@ runModeLabel(fpsMode, modeMask)
     if(modeMask & level.demoModes.halfbeat)
     {
         modeLabel += " / HB";
+    }
+    if(modeMask & level.demoModes.oldSchool)
+    {
+        modeLabel += " / OS";
     }
     if(modeMask & level.demoModes.hardTAS)
     {

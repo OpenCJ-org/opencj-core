@@ -184,7 +184,8 @@ sameRequirements(group, checkpoint)
     if(!openCJ\checkpointHeight::same(group, checkpoint) ||
        group.finish != isDefined(checkpoint.ender) || group.double != checkpoint.allowDoubleRPG ||
        group.onGround != checkpoint.onGround || group.allowSave != checkpoint.allowSave ||
-       group.allowEle != checkpoint.isEleAllowed)
+       group.allowEle != checkpoint.isEleAllowed ||
+       group.allowOldSchool != checkpoint.isOldSchoolAllowed)
     {
         return false;
     }
@@ -203,6 +204,7 @@ draftFromActive(checkpoint)
     group.onGround = checkpoint.onGround;
     group.allowSave = checkpoint.allowSave;
     group.allowEle = checkpoint.isEleAllowed;
+    group.allowOldSchool = checkpoint.isOldSchoolAllowed;
     return group;
 }
 

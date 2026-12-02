@@ -13,7 +13,7 @@ onInit()
         "checkpoint",
         "!cp <route> [#RRGGBB] (start or continue your draft) | list | reset <route> | split " +
         "<routes> | merge <routes> | rename <old> <new> | detect | corner | confirm | alternative " +
-        "| area | undo | finish | double | ele | ground | allowsave | height [units] | select " +
+        "| area | undo | finish | double | ele | os | ground | allowsave | height [units] | select " +
         "<number> | new | discard | edit [number|last] | postsert | presert | insert (help) | " +
         "replace | delete [area] | test | save | finalize | stop",
         ::command, 0, maxCommandArguments, "cpedit");
@@ -78,7 +78,7 @@ command(commandArguments)
     commandArguments[0] = toLower(commandArguments[0]);
     commands =
         "|list|reset|rename|split|merge|edit|insert|postsert|presert|replace|deletearea|" +
-        "select|stop|save|finalize|publish|test|finish|double|ele|ground|allowsave|height|" +
+        "select|stop|save|finalize|publish|test|finish|double|ele|os|oldschool|ground|allowsave|height|" +
         "undo|discard|alternative|area|detect|corner|confirm|new|previous|next|delete|";
     if ((commandArguments.size == 1 || commandArguments.size == 2) &&
        !isSubStr(commands, "|" + commandArguments[0] + "|"))
@@ -187,6 +187,11 @@ command(commandArguments)
         self.cpc.heightRequestValue = float(commandArguments[1]);
         self _action("heightset");
         return;
+    }
+    // "os" is the short form of the old school property toggle.
+    if (commandArguments[0] == "os")
+    {
+        commandArguments[0] = "oldschool";
     }
     self _action(commandArguments[0]);
 }
@@ -341,6 +346,7 @@ _empty()
     checkpoint.onGround = true;
     checkpoint.allowSave = true;
     checkpoint.allowEle = false;
+    checkpoint.allowOldSchool = false;
     checkpoint.heightAbove = 0;
     return checkpoint;
 }
@@ -354,16 +360,22 @@ _encode(checkpoint)
     {
         encodedCheckpoint += "|p" + openCJ\checkpointArea::encode(checkpoint.alternatives[i]);
     }
-    if (checkpoint.heightAbove > 0)
+    // Old school is the newest field, so it also writes the platform and height before it.
+    if (checkpoint.heightAbove > 0 || checkpoint.allowOldSchool)
     {
         platformReference = "-";
         if (openCJ\checkpointMoving::isMoving(checkpoint))
         {
             platformReference = checkpoint.platformRef;
         }
-        return encodedCheckpoint + ":" + int(checkpoint.onGround) + ":" +
-               int(checkpoint.allowSave) + ":" + int(checkpoint.allowEle) + ":" +
-               platformReference + ":" + floatToPreciseString(checkpoint.heightAbove);
+        encodedCheckpoint += ":" + int(checkpoint.onGround) + ":" + int(checkpoint.allowSave) +
+                             ":" + int(checkpoint.allowEle) + ":" + platformReference + ":" +
+                             floatToPreciseString(checkpoint.heightAbove);
+        if (checkpoint.allowOldSchool)
+        {
+            encodedCheckpoint += ":1";
+        }
+        return encodedCheckpoint;
     }
     if (openCJ\checkpointMoving::isMoving(checkpoint))
     {
@@ -390,7 +402,7 @@ _encode(checkpoint)
 _decode(row)
 {
     fields = strTok(row, ":");
-    if ((fields.size < 3 || fields.size > 8) || (fields[0] != "0" && fields[0] != "1") ||
+    if ((fields.size < 3 || fields.size > 9) || (fields[0] != "0" && fields[0] != "1") ||
        (fields[1] != "0" && fields[1] != "1"))
     {
         return undefined;
@@ -426,7 +438,7 @@ _decode(row)
         }
         checkpoint.allowEle = int(fields[5]);
     }
-    if (fields.size == 8)
+    if (fields.size >= 8)
     {
         if (!isValidFloat(fields[7]))
         {
@@ -438,7 +450,15 @@ _decode(row)
             return undefined;
         }
     }
-    if (fields.size == 7 || (fields.size == 8 && fields[6] != "-"))
+    if (fields.size == 9)
+    {
+        if (fields[8] != "0" && fields[8] != "1")
+        {
+            return undefined;
+        }
+        checkpoint.allowOldSchool = int(fields[8]);
+    }
+    if (fields.size == 7 || (fields.size >= 8 && fields[6] != "-"))
     {
         // One kind prefix plus at most 100 targetname characters, matching the writer.
         maxPlatformReferenceLength = 101;
@@ -891,8 +911,9 @@ _action(action)
         return;
     }
     // When the panel shows the last checkpoint, property keys edit that checkpoint.
-    if ((action == "finish" || action == "double" || action == "ele" || action == "ground" ||
-        action == "allowsave" || action == "height" || action == "heightset") &&
+    if ((action == "finish" || action == "double" || action == "ele" || action == "oldschool" ||
+        action == "ground" || action == "allowsave" || action == "height" ||
+        action == "heightset") &&
        !isDefined(self.cpc.insertAfter) && self.cpc.selected == self.cpc.rows.size &&
        self.cpc.rows.size > 0 && self.cpc.draft.points.size == 0 &&
        self.cpc.draft.alternatives.size == 0)
@@ -953,6 +974,9 @@ _action(action)
         break;
     case "ele":
         self.cpc.draft.allowEle = !self.cpc.draft.allowEle;
+        break;
+    case "oldschool":
+        self.cpc.draft.allowOldSchool = !self.cpc.draft.allowOldSchool;
         break;
     case "allowsave":
         self.cpc.draft.allowSave = !self.cpc.draft.allowSave;
@@ -2088,6 +2112,13 @@ propertyPanelText(propertyCheckpoint)
         elevator = "Yes";
     }
     panelText += "\nAllow ele: " + elevator + " [Num 8]";
+    oldSchool = "No";
+    if (propertyCheckpoint.allowOldSchool)
+    {
+        oldSchool = "Yes";
+    }
+    // Every keypad key is already bound, so old school is toggled by chat command.
+    panelText += "\nAllow old school: " + oldSchool + " [!cp os]";
     if (isDefined(self.cpc.heightTarget))
     {
         panelText = "Extra height: +" + openCJ\checkpointHeight::above(propertyCheckpoint) +
@@ -2200,9 +2231,11 @@ drawCheckpointActions(preview)
             lineCount++;
         }
     }
-    if (lineCount < 4)
+    // Five rows keep all six property lines inside the panel background.
+    minimumLineCount = 5;
+    if (lineCount < minimumLineCount)
     {
-        lineCount = 4;
+        lineCount = minimumLineCount;
     }
     panelHeight = 36 + lineCount * 17;
     if (!isDefined(self.cpc.panelHeight) || self.cpc.panelHeight != panelHeight)

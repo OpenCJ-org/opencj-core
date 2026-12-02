@@ -300,6 +300,19 @@
       ]
     },
     {
+      "id": "old-school",
+      "category": "integration",
+      "description": "Old school mode: checkpoint allowance storage and the next-checkpoint rule, temporary versus marked !oldschool outcomes, loads, run changes and spectating, and a real client's jump peak at the normal and old school heights.",
+      "requires": "Built engine that starts jumps with the player's own height; initialized Compose development checkout with licensed game/mod assets.",
+      "effects": "One isolated server container and synthetic client; gameplay database callbacks disabled.",
+      "files": [
+        "dev-tools/tests/old-school.gsc"
+      ],
+      "commands": [
+        "python3 -B dev-tools/tests/run-demo-viewing-24.py mp_killhouse --fixture dev-tools/tests/old-school.gsc --completion-marker \"OLD SCHOOL COMPLETE\""
+      ]
+    },
+    {
       "id": "checkpoint-engine",
       "category": "integration",
       "description": "Checkpoint click orders, elevator modes, draft-list messages/throttling, replacement and synthetic large-route reset/backup fixtures.",

@@ -6,7 +6,7 @@ finishQuery(runID)
 {
     // Reuse eligible rows. Keep each server/personal time/RPG winner separate.
     return "WITH finished AS ( " +
-        "SELECT r.runID,r.playerID,r.mapID,r.FPSMode,r.ele,r.anyPct,r.hb,r.hardTAS, " +
+        "SELECT r.runID,r.playerID,r.mapID,r.FPSMode,r.ele,r.anyPct,r.hb,r.hardTAS,r.oldschool, " +
         "c.finishRouteID AS routeID,route.routeName,s.timePlayed,s.explosiveJumps,p.playerName " +
         "FROM playerRuns r " +
         "JOIN checkpoints c ON c.cpID=r.finishcpID " +
@@ -27,6 +27,7 @@ finishQuery(runID)
         "AND r.anyPct=f.anyPct " +
         "AND r.hb=f.hb " +
         "AND r.hardTAS=f.hardTAS " +
+        "AND r.oldschool=f.oldschool " +
         "JOIN checkpoints c ON c.cpID=r.finishcpID " +
         "AND c.finishRouteID=f.routeID " +
         "AND c.retired=0 " +
@@ -67,7 +68,7 @@ finishQuery(runID)
         "SELECT 1,1) " +
         "SELECT b.scope,b.metric,f.routeName,f.FPSMode,f.ele,f.anyPct,f.hb,f.hardTAS,f.timePlayed, " +
         "f.explosiveJumps, " +
-        "old.timePlayed,old.explosiveJumps,f.playerName,f.playerID,f.runID " +
+        "old.timePlayed,old.explosiveJumps,f.playerName,f.playerID,f.runID,f.oldschool " +
         "FROM finished f " +
         "CROSS " +
         "JOIN boards b " +
@@ -77,7 +78,7 @@ finishQuery(runID)
         "ORDER BY b.scope,b.metric ";
 }
 
-category(fpsMode, usedElevators, anyPercent, halfbeat, hardTAS)
+category(fpsMode, usedElevators, anyPercent, halfbeat, hardTAS, oldSchool)
 {
     categoryLabel = "Standard FPS";
     if(fpsMode == "125")
@@ -104,6 +105,10 @@ category(fpsMode, usedElevators, anyPercent, halfbeat, hardTAS)
     {
         categoryLabel += ", halfbeat";
     }
+    if(isDefined(oldSchool) && oldSchool)
+    {
+        categoryLabel += ", old school";
+    }
     if(hardTAS)
     {
         categoryLabel += ", TAS";
@@ -113,7 +118,7 @@ category(fpsMode, usedElevators, anyPercent, halfbeat, hardTAS)
 // Decode the fixed query result once; absent prior values mean a first finish.
 decodeRecord(row)
 {
-    recordColumnCount = 15;
+    recordColumnCount = 16;
     if(!isDefined(row) || row.size != recordColumnCount)
     {
         return undefined;
@@ -142,6 +147,7 @@ decodeRecord(row)
     record.playerName = row[12];
     record.playerID = int(row[13]);
     record.runID = int(row[14]);
+    record.oldSchool = int(row[15]);
     return record;
 }
 
@@ -263,7 +269,8 @@ onRunFinished(runID)
         return;
     }
     categoryLabel = category(finishedRun.fpsMode, finishedRun.usedElevators,
-                             finishedRun.anyPercent, finishedRun.halfbeat, finishedRun.hardTAS);
+                             finishedRun.anyPercent, finishedRun.halfbeat, finishedRun.hardTAS,
+                             finishedRun.oldSchool);
     routeLabel = finishedRun.routeName + " [" + categoryLabel + "]";
     serverImprovement = details(records, "server");
     personalImprovement = details(records, "personal");
@@ -345,7 +352,7 @@ announceFirstRouteFinish(finishedRun, categoryLabel)
                                        finishedRun.timeMs, finishedRun.rpgCount);
 }
 
-checkpointQuery(runID, cpID, fps, ele, any, hb, tas, metric)
+checkpointQuery(runID, cpID, fps, ele, any, hb, tas, oldSchool, metric)
 {
     sort = "cs.timePlayed,cs.explosiveJumps";
     if(metric == "rpgs")
@@ -364,6 +371,7 @@ checkpointQuery(runID, cpID, fps, ele, any, hb, tas, metric)
            " AND r.anyPct=" + int(any) +
            " AND r.hb=" + int(hb) +
            " AND r.hardTAS=" + int(tas) +
+           " AND r.oldschool=" + int(oldSchool) +
            " ORDER BY " + sort + ",cs.runID LIMIT 1";
 }
 
@@ -384,6 +392,7 @@ checkpoint(runID, cpID, timePlayed)
     anyPercent = self openCJ\anyPct::hasAnyPct();
     halfbeat = self openCJ\halfBeat::isHalfBeatAllowed();
     hardTAS = self openCJ\tas::hasHardTAS();
+    oldSchool = self openCJ\oldSchool::isOldSchoolRun();
     rpgCount = self openCJ\statistics::getExplosiveJumps();
     leaderboardSort = self openCJ\settings::getSetting("lbsort");
     metric = "time";
@@ -397,7 +406,8 @@ checkpoint(runID, cpID, timePlayed)
     }
     // Closing a menu must not cancel the checkpoint comparison for the current run.
     self.notificationCheckpointScope = "checkpoint-notice:" + self getEntityNumber();
-    query = checkpointQuery(runID, cpID, fpsMode, usedElevators, anyPercent, halfbeat, hardTAS, metric);
+    query = checkpointQuery(runID, cpID, fpsMode, usedElevators, anyPercent, halfbeat, hardTAS,
+                            oldSchool, metric);
     result = self openCJ\mySQL::_request(
         query, level.sqlConstants.policyMenu, "", self.notificationCheckpointScope,
         level.sqlConstants.defaultQueueWaitMs, true);

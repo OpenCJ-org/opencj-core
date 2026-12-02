@@ -83,6 +83,7 @@ main(atLastSavedPosition)
     self openCJ\fps::onSpawnPlayer();
     self openCJ\tutorial::onSpawnPlayer();
     self openCJ\elevate::_updateAllowEle();
+    self openCJ\oldSchool::onSpawnPlayer();
 
     self setSharedSpawnVars(false, true);
     self thread openCJ\events\whileAlive::main();

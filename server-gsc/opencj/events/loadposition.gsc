@@ -35,6 +35,9 @@ main(backwardsCount)
         self openCJ\playTime::addTimeUntil(getTime() + (int(self getJumpSlowdownTimer() / 50) * 50)); //todo: make this flag-specific since disabling jump_slowdown should not give this delay, might already work baked-in to the function though
     }
 
+    // Old school waits until the load has also moved the player's checkpoint
+    self openCJ\oldSchool::beginLoad();
+
     // Cheating
     wasCheating = self openCJ\cheating::isCheating();
     if(wasCheating && !openCJ\savePosition::isCheating(save))
@@ -87,6 +90,8 @@ main(backwardsCount)
     
     self openCJ\huds\hudFpsHistory::onLoaded();
     self thread openCJ\checkpoints::updateCheckpointsForPlayer(save.checkpointID); // This may take a bit of computational time, so let it run in background
+    // The update above does not wait, so the save's checkpoint is already current here
+    self openCJ\oldSchool::onLoadPosition(save);
     self openCJ\demoRecording::onLoaded(save.saveNum);
     self openCJ\clips::onLoaded();
     return save.saveNum;

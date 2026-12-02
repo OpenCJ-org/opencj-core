@@ -3,7 +3,7 @@
 // All challenge definitions, rules, awards, ranks and menu data live here.
 // IDs are permanent, including keys whose old difficulty names were corrected.
 // Map/route names bind new definitions; permanent IDs keep existing links stable.
-// Mode bits: any%=1, elevators=2, halfbeat=4, TAS=8. FPS is specified separately.
+// Mode bits: any%=1, elevators=2, halfbeat=4, TAS=8, old school=16. FPS is specified separately.
 definitions()
 {
     level.challenges = [];
@@ -195,7 +195,7 @@ saveDefinition(challenge)
 // Each player/challenge pair keeps its first award even when several finished runs qualify.
 awardSQL(runFilter)
 {
-    runModeMask = "(r.anyPct+2*r.ele+4*r.hb+8*r.hardTAS)";
+    runModeMask = "(r.anyPct+2*r.ele+4*r.hb+8*r.hardTAS+16*r.oldschool)";
     return
         "INSERT IGNORE INTO challengeCompletions(playerID,challengeKey,runID,pointsAwarded)" +
         " SELECT r.playerID,c.challengeKey,MIN(r.runID),c.points" +
@@ -777,6 +777,7 @@ allowedModeIcons(fpsList, allowedModes)
     elevatorsBit = 2;
     halfbeatBit = 4;
     tasBit = 8;
+    oldSchoolBit = 16;
     if(allowedModes & anyPercentBit)
     {
         icons[icons.size] = "opencj_icon_anypct";
@@ -792,6 +793,10 @@ allowedModeIcons(fpsList, allowedModes)
     if(allowedModes & tasBit)
     {
         icons[icons.size] = "opencj_icon_tas";
+    }
+    if(allowedModes & oldSchoolBit)
+    {
+        icons[icons.size] = "opencj_icon_oldschool";
     }
     return icons;
 }

@@ -93,6 +93,7 @@ to their listed harnesses, not standalone commands.
 | Query growth or capacity | `capacity` |
 | Shared route-catalogue refresh ownership | `map-routes`, `focused-gsc` |
 | Tutorial mode, automatic FPS or landing targets | `tutorial-mode` |
+| Old school mode, its checkpoint allowance or per-player jump height | `old-school`, `checkpoint-engine` |
 | Discord bridge | `discord-socket` |
 | Website generator | `web-unit` |
 

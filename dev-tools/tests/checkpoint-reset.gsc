@@ -75,6 +75,7 @@ buildRouteWithAlternative()
         checkpoint.onGround = true;
         checkpoint.allowSave = true;
         checkpoint.isEleAllowed = false;
+        checkpoint.isOldSchoolAllowed = false;
         checkpoint.allowDoubleRPG = false;
         if(i == alternativeOfIndex + 1)
         {
