@@ -3,6 +3,43 @@
 #ifdef COD4
 #include "shared.hpp"
 
+// Ordinary takeoff support ends at the predicted apex, or an earlier speed exit.
+// Its latch belongs to the opening strafe, independently of steering history.
+struct AutoFpsOpeningPhase
+{
+    bool active;
+    bool blocked333;
+    int takeoffTime;
+    int forwardDirection;
+    int rightDirection;
+    int turnDirection;
+    float turnExtremeYawRadians;
+};
+
+// Pure controller state, independent of client slots and network delivery. Zero
+// initialization is valid; reset it whenever tutorial control starts or stops.
+struct AutoFpsController
+{
+    bool inPushRise;
+    bool hasMovementHistory;
+    int lastCommandTime;
+    bool wasGrounded;
+    int lastJumpTime;
+    AutoFpsOpeningPhase opening;
+    float lastYawRadians;
+    int lastForwardMove;
+    int lastRightMove;
+    float lastVerticalSpeed;
+    float yawRateRadiansPerMs;
+    int turnHistoryMs;
+    int observedFrameRate;
+    int pendingObservedFrameRate;
+    int observedFrameCount;
+    int lastChoice;
+    bool pending333;
+    int pending333StartTime;
+};
+
 // Tutorial-mode automatic FPS. While enabled for a client, each movement command
 // may send that client a new com_maxfps (333, 250 or 125). Disabled by default.
 extern "C"
@@ -12,6 +49,26 @@ extern "C"
 
     // Called after the engine has moved the player for this command.
     void opencj_autoFpsObserve(const playerState_t *playerState, const usercmd_t *movementCommand);
+
+    void opencj_autoFpsResetController(AutoFpsController *controller);
+
+    // Complete production decision, without sending commands. Inputs are the
+    // post-movement state and its command; commandTime is the simulated time.
+    // target is NULL when no checkpoint is known. Delivery prediction is capped
+    // at 100 ms. After 24 ms of consistent history, all candidates use the same
+    // observed mouse turn over the 48 ms scoring horizon; otherwise they keep
+    // their strafe angle. Weak same-phase returns to 333 need 24 ms of advantage.
+    // A landing, key change, bounce or discontinuous command clock resets stale
+    // prediction/confirmation. Opening 333 ends when vertical motion predicted
+    // at delivery reaches the apex; jumpTime identifies the arc but sets no
+    // duration. Earlier speed exits stay until opposite keys, a 2-degree turn
+    // reversal, bounce or landing. Positive gaps and mid-jump activation preserve
+    // the arc. RPG rise and necessary target
+    // height remain explicit exceptions. inPushRise is set by the RPG observer.
+    int opencj_autoFpsUpdateController(AutoFpsController *controller,
+                                      const playerState_t *playerState,
+                                      const usercmd_t *movementCommand,
+                                      int switchLeadMs, const float *target);
 
     // True when a command ended rising, at least 50 units/s faster upward than the
     // previous command ended. Such a gain is a bounce or a push.
@@ -24,13 +81,13 @@ extern "C"
     // True when 333 makes the difference: flying the current way, the airborne
     // player would reach the target (x, y, z) horizontally below its height at
     // 250/125 FPS but at or above it at 333; or, climbing, its peak at 250/125
-    // would stay less than 48 units above the target while its peak at 333 reaches
-    // it. False when not heading towards it, already over it, or 333 cannot help.
+    // would stay below the target while its peak at 333 reaches it. False when not heading towards it, already over it, or 333 cannot help.
     bool opencj_autoFpsNeedsHeight(const playerState_t *playerState, const float *target);
 
     // True when the player, switching to 250/125 now and gaining horizontal speed at
     // horizontalAcceleration (units/s^2), would reach the target horizontally at
-    // least 32 units above its height. Ends the 333 kept for height.
+    // least 2 units above its height. This small clearance covers the free-flight
+    // approximation, rather than requiring extra room above a reachable landing.
     bool opencj_autoFpsArrivesHighEnoughAt250(const playerState_t *playerState, const float *target,
                                               float horizontalAcceleration);
 

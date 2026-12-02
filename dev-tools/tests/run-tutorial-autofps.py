@@ -77,7 +77,10 @@ def empty_script_callbacks(callback_path):
             elif source[body_end] == "}":
                 depth -= 1
             body_end += 1
-        source = source[: match.end()] + "\n" + source[body_end - 1 :]
+        replacement = "\n"
+        if match.group(1) == "CodeCallback_StartGameType":
+            replacement += '    precacheItem("deserteagle_mp");\n'
+        source = source[: match.end()] + replacement + source[body_end - 1 :]
     callback_path.write_text(source)
 
 

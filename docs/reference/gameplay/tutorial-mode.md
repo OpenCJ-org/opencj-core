@@ -50,56 +50,80 @@ load a tutorial run back, because the server changes the FPS on purpose.
 
 Implemented in `server-ext/opencj_autofps.cpp`:
 
-- On the ground: 333.
-- In the air: whichever of 333, 250 and 125 keeps the most horizontal speed
-  over 48 ms with the current movement keys and strafe angle (the view
-  turning with the velocity, as when strafing), decided again on
-  every movement command. Strafe switches can therefore bring 333 back, as in
-  333-250-333-250-125. 333 or 125 must beat 250 by at least 0.5 units/s;
-  near-ties (around a 90 degree strafe angle, where no FPS gains speed) stay
-  on 250. Without movement keys: 250.
-- Height: scripts report the nearest point of the nearest next checkpoint
-  (for a landing area, the nearest point of its edge) every server frame. When,
-  flying the current way, the player would reach it horizontally below its
-  height at 250/125 but at or above it at 333, the FPS is 333. When even 333
-  falls short (for example before a bounce), the FPS cannot help and speed
-  decides. Also 333 while climbing towards it when the peak at 250/125 would
-  stay less than 48 units above it but the peak at 333 reaches it: the arrival
-  time ignores that strafing adds speed, so right after a bounce it is too
-  late and would wrongly give up (seen on a no-RPG mp_futile_fixed jump).
-  The check uses the current position and speed, not the takeoff
-  spot, so a low bounce towards a landing as high as the start gets no 333.
-- Height stops deciding (for the rule above and the RPG rise below) once 250,
-  with the speed it adds at the current keys and strafe angle, would still reach
-  that point at least 32 units above it. On recorded RPG climbs this ended 333
-  about 1 s before the peak, where holding it had kept speed flat.
-- During a rise started by an RPG push (including an RPG on a bounce): 333
-  until shortly before its peak. An RPG push
-  and a bounce both raise the player's speed while the server processes a
-  movement command, so speed
-  alone cannot tell them apart. A push is an airborne upward gain of at least
-  50 units/s over one command, with an RPG fired by the player within 500 ms
-  before or after it. Map boosts are not treated as pushes. The switch away
-  from 333 is made early by the client's ping (at most 300 ms), because a new
-  `com_maxfps` takes effect only when the client receives it.
+- On the ground: 333. An ordinary jump may leave 333 as soon as the movement
+  comparison favors 250 or 125. Otherwise, the opening phase ends at the arc's
+  predicted apex: vertical speed at delivery is zero or downward. Prediction
+  uses the current vertical speed, gravity, observed frame duration and per-frame
+  rounding, advancing through up to 100 ms of ping. No elapsed-time cutoff or
+  fixed fraction of the rise decides the switch. Different jump impulses and
+  gravity therefore produce different switching times.
+- After that opening releases 333, it compares only 250 and 125 for the rest of
+  the same strafe. This is a tutorial assistance policy: horizontal acceleration
+  alone can still favor 333 after the apex. Enabling control during a jump uses
+  its existing arc, including an arc already falling, without starting a new hold.
+- In the air, compare 333, 250 and 125 over 48 ms using the engine's acceleration
+  and per-axis velocity rounding. After 24 ms of continuous input history, all
+  candidates use the same predicted mouse turn, measured from recent yaw changes.
+  Before that history is available, the comparison keeps the current strafe
+  angle relative to velocity. A stationary mouse is distinguished from a mouse
+  following the turning velocity. Near-ties use a 0.5 units/s advantage threshold;
+  without movement keys the choice is 250.
+- A turn can initially reduce horizontal speed while redirecting movement.
+  When all three candidates push along the same world axis, 333 can supply the
+  strongest steering. That steering advantage can request 333 during the turn
+  instead of waiting for the velocity to cross the axis and gain speed again.
+  Holding that angle retains 333 while its same-direction push remains stronger.
+  This does not bypass the ordinary opening restriction or invent a new timer;
+  when the candidates push in different directions, their speed comparison still
+  decides. Ordinary weak speed gains keep their existing confirmation.
+- Before comparing, advance the observed movement state towards the time the
+  FPS request should reach the client, using ping up to 100 ms. This uses the
+  frame rate observed in incoming commands, rather than assuming the last request
+  already took effect. Two matching frame durations establish a changed cap, so
+  one clock-adjustment frame does not change it. Mouse turns are smoothed over
+  24 ms and each prediction is limited to 15 degrees.
+- Leaving 333 is immediate when the comparison favors a lower cap. Returning
+  to 333 within the same strafe requires its advantage to persist for 24 ms,
+  unless it exceeds 2 units/s over the comparison horizon. A new key phase,
+  sustained reversal of the smoothed mouse turn or bounce starts a new decision
+  phase, so a legitimate new strafe may use 333 immediately. During an ordinary
+  opening, only an opposite movement direction, a bounce or a mouse backturn of
+  at least two degrees ends its lower-cap restriction; small jitter and changing
+  between adjacent movement keys do not. Small opposite mouse samples preserve
+  qualified steering history. A positive command-time gap discards stale steering
+  prediction but preserves the same jump's opening restriction. Landings, control
+  resets and backward command time also reset that restriction.
+- Scripts report the nearest point of the nearest next checkpoint every server
+  frame. Height can override the speed choice when 333 reaches a landing that
+  the selected lower cap would miss. The arrival calculation includes that
+  candidate's own horizontal speed gain. A rising trajectory's peak is used
+  only when its lower-cap peak is actually below the target, rather than
+  requiring an additional 48 units above it. Two units of predicted arrival
+  clearance release height assistance; the old 32-unit clearance is not required.
+  Without a next checkpoint there is no checkpoint-height override. Necessary
+  height takes priority over the ordinary opening restriction.
+- During a rise started by an RPG push, 333 protects height until shortly before
+  the peak, or until the next landing has enough clearance. The peak lead uses
+  ping up to 300 ms. A push is an airborne upward gain of at least 50 units/s
+  over one command with an RPG fired within 500 ms before or after it. An
+  ordinary bounce without an RPG does not create this hold. RPG height protection
+  also takes priority over the ordinary opening restriction.
 
-Why: the engine rounds velocity to whole units every client frame. At 333 FPS
-a player loses 2 units/s of vertical speed per 3 ms frame (effective gravity
-666); at 250 and 125 FPS the effective gravity is 750. 333 gives more height
-and hang time; the best FPS for gaining speed depends on the angle between
-view and velocity.
+The frame rate affects both horizontal acceleration and height: per-frame
+rounding gives effective gravity of 2000/3 units/s^2 at 333 FPS and 750 at 250
+and 125 FPS. Horizontal gain depends on speed, world heading and wish direction,
+so a particular sequence such as `32-21` is not a universal rule for a jump.
 
-Delivery: a change is sent with an extra snapshot right away instead of with the
-next server frame (at most one extra snapshot per player per server frame;
-server setting `opencj_autofps_immediate`, default on). While auto-FPS is on,
-`cl_maxpackets` is raised to 100 for clients that report their own value (the
-client mod registers it as userinfo) and given back afterwards, so the server
-sees strafe switches sooner. Recorded attempts on mp_futile_fixed measured
-80-140 ms from a key change to the client running the new FPS before these.
+A changed request is sent with an extra snapshot immediately, at most once per
+player per server frame (`opencj_autofps_immediate`, default on). While AutoFPS
+is on, `cl_maxpackets` is raised to 100 for clients that report their value,
+then restored afterwards.
 
-Limits: the arrival estimate assumes a straight path at the current speed. A
-server-chosen FPS still arrives at least one ping late, so very short changes
-cannot be applied precisely.
+Limits: this predicts free flight with recent input, not future key changes,
+collision contacts or bounce timing. Checkpoint arrival still approximates a
+straight approach. Prediction is bounded and cannot remove arbitrary network
+jitter or long latency. Synthetic controller and full-engine checks do not prove
+that a real client applies every switch at the intended moment.
 
 ## RPG push
 
@@ -138,10 +162,21 @@ a clip recording already running stops when a tutorial run is played.
 
 ## Tests
 
-The `tutorial-mode` catalogue group checks the rule on synthetic player states
-inside an engine, the save flag and the script API. It also measures the RPG
-push of a test client firing the real RPG (64 and 85 units/s), refused
-speeds, the reset on connect and the push following run mode changes. Test
-clients keep a level view, so the measurement covers the horizontal push.
-Test clients do not send movement commands, so no test observes a real
-client applying `com_maxfps`.
+The `tutorial-mode` catalogue group checks the composed controller on synthetic
+movement states: immediate takeoff switches, heading bands, short and sustained
+returns to 333, new strafes, height clearance, command-clock resets and observed
+frame rates. A synthetic delivery queue checks requested and applied switch
+times. Complete free-flight trajectories check the opening transition against
+the maximum height measured by full `Pmove`, at zero and 50 ms delivery delay.
+Short hops, higher jumps and different gravity settings must follow their own
+apices; a control without takeoff metadata keeps 333 for more than a second.
+Late activation, renewed strafes, bounces and height exceptions are also covered.
+Independent full `Pmove` comparisons cover standard FPS across speed,
+world heading, wish angle and held or turning mouse input. These isolate air
+acceleration; they do not replay a player's jump or test collisions.
+
+The paired GSC fixture checks the save flag and script API. It measures the RPG
+push of a test client firing the real RPG (64 and 85 units/s), refused speeds,
+the reset on connect and the push following run mode changes. Test clients keep
+a level view, so this covers the horizontal push. Neither fixture observes a
+real client applying `com_maxfps`.
