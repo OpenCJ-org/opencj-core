@@ -43,8 +43,8 @@ icons and their budgets belong to `opencj-weapon-skins`; do not duplicate them h
 - Keys are case-sensitive names from the engine table in fields.md. The loader
   looks each table key up in the string; keys not in the table are ignored
   silently. A key omitted from the file reads as empty: numbers 0, booleans
-  off, assets none, strings empty, enums their first engine value (inferred:
-  `rpg_mp` omits `fireType` and loads as Full Auto).
+  off, assets none, strings empty. How an omitted enum resolves is
+  unverified; state enums explicitly in new files.
 - Ignored keys found in OpenCJ files: `isHandModelOverridable`,
   `adsZoomGunFov`, `projectileDLight`, `shellEjectEffect`,
   `lastShotEjectEffect`, `worldClipDropEffect`. They come from editor templates
@@ -66,13 +66,20 @@ icons and their budgets belong to `opencj-weapon-skins`; do not duplicate them h
     appends a surface suffix (`_default`, `_concrete`, …).
 - Size: the loader rejects a file too long to parse (the skins skill measures
   the limit as 0x27FF bytes). Drop empty keys before adding new ones; the
-  current files are 9284 (`deserteagle_mp`) and 8839 bytes (`rpg_mp`).
+  current files are 9287 (`deserteagle_mp`) and 8839 bytes (`rpg_mp`).
 - Load checks in the engine: a projectile weapon needs `projectileSpeed` above
   0; destabilization settings must be non-negative and within 45 degrees;
   `enemyCrosshairRange` must be below 15000. A file that fails to load becomes
   `defaultweapon_mp`. The editor ranges in fields.md are Asset Manager limits,
-  not engine checks: the RPG's `maxAmmo 1000` and `sprintDurationScale 1000`
-  exceed them and still load.
+  not engine checks: `maxAmmo 1000` and `sprintDurationScale 1000` exceed
+  them and still load.
+
+## The RPG push is not in the weapon file
+
+When any non-grenade projectile weapon fires, the server adds a fixed
+`-64 * view direction` to the shooter's velocity (`Weapon_RocketLauncher_Fire`).
+No key, dvar or explosion setting changes it, and the explosion adds no push in
+OpenCJ. Read opencj-weapons.md before designing push changes.
 
 ## Where values take effect
 

@@ -27,7 +27,7 @@ in units per second.
 | weaponType | enum | bullet | bullet, grenade, projectile, binoculars. Decides hitscan, thrown or fired projectile | bullet | projectile |
 | weaponClass | enum | - | rifle, mg, smg, spread, pistol, grenade, rocketlauncher, turret, non-player, item. Used by scripts and HUD | pistol | rocketlauncher |
 | inventoryType | enum | primary | primary, offhand, item, altmode. `item` weapons sit outside the primary slots (RPG in action slot 4) | primary | item |
-| fireType | enum | - | Full Auto, Single Shot, 2-Round Burst, 3-Round Burst, 4-Round Burst: behaviour while fire is held | Single Shot | · (Full Auto) |
+| fireType | enum | - | Full Auto, Single Shot, 2-Round Burst, 3-Round Burst, 4-Round Burst: behaviour while fire is held | Single Shot | · (no effect: one-rocket clip reloads after every shot) |
 | offhandClass | enum | None | None, Frag Grenade, Smoke Grenade, Flash Grenade: which offhand button throws it | None | · |
 | penetrateType | enum | - | none, small, medium, large: bullet penetration through surfaces | medium | · |
 | impactType | enum | - | none, bullet_small, bullet_large, bullet_ap, shotgun, grenade_bounce, grenade_explode, rocket_explode, projectile_dud: impact effect set (fx/iw_impacts) | bullet_large | bullet_large |
@@ -151,6 +151,9 @@ OpenCJ ignores damage between players, and RPG damage never reaches
 
 ## Explosives and projectiles
 
+None of these keys sets the RPG push: it is a fixed 64 units/s recoil applied
+when any non-grenade projectile weapon fires (see opencj-weapons.md).
+
 | Key | Type | Range (def) | Meaning | DE | RPG |
 | --- | --- | --- | --- | --- | --- |
 | explosionRadius | int | 0-10000 (300) | Radius of the explosion's damage/effect | 0 | 300 |
@@ -193,7 +196,7 @@ OpenCJ ignores damage between players, and RPG damage never reaches
 | --- | --- | --- | --- | --- | --- |
 | moveSpeedScale | float | 0-5 (1) | Multiplies player speed while holding the weapon; pmove then also applies the player's `setMoveSpeedScale` value | 1 | 1 |
 | adsMoveSpeedScale | float | 0-5 (1) | Replaces `moveSpeedScale` while in ADS | 2 | 1 |
-| sprintDurationScale | float | 0-5 (1) | Multiplies sprint duration | 1 | 1000 |
+| sprintDurationScale | float | 0-5 (1) | Multiplies sprint duration | 1000 | 1000 |
 
 A scale of 0 or less is skipped. Speed scales change real movement and must
 match on server and client.

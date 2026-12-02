@@ -12,18 +12,19 @@ feedback and looks, not for combat.
 | --- | --- | --- | --- |
 | moveSpeedScale | 1 | 1 | Equal, so carrying either weapon gives the same movement. Changing one breaks parity between the two and every recorded run |
 | adsMoveSpeedScale | 2 | 1 | pmove uses it instead of `moveSpeedScale` in ADS. Its practical effect on CJ speed with the pistol is unverified; test before relying on or changing it |
-| sprintDurationScale | 1 | 1000 | Sprint time multiplier; with the RPG out, sprint effectively never runs out |
-| fireTime | 0.05 | 0.33 | Shot cadence. For the RPG it is the minimum gap between rockets when it stays loaded (`rpgsustain`) |
-| fireType | Single Shot | absent (Full Auto) | With `rpgsustain`, holding fire can repeat rockets every `fireTime` (verify in game before documenting as a technique) |
-| clipSize / maxAmmo / startAmmo | 7 / 42 / 21 | 1 / 1000 / 1000 | One rocket per clip; scripts refill on every shot |
+| sprintDurationScale | 1000 | 1000 | Sprint time multiplier; with either weapon out, sprint effectively never runs out |
+| fireTime | 0.05 | 0.33 | Shot cadence; the RPG reloads after every shot anyway |
+| fireType | Single Shot | absent | No visible effect on the RPG: with a one-rocket clip it reloads after every shot, also with `rpgsustain` (confirmed by players) |
+| clipSize / maxAmmo / startAmmo | 7 / 42 / 21 | 1 / 1000 / 1000 | One rocket per clip; scripts refill reserve on every shot |
 | reloadTime, reloadAddTime | 1.96, 1.429 | 1, 0.2 | RPG ammo is added 0.2 s into its 1 s reload; `slowreload` changes reload speed through `perk_weapReloadMultiplier`, not the file |
 | raiseTime, dropTime, quickRaiseTime, quickDropTime, firstRaiseTime | 0.55, 0.449, 0.25, 0.25, 0.25 | 0.73, 0.467, 0.75, 0.25, 0.73 | Switch timing between pistol and RPG (`rpgputaway`/`rpgswitch`, load with RPG) |
 | adsFire | 0 | 1 | Firing the RPG from the hip enters ADS first |
 | adsTransInTime | 0.15 | 0.5 | ADS entry time; relevant because the RPG must be in ADS to fire |
-| projectileSpeed, projectileSpeedUp | - | 1500, 500 | Rocket flight speed; fixes how quickly a rocket fired at a surface explodes |
+| weaponType, weaponClass | bullet, pistol | projectile, rocketlauncher | A projectile weapon whose class is not `grenade` gets the fixed RPG push (below) |
+| projectileSpeed, projectileSpeedUp | - | 1500, 500 | Rocket flight only; no effect on the push |
 | projectileLifetime | - | 5 | Rockets that hit nothing disappear after 5 s |
 | projImpactExplode | - | 1 | Explodes on contact |
-| explosionRadius | - | 300 | Radius of the explosion |
+| explosionRadius | - | 300 | Radius of the explosion; no effect on the push |
 | explosionInnerDamage / OuterDamage, damage | 0 / 0, 50 | 0 / 0, 0 | No damage; the engine still runs the damage callback with at least 1 |
 | destabilizeDistance | - | 60000 | Rockets fly straight |
 | hipViewKick*, adsViewKick* | 60-80 | 100-150 hip, 20-95 ADS | Camera jolt on firing |
@@ -31,21 +32,55 @@ feedback and looks, not for combat.
 Everything in the view-model placement, sway, bob, idle, sounds, effects and
 icons groups is presentation only.
 
+## Where the RPG push comes from (verified)
+
+The push is recoil applied **when the rocket is fired**, not by the explosion.
+
+- Server `FireWeapon` (`cod4x-server/src/asmsource/_g_weapon.asm`) sends every
+  `weaponType projectile` weapon whose `weaponClass` is not `grenade` to
+  `Weapon_RocketLauncher_Fire`. After `G_FireRocket` spawns the rocket, that
+  function adds `-64 * forward` to the shooter's `ps.velocity`. `forward` is
+  the unit view direction from the weapon parameters, without the rocket's
+  random spread.
+- 64 units/s is a hard-coded constant. No weapon file key, dvar or
+  `g_knockback` changes it. Straight down gives +64 upward; at pitch `p` the
+  upward part is `64 * sin(p)`.
+- It is server game code, not shared pmove, so clients do not predict it; it
+  reaches the client in the next snapshot.
+- The explosion adds nothing. `G_ExplodeMissile` → `G_RadiusDamage` →
+  `G_Damage` → `G_DamageClient` contain no velocity change; the only stock
+  knockback is in `finishPlayerDamage`, and `events/playerdamage.gsc` returns
+  for RPG weapons before calling it. (With zero file damage the engine forces
+  the damage to 1, so stock knockback would be negligible anyway.)
+- Measured 2026-12-02 in an isolated `mp_killhouse` server with a test bot
+  firing horizontally: velocity `(-64, 0, 0)` on the firing frame, then ground
+  friction (-36, -8, 0). Identical with `g_knockback` 0, 1000 and 3000, and with
+  the rocket exploding 40 units in front of the bot. Bots cannot be pitched down
+  in that harness, so the vertical case rests on the code.
+
 ## The RPG at run time
 
-1. The engine fires the rocket and calls `CodeCallback_RPGFired`;
-   `events/rpgfired.gsc` hides it from everyone but the shooter, starts the
-   run, records timing, and calls `weapons::onRPGFired` (refill,
-   `rpgputaway`, `rpgsustain`), statistics, AFK and tutorial handlers.
+1. `FireWeapon` fires the rocket, applies the push above, then calls
+   `CodeCallback_RPGFired(rpg, name, angle, time)`. `events/rpgfired.gsc` hides
+   the rocket from everyone but the shooter, starts the run, records timing,
+   and calls `weapons::onRPGFired` (refill, `rpgputaway`, `rpgsustain`),
+   statistics, AFK and tutorial handlers. Velocity read in this callback
+   already includes the push.
 2. On impact the projectile explodes with `explosionRadius 300` and zero
-   damage. `events/playerdamage.gsc` returns for RPG weapons before
-   `finishPlayerDamage`, which is where the stock engine applies knockback
-   (scaled from damage, capped at 60, times `g_knockback / 250`).
-3. Where the RPG push itself is applied was not traced by static reading of
-   the engine and scripts. Find it, or measure it in game, before claiming
-   that `explosionRadius` or `projectileSpeed` change push strength.
-4. `server-ext/opencj_autofps.cpp` treats an airborne upward gain of at least
+   damage; the damage callback ignores it (see above).
+3. `server-ext/opencj_autofps.cpp` treats an airborne upward gain of at least
    50 units/s within 500 ms of an RPG shot as an RPG push.
+
+## Changing the push strength (design notes, not implemented)
+
+- **Weapon file**: impossible; the value is not read from the weapon.
+- **Script, in the RPG fired callback**: add velocity along `-forward` from
+  the callback's `angle` (for example `addVelocity`), only for tutorial runs.
+  Same timing and server-only delivery as the stock push. Check the
+  `autofps` push detection, demo/statistics expectations and R14 (the extra
+  push must stop when the run stops being a tutorial run, including on load).
+- **Engine**: replace the constant with a per-player value set from script.
+  More exact (applied in the same place), but an engine change and release.
 
 ## Levers for tutorial or practice variants
 
@@ -65,8 +100,8 @@ restored runs, and the player must leave tutorial mode with the normal weapon.
   (`reticleCenter`, sizes); a training skin through a model index, which
   costs no weapon slot.
 - **Assists that change physics** (tutorial only, labelled, reviewed under
-  R14): shorter `raiseTime`/`quickRaiseTime`, lower `fireTime`, slower
-  `projectileSpeed`, larger `explosionRadius` if it proves to affect the push.
+  R14): shorter `raiseTime`/`quickRaiseTime`, a stronger push (see above; not
+  through the weapon file).
 - **Runtime levers without a weapon file**: `setMoveSpeedScale`,
   `SetSpreadOverride`, perks and `perk_*` client cvars, HUD hints from
   scripts, and the RPG fired callback for feedback.
