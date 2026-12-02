@@ -324,10 +324,22 @@ measureJumpApex()
     check(self isOnGround(), "jump measurement starts on the ground");
     startHeight = self.origin[2];
     highest = startHeight;
-    // Hold jump for two server frames so the press reaches a movement command.
-    self botAction("+gostand");
-    wait 0.1;
+    // Right after a spawn the engine ignores jump until every button has been released
+    // (pm_flags 0x400 in Jump_Check), so a press can be lost. Release and press again.
+    pressAttemptLimit = 3;
+    pressFrameLimit = 10;
+    for(attempt = 0; attempt < pressAttemptLimit && self isOnGround(); attempt++)
+    {
+        self botAction("-gostand");
+        wait 0.2;
+        self botAction("+gostand");
+        for(i = 0; i < pressFrameLimit && self isOnGround(); i++)
+        {
+            wait 0.05;
+        }
+    }
     self botAction("-gostand");
+    check(!self isOnGround(), "jump press leaves the ground");
     sampleCount = 24;
     for(i = 0; i < sampleCount; i++)
     {
