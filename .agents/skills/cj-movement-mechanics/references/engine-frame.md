@@ -60,7 +60,7 @@ Server game code then handles events; firing the RPG adds the RPG push
 | `player_strafeSpeedScale` | 0.8 | ground only |
 | `player_backSpeedScale` | 0.7 | ground only |
 | `player_sprintSpeedScale` | 1.5 | ground only |
-| `player_sprintTime` | 4 s | times weapon `sprintDurationScale` (1000 on OpenCJ weapons) |
+| `player_sprintTime` | 4 s | times weapon `sprintDurationScale`, capped at 16.383 s; OpenCJ keeps sprint full instead |
 | `inertiaMax` / `inertiaAngle` | 50 / 0 | never limits CJ acceleration (per-frame gain is far below 50) |
 | `bg_fallDamageMinHeight`/`MaxHeight` | engine minimum 128; OpenCJ 100000000/200000000 | no fall damage in OpenCJ |
 | `mantle_enable` | 1 | mantling stays enabled |

@@ -197,7 +197,7 @@ fires (see opencj-weapons.md).
 | --- | --- | --- | --- | --- | --- |
 | moveSpeedScale | float | 0-5 (1) | Multiplies player speed while holding the weapon; pmove then also applies the player's `setMoveSpeedScale` value | 1 | 1 |
 | adsMoveSpeedScale | float | 0-5 (1) | Replaces `moveSpeedScale` while in ADS | 2 | 1 |
-| sprintDurationScale | float | 0-5 (1) | Multiplies sprint duration | 1000 | 1000 |
+| sprintDurationScale | float | 0-5 (1) | Multiplies sprint duration; BG_GetMaxSprintTime caps the result at 16383 ms | 1 | 1000 |
 
 A scale of 0 or less is skipped. Speed scales change real movement and must
 match on server and client.

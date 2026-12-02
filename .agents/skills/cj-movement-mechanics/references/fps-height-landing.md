@@ -173,9 +173,13 @@ airborne phases lasts less than 250 ms.
 
 Top speeds: 190 forward or diagonal, 152 strafe-only, 133 backward, 285
 sprinting (forward key needed). The air has no speed limit, so sprinting
-into a jump starts it at 285. Both OpenCJ weapon files set
-`sprintDurationScale 1000`, making the 4 s sprint effectively unlimited
-(the client must run the same weapon files for prediction to agree).
+into a jump starts it at 285. Sprint never runs out on OpenCJ: the engine
+(opencj_onClientThink) moves a running sprint's start time up to each
+command. Weapon `sprintDurationScale` cannot do this, because
+BG_GetMaxSprintTime caps a sprint at 16383 ms, the 14-bit network width
+of `sprintStartMaxLength`. The start time is sent in every snapshot, so the
+client predicts the same full sprint. Bots cannot sprint in this engine, so
+isolated fixtures cannot measure it.
 
 ## RPG push
 

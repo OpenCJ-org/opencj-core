@@ -12,7 +12,7 @@ feedback and looks, not for combat.
 | --- | --- | --- | --- |
 | moveSpeedScale | 1 | 1 | Equal, so carrying either weapon gives the same movement. Changing one breaks parity between the two and every recorded run |
 | adsMoveSpeedScale | 2 | 1 | pmove uses it instead of `moveSpeedScale` in ADS. Its practical effect on CJ speed with the pistol is unverified; test before relying on or changing it |
-| sprintDurationScale | 1000 | 1000 | Sprint time multiplier; with either weapon out, sprint effectively never runs out |
+| sprintDurationScale | 1 | 1000 | Sprint time multiplier, capped by the engine at 16.383 s; it cannot make sprint unlimited. The engine itself keeps every player's sprint full (opencj_onClientThink), so this value no longer matters |
 | fireTime | 0.05 | 0.33 | Shot cadence; the RPG reloads after every shot anyway |
 | fireType | Single Shot | absent | No visible effect on the RPG: with a one-rocket clip it reloads after every shot, also with `rpgsustain` (confirmed by players) |
 | clipSize / maxAmmo / startAmmo | 7 / 42 / 21 | 1 / 1000 / 1000 | One rocket per clip; scripts refill reserve on every shot |
