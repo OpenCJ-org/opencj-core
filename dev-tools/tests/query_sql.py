@@ -6,6 +6,7 @@ import json
 import sys
 
 TUTORIAL_SAVE_FLAG = 512  # Shared with saveposition.gsc's stored flag layout.
+OLD_SCHOOL_SAVE_FLAG = 1024  # Also from saveposition.gsc.
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "server-db/tools"))
 from mysql_session import MySQL
@@ -119,8 +120,9 @@ def query(
 ):
     """Bind a fixture to the historical/current production query.
 
-    mode follows elevate, any%, halfbeat and hard TAS. cp is a parenthesized
-    fixture checkpoint list; current is the excluded or just-finished run ID.
+    mode follows elevate, any%, halfbeat and hard TAS. Old school is always bound to 0:
+    the historical baseline predates it and fixture runs never use it. cp is a
+    parenthesized fixture checkpoint list; current is the excluded or just-finished run ID.
     """
     relative_script = {
         "runs": "menus/runsboard.gsc",
@@ -170,10 +172,12 @@ def query(
     ):
         values['self.currentBoard["filter"]["' + label + '"]'] = value
         values["self openCJ\\" + call + "()"] = value
-    flag_filter_expression = 'getFilterStr(self.currentBoard["filter"]["ele"], self.currentBoard["filter"]["any"], self.currentBoard["filter"]["hb"], self.currentBoard["filter"]["tas"])'
+    values['self.currentBoard["filter"]["os"]'] = 0
+    values["int(self openCJ\\oldSchool::isOldSchoolRun())"] = 0
+    flag_filter_expression = 'getFilterStr(self.currentBoard["filter"]["ele"], self.currentBoard["filter"]["any"], self.currentBoard["filter"]["hb"], self.currentBoard["filter"]["tas"], self.currentBoard["filter"]["os"])'
     values[flag_filter_expression] = "".join(
         " AND (a.flags & " + str(bit) + ")<=" + str(bit * value)
-        for bit, value in zip((32, 64, 128, 256), mode)
+        for bit, value in zip((32, 64, 128, 256, OLD_SCHOOL_SAVE_FLAG), (*mode, 0))
     )
     # Classic/Standard exclude tutorial saves; the Any category includes them.
     tutorial_filter = ""
@@ -208,4 +212,5 @@ def checkpoint_query(before=True, runid=10, cp=71, fps="mix", mode=(0, 0, 0, 0),
         ),
     }
     values.update(dict(zip(("int(ele)", "int(any)", "int(hb)", "int(tas)"), mode)))
+    values["int(oldSchool)"] = 0
     return gsc_expression(expression, values)
