@@ -52,13 +52,41 @@ moves up. The server learns FPS from the reported `com_maxfps`, from the
 ## Tutorial auto FPS
 
 `server-ext/opencj_autofps.cpp` sends `com_maxfps` per command in tutorial
-runs: 333 on the ground; in the air the best of 333, 250 and 125 by a 48 ms
-simulation with the engine's own acceleration and rounding, keeping the
-strafe angle; 333 when it decides whether the next checkpoint is reached
-(lighter gravity); 333 during the rise after an RPG push until shortly
-before its peak. Its constants (effective gravity 666/750, the rounding) are
-the ones in [fps-height-landing](fps-height-landing.md). Tutorial runs never
-rank.
+runs: 333 on the ground, then a 48 ms comparison using the engine's acceleration
+and rounding. An ordinary jump releases opening 333 when its predicted vertical
+speed at delivery reaches zero or downward, or earlier when 250/125 wins.
+Prediction integrates current gravity with the observed frame duration and engine
+rounding; there is no fixed time since takeoff or fixed fraction of the rise.
+Once released, the same opening strafe compares only 250 and 125. This is a
+tutorial assistance policy; horizontal gain alone may still favor 333. Opposite
+movement, a bounce or a mouse backturn of at least two degrees ends the restriction;
+adjacent key changes and tiny jitter do not. Positive command-time gaps reset
+steering history while retaining the same arc. Mid-jump activation recovers that
+arc without restarting a hold. With 24 ms of continuous input history it
+uses the same measured mouse-turn prediction for every candidate; before that,
+it keeps the current strafe angle. The observed state is advanced through up to
+100 ms of delivery time using the cap inferred from command durations. Weak
+same-strafe returns to 333 need 24 ms of persistence, while exits from 333 and
+real new strafe phases are immediate. Small mouse jitter preserves qualified
+history; a sustained smoothed-turn reversal clears the old confirmation.
+
+A braking turn may initially lose scalar speed. If all three predictions push
+along the same world axis, the controller recognizes a stronger 333 push as
+steering benefit instead of waiting for speed gain after crossing that axis.
+The held angle retains 333 while its push remains stronger. Different push
+directions still use the speed comparison; ordinary weak speed gains and the
+opening restriction retain their existing rules.
+
+Checkpoint height only overrides speed when needed for arrival or peak reach;
+2 units of arrival clearance release it. An RPG rise retains separate peak
+protection. Both necessary checkpoint height and RPG protection take priority
+over the ordinary opening restriction. Without a checkpoint or RPG, neither
+height hold applies. This is
+free-flight prediction, not a bounce-contact planner. See the maintained
+[tutorial mode reference](../../../../docs/reference/gameplay/tutorial-mode.md)
+for the exact rules and validation limits. Effective gravity is 2000/3 at 333
+and 750 at 250/125; see [fps-height-landing](fps-height-landing.md). Tutorial
+runs never rank.
 
 ## Halfbeat correction
 

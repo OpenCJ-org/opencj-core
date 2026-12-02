@@ -401,7 +401,7 @@
     {
       "id": "tutorial-mode",
       "category": "integration",
-      "description": "Tutorial mode: auto-FPS choices and shot timing on synthetic player states, checkpoint landing targets, tutorial save flag, auto-FPS script API and the measured per-player RPG push.",
+      "description": "Tutorial mode: composed AutoFPS jump-arc transitions and steering/height decisions, same-key braking turns across all world axes, weak-return confirmation, command-clock resets, synthetic request delivery, independent full-Pmove angle and mouse-turn comparisons, shot timing, checkpoint targets, tutorial save flag, script API and measured RPG push.",
       "requires": "Initialized Compose, an engine built with server-ext/opencj_autofps.cpp and the per-player RPG push, licensed game/compiled mod and mp_killhouse.",
       "effects": "Isolated servers, a compiled test plugin and a test client; private logs, no gameplay database. Does not prove a real client applies com_maxfps.",
       "files": [

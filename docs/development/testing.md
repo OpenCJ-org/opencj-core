@@ -183,10 +183,29 @@ load after another player action, and rejection of non-player/dead actors; it
 does not test the spatial bounds of the map's reset brushes.
 
 The tutorial auto-FPS runner accepts a candidate engine path inside the checkout,
-either as a host path or its `/workspace/...` container path. It checks movement
-choices and shot timing through a native plugin. The paired GSC fixture checks
-mode flags, the native script API and checkpoint landing targets; neither proves
-that a real client applies the requested `com_maxfps` value.
+either as a host path or its `/workspace/...` container path. Its native plugin
+checks the composed controller's takeoff, heading, height, strafe-change and
+clock-reset decisions, weak 333 confirmation, mouse jitter/reversal and observed
+cap changes. A bounded synthetic queue checks requested/applied switch times
+along a full-Pmove trajectory. A normal-jump impulse followed by full Pmove
+checks the opening's applied 250 transition against the apex measured by
+the engine, with zero and 50 ms delivery delay. Short hops, higher jumps and
+different gravity settings must switch at their different physical apices.
+A control without takeoff metadata must keep 333 for more than one second.
+Late activation, opposite strafes, bounces and necessary height/RPG exceptions
+are checked separately.
+Independent future-Pmove cases check the choice at 48 and 96 ms delivery horizons
+under the observed cap.
+Independent full `Pmove` grids compare standard FPS across speed, world heading
+and wish angle, both at a constant relative strafe angle and with supplied held
+or turning mouse input. The fixture precaches its weapon in its own script copy
+and rejects unexpected collision contacts. It does not duplicate AutoFPS's
+acceleration calculation as an oracle. These are synthetic free-flight checks,
+not a recorded-player trajectory or network measurement.
+
+The paired GSC fixture checks mode flags, the native script API and checkpoint
+landing targets; neither proves that a real client applies the requested
+`com_maxfps` value.
 
 The `camera-engine` runner builds its probe from tracked source by default.
 The `native-unit` command requires g++ with C++17 and 32-bit development libraries,
