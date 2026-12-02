@@ -1,0 +1,4 @@
+interface:
+  display_name: "OpenCJ Menus"
+  short_description: "Build consistent, verified CoD4 menus for OpenCJ"
+  default_prompt: "Use $opencj-menus to design and build the requested OpenCJ menu in the existing style."

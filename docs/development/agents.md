@@ -40,6 +40,8 @@ The maintained set is:
 
 - `opencj-coding-guidelines`: read the current policy and applicable references.
 - `opencj-weapon-skins`: cosmetics, shop integration, builds and visual checks.
+- `opencj-menus`: IW3 menu syntax, engine behaviour, OpenCJ menu style and
+  verification of compiled menus.
 - `map-script-cleanup`: preserve playable content while removing obsolete hooks.
 - `checkpoint-opencj-routes`: developing geometry/draft/route authoring workflow.
 
