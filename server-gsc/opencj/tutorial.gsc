@@ -2,7 +2,8 @@
 
 // Tutorial mode: a separate run mode for new players. While a tutorial run is
 // played, the server sets the player's com_maxfps during jumps (native code:
-// server-ext/opencj_autofps.cpp). Finished tutorial runs are stored with
+// server-ext/opencj_autofps.cpp) and firing the RPG pushes the player harder
+// (native setRPGPushSpeed). Finished tutorial runs are stored with
 // playerRuns.tutorial = 1 and never count for leaderboards, record notices,
 // finish sounds or challenges.
 //
@@ -14,7 +15,8 @@ onInit()
 {
     level.tutorialSettingName = "tutorial";
     openCJ\settings::addSettingBool(level.tutorialSettingName, false,
-        "Tutorial mode: the server sets your FPS while you jump. Tutorial runs never count for " +
+        "Tutorial mode: the server sets your FPS while you jump and your RPG pushes harder. " +
+        "Tutorial runs never count for " +
         "leaderboards or challenges. Switching saves your run and starts a new one. Usage: !tutorial [on/off]",
         ::_onSettingTutorial);
 
@@ -36,7 +38,7 @@ onPlayerConnect()
 {
     self.tutorialSkipLoadPending = false;
     self.tutorialIntroShownThisConnection = false;
-    self.tutorialRun = false;
+    self _setRunMode(false);
     self.tutorialSwitching = false;
     self.tutorialNextRunMode = undefined;
     self.tutorialAutoFPSActive = false;
@@ -59,22 +61,42 @@ onRunCreated()
 {
     if (isDefined(self.tutorialNextRunMode))
     {
-        self.tutorialRun = self.tutorialNextRunMode;
+        self _setRunMode(self.tutorialNextRunMode);
         self.tutorialNextRunMode = undefined;
         return;
     }
 
-    self.tutorialRun = false;
+    useTutorial = false;
     if (self openCJ\settings::areSettingsLoaded())
     {
-        self.tutorialRun = self openCJ\settings::getSetting(level.tutorialSettingName);
+        useTutorial = self openCJ\settings::getSetting(level.tutorialSettingName);
     }
+    self _setRunMode(useTutorial);
 }
 
 // Loading a save (including restoring a saved run) takes the mode of that run.
 setTutorialRun(isTutorial)
 {
+    self _setRunMode(isTutorial);
+}
+
+// Sets the current run's mode and the RPG push that belongs to it. Tutorial runs
+// get a stronger push, in units per second against the aim direction, so RPG
+// jumps are easier to learn; 64 is the engine's stock push. Every change of the
+// mode goes through here, so a normal run never fires with the tutorial push,
+// not even in the frame after a switch.
+_setRunMode(isTutorial)
+{
+    stockRPGPushSpeed = 64;
+    tutorialRPGPushSpeed = 85;
+
     self.tutorialRun = isTutorial;
+    rpgPushSpeed = stockRPGPushSpeed;
+    if (isTutorial)
+    {
+        rpgPushSpeed = tutorialRPGPushSpeed;
+    }
+    self setRPGPushSpeed(rpgPushSpeed);
 }
 
 // Marks a run as a tutorial run in the database before it is finished, so the
@@ -105,7 +127,7 @@ _onSettingTutorial(requestedTutorialMode)
     // An untouched run has nothing worth keeping, so it changes mode in place.
     if (!self openCJ\playerRuns::hasRunStarted())
     {
-        self.tutorialRun = requestedTutorialMode;
+        self _setRunMode(requestedTutorialMode);
         self _announceMode();
         return;
     }
@@ -153,7 +175,7 @@ _announceMode()
 {
     if (self isTutorialRun())
     {
-        self iprintlnbold("Tutorial mode: your FPS is set for you while jumping");
+        self iprintlnbold("Tutorial mode: your FPS is set for you and your RPG pushes harder");
         self sendLocalChatMessage("Tutorial runs do not count for leaderboards or challenges. Use !tutorial to leave.");
     }
     else

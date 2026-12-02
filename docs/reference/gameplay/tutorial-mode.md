@@ -101,6 +101,19 @@ Limits: the arrival estimate assumes a straight path at the current speed. A
 server-chosen FPS still arrives at least one ping late, so very short changes
 cannot be applied precisely.
 
+## RPG push
+
+Firing a rocket launcher pushes the shooter against the aim direction. The
+stock engine used a fixed 64 units/s for everyone; the engine now keeps one
+speed per player, set by the native script method `setRPGPushSpeed(speed)`
+(0 to 1000 units/s; other values are refused and return false) and read by
+`getRPGPushSpeed()`. It returns to 64 when a player connects to the slot.
+
+Tutorial runs use 85 units/s, normal runs 64. The script sets the speed
+whenever the run mode changes (new run, in-place switch, loading a save), so a
+normal run never fires with the tutorial push. Like the stock push, it is
+applied on the server only and reaches the client with the next snapshot.
+
 ## Route
 
 Tutorial runs follow a route, because the height check aims at the next
@@ -126,5 +139,9 @@ a clip recording already running stops when a tutorial run is played.
 ## Tests
 
 The `tutorial-mode` catalogue group checks the rule on synthetic player states
-inside an engine, the save flag and the script API. Test clients do not send
-movement commands, so no test observes a real client applying `com_maxfps`.
+inside an engine, the save flag and the script API. It also measures the RPG
+push of a test client firing the real RPG (64 and 85 units/s), refused
+speeds, the reset on connect and the push following run mode changes. Test
+clients keep a level view, so the measurement covers the horizontal push.
+Test clients do not send movement commands, so no test observes a real
+client applying `com_maxfps`.

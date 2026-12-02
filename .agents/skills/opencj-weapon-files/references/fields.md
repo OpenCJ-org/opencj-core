@@ -151,8 +151,9 @@ OpenCJ ignores damage between players, and RPG damage never reaches
 
 ## Explosives and projectiles
 
-None of these keys sets the RPG push: it is a fixed 64 units/s recoil applied
-when any non-grenade projectile weapon fires (see opencj-weapons.md).
+None of these keys sets the RPG push: it is a per-player recoil (64 units/s
+stock, 85 in tutorial runs) applied when any non-grenade projectile weapon
+fires (see opencj-weapons.md).
 
 | Key | Type | Range (def) | Meaning | DE | RPG |
 | --- | --- | --- | --- | --- | --- |

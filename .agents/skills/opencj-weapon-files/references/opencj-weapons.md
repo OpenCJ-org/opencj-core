@@ -38,13 +38,19 @@ The push is recoil applied **when the rocket is fired**, not by the explosion.
 
 - Server `FireWeapon` (`cod4x-server/src/asmsource/_g_weapon.asm`) sends every
   `weaponType projectile` weapon whose `weaponClass` is not `grenade` to
-  `Weapon_RocketLauncher_Fire`. After `G_FireRocket` spawns the rocket, that
-  function adds `-64 * forward` to the shooter's `ps.velocity`. `forward` is
-  the unit view direction from the weapon parameters, without the rocket's
-  random spread.
-- 64 units/s is a hard-coded constant. No weapon file key, dvar or
-  `g_knockback` changes it. Straight down gives +64 upward; at pitch `p` the
-  upward part is `64 * sin(p)`.
+  `Weapon_RocketLauncher_Fire`. After `G_FireRocket` spawns the rocket, the
+  stock engine added a fixed `-64 * forward` to the shooter's `ps.velocity`.
+  OpenCJ replaces that block with a call to `Ext_ApplyRPGPush`
+  (`cod4x-server/src/opencj_main.cpp`), which uses the shooter's own push
+  speed. `forward` is the unit view direction from the weapon parameters,
+  without the rocket's random spread.
+- The per-player speed is set by `self setRPGPushSpeed(speed)` (0 to 1000
+  units/s; other values return false and keep the current speed) and read by
+  `self getRPGPushSpeed()`. It is 64 (stock) on connect. No weapon file key,
+  dvar or `g_knockback` changes it. Straight down gives `+speed` upward; at
+  pitch `p` the upward part is `speed * sin(p)`.
+- Tutorial runs use 85, normal runs 64. `tutorial.gsc` `_setRunMode` sets the
+  speed on every run mode change, so a normal run never fires with 85.
 - It is server game code, not shared pmove, so clients do not predict it; it
   reaches the client in the next snapshot.
 - The explosion adds nothing. `G_ExplodeMissile` → `G_RadiusDamage` →
@@ -56,7 +62,8 @@ The push is recoil applied **when the rocket is fired**, not by the explosion.
   firing horizontally: velocity `(-64, 0, 0)` on the firing frame, then ground
   friction (-36, -8, 0). Identical with `g_knockback` 0, 1000 and 3000, and with
   the rocket exploding 40 units in front of the bot. Bots cannot be pitched down
-  in that harness, so the vertical case rests on the code.
+  in that harness, so the vertical case rests on the code. The `tutorial-mode`
+  catalogue group repeats the measurement for 64 and 85.
 
 ## The RPG at run time
 
@@ -71,16 +78,14 @@ The push is recoil applied **when the rocket is fired**, not by the explosion.
 3. `server-ext/opencj_autofps.cpp` treats an airborne upward gain of at least
    50 units/s within 500 ms of an RPG shot as an RPG push.
 
-## Changing the push strength (design notes, not implemented)
+## Changing the push strength
 
 - **Weapon file**: impossible; the value is not read from the weapon.
-- **Script, in the RPG fired callback**: add velocity along `-forward` from
-  the callback's `angle` (for example `addVelocity`), only for tutorial runs.
-  Same timing and server-only delivery as the stock push. Check the
-  `autofps` push detection, demo/statistics expectations and R14 (the extra
-  push must stop when the run stops being a tutorial run, including on load).
-- **Engine**: replace the constant with a per-player value set from script.
-  More exact (applied in the same place), but an engine change and release.
+- **Per-player speed** (implemented): `setRPGPushSpeed`, applied in the same
+  place as the stock push. Any new mode that changes it must set it on every
+  mode change, as `_setRunMode` does, and keep R14: competitive runs use 64.
+- The `autofps` push detection (upward gain of at least 50 units/s) holds for
+  any speed of at least 64 fired looking well down.
 
 ## Levers for tutorial or practice variants
 

@@ -76,9 +76,11 @@ icons and their budgets belong to `opencj-weapon-skins`; do not duplicate them h
 
 ## The RPG push is not in the weapon file
 
-When any non-grenade projectile weapon fires, the server adds a fixed
-`-64 * view direction` to the shooter's velocity (`Weapon_RocketLauncher_Fire`).
-No key, dvar or explosion setting changes it, and the explosion adds no push in
+When any non-grenade projectile weapon fires, the server adds
+`-speed * view direction` to the shooter's velocity (`Weapon_RocketLauncher_Fire`
+calls OpenCJ's `Ext_ApplyRPGPush`). The speed is per player: 64 (stock) by
+default, 85 in tutorial runs, set from script with `setRPGPushSpeed`. No weapon
+key, dvar or explosion setting changes it, and the explosion adds no push in
 OpenCJ. Read opencj-weapons.md before designing push changes.
 
 ## Where values take effect
