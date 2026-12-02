@@ -294,8 +294,9 @@ verifyResultPriority(player)
 // Check record comparison text, ownership and duplicate callbacks.
 verifyRecordMessages(player)
 {
+    // The record query returns 16 columns; the last is the old school flag.
     recordRow = [];
-    for(i = 0; i < 15; i++)
+    for(i = 0; i < 16; i++)
     {
         recordRow[i] = 0;
     }
@@ -504,11 +505,11 @@ captureRankUp(playerName, newLevel, mapName, challengeLabels)
 verifyCheckpointReplies(player)
 {
     rows = player openCJ\mySQL::mysqlAsyncRead(
-        openCJ\recordNotices::checkpointQuery(1002, 1, "mix", 0, 0, 0, 0, "rpgs"));
+        openCJ\recordNotices::checkpointQuery(1002, 1, "mix", 0, 0, 0, 0, 0, "rpgs"));
     check(isDefined(rows) && rows.size == 1 && int(rows[0][0]) == 9000 && int(rows[0][1]) == 8,
           "checkpoint split excludes faster any percent result");
     rows = player openCJ\mySQL::mysqlAsyncRead(
-        openCJ\recordNotices::checkpointQuery(2002, 1, "mix", 0, 1, 0, 0, "time"));
+        openCJ\recordNotices::checkpointQuery(2002, 1, "mix", 0, 1, 0, 0, 0, "time"));
     check(isDefined(rows) && !rows.size, "any percent checkpoint has no comparable prior split");
     player.playerRuns_runID = 1002;
     player.runInstanceNumber = 1;

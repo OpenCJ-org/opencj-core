@@ -66,6 +66,7 @@ main()
     openCJ\menus\mapList::onInit(); // Must be after maps::onInit
     openCJ\serverList::onInit();
     openCJ\tas::onInit();
+    openCJ\oldSchool::onInit();
     openCJ\tutorial::onInit();
     openCJ\playerRuns::onInit();
     openCJ\halfBeat::onInit();

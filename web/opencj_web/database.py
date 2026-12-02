@@ -82,7 +82,7 @@ ORDER BY r.mapID ASC, r.routeType ASC, r.routeName ASC
 """
 
 # Each player's best finish per route, with the in-game leaderboard's default
-# filters (menus/leaderboard.gsc): no elevators, shortcuts, halfbeat or TAS,
+# filters (menus/leaderboard.gsc): no elevators, shortcuts, halfbeat, old school or TAS,
 # any FPS mode, no tutorial runs, and only active finish checkpoints.
 # Equal times keep the oldest run, then the lowest checkpoint ID, as in game.
 ROUTE_BESTS_SQL = """
@@ -123,6 +123,7 @@ FROM (
       AND pr.anyPct = 0
       AND pr.hb = 0
       AND pr.hardTAS = 0
+      AND pr.oldschool = 0
       AND pr.tutorial = 0
       AND pr.FPSMode IN ('125', 'mix', 'hax')
 ) best

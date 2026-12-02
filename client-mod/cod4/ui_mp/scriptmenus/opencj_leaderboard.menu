@@ -105,7 +105,7 @@
 // Category column: FPS
 #define CAT_FPS_ORG_X              (DATE_ORG_X+DATE_CELL_SIZE_X+1) // for small black line
 #define CAT_FPS_ORG_Y              DATE_ORG_Y
-#define CAT_FPS_CELL_SIZE_X        55
+#define CAT_FPS_CELL_SIZE_X        39
 #define CAT_FPS_CELL_SIZE_Y        DATE_CELL_SIZE_Y
 #define CAT_FPS_ORG_X_IDX(_idx)    (CAT_FPS_ORG_X) // right below each other
 #define CAT_FPS_ORG_Y_IDX(_idx)    (CAT_FPS_ORG_Y+(COLUMN_HEADER_SIZE_Y-COLUMN_ENTRY_SIZE_Y)+(CAT_FPS_CELL_SIZE_Y*_idx)+_idx) // Small black line
@@ -140,8 +140,16 @@
 #define WHEN_HALFBEAT_YES            (dvarInt(ADDPREFIX("hb_allow")) != 0)
 #define WHEN_HALFBEAT_NO             (dvarInt(ADDPREFIX("hb_allow")) == 0)
 
+// Category column: old school
+#define CAT_OLDSCHOOL_ORG_X           (CAT_HALFBEAT_ORG_X+CAT_HALFBEAT_CELL_SIZE_X+1) // for small black line
+#define CAT_OLDSCHOOL_ORG_Y           CAT_HALFBEAT_ORG_Y
+#define CAT_OLDSCHOOL_CELL_SIZE_X     15
+#define CAT_OLDSCHOOL_CELL_SIZE_Y     CAT_HALFBEAT_CELL_SIZE_Y
+#define CAT_OLDSCHOOL_ORG_X_IDX(_idx) (CAT_OLDSCHOOL_ORG_X) // right below each other
+#define CAT_OLDSCHOOL_ORG_Y_IDX(_idx) (CAT_OLDSCHOOL_ORG_Y+(COLUMN_HEADER_SIZE_Y-COLUMN_ENTRY_SIZE_Y)+(CAT_OLDSCHOOL_CELL_SIZE_Y*_idx)+_idx) // Small black line
+
 // Category column: TAS
-#define CAT_TAS_ORG_X              (CAT_HALFBEAT_ORG_X+CAT_HALFBEAT_CELL_SIZE_X+1) // for small black line
+#define CAT_TAS_ORG_X              (CAT_OLDSCHOOL_ORG_X+CAT_OLDSCHOOL_CELL_SIZE_X+1) // for small black line
 #define CAT_TAS_ORG_Y              CAT_HALFBEAT_ORG_Y
 #define CAT_TAS_CELL_SIZE_X        15
 #define CAT_TAS_CELL_SIZE_Y        CAT_HALFBEAT_CELL_SIZE_Y
@@ -644,7 +652,7 @@
             itemDef
             {
                 name fps_personal_classic
-                rect DEFAULT_RECT(21.5 0 12 10)
+                rect DEFAULT_RECT(13.5 0 12 10)
                 origin CAT_FPS_ORG_X_IDX(11) CAT_FPS_ORG_Y_IDX(11)
                 style WINDOW_STYLE_SHADER
                 background "opencj_icon_fps_classic"
@@ -655,7 +663,7 @@
             itemDef
             {
                 name fps_personal_standard
-                rect DEFAULT_RECT(21.5 0 12 10)
+                rect DEFAULT_RECT(13.5 0 12 10)
                 origin CAT_FPS_ORG_X_IDX(11) CAT_FPS_ORG_Y_IDX(11)
                 style WINDOW_STYLE_SHADER
                 background "opencj_icon_fps_standard"
@@ -666,7 +674,7 @@
             itemDef
             {
                 name fps_personal_any
-                rect DEFAULT_RECT(21.5 0 12 10)
+                rect DEFAULT_RECT(13.5 0 12 10)
                 origin CAT_FPS_ORG_X_IDX(11) CAT_FPS_ORG_Y_IDX(11)
                 style WINDOW_STYLE_SHADER
                 background "opencj_icon_fps_any"
@@ -833,6 +841,59 @@
                 BOARD_HEADER_COLOR, HIGHLIGHT_COLOR,
                 CAT_HALFBEAT_ORG_X_IDX(11),
                 CAT_HALFBEAT_ORG_Y_IDX(11), CAT_HALFBEAT_CELL_SIZE_X, CAT_HALFBEAT_CELL_SIZE_Y)
+
+        // Old school
+            // Column label; filtering lives in the toolbar.
+            BOARD_MODE_HEADER("opencj_icon_oldschool", CAT_OLDSCHOOL_ORG_X_IDX(0))
+
+
+
+            // Cells
+            FIXED_RECT_TXTLEFT_WHEN("", WHEN_ENTRIES_GTE(2),
+                BOARD_ROW_COLOR, WHITE_COLOR,
+                CAT_OLDSCHOOL_ORG_X_IDX(2),
+                CAT_OLDSCHOOL_ORG_Y_IDX(2), CAT_OLDSCHOOL_CELL_SIZE_X, CAT_OLDSCHOOL_CELL_SIZE_Y)
+            FIXED_RECT_TXTLEFT_WHEN("", WHEN_ENTRIES_GTE(3),
+                BOARD_ROW_COLOR, WHITE_COLOR,
+                CAT_OLDSCHOOL_ORG_X_IDX(3),
+                CAT_OLDSCHOOL_ORG_Y_IDX(3), CAT_OLDSCHOOL_CELL_SIZE_X, CAT_OLDSCHOOL_CELL_SIZE_Y)
+            FIXED_RECT_TXTLEFT_WHEN("", WHEN_ENTRIES_GTE(4),
+                BOARD_ROW_COLOR, WHITE_COLOR,
+                CAT_OLDSCHOOL_ORG_X_IDX(4),
+                CAT_OLDSCHOOL_ORG_Y_IDX(4), CAT_OLDSCHOOL_CELL_SIZE_X, CAT_OLDSCHOOL_CELL_SIZE_Y)
+            FIXED_RECT_TXTLEFT_WHEN("", WHEN_ENTRIES_GTE(5),
+                BOARD_ROW_COLOR, WHITE_COLOR,
+                CAT_OLDSCHOOL_ORG_X_IDX(5),
+                CAT_OLDSCHOOL_ORG_Y_IDX(5), CAT_OLDSCHOOL_CELL_SIZE_X, CAT_OLDSCHOOL_CELL_SIZE_Y)
+            FIXED_RECT_TXTLEFT_WHEN("", WHEN_ENTRIES_GTE(6),
+                BOARD_ROW_COLOR, WHITE_COLOR,
+                CAT_OLDSCHOOL_ORG_X_IDX(6),
+                CAT_OLDSCHOOL_ORG_Y_IDX(6), CAT_OLDSCHOOL_CELL_SIZE_X, CAT_OLDSCHOOL_CELL_SIZE_Y)
+            FIXED_RECT_TXTLEFT_WHEN("", WHEN_ENTRIES_GTE(7),
+                BOARD_ROW_COLOR, WHITE_COLOR,
+                CAT_OLDSCHOOL_ORG_X_IDX(7),
+                CAT_OLDSCHOOL_ORG_Y_IDX(7), CAT_OLDSCHOOL_CELL_SIZE_X, CAT_OLDSCHOOL_CELL_SIZE_Y)
+            FIXED_RECT_TXTLEFT_WHEN("", WHEN_ENTRIES_GTE(8),
+                BOARD_ROW_COLOR, WHITE_COLOR,
+                CAT_OLDSCHOOL_ORG_X_IDX(8),
+                CAT_OLDSCHOOL_ORG_Y_IDX(8), CAT_OLDSCHOOL_CELL_SIZE_X, CAT_OLDSCHOOL_CELL_SIZE_Y)
+            FIXED_RECT_TXTLEFT_WHEN("", WHEN_ENTRIES_GTE(9),
+                BOARD_ROW_COLOR, WHITE_COLOR,
+                CAT_OLDSCHOOL_ORG_X_IDX(9),
+                CAT_OLDSCHOOL_ORG_Y_IDX(9), CAT_OLDSCHOOL_CELL_SIZE_X, CAT_OLDSCHOOL_CELL_SIZE_Y)
+            FIXED_RECT_TXTLEFT_WHEN("", WHEN_ENTRIES_GTE(10),
+                BOARD_ROW_COLOR, WHITE_COLOR,
+                CAT_OLDSCHOOL_ORG_X_IDX(10),
+                CAT_OLDSCHOOL_ORG_Y_IDX(10), CAT_OLDSCHOOL_CELL_SIZE_X, CAT_OLDSCHOOL_CELL_SIZE_Y)
+            FIXED_RECT_DVARCENTER (ADDPREFIX("os"),
+                BOARD_ROW_COLOR, WHITE_COLOR,
+                CAT_OLDSCHOOL_ORG_X_IDX(1),
+                CAT_OLDSCHOOL_ORG_Y_IDX(1), CAT_OLDSCHOOL_CELL_SIZE_X, CAT_OLDSCHOOL_CELL_SIZE_Y)
+            // 'Your' run
+            FIXED_RECT_DVARCENTER(ADDPREFIX("os_you"),
+                BOARD_HEADER_COLOR, HIGHLIGHT_COLOR,
+                CAT_OLDSCHOOL_ORG_X_IDX(11),
+                CAT_OLDSCHOOL_ORG_Y_IDX(11), CAT_OLDSCHOOL_CELL_SIZE_X, CAT_OLDSCHOOL_CELL_SIZE_Y)
 
         // TAS
             // Column label; filtering lives in the toolbar.

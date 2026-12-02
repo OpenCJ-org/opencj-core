@@ -40,13 +40,18 @@ Consumers audited:
 Lucide 0.468.0 source references are in source/mode-icons. Its ISC attribution
 ships in licenses/lucide.txt in the IWD, alongside existing license entries.
 
-## Optional Oldschool badge
+## Oldschool badge
 
-The approved amber bunny + OS badge is exported separately for future use:
+The approved amber bunny + OS badge is built with the other badges as
+`opencj_icon_oldschool`. It is also exported with a standalone symbol:
 
     python3 source/build_mode_icons.py --oldschool-only
 
 `oldschool/` contains the 16:20 PNG, standalone transparent rabbit SVG/PNG,
 pre-scaled game TGA/IWI, attribution and hashes. `oldschool-bunny.zip` bundles
-those exports. The optional renderer also uses CairoSVG. This does not add a
-mode, change the live eight-badge build, or register a material in mod.csv.
+those exports. The export renderer also uses CairoSVG.
+
+The run HUD creates the Oldschool badge only while a marked run is shown, so it
+adds no persistent HUD element. Challenges show it only for a challenge that
+allows old school; none does yet. A row allowing all five modifiers with three
+FPS badges would pass the points column, so check that layout before adding one.

@@ -110,7 +110,7 @@
     itemDef \
     { \
         name board_fps \
-        rect DEFAULT_RECT(201 132 104 30) \
+        rect DEFAULT_RECT(201 132 88 30) \
         type ITEM_TYPE_BUTTON \
         style WINDOW_STYLE_FILLED \
         backcolor .09 .15 .19 1 \
@@ -131,11 +131,11 @@
         } \
     } \
  \
-    BOARD_LABEL(board_fps_label, "FPS filter", 209, 134, 78, 11, .13, BOARD_MUTED_COLOR) \
+    BOARD_LABEL(board_fps_label, "FPS filter", 209, 134, 62, 11, .13, BOARD_MUTED_COLOR) \
     itemDef \
     { \
         name board_fps_value \
-        rect DEFAULT_RECT(209 146 78 12) \
+        rect DEFAULT_RECT(209 146 62 12) \
         type ITEM_TYPE_TEXT \
         dvar "opencj_ui_board_fpsselected" \
         textfont UI_FONT_NORMAL \
@@ -148,7 +148,7 @@
  \
     itemDef \
     { \
-        rect DEFAULT_RECT(291 144 7 7) \
+        rect DEFAULT_RECT(275 144 7 7) \
         style WINDOW_STYLE_SHADER \
         background "opencj_icon_downarrow" \
         forecolor BOARD_MUTED_COLOR \
@@ -156,10 +156,12 @@
         decoration \
     } \
  \
-    BOARD_MODE_TOGGLE(ele_on, ele_off, "click_ele", "Ele", "opencj_icon_ele", "opencj_ui_board_ele_allow", 317) \
-    BOARD_MODE_TOGGLE(any_on, any_off, "click_any", "Any%", "opencj_icon_anypct", "opencj_ui_board_any_allow", 379) \
-    BOARD_MODE_TOGGLE(hb_on, hb_off, "click_hb", "Halfbeat", "opencj_icon_halfbeat", "opencj_ui_board_hb_allow", 441) \
-    BOARD_MODE_TOGGLE(tas_on, tas_off, "click_tas", "TAS", "opencj_icon_tas", "opencj_ui_board_tas_allow", 503)
+    BOARD_MODE_TOGGLE(ele_on, ele_off, "click_ele", "Ele", "opencj_icon_ele", "opencj_ui_board_ele_allow", 297) \
+    BOARD_MODE_TOGGLE(any_on, any_off, "click_any", "Any%", "opencj_icon_anypct", "opencj_ui_board_any_allow", 359) \
+    BOARD_MODE_TOGGLE(hb_on, hb_off, "click_hb", "Halfbeat", "opencj_icon_halfbeat", "opencj_ui_board_hb_allow", 421) \
+    BOARD_MODE_TOGGLE(os_on, os_off, "click_os", "Oldschool", "opencj_icon_oldschool", \
+        "opencj_ui_board_os_allow", 483) \
+    BOARD_MODE_TOGGLE(tas_on, tas_off, "click_tas", "TAS", "opencj_icon_tas", "opencj_ui_board_tas_allow", 545)
 
 #define BOARD_MODE_HEADER(_shader, _x) \
     itemDef \
@@ -178,7 +180,7 @@
     itemDef \
     { \
         name _name \
-        rect DEFAULT_RECT(21.5 0 12 10) \
+        rect DEFAULT_RECT(13.5 0 12 10) \
         origin CAT_FPS_ORG_X_IDX(_idx) CAT_FPS_ORG_Y_IDX(_idx) \
         style WINDOW_STYLE_DVAR_SHADER \
         dvar _dvar \

@@ -47,7 +47,7 @@ more detailed than the current guide.
 - [Licenses and asset sources](reference/licensing.md): component licenses, third-party notices and unresolved redistribution questions.
 
 - Checkpoints: [editor](reference/checkpoints/editor.md), [ground contact](reference/checkpoints/ground-contact.md), [shared sections](reference/checkpoints/shared-sections.md).
-- Gameplay: [camera](reference/gameplay/camera.md), [chat limits](reference/gameplay/chat.md), [saved history](reference/gameplay/save-history.md), [player names](reference/gameplay/player-names.md), [challenges and shop](reference/gameplay/rewards.md), [tutorial mode](reference/gameplay/tutorial-mode.md).
+- Gameplay: [camera](reference/gameplay/camera.md), [chat limits](reference/gameplay/chat.md), [saved history](reference/gameplay/save-history.md), [player names](reference/gameplay/player-names.md), [challenges and shop](reference/gameplay/rewards.md), [tutorial mode](reference/gameplay/tutorial-mode.md), [old school mode](reference/gameplay/old-school.md).
 - Demos: [recording and storage](reference/demos/recording.md), [lifecycle](reference/demos/lifecycle.md), [selection](reference/demos/selection.md), [viewing](reference/demos/viewing.md).
 - Permissions: [permission bits, bans and kicks](reference/permissions.md).
 - UI: [commands](reference/ui/commands.md), [map routes](reference/ui/map-routes.md), [notifications](reference/ui/notifications.md), [progress bar](reference/ui/progress-bar.md), [country flags](reference/ui/country-flags.md), [FPS history](reference/ui/fps-history.md), [bounce boundaries](reference/ui/fps-bounce-boundaries.md), [scoreboard input](reference/ui/scoreboard-input.md), [server browser](reference/ui/server-browser.md).

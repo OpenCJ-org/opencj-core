@@ -44,7 +44,7 @@ auditRead(playerIndex)
     rows = self openCJ\mySQL::mysqlAsyncRead(query);
     check(isDefined(rows), "record and finish query");
     query =
-        openCJ\recordNotices::checkpointQuery(10000 + playerIndex, 1, "mix", 0, 0, 1, 0, "time");
+        openCJ\recordNotices::checkpointQuery(10000 + playerIndex, 1, "mix", 0, 0, 1, 0, 0, "time");
     rows = self openCJ\mySQL::mysqlAsyncRead(query);
     check(isDefined(rows), "checkpoint notice query");
     level.capPending--;

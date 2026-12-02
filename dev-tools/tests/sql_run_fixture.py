@@ -21,6 +21,7 @@ RUN_COLUMNS = (
     "hb",
     "hardTAS",
     "tutorial",
+    "oldschool",
 )
 
 
@@ -38,6 +39,7 @@ class RunFixture:
     halfbeat: int = 0
     hard_tas: int = 0
     tutorial: int = 0
+    old_school: int = 0
     finished: bool = True
     with_statistics: bool = True
 
@@ -59,6 +61,7 @@ class RunFixture:
             self.halfbeat,
             self.hard_tas,
             self.tutorial,
+            self.old_school,
         ]
 
     def statistics_row(self):

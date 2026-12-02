@@ -10,6 +10,7 @@ onInit()
     level.runInfoShader["anyPct"] = "opencj_icon_anypct";
     level.runInfoShader["halfBeat"] = "opencj_icon_halfbeat";
     level.runInfoShader["hardTAS"] = "opencj_icon_tas";
+    level.runInfoShader["oldSchool"] = "opencj_icon_oldschool";
     level.iconWidth = 16;
     level.fpsIconWidth = 24;
     level.iconHeight = 20;
@@ -25,6 +26,7 @@ onInit()
     precacheShader(level.runInfoShader["anyPct"]);
     precacheShader(level.runInfoShader["halfBeat"]);
     precacheShader(level.runInfoShader["hardTAS"]);
+    precacheShader(level.runInfoShader["oldSchool"]);
 }
 
 onRunCreated()
@@ -193,7 +195,29 @@ _showRunIcons(player)
         "anyPct", player openCJ\anyPct::hasAnyPct(), nextIconIndex);
     nextIconIndex = self _updateRunModifier(
         "halfBeat", player openCJ\halfBeat::isHalfBeatAllowed(), nextIconIndex);
+    // Temporary old school is not a run mode, so only a marked run shows the badge.
+    nextIconIndex = self _updateOldSchoolIcon(player openCJ\oldSchool::isOldSchoolRun(), nextIconIndex);
     self _updateRunModifier("hardTAS", player openCJ\tas::hasHardTAS(), nextIconIndex);
+}
+
+// Each persistent badge permanently holds one of the player's 31 HUD elements. Old school
+// runs are uncommon, so this badge exists only while it is shown.
+_updateOldSchoolIcon(visible, iconIndex)
+{
+    if(!visible)
+    {
+        if(isDefined(self.hudRunInfo["oldSchool"]))
+        {
+            self.hudRunInfo["oldSchool"] destroy();
+            self.hudRunInfo["oldSchool"] = undefined;
+        }
+        return iconIndex;
+    }
+    if(!isDefined(self.hudRunInfo["oldSchool"]))
+    {
+        self _createRunIcon("oldSchool", "oldSchool", _modifierIconX(iconIndex), level.iconWidth);
+    }
+    return self _updateRunModifier("oldSchool", true, iconIndex);
 }
 
 // Hidden modifiers keep their old position; visible ones consume the next free slot.
@@ -223,6 +247,7 @@ _hideRunIcons()
     self.hudRunInfo["anyPct"].alpha = 0;
     self.hudRunInfo["halfBeat"].alpha = 0;
     self.hudRunInfo["hardTAS"].alpha = 0;
+    self _updateOldSchoolIcon(false, 0);
 }
 
 _createRunInfoHud()

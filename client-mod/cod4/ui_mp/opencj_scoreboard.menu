@@ -592,10 +592,10 @@
         {
             name r0_ele
             rect 403 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            exp rect H (dvarFloat("opencj_sb_iconsize"))
-            exp rect Y (dvarFloat("opencj_sb_r0_y")
-                + (dvarFloat("opencj_sb_rowheight") - dvarFloat("opencj_sb_iconsize")) / 2)
-            exp rect W (.8 * dvarFloat("opencj_sb_iconsize"))
+            exp rect H (1.25 * dvarFloat("opencj_sb_r0_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r0_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r0_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r0_modscale") * dvarFloat("opencj_sb_iconsize"))
             exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2)
             style WINDOW_STYLE_SHADER
             background "opencj_icon_ele"
@@ -608,11 +608,13 @@
         {
             name r0_halfbeat
             rect 421 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            exp rect H (dvarFloat("opencj_sb_iconsize"))
-            exp rect Y (dvarFloat("opencj_sb_r0_y")
-                + (dvarFloat("opencj_sb_rowheight") - dvarFloat("opencj_sb_iconsize")) / 2)
-            exp rect W (.8 * dvarFloat("opencj_sb_iconsize"))
-            exp rect X (377 + 2 * dvarFloat("opencj_sb_iconsize") + 4)
+            exp rect H (1.25 * dvarFloat("opencj_sb_r0_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r0_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r0_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r0_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2
+                + (dvarInt("opencj_sb_r0_ele"))
+                * (dvarFloat("opencj_sb_r0_modscale") * dvarFloat("opencj_sb_iconsize") + 2))
             style WINDOW_STYLE_SHADER
             background "opencj_icon_halfbeat"
             forecolor 1 1 1 .95
@@ -622,13 +624,33 @@
 
         itemDef
         {
-            name r0_tas
+            name r0_oldschool
             rect 439 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            exp rect H (dvarFloat("opencj_sb_iconsize"))
-            exp rect Y (dvarFloat("opencj_sb_r0_y")
-                + (dvarFloat("opencj_sb_rowheight") - dvarFloat("opencj_sb_iconsize")) / 2)
-            exp rect W (.8 * dvarFloat("opencj_sb_iconsize"))
-            exp rect X (377 + 2.8 * dvarFloat("opencj_sb_iconsize") + 6)
+            exp rect H (1.25 * dvarFloat("opencj_sb_r0_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r0_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r0_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r0_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2
+                + (dvarInt("opencj_sb_r0_ele") + dvarInt("opencj_sb_r0_hb"))
+                * (dvarFloat("opencj_sb_r0_modscale") * dvarFloat("opencj_sb_iconsize") + 2))
+            style WINDOW_STYLE_SHADER
+            background "opencj_icon_oldschool"
+            forecolor 1 1 1 .95
+            visible when (dvarInt("opencj_sb_r0_exists") && dvarInt("opencj_sb_r0_os") == 1)
+            decoration
+        }
+
+        itemDef
+        {
+            name r0_tas
+            rect 457 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (1.25 * dvarFloat("opencj_sb_r0_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r0_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r0_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r0_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2
+                + (dvarInt("opencj_sb_r0_ele") + dvarInt("opencj_sb_r0_hb") + dvarInt("opencj_sb_r0_os"))
+                * (dvarFloat("opencj_sb_r0_modscale") * dvarFloat("opencj_sb_iconsize") + 2))
             style WINDOW_STYLE_SHADER
             background "opencj_icon_tas"
             forecolor 1 1 1 .95
@@ -943,10 +965,10 @@
         {
             name r1_ele
             rect 403 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            exp rect H (dvarFloat("opencj_sb_iconsize"))
-            exp rect Y (dvarFloat("opencj_sb_r1_y")
-                + (dvarFloat("opencj_sb_rowheight") - dvarFloat("opencj_sb_iconsize")) / 2)
-            exp rect W (.8 * dvarFloat("opencj_sb_iconsize"))
+            exp rect H (1.25 * dvarFloat("opencj_sb_r1_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r1_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r1_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r1_modscale") * dvarFloat("opencj_sb_iconsize"))
             exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2)
             style WINDOW_STYLE_SHADER
             background "opencj_icon_ele"
@@ -959,11 +981,13 @@
         {
             name r1_halfbeat
             rect 421 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            exp rect H (dvarFloat("opencj_sb_iconsize"))
-            exp rect Y (dvarFloat("opencj_sb_r1_y")
-                + (dvarFloat("opencj_sb_rowheight") - dvarFloat("opencj_sb_iconsize")) / 2)
-            exp rect W (.8 * dvarFloat("opencj_sb_iconsize"))
-            exp rect X (377 + 2 * dvarFloat("opencj_sb_iconsize") + 4)
+            exp rect H (1.25 * dvarFloat("opencj_sb_r1_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r1_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r1_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r1_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2
+                + (dvarInt("opencj_sb_r1_ele"))
+                * (dvarFloat("opencj_sb_r1_modscale") * dvarFloat("opencj_sb_iconsize") + 2))
             style WINDOW_STYLE_SHADER
             background "opencj_icon_halfbeat"
             forecolor 1 1 1 .95
@@ -973,13 +997,33 @@
 
         itemDef
         {
-            name r1_tas
+            name r1_oldschool
             rect 439 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            exp rect H (dvarFloat("opencj_sb_iconsize"))
-            exp rect Y (dvarFloat("opencj_sb_r1_y")
-                + (dvarFloat("opencj_sb_rowheight") - dvarFloat("opencj_sb_iconsize")) / 2)
-            exp rect W (.8 * dvarFloat("opencj_sb_iconsize"))
-            exp rect X (377 + 2.8 * dvarFloat("opencj_sb_iconsize") + 6)
+            exp rect H (1.25 * dvarFloat("opencj_sb_r1_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r1_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r1_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r1_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2
+                + (dvarInt("opencj_sb_r1_ele") + dvarInt("opencj_sb_r1_hb"))
+                * (dvarFloat("opencj_sb_r1_modscale") * dvarFloat("opencj_sb_iconsize") + 2))
+            style WINDOW_STYLE_SHADER
+            background "opencj_icon_oldschool"
+            forecolor 1 1 1 .95
+            visible when (dvarInt("opencj_sb_r1_exists") && dvarInt("opencj_sb_r1_os") == 1)
+            decoration
+        }
+
+        itemDef
+        {
+            name r1_tas
+            rect 457 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (1.25 * dvarFloat("opencj_sb_r1_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r1_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r1_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r1_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2
+                + (dvarInt("opencj_sb_r1_ele") + dvarInt("opencj_sb_r1_hb") + dvarInt("opencj_sb_r1_os"))
+                * (dvarFloat("opencj_sb_r1_modscale") * dvarFloat("opencj_sb_iconsize") + 2))
             style WINDOW_STYLE_SHADER
             background "opencj_icon_tas"
             forecolor 1 1 1 .95
@@ -1294,10 +1338,10 @@
         {
             name r2_ele
             rect 403 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            exp rect H (dvarFloat("opencj_sb_iconsize"))
-            exp rect Y (dvarFloat("opencj_sb_r2_y")
-                + (dvarFloat("opencj_sb_rowheight") - dvarFloat("opencj_sb_iconsize")) / 2)
-            exp rect W (.8 * dvarFloat("opencj_sb_iconsize"))
+            exp rect H (1.25 * dvarFloat("opencj_sb_r2_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r2_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r2_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r2_modscale") * dvarFloat("opencj_sb_iconsize"))
             exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2)
             style WINDOW_STYLE_SHADER
             background "opencj_icon_ele"
@@ -1310,11 +1354,13 @@
         {
             name r2_halfbeat
             rect 421 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            exp rect H (dvarFloat("opencj_sb_iconsize"))
-            exp rect Y (dvarFloat("opencj_sb_r2_y")
-                + (dvarFloat("opencj_sb_rowheight") - dvarFloat("opencj_sb_iconsize")) / 2)
-            exp rect W (.8 * dvarFloat("opencj_sb_iconsize"))
-            exp rect X (377 + 2 * dvarFloat("opencj_sb_iconsize") + 4)
+            exp rect H (1.25 * dvarFloat("opencj_sb_r2_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r2_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r2_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r2_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2
+                + (dvarInt("opencj_sb_r2_ele"))
+                * (dvarFloat("opencj_sb_r2_modscale") * dvarFloat("opencj_sb_iconsize") + 2))
             style WINDOW_STYLE_SHADER
             background "opencj_icon_halfbeat"
             forecolor 1 1 1 .95
@@ -1324,13 +1370,33 @@
 
         itemDef
         {
-            name r2_tas
+            name r2_oldschool
             rect 439 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            exp rect H (dvarFloat("opencj_sb_iconsize"))
-            exp rect Y (dvarFloat("opencj_sb_r2_y")
-                + (dvarFloat("opencj_sb_rowheight") - dvarFloat("opencj_sb_iconsize")) / 2)
-            exp rect W (.8 * dvarFloat("opencj_sb_iconsize"))
-            exp rect X (377 + 2.8 * dvarFloat("opencj_sb_iconsize") + 6)
+            exp rect H (1.25 * dvarFloat("opencj_sb_r2_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r2_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r2_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r2_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2
+                + (dvarInt("opencj_sb_r2_ele") + dvarInt("opencj_sb_r2_hb"))
+                * (dvarFloat("opencj_sb_r2_modscale") * dvarFloat("opencj_sb_iconsize") + 2))
+            style WINDOW_STYLE_SHADER
+            background "opencj_icon_oldschool"
+            forecolor 1 1 1 .95
+            visible when (dvarInt("opencj_sb_r2_exists") && dvarInt("opencj_sb_r2_os") == 1)
+            decoration
+        }
+
+        itemDef
+        {
+            name r2_tas
+            rect 457 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (1.25 * dvarFloat("opencj_sb_r2_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r2_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r2_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r2_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2
+                + (dvarInt("opencj_sb_r2_ele") + dvarInt("opencj_sb_r2_hb") + dvarInt("opencj_sb_r2_os"))
+                * (dvarFloat("opencj_sb_r2_modscale") * dvarFloat("opencj_sb_iconsize") + 2))
             style WINDOW_STYLE_SHADER
             background "opencj_icon_tas"
             forecolor 1 1 1 .95
@@ -1645,10 +1711,10 @@
         {
             name r3_ele
             rect 403 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            exp rect H (dvarFloat("opencj_sb_iconsize"))
-            exp rect Y (dvarFloat("opencj_sb_r3_y")
-                + (dvarFloat("opencj_sb_rowheight") - dvarFloat("opencj_sb_iconsize")) / 2)
-            exp rect W (.8 * dvarFloat("opencj_sb_iconsize"))
+            exp rect H (1.25 * dvarFloat("opencj_sb_r3_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r3_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r3_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r3_modscale") * dvarFloat("opencj_sb_iconsize"))
             exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2)
             style WINDOW_STYLE_SHADER
             background "opencj_icon_ele"
@@ -1661,11 +1727,13 @@
         {
             name r3_halfbeat
             rect 421 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            exp rect H (dvarFloat("opencj_sb_iconsize"))
-            exp rect Y (dvarFloat("opencj_sb_r3_y")
-                + (dvarFloat("opencj_sb_rowheight") - dvarFloat("opencj_sb_iconsize")) / 2)
-            exp rect W (.8 * dvarFloat("opencj_sb_iconsize"))
-            exp rect X (377 + 2 * dvarFloat("opencj_sb_iconsize") + 4)
+            exp rect H (1.25 * dvarFloat("opencj_sb_r3_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r3_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r3_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r3_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2
+                + (dvarInt("opencj_sb_r3_ele"))
+                * (dvarFloat("opencj_sb_r3_modscale") * dvarFloat("opencj_sb_iconsize") + 2))
             style WINDOW_STYLE_SHADER
             background "opencj_icon_halfbeat"
             forecolor 1 1 1 .95
@@ -1675,13 +1743,33 @@
 
         itemDef
         {
-            name r3_tas
+            name r3_oldschool
             rect 439 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            exp rect H (dvarFloat("opencj_sb_iconsize"))
-            exp rect Y (dvarFloat("opencj_sb_r3_y")
-                + (dvarFloat("opencj_sb_rowheight") - dvarFloat("opencj_sb_iconsize")) / 2)
-            exp rect W (.8 * dvarFloat("opencj_sb_iconsize"))
-            exp rect X (377 + 2.8 * dvarFloat("opencj_sb_iconsize") + 6)
+            exp rect H (1.25 * dvarFloat("opencj_sb_r3_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r3_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r3_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r3_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2
+                + (dvarInt("opencj_sb_r3_ele") + dvarInt("opencj_sb_r3_hb"))
+                * (dvarFloat("opencj_sb_r3_modscale") * dvarFloat("opencj_sb_iconsize") + 2))
+            style WINDOW_STYLE_SHADER
+            background "opencj_icon_oldschool"
+            forecolor 1 1 1 .95
+            visible when (dvarInt("opencj_sb_r3_exists") && dvarInt("opencj_sb_r3_os") == 1)
+            decoration
+        }
+
+        itemDef
+        {
+            name r3_tas
+            rect 457 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (1.25 * dvarFloat("opencj_sb_r3_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r3_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r3_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r3_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2
+                + (dvarInt("opencj_sb_r3_ele") + dvarInt("opencj_sb_r3_hb") + dvarInt("opencj_sb_r3_os"))
+                * (dvarFloat("opencj_sb_r3_modscale") * dvarFloat("opencj_sb_iconsize") + 2))
             style WINDOW_STYLE_SHADER
             background "opencj_icon_tas"
             forecolor 1 1 1 .95
@@ -1996,10 +2084,10 @@
         {
             name r4_ele
             rect 403 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            exp rect H (dvarFloat("opencj_sb_iconsize"))
-            exp rect Y (dvarFloat("opencj_sb_r4_y")
-                + (dvarFloat("opencj_sb_rowheight") - dvarFloat("opencj_sb_iconsize")) / 2)
-            exp rect W (.8 * dvarFloat("opencj_sb_iconsize"))
+            exp rect H (1.25 * dvarFloat("opencj_sb_r4_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r4_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r4_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r4_modscale") * dvarFloat("opencj_sb_iconsize"))
             exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2)
             style WINDOW_STYLE_SHADER
             background "opencj_icon_ele"
@@ -2012,11 +2100,13 @@
         {
             name r4_halfbeat
             rect 421 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            exp rect H (dvarFloat("opencj_sb_iconsize"))
-            exp rect Y (dvarFloat("opencj_sb_r4_y")
-                + (dvarFloat("opencj_sb_rowheight") - dvarFloat("opencj_sb_iconsize")) / 2)
-            exp rect W (.8 * dvarFloat("opencj_sb_iconsize"))
-            exp rect X (377 + 2 * dvarFloat("opencj_sb_iconsize") + 4)
+            exp rect H (1.25 * dvarFloat("opencj_sb_r4_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r4_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r4_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r4_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2
+                + (dvarInt("opencj_sb_r4_ele"))
+                * (dvarFloat("opencj_sb_r4_modscale") * dvarFloat("opencj_sb_iconsize") + 2))
             style WINDOW_STYLE_SHADER
             background "opencj_icon_halfbeat"
             forecolor 1 1 1 .95
@@ -2026,13 +2116,33 @@
 
         itemDef
         {
-            name r4_tas
+            name r4_oldschool
             rect 439 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            exp rect H (dvarFloat("opencj_sb_iconsize"))
-            exp rect Y (dvarFloat("opencj_sb_r4_y")
-                + (dvarFloat("opencj_sb_rowheight") - dvarFloat("opencj_sb_iconsize")) / 2)
-            exp rect W (.8 * dvarFloat("opencj_sb_iconsize"))
-            exp rect X (377 + 2.8 * dvarFloat("opencj_sb_iconsize") + 6)
+            exp rect H (1.25 * dvarFloat("opencj_sb_r4_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r4_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r4_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r4_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2
+                + (dvarInt("opencj_sb_r4_ele") + dvarInt("opencj_sb_r4_hb"))
+                * (dvarFloat("opencj_sb_r4_modscale") * dvarFloat("opencj_sb_iconsize") + 2))
+            style WINDOW_STYLE_SHADER
+            background "opencj_icon_oldschool"
+            forecolor 1 1 1 .95
+            visible when (dvarInt("opencj_sb_r4_exists") && dvarInt("opencj_sb_r4_os") == 1)
+            decoration
+        }
+
+        itemDef
+        {
+            name r4_tas
+            rect 457 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (1.25 * dvarFloat("opencj_sb_r4_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r4_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r4_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r4_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2
+                + (dvarInt("opencj_sb_r4_ele") + dvarInt("opencj_sb_r4_hb") + dvarInt("opencj_sb_r4_os"))
+                * (dvarFloat("opencj_sb_r4_modscale") * dvarFloat("opencj_sb_iconsize") + 2))
             style WINDOW_STYLE_SHADER
             background "opencj_icon_tas"
             forecolor 1 1 1 .95
@@ -2347,10 +2457,10 @@
         {
             name r5_ele
             rect 403 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            exp rect H (dvarFloat("opencj_sb_iconsize"))
-            exp rect Y (dvarFloat("opencj_sb_r5_y")
-                + (dvarFloat("opencj_sb_rowheight") - dvarFloat("opencj_sb_iconsize")) / 2)
-            exp rect W (.8 * dvarFloat("opencj_sb_iconsize"))
+            exp rect H (1.25 * dvarFloat("opencj_sb_r5_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r5_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r5_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r5_modscale") * dvarFloat("opencj_sb_iconsize"))
             exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2)
             style WINDOW_STYLE_SHADER
             background "opencj_icon_ele"
@@ -2363,11 +2473,13 @@
         {
             name r5_halfbeat
             rect 421 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            exp rect H (dvarFloat("opencj_sb_iconsize"))
-            exp rect Y (dvarFloat("opencj_sb_r5_y")
-                + (dvarFloat("opencj_sb_rowheight") - dvarFloat("opencj_sb_iconsize")) / 2)
-            exp rect W (.8 * dvarFloat("opencj_sb_iconsize"))
-            exp rect X (377 + 2 * dvarFloat("opencj_sb_iconsize") + 4)
+            exp rect H (1.25 * dvarFloat("opencj_sb_r5_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r5_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r5_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r5_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2
+                + (dvarInt("opencj_sb_r5_ele"))
+                * (dvarFloat("opencj_sb_r5_modscale") * dvarFloat("opencj_sb_iconsize") + 2))
             style WINDOW_STYLE_SHADER
             background "opencj_icon_halfbeat"
             forecolor 1 1 1 .95
@@ -2377,13 +2489,33 @@
 
         itemDef
         {
-            name r5_tas
+            name r5_oldschool
             rect 439 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            exp rect H (dvarFloat("opencj_sb_iconsize"))
-            exp rect Y (dvarFloat("opencj_sb_r5_y")
-                + (dvarFloat("opencj_sb_rowheight") - dvarFloat("opencj_sb_iconsize")) / 2)
-            exp rect W (.8 * dvarFloat("opencj_sb_iconsize"))
-            exp rect X (377 + 2.8 * dvarFloat("opencj_sb_iconsize") + 6)
+            exp rect H (1.25 * dvarFloat("opencj_sb_r5_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r5_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r5_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r5_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2
+                + (dvarInt("opencj_sb_r5_ele") + dvarInt("opencj_sb_r5_hb"))
+                * (dvarFloat("opencj_sb_r5_modscale") * dvarFloat("opencj_sb_iconsize") + 2))
+            style WINDOW_STYLE_SHADER
+            background "opencj_icon_oldschool"
+            forecolor 1 1 1 .95
+            visible when (dvarInt("opencj_sb_r5_exists") && dvarInt("opencj_sb_r5_os") == 1)
+            decoration
+        }
+
+        itemDef
+        {
+            name r5_tas
+            rect 457 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (1.25 * dvarFloat("opencj_sb_r5_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r5_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r5_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r5_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2
+                + (dvarInt("opencj_sb_r5_ele") + dvarInt("opencj_sb_r5_hb") + dvarInt("opencj_sb_r5_os"))
+                * (dvarFloat("opencj_sb_r5_modscale") * dvarFloat("opencj_sb_iconsize") + 2))
             style WINDOW_STYLE_SHADER
             background "opencj_icon_tas"
             forecolor 1 1 1 .95
@@ -2698,10 +2830,10 @@
         {
             name r6_ele
             rect 403 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            exp rect H (dvarFloat("opencj_sb_iconsize"))
-            exp rect Y (dvarFloat("opencj_sb_r6_y")
-                + (dvarFloat("opencj_sb_rowheight") - dvarFloat("opencj_sb_iconsize")) / 2)
-            exp rect W (.8 * dvarFloat("opencj_sb_iconsize"))
+            exp rect H (1.25 * dvarFloat("opencj_sb_r6_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r6_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r6_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r6_modscale") * dvarFloat("opencj_sb_iconsize"))
             exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2)
             style WINDOW_STYLE_SHADER
             background "opencj_icon_ele"
@@ -2714,11 +2846,13 @@
         {
             name r6_halfbeat
             rect 421 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            exp rect H (dvarFloat("opencj_sb_iconsize"))
-            exp rect Y (dvarFloat("opencj_sb_r6_y")
-                + (dvarFloat("opencj_sb_rowheight") - dvarFloat("opencj_sb_iconsize")) / 2)
-            exp rect W (.8 * dvarFloat("opencj_sb_iconsize"))
-            exp rect X (377 + 2 * dvarFloat("opencj_sb_iconsize") + 4)
+            exp rect H (1.25 * dvarFloat("opencj_sb_r6_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r6_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r6_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r6_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2
+                + (dvarInt("opencj_sb_r6_ele"))
+                * (dvarFloat("opencj_sb_r6_modscale") * dvarFloat("opencj_sb_iconsize") + 2))
             style WINDOW_STYLE_SHADER
             background "opencj_icon_halfbeat"
             forecolor 1 1 1 .95
@@ -2728,13 +2862,33 @@
 
         itemDef
         {
-            name r6_tas
+            name r6_oldschool
             rect 439 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            exp rect H (dvarFloat("opencj_sb_iconsize"))
-            exp rect Y (dvarFloat("opencj_sb_r6_y")
-                + (dvarFloat("opencj_sb_rowheight") - dvarFloat("opencj_sb_iconsize")) / 2)
-            exp rect W (.8 * dvarFloat("opencj_sb_iconsize"))
-            exp rect X (377 + 2.8 * dvarFloat("opencj_sb_iconsize") + 6)
+            exp rect H (1.25 * dvarFloat("opencj_sb_r6_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r6_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r6_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r6_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2
+                + (dvarInt("opencj_sb_r6_ele") + dvarInt("opencj_sb_r6_hb"))
+                * (dvarFloat("opencj_sb_r6_modscale") * dvarFloat("opencj_sb_iconsize") + 2))
+            style WINDOW_STYLE_SHADER
+            background "opencj_icon_oldschool"
+            forecolor 1 1 1 .95
+            visible when (dvarInt("opencj_sb_r6_exists") && dvarInt("opencj_sb_r6_os") == 1)
+            decoration
+        }
+
+        itemDef
+        {
+            name r6_tas
+            rect 457 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (1.25 * dvarFloat("opencj_sb_r6_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r6_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r6_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r6_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2
+                + (dvarInt("opencj_sb_r6_ele") + dvarInt("opencj_sb_r6_hb") + dvarInt("opencj_sb_r6_os"))
+                * (dvarFloat("opencj_sb_r6_modscale") * dvarFloat("opencj_sb_iconsize") + 2))
             style WINDOW_STYLE_SHADER
             background "opencj_icon_tas"
             forecolor 1 1 1 .95
@@ -3049,10 +3203,10 @@
         {
             name r7_ele
             rect 403 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            exp rect H (dvarFloat("opencj_sb_iconsize"))
-            exp rect Y (dvarFloat("opencj_sb_r7_y")
-                + (dvarFloat("opencj_sb_rowheight") - dvarFloat("opencj_sb_iconsize")) / 2)
-            exp rect W (.8 * dvarFloat("opencj_sb_iconsize"))
+            exp rect H (1.25 * dvarFloat("opencj_sb_r7_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r7_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r7_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r7_modscale") * dvarFloat("opencj_sb_iconsize"))
             exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2)
             style WINDOW_STYLE_SHADER
             background "opencj_icon_ele"
@@ -3065,11 +3219,13 @@
         {
             name r7_halfbeat
             rect 421 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            exp rect H (dvarFloat("opencj_sb_iconsize"))
-            exp rect Y (dvarFloat("opencj_sb_r7_y")
-                + (dvarFloat("opencj_sb_rowheight") - dvarFloat("opencj_sb_iconsize")) / 2)
-            exp rect W (.8 * dvarFloat("opencj_sb_iconsize"))
-            exp rect X (377 + 2 * dvarFloat("opencj_sb_iconsize") + 4)
+            exp rect H (1.25 * dvarFloat("opencj_sb_r7_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r7_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r7_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r7_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2
+                + (dvarInt("opencj_sb_r7_ele"))
+                * (dvarFloat("opencj_sb_r7_modscale") * dvarFloat("opencj_sb_iconsize") + 2))
             style WINDOW_STYLE_SHADER
             background "opencj_icon_halfbeat"
             forecolor 1 1 1 .95
@@ -3079,13 +3235,33 @@
 
         itemDef
         {
-            name r7_tas
+            name r7_oldschool
             rect 439 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            exp rect H (dvarFloat("opencj_sb_iconsize"))
-            exp rect Y (dvarFloat("opencj_sb_r7_y")
-                + (dvarFloat("opencj_sb_rowheight") - dvarFloat("opencj_sb_iconsize")) / 2)
-            exp rect W (.8 * dvarFloat("opencj_sb_iconsize"))
-            exp rect X (377 + 2.8 * dvarFloat("opencj_sb_iconsize") + 6)
+            exp rect H (1.25 * dvarFloat("opencj_sb_r7_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r7_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r7_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r7_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2
+                + (dvarInt("opencj_sb_r7_ele") + dvarInt("opencj_sb_r7_hb"))
+                * (dvarFloat("opencj_sb_r7_modscale") * dvarFloat("opencj_sb_iconsize") + 2))
+            style WINDOW_STYLE_SHADER
+            background "opencj_icon_oldschool"
+            forecolor 1 1 1 .95
+            visible when (dvarInt("opencj_sb_r7_exists") && dvarInt("opencj_sb_r7_os") == 1)
+            decoration
+        }
+
+        itemDef
+        {
+            name r7_tas
+            rect 457 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (1.25 * dvarFloat("opencj_sb_r7_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r7_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r7_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r7_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2
+                + (dvarInt("opencj_sb_r7_ele") + dvarInt("opencj_sb_r7_hb") + dvarInt("opencj_sb_r7_os"))
+                * (dvarFloat("opencj_sb_r7_modscale") * dvarFloat("opencj_sb_iconsize") + 2))
             style WINDOW_STYLE_SHADER
             background "opencj_icon_tas"
             forecolor 1 1 1 .95
@@ -3408,10 +3584,10 @@
         {
             name r8_ele
             rect 403 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            exp rect H (dvarFloat("opencj_sb_iconsize"))
-            exp rect Y (dvarFloat("opencj_sb_r8_y")
-                + (dvarFloat("opencj_sb_rowheight") - dvarFloat("opencj_sb_iconsize")) / 2)
-            exp rect W (.8 * dvarFloat("opencj_sb_iconsize"))
+            exp rect H (1.25 * dvarFloat("opencj_sb_r8_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r8_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r8_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r8_modscale") * dvarFloat("opencj_sb_iconsize"))
             exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2)
             style WINDOW_STYLE_SHADER
             background "opencj_icon_ele"
@@ -3424,11 +3600,13 @@
         {
             name r8_halfbeat
             rect 421 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            exp rect H (dvarFloat("opencj_sb_iconsize"))
-            exp rect Y (dvarFloat("opencj_sb_r8_y")
-                + (dvarFloat("opencj_sb_rowheight") - dvarFloat("opencj_sb_iconsize")) / 2)
-            exp rect W (.8 * dvarFloat("opencj_sb_iconsize"))
-            exp rect X (377 + 2 * dvarFloat("opencj_sb_iconsize") + 4)
+            exp rect H (1.25 * dvarFloat("opencj_sb_r8_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r8_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r8_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r8_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2
+                + (dvarInt("opencj_sb_r8_ele"))
+                * (dvarFloat("opencj_sb_r8_modscale") * dvarFloat("opencj_sb_iconsize") + 2))
             style WINDOW_STYLE_SHADER
             background "opencj_icon_halfbeat"
             forecolor 1 1 1 .95
@@ -3438,13 +3616,33 @@
 
         itemDef
         {
-            name r8_tas
+            name r8_oldschool
             rect 439 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            exp rect H (dvarFloat("opencj_sb_iconsize"))
-            exp rect Y (dvarFloat("opencj_sb_r8_y")
-                + (dvarFloat("opencj_sb_rowheight") - dvarFloat("opencj_sb_iconsize")) / 2)
-            exp rect W (.8 * dvarFloat("opencj_sb_iconsize"))
-            exp rect X (377 + 2.8 * dvarFloat("opencj_sb_iconsize") + 6)
+            exp rect H (1.25 * dvarFloat("opencj_sb_r8_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r8_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r8_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r8_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2
+                + (dvarInt("opencj_sb_r8_ele") + dvarInt("opencj_sb_r8_hb"))
+                * (dvarFloat("opencj_sb_r8_modscale") * dvarFloat("opencj_sb_iconsize") + 2))
+            style WINDOW_STYLE_SHADER
+            background "opencj_icon_oldschool"
+            forecolor 1 1 1 .95
+            visible when (dvarInt("opencj_sb_r8_exists") && dvarInt("opencj_sb_r8_os") == 1)
+            decoration
+        }
+
+        itemDef
+        {
+            name r8_tas
+            rect 457 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (1.25 * dvarFloat("opencj_sb_r8_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r8_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r8_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r8_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2
+                + (dvarInt("opencj_sb_r8_ele") + dvarInt("opencj_sb_r8_hb") + dvarInt("opencj_sb_r8_os"))
+                * (dvarFloat("opencj_sb_r8_modscale") * dvarFloat("opencj_sb_iconsize") + 2))
             style WINDOW_STYLE_SHADER
             background "opencj_icon_tas"
             forecolor 1 1 1 .95
@@ -3759,10 +3957,10 @@
         {
             name r9_ele
             rect 403 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            exp rect H (dvarFloat("opencj_sb_iconsize"))
-            exp rect Y (dvarFloat("opencj_sb_r9_y")
-                + (dvarFloat("opencj_sb_rowheight") - dvarFloat("opencj_sb_iconsize")) / 2)
-            exp rect W (.8 * dvarFloat("opencj_sb_iconsize"))
+            exp rect H (1.25 * dvarFloat("opencj_sb_r9_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r9_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r9_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r9_modscale") * dvarFloat("opencj_sb_iconsize"))
             exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2)
             style WINDOW_STYLE_SHADER
             background "opencj_icon_ele"
@@ -3775,11 +3973,13 @@
         {
             name r9_halfbeat
             rect 421 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            exp rect H (dvarFloat("opencj_sb_iconsize"))
-            exp rect Y (dvarFloat("opencj_sb_r9_y")
-                + (dvarFloat("opencj_sb_rowheight") - dvarFloat("opencj_sb_iconsize")) / 2)
-            exp rect W (.8 * dvarFloat("opencj_sb_iconsize"))
-            exp rect X (377 + 2 * dvarFloat("opencj_sb_iconsize") + 4)
+            exp rect H (1.25 * dvarFloat("opencj_sb_r9_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r9_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r9_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r9_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2
+                + (dvarInt("opencj_sb_r9_ele"))
+                * (dvarFloat("opencj_sb_r9_modscale") * dvarFloat("opencj_sb_iconsize") + 2))
             style WINDOW_STYLE_SHADER
             background "opencj_icon_halfbeat"
             forecolor 1 1 1 .95
@@ -3789,13 +3989,33 @@
 
         itemDef
         {
-            name r9_tas
+            name r9_oldschool
             rect 439 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            exp rect H (dvarFloat("opencj_sb_iconsize"))
-            exp rect Y (dvarFloat("opencj_sb_r9_y")
-                + (dvarFloat("opencj_sb_rowheight") - dvarFloat("opencj_sb_iconsize")) / 2)
-            exp rect W (.8 * dvarFloat("opencj_sb_iconsize"))
-            exp rect X (377 + 2.8 * dvarFloat("opencj_sb_iconsize") + 6)
+            exp rect H (1.25 * dvarFloat("opencj_sb_r9_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r9_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r9_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r9_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2
+                + (dvarInt("opencj_sb_r9_ele") + dvarInt("opencj_sb_r9_hb"))
+                * (dvarFloat("opencj_sb_r9_modscale") * dvarFloat("opencj_sb_iconsize") + 2))
+            style WINDOW_STYLE_SHADER
+            background "opencj_icon_oldschool"
+            forecolor 1 1 1 .95
+            visible when (dvarInt("opencj_sb_r9_exists") && dvarInt("opencj_sb_r9_os") == 1)
+            decoration
+        }
+
+        itemDef
+        {
+            name r9_tas
+            rect 457 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (1.25 * dvarFloat("opencj_sb_r9_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r9_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r9_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r9_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2
+                + (dvarInt("opencj_sb_r9_ele") + dvarInt("opencj_sb_r9_hb") + dvarInt("opencj_sb_r9_os"))
+                * (dvarFloat("opencj_sb_r9_modscale") * dvarFloat("opencj_sb_iconsize") + 2))
             style WINDOW_STYLE_SHADER
             background "opencj_icon_tas"
             forecolor 1 1 1 .95
@@ -4110,10 +4330,10 @@
         {
             name r10_ele
             rect 403 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            exp rect H (dvarFloat("opencj_sb_iconsize"))
-            exp rect Y (dvarFloat("opencj_sb_r10_y")
-                + (dvarFloat("opencj_sb_rowheight") - dvarFloat("opencj_sb_iconsize")) / 2)
-            exp rect W (.8 * dvarFloat("opencj_sb_iconsize"))
+            exp rect H (1.25 * dvarFloat("opencj_sb_r10_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r10_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r10_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r10_modscale") * dvarFloat("opencj_sb_iconsize"))
             exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2)
             style WINDOW_STYLE_SHADER
             background "opencj_icon_ele"
@@ -4126,11 +4346,13 @@
         {
             name r10_halfbeat
             rect 421 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            exp rect H (dvarFloat("opencj_sb_iconsize"))
-            exp rect Y (dvarFloat("opencj_sb_r10_y")
-                + (dvarFloat("opencj_sb_rowheight") - dvarFloat("opencj_sb_iconsize")) / 2)
-            exp rect W (.8 * dvarFloat("opencj_sb_iconsize"))
-            exp rect X (377 + 2 * dvarFloat("opencj_sb_iconsize") + 4)
+            exp rect H (1.25 * dvarFloat("opencj_sb_r10_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r10_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r10_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r10_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2
+                + (dvarInt("opencj_sb_r10_ele"))
+                * (dvarFloat("opencj_sb_r10_modscale") * dvarFloat("opencj_sb_iconsize") + 2))
             style WINDOW_STYLE_SHADER
             background "opencj_icon_halfbeat"
             forecolor 1 1 1 .95
@@ -4140,13 +4362,33 @@
 
         itemDef
         {
-            name r10_tas
+            name r10_oldschool
             rect 439 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            exp rect H (dvarFloat("opencj_sb_iconsize"))
-            exp rect Y (dvarFloat("opencj_sb_r10_y")
-                + (dvarFloat("opencj_sb_rowheight") - dvarFloat("opencj_sb_iconsize")) / 2)
-            exp rect W (.8 * dvarFloat("opencj_sb_iconsize"))
-            exp rect X (377 + 2.8 * dvarFloat("opencj_sb_iconsize") + 6)
+            exp rect H (1.25 * dvarFloat("opencj_sb_r10_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r10_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r10_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r10_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2
+                + (dvarInt("opencj_sb_r10_ele") + dvarInt("opencj_sb_r10_hb"))
+                * (dvarFloat("opencj_sb_r10_modscale") * dvarFloat("opencj_sb_iconsize") + 2))
+            style WINDOW_STYLE_SHADER
+            background "opencj_icon_oldschool"
+            forecolor 1 1 1 .95
+            visible when (dvarInt("opencj_sb_r10_exists") && dvarInt("opencj_sb_r10_os") == 1)
+            decoration
+        }
+
+        itemDef
+        {
+            name r10_tas
+            rect 457 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (1.25 * dvarFloat("opencj_sb_r10_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r10_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r10_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r10_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2
+                + (dvarInt("opencj_sb_r10_ele") + dvarInt("opencj_sb_r10_hb") + dvarInt("opencj_sb_r10_os"))
+                * (dvarFloat("opencj_sb_r10_modscale") * dvarFloat("opencj_sb_iconsize") + 2))
             style WINDOW_STYLE_SHADER
             background "opencj_icon_tas"
             forecolor 1 1 1 .95
@@ -4461,10 +4703,10 @@
         {
             name r11_ele
             rect 403 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            exp rect H (dvarFloat("opencj_sb_iconsize"))
-            exp rect Y (dvarFloat("opencj_sb_r11_y")
-                + (dvarFloat("opencj_sb_rowheight") - dvarFloat("opencj_sb_iconsize")) / 2)
-            exp rect W (.8 * dvarFloat("opencj_sb_iconsize"))
+            exp rect H (1.25 * dvarFloat("opencj_sb_r11_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r11_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r11_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r11_modscale") * dvarFloat("opencj_sb_iconsize"))
             exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2)
             style WINDOW_STYLE_SHADER
             background "opencj_icon_ele"
@@ -4477,11 +4719,13 @@
         {
             name r11_halfbeat
             rect 421 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            exp rect H (dvarFloat("opencj_sb_iconsize"))
-            exp rect Y (dvarFloat("opencj_sb_r11_y")
-                + (dvarFloat("opencj_sb_rowheight") - dvarFloat("opencj_sb_iconsize")) / 2)
-            exp rect W (.8 * dvarFloat("opencj_sb_iconsize"))
-            exp rect X (377 + 2 * dvarFloat("opencj_sb_iconsize") + 4)
+            exp rect H (1.25 * dvarFloat("opencj_sb_r11_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r11_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r11_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r11_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2
+                + (dvarInt("opencj_sb_r11_ele"))
+                * (dvarFloat("opencj_sb_r11_modscale") * dvarFloat("opencj_sb_iconsize") + 2))
             style WINDOW_STYLE_SHADER
             background "opencj_icon_halfbeat"
             forecolor 1 1 1 .95
@@ -4491,13 +4735,33 @@
 
         itemDef
         {
-            name r11_tas
+            name r11_oldschool
             rect 439 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            exp rect H (dvarFloat("opencj_sb_iconsize"))
-            exp rect Y (dvarFloat("opencj_sb_r11_y")
-                + (dvarFloat("opencj_sb_rowheight") - dvarFloat("opencj_sb_iconsize")) / 2)
-            exp rect W (.8 * dvarFloat("opencj_sb_iconsize"))
-            exp rect X (377 + 2.8 * dvarFloat("opencj_sb_iconsize") + 6)
+            exp rect H (1.25 * dvarFloat("opencj_sb_r11_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r11_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r11_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r11_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2
+                + (dvarInt("opencj_sb_r11_ele") + dvarInt("opencj_sb_r11_hb"))
+                * (dvarFloat("opencj_sb_r11_modscale") * dvarFloat("opencj_sb_iconsize") + 2))
+            style WINDOW_STYLE_SHADER
+            background "opencj_icon_oldschool"
+            forecolor 1 1 1 .95
+            visible when (dvarInt("opencj_sb_r11_exists") && dvarInt("opencj_sb_r11_os") == 1)
+            decoration
+        }
+
+        itemDef
+        {
+            name r11_tas
+            rect 457 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (1.25 * dvarFloat("opencj_sb_r11_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r11_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r11_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r11_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2
+                + (dvarInt("opencj_sb_r11_ele") + dvarInt("opencj_sb_r11_hb") + dvarInt("opencj_sb_r11_os"))
+                * (dvarFloat("opencj_sb_r11_modscale") * dvarFloat("opencj_sb_iconsize") + 2))
             style WINDOW_STYLE_SHADER
             background "opencj_icon_tas"
             forecolor 1 1 1 .95
@@ -4812,10 +5076,10 @@
         {
             name r12_ele
             rect 403 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            exp rect H (dvarFloat("opencj_sb_iconsize"))
-            exp rect Y (dvarFloat("opencj_sb_r12_y")
-                + (dvarFloat("opencj_sb_rowheight") - dvarFloat("opencj_sb_iconsize")) / 2)
-            exp rect W (.8 * dvarFloat("opencj_sb_iconsize"))
+            exp rect H (1.25 * dvarFloat("opencj_sb_r12_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r12_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r12_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r12_modscale") * dvarFloat("opencj_sb_iconsize"))
             exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2)
             style WINDOW_STYLE_SHADER
             background "opencj_icon_ele"
@@ -4828,11 +5092,13 @@
         {
             name r12_halfbeat
             rect 421 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            exp rect H (dvarFloat("opencj_sb_iconsize"))
-            exp rect Y (dvarFloat("opencj_sb_r12_y")
-                + (dvarFloat("opencj_sb_rowheight") - dvarFloat("opencj_sb_iconsize")) / 2)
-            exp rect W (.8 * dvarFloat("opencj_sb_iconsize"))
-            exp rect X (377 + 2 * dvarFloat("opencj_sb_iconsize") + 4)
+            exp rect H (1.25 * dvarFloat("opencj_sb_r12_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r12_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r12_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r12_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2
+                + (dvarInt("opencj_sb_r12_ele"))
+                * (dvarFloat("opencj_sb_r12_modscale") * dvarFloat("opencj_sb_iconsize") + 2))
             style WINDOW_STYLE_SHADER
             background "opencj_icon_halfbeat"
             forecolor 1 1 1 .95
@@ -4842,13 +5108,33 @@
 
         itemDef
         {
-            name r12_tas
+            name r12_oldschool
             rect 439 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            exp rect H (dvarFloat("opencj_sb_iconsize"))
-            exp rect Y (dvarFloat("opencj_sb_r12_y")
-                + (dvarFloat("opencj_sb_rowheight") - dvarFloat("opencj_sb_iconsize")) / 2)
-            exp rect W (.8 * dvarFloat("opencj_sb_iconsize"))
-            exp rect X (377 + 2.8 * dvarFloat("opencj_sb_iconsize") + 6)
+            exp rect H (1.25 * dvarFloat("opencj_sb_r12_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r12_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r12_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r12_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2
+                + (dvarInt("opencj_sb_r12_ele") + dvarInt("opencj_sb_r12_hb"))
+                * (dvarFloat("opencj_sb_r12_modscale") * dvarFloat("opencj_sb_iconsize") + 2))
+            style WINDOW_STYLE_SHADER
+            background "opencj_icon_oldschool"
+            forecolor 1 1 1 .95
+            visible when (dvarInt("opencj_sb_r12_exists") && dvarInt("opencj_sb_r12_os") == 1)
+            decoration
+        }
+
+        itemDef
+        {
+            name r12_tas
+            rect 457 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (1.25 * dvarFloat("opencj_sb_r12_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r12_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r12_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r12_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2
+                + (dvarInt("opencj_sb_r12_ele") + dvarInt("opencj_sb_r12_hb") + dvarInt("opencj_sb_r12_os"))
+                * (dvarFloat("opencj_sb_r12_modscale") * dvarFloat("opencj_sb_iconsize") + 2))
             style WINDOW_STYLE_SHADER
             background "opencj_icon_tas"
             forecolor 1 1 1 .95
@@ -5163,10 +5449,10 @@
         {
             name r13_ele
             rect 403 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            exp rect H (dvarFloat("opencj_sb_iconsize"))
-            exp rect Y (dvarFloat("opencj_sb_r13_y")
-                + (dvarFloat("opencj_sb_rowheight") - dvarFloat("opencj_sb_iconsize")) / 2)
-            exp rect W (.8 * dvarFloat("opencj_sb_iconsize"))
+            exp rect H (1.25 * dvarFloat("opencj_sb_r13_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r13_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r13_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r13_modscale") * dvarFloat("opencj_sb_iconsize"))
             exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2)
             style WINDOW_STYLE_SHADER
             background "opencj_icon_ele"
@@ -5179,11 +5465,13 @@
         {
             name r13_halfbeat
             rect 421 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            exp rect H (dvarFloat("opencj_sb_iconsize"))
-            exp rect Y (dvarFloat("opencj_sb_r13_y")
-                + (dvarFloat("opencj_sb_rowheight") - dvarFloat("opencj_sb_iconsize")) / 2)
-            exp rect W (.8 * dvarFloat("opencj_sb_iconsize"))
-            exp rect X (377 + 2 * dvarFloat("opencj_sb_iconsize") + 4)
+            exp rect H (1.25 * dvarFloat("opencj_sb_r13_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r13_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r13_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r13_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2
+                + (dvarInt("opencj_sb_r13_ele"))
+                * (dvarFloat("opencj_sb_r13_modscale") * dvarFloat("opencj_sb_iconsize") + 2))
             style WINDOW_STYLE_SHADER
             background "opencj_icon_halfbeat"
             forecolor 1 1 1 .95
@@ -5193,13 +5481,33 @@
 
         itemDef
         {
-            name r13_tas
+            name r13_oldschool
             rect 439 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            exp rect H (dvarFloat("opencj_sb_iconsize"))
-            exp rect Y (dvarFloat("opencj_sb_r13_y")
-                + (dvarFloat("opencj_sb_rowheight") - dvarFloat("opencj_sb_iconsize")) / 2)
-            exp rect W (.8 * dvarFloat("opencj_sb_iconsize"))
-            exp rect X (377 + 2.8 * dvarFloat("opencj_sb_iconsize") + 6)
+            exp rect H (1.25 * dvarFloat("opencj_sb_r13_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r13_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r13_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r13_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2
+                + (dvarInt("opencj_sb_r13_ele") + dvarInt("opencj_sb_r13_hb"))
+                * (dvarFloat("opencj_sb_r13_modscale") * dvarFloat("opencj_sb_iconsize") + 2))
+            style WINDOW_STYLE_SHADER
+            background "opencj_icon_oldschool"
+            forecolor 1 1 1 .95
+            visible when (dvarInt("opencj_sb_r13_exists") && dvarInt("opencj_sb_r13_os") == 1)
+            decoration
+        }
+
+        itemDef
+        {
+            name r13_tas
+            rect 457 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (1.25 * dvarFloat("opencj_sb_r13_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r13_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r13_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r13_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2
+                + (dvarInt("opencj_sb_r13_ele") + dvarInt("opencj_sb_r13_hb") + dvarInt("opencj_sb_r13_os"))
+                * (dvarFloat("opencj_sb_r13_modscale") * dvarFloat("opencj_sb_iconsize") + 2))
             style WINDOW_STYLE_SHADER
             background "opencj_icon_tas"
             forecolor 1 1 1 .95
@@ -5514,10 +5822,10 @@
         {
             name r14_ele
             rect 403 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            exp rect H (dvarFloat("opencj_sb_iconsize"))
-            exp rect Y (dvarFloat("opencj_sb_r14_y")
-                + (dvarFloat("opencj_sb_rowheight") - dvarFloat("opencj_sb_iconsize")) / 2)
-            exp rect W (.8 * dvarFloat("opencj_sb_iconsize"))
+            exp rect H (1.25 * dvarFloat("opencj_sb_r14_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r14_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r14_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r14_modscale") * dvarFloat("opencj_sb_iconsize"))
             exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2)
             style WINDOW_STYLE_SHADER
             background "opencj_icon_ele"
@@ -5530,11 +5838,13 @@
         {
             name r14_halfbeat
             rect 421 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            exp rect H (dvarFloat("opencj_sb_iconsize"))
-            exp rect Y (dvarFloat("opencj_sb_r14_y")
-                + (dvarFloat("opencj_sb_rowheight") - dvarFloat("opencj_sb_iconsize")) / 2)
-            exp rect W (.8 * dvarFloat("opencj_sb_iconsize"))
-            exp rect X (377 + 2 * dvarFloat("opencj_sb_iconsize") + 4)
+            exp rect H (1.25 * dvarFloat("opencj_sb_r14_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r14_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r14_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r14_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2
+                + (dvarInt("opencj_sb_r14_ele"))
+                * (dvarFloat("opencj_sb_r14_modscale") * dvarFloat("opencj_sb_iconsize") + 2))
             style WINDOW_STYLE_SHADER
             background "opencj_icon_halfbeat"
             forecolor 1 1 1 .95
@@ -5544,13 +5854,33 @@
 
         itemDef
         {
-            name r14_tas
+            name r14_oldschool
             rect 439 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
-            exp rect H (dvarFloat("opencj_sb_iconsize"))
-            exp rect Y (dvarFloat("opencj_sb_r14_y")
-                + (dvarFloat("opencj_sb_rowheight") - dvarFloat("opencj_sb_iconsize")) / 2)
-            exp rect W (.8 * dvarFloat("opencj_sb_iconsize"))
-            exp rect X (377 + 2.8 * dvarFloat("opencj_sb_iconsize") + 6)
+            exp rect H (1.25 * dvarFloat("opencj_sb_r14_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r14_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r14_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r14_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2
+                + (dvarInt("opencj_sb_r14_ele") + dvarInt("opencj_sb_r14_hb"))
+                * (dvarFloat("opencj_sb_r14_modscale") * dvarFloat("opencj_sb_iconsize") + 2))
+            style WINDOW_STYLE_SHADER
+            background "opencj_icon_oldschool"
+            forecolor 1 1 1 .95
+            visible when (dvarInt("opencj_sb_r14_exists") && dvarInt("opencj_sb_r14_os") == 1)
+            decoration
+        }
+
+        itemDef
+        {
+            name r14_tas
+            rect 457 0 16 20 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (1.25 * dvarFloat("opencj_sb_r14_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect Y (dvarFloat("opencj_sb_r14_y") + (dvarFloat("opencj_sb_rowheight")
+                - 1.25 * dvarFloat("opencj_sb_r14_modscale") * dvarFloat("opencj_sb_iconsize")) / 2)
+            exp rect W (dvarFloat("opencj_sb_r14_modscale") * dvarFloat("opencj_sb_iconsize"))
+            exp rect X (377 + 1.2 * dvarFloat("opencj_sb_iconsize") + 2
+                + (dvarInt("opencj_sb_r14_ele") + dvarInt("opencj_sb_r14_hb") + dvarInt("opencj_sb_r14_os"))
+                * (dvarFloat("opencj_sb_r14_modscale") * dvarFloat("opencj_sb_iconsize") + 2))
             style WINDOW_STYLE_SHADER
             background "opencj_icon_tas"
             forecolor 1 1 1 .95
