@@ -100,6 +100,29 @@
 		}
     }
 	
+	// Clip hologram name (!showdemos): one server-set line, no HUD elements.
+	menuDef
+	{
+		name "ClipMarkerLabel"
+		fullScreen MENU_FALSE
+		visible when (dvarString("opencj_clipmarker_label") != ""
+			&& !inkillcam() && !flashbanged() && !ui_active() && !scoped() && (dvarString(createfx) != "on"));
+		rect 0 100 0 0 HORIZONTAL_ALIGN_CENTER VERTICAL_ALIGN_CENTER
+		itemDef
+		{
+			name "clipMarkerLabel"
+			visible MENU_TRUE
+			rect 0 0 0 0
+			forecolor 1 1 1 1
+			dvar "opencj_clipmarker_label"
+			textfont UI_FONT_NORMAL
+			textscale 0.25
+			textstyle ITEM_TEXTSTYLE_SHADOWED
+			textalign ITEM_ALIGN_CENTER
+			decoration
+		}
+	}
+
 	// Mantle Hint
 	menuDef 
 	{

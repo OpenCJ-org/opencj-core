@@ -777,6 +777,246 @@
             decoration
         }
 
+        // Demo kind tabs sit on the toolbar's top edge, left of the hover hint.
+        // Each kind has an available button, a selected label and an unavailable label;
+        // exactly one of the three is visible while a run demo plays.
+        itemDef
+        {
+            name kind_walkthrough
+            rect 8 425 76 18 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            type ITEM_TYPE_BUTTON
+            style WINDOW_STYLE_FILLED
+            border WINDOW_BORDER_FULL
+            bordersize 1
+            bordercolor .22 .3 .34 1
+            backcolor .08 .12 .15 .85
+            forecolor 1 1 1 1
+            text "Walkthrough"
+            textfont UI_FONT_NORMAL
+            textscale .19
+            textalign ITEM_ALIGN_MIDDLE_CENTER
+            textalignx -1
+            textaligny -1.5
+            visible when (dvarInt("opencj_demo_kinds")
+                && dvarString("opencj_demo_kind") != "walkthrough"
+                && dvarInt("opencj_demo_has_walkthrough"))
+            mouseEnter
+            {
+                setitemcolor kind_walkthrough backcolor .15 .38 .43 1;
+                setdvar opencj_demo_hint "Walkthrough: an easy-to-follow way through this part";
+            }
+            mouseExit
+            {
+                setitemcolor kind_walkthrough backcolor .08 .12 .15 .85;
+                setdvar opencj_demo_hint "";
+            }
+            action
+            {
+                play "mouse_click";
+                scriptMenuResponse "kind_walkthrough";
+            }
+        }
+
+        itemDef
+        {
+            name kind_walkthrough_selected
+            rect 8 425 76 18 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            type ITEM_TYPE_TEXT
+            style WINDOW_STYLE_FILLED
+            border WINDOW_BORDER_FULL
+            bordersize 1
+            bordercolor .3 .85 .9 1
+            backcolor .08 .34 .38 .95
+            forecolor 1 1 1 1
+            text "Walkthrough"
+            textfont UI_FONT_NORMAL
+            textscale .19
+            textalign ITEM_ALIGN_MIDDLE_CENTER
+            textalignx -1
+            textaligny -1.5
+            visible when (dvarInt("opencj_demo_kinds")
+                && dvarString("opencj_demo_kind") == "walkthrough")
+            decoration
+        }
+
+        itemDef
+        {
+            name kind_walkthrough_unavailable
+            rect 8 425 76 18 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            type ITEM_TYPE_TEXT
+            style WINDOW_STYLE_FILLED
+            backcolor .05 .07 .09 .6
+            forecolor .4 .45 .48 1
+            text "Walkthrough"
+            textfont UI_FONT_NORMAL
+            textscale .19
+            textalign ITEM_ALIGN_MIDDLE_CENTER
+            textalignx -1
+            textaligny -1.5
+            visible when (dvarInt("opencj_demo_kinds")
+                && dvarString("opencj_demo_kind") != "walkthrough"
+                && !dvarInt("opencj_demo_has_walkthrough"))
+            decoration
+        }
+
+        itemDef
+        {
+            name kind_speedrun
+            rect 86 425 60 18 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            type ITEM_TYPE_BUTTON
+            style WINDOW_STYLE_FILLED
+            border WINDOW_BORDER_FULL
+            bordersize 1
+            bordercolor .22 .3 .34 1
+            backcolor .08 .12 .15 .85
+            forecolor 1 1 1 1
+            text "Speedrun"
+            textfont UI_FONT_NORMAL
+            textscale .19
+            textalign ITEM_ALIGN_MIDDLE_CENTER
+            textalignx -1
+            textaligny -1.5
+            visible when (dvarInt("opencj_demo_kinds")
+                && dvarString("opencj_demo_kind") != "speedrun"
+                && dvarInt("opencj_demo_has_speedrun"))
+            mouseEnter
+            {
+                setitemcolor kind_speedrun backcolor .15 .38 .43 1;
+                setdvar opencj_demo_hint "Speedrun: the fastest compatible run";
+            }
+            mouseExit
+            {
+                setitemcolor kind_speedrun backcolor .08 .12 .15 .85;
+                setdvar opencj_demo_hint "";
+            }
+            action
+            {
+                play "mouse_click";
+                scriptMenuResponse "kind_speedrun";
+            }
+        }
+
+        itemDef
+        {
+            name kind_speedrun_selected
+            rect 86 425 60 18 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            type ITEM_TYPE_TEXT
+            style WINDOW_STYLE_FILLED
+            border WINDOW_BORDER_FULL
+            bordersize 1
+            bordercolor .3 .85 .9 1
+            backcolor .08 .34 .38 .95
+            forecolor 1 1 1 1
+            text "Speedrun"
+            textfont UI_FONT_NORMAL
+            textscale .19
+            textalign ITEM_ALIGN_MIDDLE_CENTER
+            textalignx -1
+            textaligny -1.5
+            visible when (dvarInt("opencj_demo_kinds")
+                && dvarString("opencj_demo_kind") == "speedrun")
+            decoration
+        }
+
+        itemDef
+        {
+            name kind_speedrun_unavailable
+            rect 86 425 60 18 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            type ITEM_TYPE_TEXT
+            style WINDOW_STYLE_FILLED
+            backcolor .05 .07 .09 .6
+            forecolor .4 .45 .48 1
+            text "Speedrun"
+            textfont UI_FONT_NORMAL
+            textscale .19
+            textalign ITEM_ALIGN_MIDDLE_CENTER
+            textalignx -1
+            textaligny -1.5
+            visible when (dvarInt("opencj_demo_kinds")
+                && dvarString("opencj_demo_kind") != "speedrun"
+                && !dvarInt("opencj_demo_has_speedrun"))
+            decoration
+        }
+
+        itemDef
+        {
+            name kind_lowrpg
+            rect 148 425 56 18 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            type ITEM_TYPE_BUTTON
+            style WINDOW_STYLE_FILLED
+            border WINDOW_BORDER_FULL
+            bordersize 1
+            bordercolor .22 .3 .34 1
+            backcolor .08 .12 .15 .85
+            forecolor 1 1 1 1
+            text "Low RPG"
+            textfont UI_FONT_NORMAL
+            textscale .19
+            textalign ITEM_ALIGN_MIDDLE_CENTER
+            textalignx -1
+            textaligny -1.5
+            visible when (dvarInt("opencj_demo_kinds")
+                && dvarString("opencj_demo_kind") != "lowrpg"
+                && dvarInt("opencj_demo_has_lowrpg"))
+            mouseEnter
+            {
+                setitemcolor kind_lowrpg backcolor .15 .38 .43 1;
+                setdvar opencj_demo_hint "Low RPG: the run with the fewest RPG jumps";
+            }
+            mouseExit
+            {
+                setitemcolor kind_lowrpg backcolor .08 .12 .15 .85;
+                setdvar opencj_demo_hint "";
+            }
+            action
+            {
+                play "mouse_click";
+                scriptMenuResponse "kind_lowrpg";
+            }
+        }
+
+        itemDef
+        {
+            name kind_lowrpg_selected
+            rect 148 425 56 18 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            type ITEM_TYPE_TEXT
+            style WINDOW_STYLE_FILLED
+            border WINDOW_BORDER_FULL
+            bordersize 1
+            bordercolor .3 .85 .9 1
+            backcolor .08 .34 .38 .95
+            forecolor 1 1 1 1
+            text "Low RPG"
+            textfont UI_FONT_NORMAL
+            textscale .19
+            textalign ITEM_ALIGN_MIDDLE_CENTER
+            textalignx -1
+            textaligny -1.5
+            visible when (dvarInt("opencj_demo_kinds")
+                && dvarString("opencj_demo_kind") == "lowrpg")
+            decoration
+        }
+
+        itemDef
+        {
+            name kind_lowrpg_unavailable
+            rect 148 425 56 18 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            type ITEM_TYPE_TEXT
+            style WINDOW_STYLE_FILLED
+            backcolor .05 .07 .09 .6
+            forecolor .4 .45 .48 1
+            text "Low RPG"
+            textfont UI_FONT_NORMAL
+            textscale .19
+            textalign ITEM_ALIGN_MIDDLE_CENTER
+            textalignx -1
+            textaligny -1.5
+            visible when (dvarInt("opencj_demo_kinds")
+                && dvarString("opencj_demo_kind") != "lowrpg"
+                && !dvarInt("opencj_demo_has_lowrpg"))
+            decoration
+        }
+
         // Optional hover explanation; never occupies toolbar space or hides controls.
         itemDef
         {

@@ -502,6 +502,7 @@ submit(description)
     }
     self sendLocalChatMessage("Clip #" + clipID + " submitted: " + description +
                               ". Remove it with !deleteclip " + clipID + ".");
+    openCJ\clipMarkers::requestRefresh();
 }
 
 // Claim one of the player's bounded slots. A UUID resolves INSERT IGNORE retries.
@@ -588,6 +589,7 @@ remove(clipID)
     if(isDefined(result))
     {
         self sendLocalChatMessage("Deleted clip #" + clipID + ".");
+        openCJ\clipMarkers::requestRefresh();
     }
 }
 
@@ -1208,6 +1210,7 @@ rename(clipID, description)
     if(isDefined(result))
     {
         self sendLocalChatMessage("Renamed clip #" + clipID + " to " + description + ".");
+        openCJ\clipMarkers::requestRefresh();
     }
 }
 

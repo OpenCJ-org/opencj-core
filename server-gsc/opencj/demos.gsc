@@ -21,6 +21,13 @@ onInit()
         "!demo [wt|sr|rpg|stop|pause|resume|speed <0.25|0.5|1|2|4>|forward|reverse|next|previous]",
         ::_onCommandPlayback, 0, 2);
     openCJ\commands_base::addAlias(cmd, "playback");
+    preferredKindSetting = openCJ\settings::addSettingString(
+        "prefdemotype", 2, 11, "walkthrough",
+        "Demo type that !demo starts with: walkthrough, speedrun or lowrpg. " +
+            "Usage: !prefdemotype <wt|sr|rpg>",
+        ::_onPreferredKindSetting);
+    openCJ\commands_base::addAlias(preferredKindSetting, "prefdemo");
+    openCJ\commands_base::addAlias(preferredKindSetting, "demotype");
     openCJ\commands_base::registerCommand(
         "srdemo",
         "Watch the fastest compatible demo at your checkpoint or nearby area. Usage: !srdemo",
@@ -70,24 +77,12 @@ _onCommandPlayback(args)
             return;
         }
     }
-    kind = "walkthrough";
+    kind = self preferredDemoKind();
     if(args.size)
     {
-        kind = toLower(args[0]);
+        kind = demoKindFromText(args[0]);
     }
-    if(kind == "wt")
-    {
-        kind = "walkthrough";
-    }
-    if(kind == "sr")
-    {
-        kind = "speedrun";
-    }
-    if(kind == "rpg" || kind == "low")
-    {
-        kind = "lowrpg";
-    }
-    if(kind != "walkthrough" && kind != "speedrun" && kind != "lowrpg")
+    if(!isDefined(kind))
     {
         self sendLocalChatMessage("Use !demo wt, !demo sr, !demo rpg, or !demo stop.", true);
         return;
@@ -98,6 +93,71 @@ _onCommandPlayback(args)
 _onCommandSpeedrun(args)
 {
     self thread request("speedrun");
+}
+
+// The three automatically selected kinds, in playback-bar order.
+demoKinds()
+{
+    kinds = [];
+    kinds[0] = "walkthrough";
+    kinds[1] = "speedrun";
+    kinds[2] = "lowrpg";
+    return kinds;
+}
+
+// Accepts the short and full names used by !demo and !prefdemotype.
+demoKindFromText(text)
+{
+    text = toLower(text);
+    if(text == "wt" || text == "walkthrough")
+    {
+        return "walkthrough";
+    }
+    if(text == "sr" || text == "speedrun")
+    {
+        return "speedrun";
+    }
+    if(text == "rpg" || text == "low" || text == "lowrpg")
+    {
+        return "lowrpg";
+    }
+    return undefined;
+}
+
+demoKindLabel(kind)
+{
+    if(kind == "lowrpg")
+    {
+        return "low RPG";
+    }
+    return kind;
+}
+
+// The command stores what the player typed (wt, sr, ...); an unreadable
+// stored value falls back to the walkthrough default.
+preferredDemoKind()
+{
+    storedKind = self openCJ\settings::getSetting("prefdemotype");
+    kind = undefined;
+    if(isDefined(storedKind))
+    {
+        kind = demoKindFromText(storedKind);
+    }
+    if(!isDefined(kind))
+    {
+        return "walkthrough";
+    }
+    return kind;
+}
+
+_onPreferredKindSetting(value)
+{
+    if(isDefined(demoKindFromText(value)))
+    {
+        return true;
+    }
+    self sendLocalChatMessage("Use !prefdemotype wt, sr or rpg.", true);
+    return false;
 }
 
 request(kind)
@@ -115,31 +175,166 @@ request(kind)
         self sendLocalChatMessage("Stand in a checkpoint to watch its demo.", true);
         return;
     }
-    fpsMode = self openCJ\fps::getCurrentFPSMode();
-    modeMask = level.demoModes.anyPercent * int(self openCJ\anyPct::hasAnyPct()) +
-               level.demoModes.elevators * int(self openCJ\elevate::hasUsedEle()) +
-               level.demoModes.halfbeat * int(self openCJ\halfBeat::isHalfBeatAllowed()) +
-               level.demoModes.hardTAS * int(self openCJ\tas::hasHardTAS()) +
-               level.demoModes.oldSchool * int(self openCJ\oldSchool::isOldSchoolRun());
-    rows = self openCJ\mySQL::mysqlAsyncRead(
-        candidateQuery(location, kind, fpsMode, modeMask, openCJ\mapID::getMapID()));
-    if(!isDefined(rows))
+    // The viewer's modes are captured once, so switching kinds during playback
+    // compares the same location and rules as the original request.
+    context = spawnStruct();
+    context.location = location;
+    context.fpsMode = self openCJ\fps::getCurrentFPSMode();
+    context.modeMask =
+        level.demoModes.anyPercent * int(self openCJ\anyPct::hasAnyPct()) +
+        level.demoModes.elevators * int(self openCJ\elevate::hasUsedEle()) +
+        level.demoModes.halfbeat * int(self openCJ\halfBeat::isHalfBeatAllowed()) +
+        level.demoModes.hardTAS * int(self openCJ\tas::hasHardTAS()) +
+        level.demoModes.oldSchool * int(self openCJ\oldSchool::isOldSchoolRun());
+    context.candidates = self findDemoCandidates(context);
+    if(!isDefined(context.candidates))
     {
         self sendLocalChatMessage("Could not look up demos. Please try again.", true);
         return;
     }
-    if(rows.size)
+    isSwitchingDemo = false;
+    self playFromLocation(kind, context, isSwitchingDemo);
+}
+
+// Read every kind's winners once; the playback bar greys out kinds without any.
+// Walkthrough and low-RPG lessons need a checkpoint (see segmentAtLocation).
+// Returns undefined when a lookup fails.
+findDemoCandidates(context)
+{
+    kinds = demoKinds();
+    candidates = [];
+    for(i = 0; i < kinds.size; i++)
     {
-        self sendLocalChatMessage("Finding a demo for this location...");
+        kind = kinds[i];
+        if(!context.location.checkpoints.size && kind != "speedrun")
+        {
+            candidates[kind] = [];
+            continue;
+        }
+        rows = self openCJ\mySQL::mysqlAsyncRead(candidateQuery(
+            context.location, kind, context.fpsMode, context.modeMask, openCJ\mapID::getMapID()));
+        if(!isDefined(rows))
+        {
+            return undefined;
+        }
+        candidates[kind] = rows;
     }
-    selected = self selectCandidate(rows, location, kind);
-    if(!isDefined(selected))
+    return candidates;
+}
+
+// Play the best demo of this kind for the captured location. When switching,
+// the current playback continues unless a replacement was actually found.
+playFromLocation(kind, context, isSwitchingDemo)
+{
+    rows = context.candidates[kind];
+    if(!rows.size)
     {
-        self sendLocalChatMessage("No matching demo is available here for these modes.", true);
+        self sendLocalChatMessage(
+            "No " + demoKindLabel(kind) + " demo is available here for these modes.", true);
         return;
     }
-    self playRun(selected.id, false, kind, selected.range);
+    self sendLocalChatMessage("Finding a demo for this location...");
+    selected = self selectCandidate(rows, context.location, kind);
+    if(!isDefined(selected))
+    {
+        self sendLocalChatMessage(
+            "No " + demoKindLabel(kind) + " demo covers this location for these modes.", true);
+        return;
+    }
+    if(isSwitchingDemo)
+    {
+        if(!self isPlayingDemo())
+        {
+            self releaseSelection();
+            return;
+        }
+        self stopDemo(false, isSwitchingDemo);
+    }
+    self playRun(selected.id, false, kind, selected.range, context);
     self releaseSelection();
+}
+
+// Playback-bar kind buttons. A location demo is replaced by that kind's winner;
+// a leaderboard run replays the same recording in that kind's style. The
+// choice also becomes the player's !prefdemotype.
+switchDemoKind(kind)
+{
+    self endon("disconnect");
+    if(!isInArray(kind, demoKinds()) || !self isPlayingDemo())
+    {
+        return;
+    }
+    if(!isDefined(self.demoKind) || !isInArray(self.demoKind, demoKinds()) || kind == self.demoKind)
+    {
+        return;
+    }
+    // Each switch can read the database and reload a recording.
+    switchCooldownMs = 1000;
+    if(isDefined(self.demoKindSwitchAt) && getTime() - self.demoKindSwitchAt < switchCooldownMs)
+    {
+        return;
+    }
+    self.demoKindSwitchAt = getTime();
+    if(self preferredDemoKind() != kind)
+    {
+        self openCJ\settings::setSettingByScript("prefdemotype", kind);
+    }
+    self cancelRequest();
+    self endon("demo_request");
+    isSwitchingDemo = true;
+    if(isDefined(self.demoSwitchContext))
+    {
+        self playFromLocation(kind, self.demoSwitchContext, isSwitchingDemo);
+        return;
+    }
+    self replayRunAs(self.demoID, kind);
+}
+
+// Hold the loaded recording across the stop, so the restart does not reload it.
+replayRunAs(runID, kind)
+{
+    if(!self acquireCache(runID, numberOfDemoFrames(runID)))
+    {
+        return;
+    }
+    self.demoSelectionId = runID;
+    self.demoSelectionCache = self.demoPendingCache;
+    self.demoPendingId = undefined;
+    self.demoPendingCache = undefined;
+    if(!self isPlayingDemo() || self.demoID != runID)
+    {
+        self releaseSelection();
+        return;
+    }
+    isSwitchingDemo = true;
+    self stopDemo(false, isSwitchingDemo);
+    playFullRun = true;
+    self playRun(runID, playFullRun, kind);
+    self releaseSelection();
+}
+
+// Menu state for the kind buttons; a leaderboard run can be shown in every style.
+publishDemoKinds(kind, context)
+{
+    kinds = demoKinds();
+    self setClientCvar("opencj_demo_kind", kind);
+    for(i = 0; i < kinds.size; i++)
+    {
+        available = !isDefined(context) || context.candidates[kinds[i]].size > 0;
+        self setClientCvar("opencj_demo_has_" + kinds[i], int(available));
+    }
+    self setClientCvar("opencj_demo_kinds", 1);
+    self.demoKindsShown = true;
+}
+
+// Clip and run-history playback have no kinds; hide the buttons for them.
+hideDemoKinds()
+{
+    if(isDefined(self.demoKindsShown) && self.demoKindsShown)
+    {
+        self.demoKindsShown = false;
+        self setClientCvar("opencj_demo_kinds", 0);
+    }
 }
 
 candidateQuery(location, kind, fpsMode, allowedModes, mapID)
@@ -387,7 +582,8 @@ canWatch()
 }
 
 // Called by leaderboard row selection. Explicit rows always play the full run.
-playRun(runID, playFullRun, kind, selectedRange)
+// switchContext is the location request this demo answers, if any.
+playRun(runID, playFullRun, kind, selectedRange, switchContext)
 {
     self endon("disconnect");
     self endon("demo_request");
@@ -477,7 +673,14 @@ playRun(runID, playFullRun, kind, selectedRange)
     self.demoBegin = range[0];
     self.demoEnd = range[1];
     self.demoCheckpointed = (metadata.modeMask & level.demoModes.anyPercent) == 0;
+    self publishDemoKinds(kind, switchContext);
     self startDemo(runID);
+    if(!self isPlayingDemo())
+    {
+        self hideDemoKinds();
+        return;
+    }
+    self.demoSwitchContext = switchContext;
 }
 
 // Decode the database projection once, before playback decisions use its fields.
@@ -1040,7 +1243,8 @@ _endOfDemo()
 }
 
 // Restore the saved live run before optionally loading the clip viewer's own save.
-stopDemo(loadClipSave)
+// A kind switch starts the next demo at once, so it skips the stop message.
+stopDemo(loadClipSave, isSwitchingDemo)
 {
     if(!self isPlayingDemo())
     {
@@ -1124,7 +1328,7 @@ stopDemo(loadClipSave)
         self openCJ\events\loadPosition::main(0);
         self sendLocalChatMessage("Clip stopped. Loaded your saved position.");
     }
-    else
+    else if(!isDefined(isSwitchingDemo) || !isSwitchingDemo)
     {
         self sendLocalChatMessage("Demo stopped. Returned to your previous position and run.");
     }
@@ -1635,6 +1839,10 @@ demoMenuResponses()
             {
                 self setDemoSpeed(args[1]);
             }
+            else if(args.size == 2 && args[0] == "kind")
+            {
+                self thread switchDemoKind(args[1]);
+            }
         }
     }
 }
@@ -1751,6 +1959,8 @@ demoDisplayStop()
     self.demoKind = undefined;
     self.demoRouteName = undefined;
     self.demoHistorySource = undefined;
+    self.demoSwitchContext = undefined;
+    self hideDemoKinds();
     self setClientCvar("cg_drawSpectatorMessages", 1);
 }
 

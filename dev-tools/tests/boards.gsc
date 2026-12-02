@@ -106,10 +106,11 @@ escapeWithoutConnection(text)
     return text;
 }
 
-recordDemoSelection(runID, fromBoard)
+recordDemoSelection(runID, playFullRun, kind)
 {
     self.fixtureDemoID = runID;
-    self.fixtureDemoFromBoard = fromBoard;
+    self.fixtureDemoFromBoard = playFullRun;
+    self.fixtureDemoKind = kind;
 }
 
 verifyLeaderboardRows()
@@ -195,7 +196,23 @@ verifyDemoButtons()
     self openCJ\menus\leaderboard::handleDemo("playdemo1");
     wait 0.05;
     check(self.fixtureDemoID == 901 && self.fixtureDemoFromBoard,
-          "valid demo slot forwards the published run ID and board-return flag");
+          "valid demo slot forwards the published run ID and full-run flag");
+
+    // The board's sort chooses the demo kind; time is this fixture's default sort.
+    check(self.fixtureDemoKind == "speedrun", "time sort plays the run as a speedrun");
+    self.currentBoard["sortBy"] = "rpgs";
+    self openCJ\menus\leaderboard::handleDemo("playdemo1");
+    wait 0.05;
+    check(self.fixtureDemoKind == "lowrpg", "RPG sort plays the run as a low-RPG demo");
+    self.currentBoard["sortBy"] = "loads";
+    self openCJ\menus\leaderboard::handleDemo("playdemo1");
+    wait 0.05;
+    check(self.fixtureDemoKind == "walkthrough", "load sort plays the run as a walkthrough");
+    self.currentBoard["sortBy"] = "date";
+    self openCJ\menus\leaderboard::handleDemo("playdemo1");
+    wait 0.05;
+    check(self.fixtureDemoKind == "walkthrough", "date sort plays the run as a walkthrough");
+    self.currentBoard["sortBy"] = "time";
 }
 
 // Records for another map: only maps this player may see, read from the database,

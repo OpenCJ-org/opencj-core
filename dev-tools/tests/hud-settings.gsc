@@ -21,6 +21,7 @@ main()
     openCJ\settings::addSettingInt("notify_load", 0, 3, 1, "", ::changed);
     openCJ\settings::addSettingInt("notify_results", 1, 3, 1, "", ::changed);
     openCJ\settings::addSettingInt("notify_strength", 1, 3, 1, "", ::changed);
+    openCJ\settings::addSettingBool("showdemos", false, "", ::changed);
     keys = getArrayKeys(level.settings);
     for (i = 0; i < keys.size; i++)
     {

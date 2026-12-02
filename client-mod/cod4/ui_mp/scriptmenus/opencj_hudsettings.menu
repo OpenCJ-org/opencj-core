@@ -185,12 +185,19 @@
         scriptMenuRespondOnDvarIntValue "opencj_hud_edit_checkpointicons" 1 "checkpointicons:1";
         scriptMenuRespondOnDvarIntValue "opencj_hud_edit_checkpointicons" 2 "checkpointicons:2";
         , 330, 316, "Locations only hides screen-edge arrows and minimap markers.")
+        HUD_ROW(showdemos, "Clip holograms",
+        {
+            "Off" 0 "On" 1
+        }
+        , scriptMenuRespondOnDvarIntValue "opencj_hud_edit_showdemos" 0 "showdemos:0";
+        scriptMenuRespondOnDvarIntValue "opencj_hud_edit_showdemos" 1 "showdemos:1";
+        , 330, 341, "Holograms where clips start; walk into one to play it (!showdemos).")
         itemDef
         {
             name hud_loading
             type ITEM_TYPE_TEXT
             decoration
-            rect DEFAULT_RECT(330 346 250 18)
+            rect DEFAULT_RECT(60 346 250 18)
             text "Loading settings..."
             textfont UI_FONT_NORMAL
             textscale 0.23

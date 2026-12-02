@@ -396,6 +396,22 @@ handleDemo(button)
 
     self openCJ\demos::cancelRequest();
     self closeMenu();
-    returnToBoard = true;
-    self thread openCJ\demos::playRun(runID, returnToBoard);
+    playFullRun = true;
+    self thread openCJ\demos::playRun(runID, playFullRun,
+                                       demoKindForSort(self.currentBoard["sortBy"]));
+}
+
+// The board's sort says what the viewer is looking for: fewest RPG jumps,
+// fastest time, or otherwise (loads, date) an easy-to-follow walkthrough.
+demoKindForSort(sortColumn)
+{
+    if(sortColumn == "rpgs")
+    {
+        return "lowrpg";
+    }
+    if(sortColumn == "time")
+    {
+        return "speedrun";
+    }
+    return "walkthrough";
 }
