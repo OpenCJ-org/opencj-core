@@ -33,6 +33,7 @@ main()
         player verifyNormalVote();
         player verifyVoteListenerStops(otherPlayer);
         verifyVoteTimerOwnership();
+        player verifyOverlappingMapVotes();
     }
 
     printf("VOTING COMPLETE failures=" + level.failures + " checks=" + level.checks + "\n");
@@ -94,6 +95,39 @@ verifyMapLookup()
     self.permissions = openCJ\permissions::permissionNamed("uber").flag;
     check(self openCJ\vote::_findMapByName("mp_bog") == "mp_bog",
           "uber-admin may choose an installed non-pool map");
+    self.permissions = 0;
+}
+
+// Only the longer map name is in the pool. An exact request must keep its identity.
+verifyOverlappingMapVotes()
+{
+    rows = [];
+    rows[0] = mapRow("mp_crash_snow", 1);
+    openCJ\maps::loadMapRows(rows);
+
+    args = [];
+    args[0] = "map";
+    args[1] = "MP_CRASH";
+    self.canVoteAt = 0;
+    self openCJ\vote::vote(args);
+    check(!isDefined(level.vote),
+          "a vote for out-of-pool mp_crash cannot start a vote for mp_crash_snow");
+    if (isDefined(level.vote))
+    {
+        openCJ\vote::_destroyVote();
+    }
+
+    check(self openCJ\vote::_findMapByName("crash") == "mp_crash_snow",
+          "a partial name can still select the only eligible variant");
+
+    self.permissions = openCJ\permissions::permissionNamed("uber").flag;
+    self openCJ\vote::vote(args);
+    check(isDefined(level.vote) && level.vote.map == "mp_crash",
+          "an unlocked uber-admin's vote selects the exact installed map");
+    if (isDefined(level.vote))
+    {
+        openCJ\vote::_destroyVote();
+    }
     self.permissions = 0;
 }
 

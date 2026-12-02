@@ -497,7 +497,8 @@ Notifications are synthetic and client rendering is not observed.
 
 ### Voting
 
-The focused voting fixture checks map-pool selection, exact and partial lookup,
+The focused voting fixture checks map-pool selection, overlapping installed names with
+only the longer name in the pool, exact and partial lookup,
 uber-admin cooldowns, normal ballot counts, end-vote button validation, vote transfers and the closed voting
 phase. Synthetic disconnect events test listener cancellation; replacement vote
 objects test timer cancellation and ownership after a wait. It uses real engine
