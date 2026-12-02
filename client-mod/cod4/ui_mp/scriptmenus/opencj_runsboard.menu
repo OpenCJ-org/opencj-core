@@ -234,8 +234,8 @@
             decoration
         }
 
-        BOARD_LABEL(board_title, "Runsboard", 35, 129, 156, 20, .32, WHITE_COLOR)
-        BOARD_LABEL(board_subtitle, "Run history by route", 35, 151, 156, 12, .14, BOARD_MUTED_COLOR)
+        BOARD_LABEL(board_title, "Runsboard", 35, 129, 118, 20, .32, WHITE_COLOR)
+        BOARD_LABEL(board_subtitle, "Run history by route", 35, 151, 118, 12, .14, BOARD_MUTED_COLOR)
         BOARD_FILTER_TOOLBAR
         // Shared row interaction, drawn beneath the data cells.
         BOARD_ENTRY_BUTTON(loadrun1, "click_loadrun1", 1)

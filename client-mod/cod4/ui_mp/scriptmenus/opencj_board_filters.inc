@@ -106,11 +106,16 @@
         _label, _shader, "Excluded", (dvarInt(_dvar) == 0), \
         BOARD_EXCLUDED_COLOR, 1 1 1 .42, BOARD_MUTED_COLOR, _x)
 
+// The toolbar shares the title row with the close button (x 575.5 to 601.5), so the
+// last filter must end left of it: 5 filters at a 62-unit pitch end at origin + 402.
+#define BOARD_TOOLBAR_X         161
+#define BOARD_FILTER_X(_index)  (BOARD_TOOLBAR_X + 96 + 62 * _index)
+
 #define BOARD_FILTER_TOOLBAR \
     itemDef \
     { \
         name board_fps \
-        rect DEFAULT_RECT(201 132 88 30) \
+        rect DEFAULT_RECT(BOARD_TOOLBAR_X 132 88 30) \
         type ITEM_TYPE_BUTTON \
         style WINDOW_STYLE_FILLED \
         backcolor .09 .15 .19 1 \
@@ -131,11 +136,12 @@
         } \
     } \
  \
-    BOARD_LABEL(board_fps_label, "FPS filter", 209, 134, 62, 11, .13, BOARD_MUTED_COLOR) \
+    BOARD_LABEL(board_fps_label, "FPS filter", (BOARD_TOOLBAR_X + 8), \
+        134, 62, 11, .13, BOARD_MUTED_COLOR) \
     itemDef \
     { \
         name board_fps_value \
-        rect DEFAULT_RECT(209 146 62 12) \
+        rect DEFAULT_RECT((BOARD_TOOLBAR_X + 8) 146 62 12) \
         type ITEM_TYPE_TEXT \
         dvar "opencj_ui_board_fpsselected" \
         textfont UI_FONT_NORMAL \
@@ -148,7 +154,7 @@
  \
     itemDef \
     { \
-        rect DEFAULT_RECT(275 144 7 7) \
+        rect DEFAULT_RECT((BOARD_TOOLBAR_X + 74) 144 7 7) \
         style WINDOW_STYLE_SHADER \
         background "opencj_icon_downarrow" \
         forecolor BOARD_MUTED_COLOR \
@@ -156,12 +162,16 @@
         decoration \
     } \
  \
-    BOARD_MODE_TOGGLE(ele_on, ele_off, "click_ele", "Ele", "opencj_icon_ele", "opencj_ui_board_ele_allow", 297) \
-    BOARD_MODE_TOGGLE(any_on, any_off, "click_any", "Any%", "opencj_icon_anypct", "opencj_ui_board_any_allow", 359) \
-    BOARD_MODE_TOGGLE(hb_on, hb_off, "click_hb", "Halfbeat", "opencj_icon_halfbeat", "opencj_ui_board_hb_allow", 421) \
+    BOARD_MODE_TOGGLE(ele_on, ele_off, "click_ele", "Ele", "opencj_icon_ele", \
+        "opencj_ui_board_ele_allow", BOARD_FILTER_X(0)) \
+    BOARD_MODE_TOGGLE(any_on, any_off, "click_any", "Any%", "opencj_icon_anypct", \
+        "opencj_ui_board_any_allow", BOARD_FILTER_X(1)) \
+    BOARD_MODE_TOGGLE(hb_on, hb_off, "click_hb", "Halfbeat", "opencj_icon_halfbeat", \
+        "opencj_ui_board_hb_allow", BOARD_FILTER_X(2)) \
     BOARD_MODE_TOGGLE(os_on, os_off, "click_os", "Oldschool", "opencj_icon_oldschool", \
-        "opencj_ui_board_os_allow", 483) \
-    BOARD_MODE_TOGGLE(tas_on, tas_off, "click_tas", "TAS", "opencj_icon_tas", "opencj_ui_board_tas_allow", 545)
+        "opencj_ui_board_os_allow", BOARD_FILTER_X(3)) \
+    BOARD_MODE_TOGGLE(tas_on, tas_off, "click_tas", "TAS", "opencj_icon_tas", \
+        "opencj_ui_board_tas_allow", BOARD_FILTER_X(4))
 
 #define BOARD_MODE_HEADER(_shader, _x) \
     itemDef \
