@@ -133,8 +133,8 @@ has **2,442 configstring slots and 131,072 bytes of text storage**.
 The dedicated server's 4,883-slot table is not the Windows client capacity.
 
 Current direct first-party CoD4 startup contributions are **24 menu names,
-44 shaders, 6 player models, 4 weapons and 11 explicitly precached localized
-strings**. These are not complete totals: stock scripts, map scripts, automatic
+44 shaders, 7 models (six player models and the clip hologram), 4 weapons and
+11 explicitly precached localized strings**. These are not complete totals: stock scripts, map scripts, automatic
 registrations and dynamic text add entries. For example, the tracked Phoenix
 map adds one distinct `musicmenu`, making the known menu contribution 25/31
 (80.6%, at most six slots left before other reservations).
@@ -203,6 +203,20 @@ developer mode, and only material HUD elements can be placed in the world
 The choices add **no HUD elements, configstrings, shaders or fonts**; they reuse the
 `openCJ_statistics` client cvar. At most two lines of 22 visible characters keep the
 text left of the run mode icons; remaining names are counted as "+N".
+
+### Clip holograms
+
+`!showdemos` adds one resident model asset (`opencj_clip_hologram`) with one
+material and one 8x32 image, and one model precache. It adds **no HUD elements,
+shaders, menu names or effects**: the name line is an extra `hud.menu` menu
+definition fed by one client cvar. Holograms are script-model entities, at most
+24 per map, hidden from every client except opted-in players and the spectators
+following them; other clients' snapshots do not carry them. The demo toolbar's
+kind tabs add nine items to `opencj_demo` (no new menu, image or material).
+
+The model pool has the least headroom: the stock `mp_citystreets` inventory was
+985 U / 998 S of 1,000 before this model, so the hologram leaves one slot there
+(see the private current report). The 88 new CJ maps peak at 760 S.
 
 ## Memory and other workload-dependent limits
 

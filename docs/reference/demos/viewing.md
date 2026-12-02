@@ -61,7 +61,8 @@ moving the player abruptly:
 Speedrun and low-RPG playback are unchanged. The time display counts the
 shortened walkthrough.
 
-Personal demo-type preferences, ghost racing, guided loops and combined
+The preferred demo type (`!prefdemotype`) and the playback-bar kind tabs are
+described in [selection](selection.md). Ghost racing, guided loops and combined
 walkthroughs are not implemented.
 
 ## Conversion and resource boundaries
@@ -104,6 +105,27 @@ New OCJ5 chunks retain actual elevation events so trimming excludes events
 outside the selected range. OCJ1-4 remain readable. Legacy elevation stays
 unknown. Airborne FPS determines 125/Standard/Hax; footage with no airborne samples
 has no inferred category.
+
+## Clip holograms
+
+`!showdemos` (alias `!showclips`, also in HUD settings, default off) shows a
+slowly turning, translucent red hologram of a player where each available clip
+on this map starts. The most viewed clip wins when several start within 48
+units; at most 24 holograms exist per map. Walking into one plays that clip once;
+the player must leave it before it can trigger again, so returning to the spot
+after playback does not replay it. Nothing triggers while recording or editing a
+clip, editing checkpoints or finishing a run, and `clips::play` repeats the
+normal playback checks. Looking at a nearby hologram shows its name and author
+in one HUD-menu line (client cvar `opencj_clipmarker_label`, no HUD elements).
+
+Only players with the setting receive the hologram entities (`showToPlayer`).
+A spectator following such a player sees them too, because the engine builds a
+follower's snapshot with the followed player's visibility mask, and the label is
+copied to followers. Free spectators see holograms with their own setting.
+Holograms refresh when a clip is submitted, renamed or deleted here and every
+60 seconds for permanent clips from other servers. The model and its generator
+are described in `client-mod/assets/clip-hologram/README.md`; the implementation
+is `server-gsc/opencj/clipmarkers.gsc`.
 
 ## Converted camera limitations
 

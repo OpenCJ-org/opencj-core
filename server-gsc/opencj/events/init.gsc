@@ -35,6 +35,7 @@ main()
     openCJ\historySave::onInit();
     openCJ\demos::onInit();
     openCJ\clips::onInit();
+    openCJ\clipMarkers::onInit(); // Needs the clip storage state from clips::onInit.
     openCJ\chat::onInit();
     openCJ\elevate::onInit();
     openCJ\showRecords::onInit();

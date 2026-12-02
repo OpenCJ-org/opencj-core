@@ -5,6 +5,8 @@
 No route chooser. A player can request help at a shared starting checkpoint
 without first entering a route.
 
+- `!demo` without a type uses the player's `!prefdemotype` (aliases
+  `!prefdemo`, `!demotype`; `wt`, `sr` or `rpg`, default walkthrough).
 - `!demo` / `!demo wt`: choose an available walkthrough covering the physical
   checkpoint. Across shared routes, prefer fewer RPG shots in the matching
   segment, then fewer successful recorded samples. Exact ties keep the stable
@@ -21,7 +23,16 @@ without first entering a route.
   hax viewers use standard (mix) walkthroughs.
 - Selection uses physical checkpoint pieces, normalized to their shared parent.
   It does not read a stale route to exclude other shared-start choices or modify
-  checkpoint/run progress. Leaderboard selections still play the full recording.
+  checkpoint/run progress. Leaderboard selections still play the full recording,
+  in the style that matches the board's sort: RPGs play as low RPG, time as
+  speedrun, and loads or date as a walkthrough.
+- A location request looks up all three kinds once. The playback bar's
+  Walkthrough / Speedrun / Low RPG tabs show the current kind, grey out kinds
+  without a winner here, and switch to the selected kind's best demo for the same
+  captured location and modes. The current demo keeps playing when no
+  replacement covers the location. A leaderboard run replays the same recording
+  in the selected style. Switching also sets `!prefdemotype`; one switch per
+  second is accepted.
 - `!srdemo` is registered through the normal command registry, so it appears
   automatically in the command/help menu.
 

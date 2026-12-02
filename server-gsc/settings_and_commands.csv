@@ -15,6 +15,8 @@ rpgsustain,-,bool,false,[true/false yes/no on/off],"After using your RPG, your r
 slowreload,-,bool,false,[true/false yes/no on/off],Reloading your weapons becomes slower,-,0,Should be made specific to cod4,,,,,,,,
 fpshud,-,bool,true,[true/false yes/no on/off],"Enable custom FPS HUD, which will disable your default FPS HUD",-,0,,,,,,,,,
 speedometer,speedo,bool,true,[true/false yes/no on/off],Enable speedometer HUD,-,0,,,,,,,,,
+showdemos,showclips,bool,false,[true/false yes/no on/off],Show holograms where this map's clips start; walk into one to play that clip. Spectators see the holograms of the player they follow.,cod4,0,Also in HUD settings,,,,,,,,
+prefdemotype,prefdemo / demotype,string,walkthrough,wt / sr / rpg (or the full names),Demo type that !demo starts with. Choosing a type in the playback bar also sets it.,cod4,0,,,,,,,,,
 ,,,,,,,,,,,,,,,,
 ,,,,,,,,,,,,,,,,
 ,,,,,,,,,,,,,,,,

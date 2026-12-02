@@ -202,6 +202,38 @@ def check_layout(source):
     )
 
 
+def check_kind_tabs(source):
+    """Each demo kind has a button, a selected label and an unavailable label in one tab.
+
+    This proves the source layout and protocol only; GSC validates every response.
+    """
+    controls = menu_items(source)
+    kinds = (("walkthrough", "Walkthrough"), ("speedrun", "Speedrun"), ("lowrpg", "Low RPG"))
+    tab_names = []
+    for kind, label in kinds:
+        states = ["kind_" + kind, "kind_" + kind + "_selected", "kind_" + kind + "_unavailable"]
+        for name in states:
+            assert controls[name]["text"] == label, (name, "shows the full kind name")
+            assert controls[name]["rect"] == controls[states[0]]["rect"], name
+            assert 'dvarInt("opencj_demo_kinds")' in controls[name]["block"], (
+                name, "is hidden during clips and run history")
+        assert re.search(
+            r'scriptMenuResponse\s+"kind_' + kind + r'"', controls[states[0]]["block"]
+        ), kind
+        for name in states[1:]:
+            assert "decoration" in controls[name]["block"], (name, "must not send a response")
+        tab_names.append(states[0])
+    for index, name in enumerate(tab_names):
+        x, y, width, height = controls[name]["rect"]
+        # The tabs rest on the toolbar's top edge and stay left of the hover hint.
+        assert y + height == controls["toolbar"]["rect"][1], name
+        assert x >= 8 and x + width <= controls["hint"]["rect"][0], name
+        if index:
+            previous_x, _, previous_width, _ = controls[tab_names[index - 1]]["rect"]
+            assert previous_x + previous_width < x, (name, "overlaps the previous tab")
+    print("Demo kind tabs: three full-name kinds with selected and unavailable states above the toolbar")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("compiled_menu", nargs="?", type=Path)
@@ -210,6 +242,7 @@ def main():
     check_asset_registration()
     check_menu_actions(menu)
     check_layout(menu)
+    check_kind_tabs(menu)
     if options.compiled_menu:
         check_layout(options.compiled_menu.read_text())
         print("Compiled menu geometry checked")
