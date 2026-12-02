@@ -17,6 +17,11 @@ instructions when present at `git rev-parse --git-path info/opencj-local.md`.
 For an isolated worktree without those notes, use the authoritative checkout
 identified by the operator. Public examples do not identify a live installation.
 
+Before running, adding or changing tests, read the
+[test guide](docs/development/testing.md). `python3 -B dev-tools/scripts/test.py list`
+shows every group with its command, prerequisites and effects; the guide maps
+each kind of change to its groups.
+
 Reusable skills have one maintained body in [.agents/skills](.agents/skills).
 Use relevant skills and read their current bodies before applying them; mandatory
 repository rules apply even when no skill is selected. See
