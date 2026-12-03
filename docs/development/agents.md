@@ -44,6 +44,8 @@ The maintained set is:
   the OpenCJ Desert Eagle and RPG, and tutorial or practice variants.
 - `opencj-menus`: IW3 menu syntax, engine behaviour, OpenCJ menu style and
   verification of compiled menus.
+- `render-opencj-menu-animation`: authored looping 3D menu backgrounds, genuine
+  CoD4 rigs/materials, movement, camera, sky, render review and frame packaging.
 - `cj-movement-mechanics`: CoD4 CJ movement from the engine code: FPS and
   rounding effects, jumps, landings, strafing, bounces, slides, elevators and
   RPG pushes, with measured values and OpenCJ detection.

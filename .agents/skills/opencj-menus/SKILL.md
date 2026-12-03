@@ -18,6 +18,10 @@ and, for new menus or precached names, the client resource review rule.
 Build-tool locations, deployment targets and capture rules come from the
 private operator notes and runbooks, never from this skill.
 
+For an authored moving 3D background, also use
+[render-opencj-menu-animation](../render-opencj-menu-animation/SKILL.md).
+It covers scene construction, character animation, motion review and packing.
+
 ## References
 
 - [references/language.md](references/language.md): every IW3 menuDef/itemDef
@@ -83,6 +87,9 @@ private operator notes and runbooks, never from this skill.
    linker log: menu errors do not fail the build. Then dump with Unlinker and
    compare the compiled menu (names lowercased, quotes stripped, origin folded
    into rect, defaults filled in, item count at most 256).
+   For animation, use the timing/diagnosis guidance in runtime.md: bounds guards
+   and a shared frame snapshot are different guarantees. Verify the actual
+   disconnected clock and draw cost before changing the playback architecture.
 8. **Verify in game.** Deploy per the private client-asset runbook, then follow
    the capture runbook (game-only, brief, release immediately). Check alignment
    at more than one resolution or report that only one was checked. Report

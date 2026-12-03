@@ -60,6 +60,9 @@ The linker uses the botlib-style precompiler [parser]:
   stringising and `##` pasting work [OpenCJ]. Macro arguments may span lines
   without backslashes [OpenCJ]. A comma ends an argument, so pass action lists
   that need commas through a separate macro.
+- In a macro-expanded item, include both alignment values after the four
+  `rect` dimensions (OpenCJ `DEFAULT_RECT(...)`). Expansion can place the next
+  property on the same logical line, where the parser expects alignment integers.
 - Adjacent string literals merge: `"click_"#_name` compiles to `click_exit`
   [OpenCJ].
 - Parenthesised arithmetic in numeric properties is folded at compile time:

@@ -1,0 +1,320 @@
+#include "ui/menudef.h"
+#include "ui_mp/scriptmenus/opencj_common.inc"
+
+#define MM_BG .015 .025 .03 1
+#define MM_PANEL .025 .045 .052 1
+#define MM_BUTTON .10 .19 .22 1
+#define MM_HOVER .08 .38 .44 1
+#define MM_TEXT .90 .94 .95 1
+#define MM_MUTED .50 .59 .62 1
+#define MM_DANGER .28 .065 .07 1
+#define MM_DANGER_HOVER .55 .10 .12 1
+#define MM_DANGER_TEXT 1 .65 .65 1
+
+#define MM_INSET 36
+#define MM_NAV_X MM_INSET
+#define MM_NAV_W 236
+#define MM_GAP 8
+#define MM_HALF_W ((MM_NAV_W - MM_GAP) / 2)
+#define MM_RIGHT_X (MM_NAV_X + MM_HALF_W + MM_GAP)
+#define MM_JOIN_Y 160
+#define MM_ROW_H 30
+#define MM_ROW_1 224
+#define MM_ROW_2 (MM_ROW_1 + MM_ROW_H + MM_GAP)
+#define MM_ROW_3 (MM_ROW_2 + MM_ROW_H + MM_GAP)
+#define MM_ROW_4 (MM_ROW_3 + MM_ROW_H + MM_GAP)
+#define MM_FOOTER_Y 405
+#define MM_FOOTER_W ((640 - 2 * MM_INSET - 12) / 2)
+#define MM_DIALOG_X 154
+#define MM_DIALOG_Y 162
+#define MM_DIALOG_W 332
+#define MM_DIALOG_H 156
+#define MM_DIALOG_INSET 18
+
+#define MM_VISIBLE (!localVarBool("ui_hideBack"))
+
+#define MM_BOX(_color, _x, _y, _w, _h) \
+    itemDef \
+    { \
+        rect DEFAULT_RECT(_x _y _w _h) \
+        style WINDOW_STYLE_FILLED \
+        backcolor _color \
+        visible when (MM_VISIBLE) \
+        decoration \
+    }
+
+#define MM_LABEL(_text, _scale, _color, _x, _y, _w, _h) \
+    itemDef \
+    { \
+        rect DEFAULT_RECT(_x _y _w _h) \
+        text _text \
+        textfont UI_FONT_NORMAL \
+        textscale _scale \
+        textalign ITEM_ALIGN_MIDDLE_LEFT \
+        forecolor _color \
+        visible when (MM_VISIBLE) \
+        decoration \
+    }
+
+#define MM_ACTION(_name, _label, _action, _idle, _hover, _textcolor, _x, _y, _w, _h) \
+    itemDef \
+    { \
+        name _name \
+        rect DEFAULT_RECT(_x _y _w _h) \
+        type ITEM_TYPE_BUTTON \
+        style WINDOW_STYLE_FILLED \
+        backcolor _idle \
+        forecolor _textcolor \
+        text _label \
+        textfont UI_FONT_NORMAL \
+        textscale .24 \
+        textalign ITEM_ALIGN_MIDDLE_CENTER \
+        visible when (MM_VISIBLE) \
+        mouseEnter \
+        { \
+            setitemcolor _name backcolor _hover; \
+            play "mouse_over"; \
+        } \
+        mouseExit \
+        { \
+            setitemcolor _name backcolor _idle; \
+        } \
+        action \
+        { \
+            play "mouse_click"; \
+            _action; \
+        } \
+    }
+
+#define MM_SECONDARY(_name, _label, _action, _x, _y, _w) \
+    MM_ACTION(_name, _label, _action, MM_BUTTON, MM_HOVER, MM_TEXT, _x, _y, _w, MM_ROW_H)
+
+
+{
+    // Keep the stock entry points: profiles and stock submenus return to these names.
+    menuDef
+    {
+        name main
+        fullScreen 1
+        rect DEFAULT_RECT(0 0 640 480)
+        focuscolor MM_TEXT
+        onOpen
+        {
+            open main_text;
+            uiScript addPlayerProfiles;
+            uiScript openMenuOnDvar com_playerProfile "" player_profile;
+            uiScript openMenuOnDvarNot ui_playerProfileCount 1 player_profile;
+            uiScript stopRefresh;
+            setdvar ui_showEndOfGame "0";
+        }
+        onEsc
+        {
+        }
+    }
+
+    menuDef
+    {
+        name main_text
+        fullScreen 1
+        rect DEFAULT_RECT(0 0 640 480)
+        focuscolor MM_TEXT
+        onOpen
+        {
+            // Hover state survives a close; restore each palette on returning.
+            setitemcolor join_main backcolor HIGHLIGHT_COLOR;
+            setitemcolor browse backcolor MM_BUTTON;
+            setitemcolor controls backcolor MM_BUTTON;
+            setitemcolor options backcolor MM_BUTTON;
+            setitemcolor profiles backcolor MM_BUTTON;
+            setitemcolor mods backcolor MM_BUTTON;
+            setitemcolor local_server backcolor MM_BUTTON;
+            setitemcolor quit backcolor MM_DANGER;
+            setitemcolor website backcolor MM_PANEL;
+            setitemcolor discord backcolor MM_PANEL;
+            setitemcolor motion_pause backcolor MM_PANEL;
+            setitemcolor motion_resume backcolor MM_PANEL;
+        }
+        onEsc
+        {
+            open opencj_main_quit;
+        }
+
+        // Only the fill stretches with aspect ratio. Text and art retain their proportions.
+        itemDef
+        {
+            rect 0 0 640 480 HORIZONTAL_ALIGN_FULLSCREEN VERTICAL_ALIGN_FULLSCREEN
+            style WINDOW_STYLE_FILLED
+            backcolor MM_BG
+            visible 1
+            decoration
+        }
+        // Generated footage goes beneath the dark navigation panel.
+        #include "ui_mp/opencj_main_video.inc"
+        MM_BOX(.015 .025 .03 .94, 20, 20, 268, 367)
+
+        MM_BOX(HIGHLIGHT_COLOR, MM_INSET, 34, 28, 2)
+        itemDef
+        {
+            rect DEFAULT_RECT(MM_INSET 49 58 58)
+            style WINDOW_STYLE_SHADER
+            background "opencj_logo_nobg"
+            forecolor 1 1 1 1
+            visible when (MM_VISIBLE)
+            decoration
+        }
+        MM_LABEL("OpenCJ", .60, MM_TEXT, 108, 48, 200, 36)
+        MM_LABEL("CALL OF DUTY 4  /  CODJUMPER", .19, HIGHLIGHT_COLOR, 110, 86, 260, 20)
+        MM_LABEL("For newbies and veterans alike", .24, MM_MUTED, MM_NAV_X, 116, MM_NAV_W, 24)
+
+        MM_ACTION(join_main, "", exec "connect de.opencj.net:28960",
+            HIGHLIGHT_COLOR, .2 .9 .95 1, MM_TEXT, MM_NAV_X, MM_JOIN_Y, MM_NAV_W, 52)
+        MM_LABEL("JOIN OpenCJ", .32, MM_BG, (MM_NAV_X + 16), (MM_JOIN_Y + 5), 188, 24)
+        MM_LABEL("main-de  /  Germany", .20, MM_BG, (MM_NAV_X + 16), (MM_JOIN_Y + 29), 190, 18)
+        MM_LABEL(">", .36, MM_BG, (MM_NAV_X + MM_NAV_W - 25), (MM_JOIN_Y + 10), 18, 30)
+        MM_SECONDARY(browse, "Browse servers", open pc_join_unranked, MM_NAV_X, MM_ROW_1, MM_NAV_W)
+        MM_SECONDARY(controls, "Controls", open main_controls, MM_NAV_X, MM_ROW_2, MM_HALF_W)
+        MM_SECONDARY(options, "Options", open main_options, MM_RIGHT_X, MM_ROW_2, MM_HALF_W)
+        MM_SECONDARY(profiles, "Profiles",
+            setdvar ui_playerProfileAlreadyChosen "0";
+            open player_profile, MM_NAV_X, MM_ROW_3, MM_HALF_W)
+        MM_SECONDARY(mods, "Mods",
+            close self;
+            open mods_menu, MM_RIGHT_X, MM_ROW_3, MM_HALF_W)
+        MM_SECONDARY(local_server, "Local server",
+            close self;
+            open createserver, MM_NAV_X, MM_ROW_4, MM_HALF_W)
+        MM_ACTION(quit, "Quit", open opencj_main_quit, MM_DANGER, MM_DANGER_HOVER,
+            MM_DANGER_TEXT, MM_RIGHT_X, MM_ROW_4, MM_HALF_W, MM_ROW_H)
+
+        itemDef
+        {
+            name motion_pause
+            rect DEFAULT_RECT(500 374 104 20)
+            type ITEM_TYPE_BUTTON
+            style WINDOW_STYLE_FILLED
+            backcolor MM_PANEL
+            forecolor MM_MUTED
+            text "Motion: on"
+            textfont UI_FONT_NORMAL
+            textscale .19
+            textalign ITEM_ALIGN_MIDDLE_CENTER
+            visible when (MM_VISIBLE && !dvarBool("opencj_menu_still"))
+            action
+            {
+                play "mouse_click";
+                setdvar opencj_menu_still "1";
+            }
+        }
+        itemDef
+        {
+            name motion_resume
+            rect DEFAULT_RECT(500 374 104 20)
+            type ITEM_TYPE_BUTTON
+            style WINDOW_STYLE_FILLED
+            backcolor MM_PANEL
+            forecolor MM_MUTED
+            text "Motion: off"
+            textfont UI_FONT_NORMAL
+            textscale .19
+            textalign ITEM_ALIGN_MIDDLE_CENTER
+            visible when (MM_VISIBLE && dvarBool("opencj_menu_still"))
+            action
+            {
+                play "mouse_click";
+                setdvar opencj_menu_still "0";
+            }
+        }
+
+        MM_BOX(.10 .23 .26 .65, MM_INSET, 395, (640 - 2 * MM_INSET), 1)
+        // CoD4x has no HTTP browser-launch action. These buttons show readable link details.
+        MM_ACTION(website, "", open opencj_community, MM_PANEL, MM_HOVER,
+            MM_TEXT, MM_INSET, MM_FOOTER_Y, MM_FOOTER_W, 42)
+        MM_LABEL("WEBSITE", .19, MM_MUTED, (MM_INSET + 12), (MM_FOOTER_Y + 3), 200, 16)
+        MM_LABEL("opencj.org", .24, MM_TEXT, (MM_INSET + 12), (MM_FOOTER_Y + 19), 225, 20)
+        MM_ACTION(discord, "", open opencj_community, MM_PANEL, MM_HOVER,
+            MM_TEXT, (MM_INSET + MM_FOOTER_W + 12), MM_FOOTER_Y, MM_FOOTER_W, 42)
+        MM_LABEL("DISCORD", .19, MM_MUTED, (MM_INSET + MM_FOOTER_W + 24), (MM_FOOTER_Y + 3), 200, 16)
+        MM_LABEL("discord.opencj.org", .24, MM_TEXT, (MM_INSET + MM_FOOTER_W + 24), (MM_FOOTER_Y + 19), 225, 20)
+        MM_LABEL("Open-source CoDJumper mod", .19, MM_MUTED,
+            MM_INSET, 452, 400, 18)
+    }
+
+    menuDef
+    {
+        name opencj_main_quit
+        rect DEFAULT_RECT(0 0 640 480)
+        style WINDOW_STYLE_EMPTY
+        focuscolor MM_TEXT
+        popup
+        onOpen
+        {
+            setitemcolor cancel_quit backcolor MM_BUTTON;
+            setitemcolor confirm_quit backcolor MM_DANGER;
+            setfocus cancel_quit;
+        }
+        onEsc
+        {
+            close self;
+        }
+        itemDef
+        {
+            rect 0 0 640 480 HORIZONTAL_ALIGN_FULLSCREEN VERTICAL_ALIGN_FULLSCREEN
+            style WINDOW_STYLE_FILLED
+            backcolor 0 0 0 .75
+            visible 1
+            decoration
+        }
+        MM_BOX(MM_PANEL, MM_DIALOG_X, MM_DIALOG_Y, MM_DIALOG_W, MM_DIALOG_H)
+        MM_BOX(HIGHLIGHT_COLOR, MM_DIALOG_X, MM_DIALOG_Y, MM_DIALOG_W, 2)
+        MM_LABEL("Quit OpenCJ?", .32, MM_TEXT,
+            (MM_DIALOG_X + MM_DIALOG_INSET), (MM_DIALOG_Y + 18), 296, 28)
+        MM_LABEL("This will close Call of Duty 4.", .22, MM_MUTED,
+            (MM_DIALOG_X + MM_DIALOG_INSET), (MM_DIALOG_Y + 59), 296, 24)
+        MM_SECONDARY(cancel_quit, "Stay", close self,
+            (MM_DIALOG_X + MM_DIALOG_W - MM_DIALOG_INSET - 208), (MM_DIALOG_Y + 108), 100)
+        MM_ACTION(confirm_quit, "Quit game", uiScript Quit, MM_DANGER,
+            MM_DANGER_HOVER, MM_DANGER_TEXT,
+            (MM_DIALOG_X + MM_DIALOG_W - MM_DIALOG_INSET - 100), (MM_DIALOG_Y + 108), 100, MM_ROW_H)
+    }
+
+    menuDef
+    {
+        name opencj_community
+        rect DEFAULT_RECT(0 0 640 480)
+        style WINDOW_STYLE_EMPTY
+        focuscolor MM_TEXT
+        popup
+        onOpen
+        {
+            setitemcolor community_back backcolor MM_BUTTON;
+            setitemcolor community_close backcolor .5 .04 .04 .9;
+            setfocus community_back;
+        }
+        onEsc
+        {
+            close self;
+        }
+        itemDef
+        {
+            rect 0 0 640 480 HORIZONTAL_ALIGN_FULLSCREEN VERTICAL_ALIGN_FULLSCREEN
+            style WINDOW_STYLE_FILLED
+            backcolor 0 0 0 .75
+            visible 1
+            decoration
+        }
+        MM_BOX(MM_PANEL, MM_DIALOG_X, MM_DIALOG_Y, MM_DIALOG_W, 186)
+        MM_BOX(HIGHLIGHT_COLOR, MM_DIALOG_X, MM_DIALOG_Y, MM_DIALOG_W, 2)
+        OPENCJ_CLOSE_BUTTON(community_close, close self,
+            (MM_DIALOG_X + MM_DIALOG_W - MM_DIALOG_INSET - 26), (MM_DIALOG_Y + 18))
+        MM_LABEL("Join the community", .32, MM_TEXT,
+            (MM_DIALOG_X + MM_DIALOG_INSET), (MM_DIALOG_Y + 16), 296, 28)
+        MM_LABEL("Website:  opencj.org", .24, HIGHLIGHT_COLOR,
+            (MM_DIALOG_X + MM_DIALOG_INSET), (MM_DIALOG_Y + 57), 296, 22)
+        MM_LABEL("Discord:  discord.opencj.org", .24, HIGHLIGHT_COLOR,
+            (MM_DIALOG_X + MM_DIALOG_INSET), (MM_DIALOG_Y + 83), 296, 22)
+        MM_LABEL("Open these addresses in your web browser.", .20, MM_MUTED,
+            (MM_DIALOG_X + MM_DIALOG_INSET), (MM_DIALOG_Y + 115), 296, 22)
+        MM_SECONDARY(community_back, "Back", close self,
+            (MM_DIALOG_X + MM_DIALOG_W - MM_DIALOG_INSET - 100), (MM_DIALOG_Y + 144), 100)
+    }
+}

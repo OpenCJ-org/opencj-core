@@ -19,6 +19,8 @@ LINKER_TIMEOUT_SECONDS = 45
 MAX_LINKER_ATTEMPTS = 5
 D3DCOMPILE_OPTIMIZATION_LEVEL3 = 1 << 15
 SHADER_NAME = "opencj_flag_atlas"
+VIDEO_SHADER_NAME = "opencj_menu_video"
+MAX_VIDEO_PAGE_COUNT = 48
 UINT32_MASK = 0xFFFFFFFF
 SHADER_RECORD_BYTES = 8
 # ID3DBlob inherits IUnknown, so these slots follow QueryInterface and AddRef.
@@ -41,6 +43,60 @@ class BuildPaths:
         self.stage = self.root / "stage"
         self.evidence = self.root / "evidence"
         self.shader_source = self.root / "source/opencj_flag_atlas.hlsl"
+        self.video_shader_source = self.root / "source/opencj_menu_video.hlsl"
+        self.video_manifest = self.root / "source/opencj_menu_video_manifest.json"
+
+
+def shader_inputs(paths):
+    """Keep the existing flag path and enable footage only when its techset is staged."""
+    shaders = [(SHADER_NAME, paths.shader_source, "")]
+    video_techset = paths.stage / "techsets" / f"{VIDEO_SHADER_NAME}.techset"
+    if video_techset.is_file():
+        shaders.append((VIDEO_SHADER_NAME, paths.video_shader_source, "menu-video-"))
+    return shaders
+
+
+def validate_video_assets(paths):
+    """Reject partial or stale movie staging before the linker can publish a mixed build."""
+    video_techset = paths.stage / "techsets" / f"{VIDEO_SHADER_NAME}.techset"
+    if not video_techset.is_file():
+        return
+    manifest = json.loads(paths.video_manifest.read_text())
+    page_count = manifest.get("image_count")
+    if type(page_count) is not int or not 1 <= page_count <= MAX_VIDEO_PAGE_COUNT:
+        raise ValueError("Invalid video page count in the staged manifest")
+    required_paths = {
+        "ui_mp/opencj_main_video.inc",
+        f"techniques/{VIDEO_SHADER_NAME}.tech",
+        f"techsets/{VIDEO_SHADER_NAME}.techset",
+        f"techsets/sm2/{VIDEO_SHADER_NAME}.techset",
+    }
+    for page_index in range(page_count):
+        material_name = f"{VIDEO_SHADER_NAME}_{page_index}"
+        required_paths.update({
+            f"images/{material_name}.iwi",
+            f"materials/{material_name}",
+            f"material_properties/{material_name}",
+        })
+    records = manifest.get("files")
+    # The fixed path set both requires every generated artifact and rejects path traversal.
+    if not isinstance(records, dict) or set(records) != required_paths:
+        raise ValueError("Video manifest must describe the complete generated asset/include set")
+    shader_hash = hashlib.sha256(paths.video_shader_source.read_bytes()).hexdigest()
+    if manifest.get("shader_sha256") != shader_hash:
+        raise ValueError("Video shader hash mismatch; stage the matching frame build")
+    for relative_path in sorted(required_paths):
+        record = records[relative_path]
+        if not isinstance(record, dict):
+            raise ValueError(f"Invalid video manifest record: {relative_path}")
+        asset_path = paths.stage / relative_path
+        if not asset_path.is_file():
+            raise ValueError(f"Missing video asset: {relative_path}")
+        content = asset_path.read_bytes()
+        if record.get("bytes") != len(content):
+            raise ValueError(f"Video asset size mismatch: {relative_path}")
+        if record.get("sha256") != hashlib.sha256(content).hexdigest():
+            raise ValueError(f"Video asset hash mismatch: {relative_path}")
 
 
 def validate_inputs(paths):
@@ -49,11 +105,17 @@ def validate_inputs(paths):
         raise ValueError("Build root must be a private Mod Tools subfolder")
     required_files = [
         paths.installed_builder,
-        paths.shader_source,
         paths.stage / "mod.csv",
         paths.installation / "raw/fileSysCheck.cfg",
         paths.installation / "raw/shader_bin/shader_names",
     ]
+    required_files.extend(shader_path for _, shader_path, _ in shader_inputs(paths))
+    if len(shader_inputs(paths)) > 1:
+        required_files.extend([
+            paths.video_manifest,
+            paths.stage / "techsets/sm2" / f"{VIDEO_SHADER_NAME}.techset",
+            paths.stage / "techniques" / f"{VIDEO_SHADER_NAME}.tech",
+        ])
     required_files.extend(
         paths.installation / "bin" / name
         for name in ["linker_pc.exe", "MSVCP71.DLL", "msvcr71.dll", "mss32.dll"]
@@ -72,6 +134,7 @@ def validate_inputs(paths):
     missing.extend(str(path) for path in required_directories if not path.is_dir())
     if missing:
         raise ValueError("Missing build inputs:\n" + "\n".join(missing))
+    validate_video_assets(paths)
 
 
 def snapshot_shared_files(paths):
@@ -204,14 +267,14 @@ class ShaderCompiler:
         ]
         self.disassemble_function.restype = ctypes.c_long
 
-    def compile(self, source, profile, log_path):
+    def compile(self, source, profile, log_path, source_name="opencj_flag_atlas.hlsl"):
         bytecode_blob = ctypes.c_void_p()
         message_blob = ctypes.c_void_p()
         try:
             status = self.compile_function(
                 source,
                 len(source),
-                b"opencj_flag_atlas.hlsl",
+                source_name.encode("ascii"),
                 None,
                 None,
                 b"main",
@@ -285,32 +348,53 @@ def register_shader_name(table, name):
     return updated, file_id
 
 
-def compile_shaders(paths):
-    """Compile both linker variants before replacing the private lookup or bytecode."""
-    compiler = ShaderCompiler()
-    source = paths.shader_source.read_bytes()
+def compile_shader_profiles(compiler, shader_name, source_path, evidence, prefix):
+    """Compile both supported profiles and reject an unexpected bytecode version."""
+    source = source_path.read_bytes()
     bytecodes = {}
     for profile, expected_version, log_name in [
         ("ps_2_0", 0xFFFF0200, "compiler.log"),
         ("ps_3_0", 0xFFFF0300, "compiler-sm3.log"),
     ]:
-        bytecode = compiler.compile(source, profile, paths.evidence / log_name)
+        bytecode = compiler.compile(
+            source,
+            profile,
+            evidence / (prefix + log_name),
+            source_name=shader_name + ".hlsl",
+        )
         if bytecode[:4] != struct.pack("<I", expected_version):
-            raise ValueError("Unexpected compiled shader version: " + profile)
+            raise ValueError(f"Unexpected compiled shader version: {shader_name} {profile}")
         bytecodes[profile] = bytecode
+    return bytecodes
+
+
+def compile_shaders(paths):
+    """Compile every requested shader before replacing private lookup or bytecode files."""
+    compiler = ShaderCompiler()
+    compiled_shaders = []
+    for shader_name, source_path, prefix in shader_inputs(paths):
+        bytecodes = compile_shader_profiles(
+            compiler, shader_name, source_path, paths.evidence, prefix
+        )
+        compiled_shaders.append((shader_name, bytecodes, prefix))
 
     lookup = paths.raw / "shader_bin/shader_names"
-    updated_lookup, file_id = register_shader_name(lookup.read_bytes(), SHADER_NAME)
-    for profile, bytecode in bytecodes.items():
-        shader_path = paths.raw / "shader_bin" / f"{profile}_{file_id:08x}"
-        shader_path.write_bytes(struct.pack("<I", len(bytecode)) + bytecode)
+    updated_lookup = lookup.read_bytes()
+    outputs = {}
+    for shader_name, bytecodes, prefix in compiled_shaders:
+        updated_lookup, file_id = register_shader_name(updated_lookup, shader_name)
+        for profile, bytecode in bytecodes.items():
+            shader_path = paths.raw / "shader_bin" / f"{profile}_{file_id:08x}"
+            outputs[shader_path] = struct.pack("<I", len(bytecode)) + bytecode
+        outputs[paths.evidence / (prefix + "compiled-shader.bin")] = bytecodes["ps_2_0"]
+        outputs[paths.evidence / (prefix + "compiled-shader-sm3.bin")] = bytecodes["ps_3_0"]
+        assembly = compiler.disassemble(bytecodes["ps_2_0"])
+        if assembly is not None:
+            outputs[paths.evidence / (prefix + "shader.asm")] = assembly
+    for output_path, content in outputs.items():
+        output_path.write_bytes(content)
     lookup.write_bytes(updated_lookup)
-    (paths.evidence / "compiled-shader.bin").write_bytes(bytecodes["ps_2_0"])
-    (paths.evidence / "compiled-shader-sm3.bin").write_bytes(bytecodes["ps_3_0"])
-    assembly = compiler.disassemble(bytecodes["ps_2_0"])
-    if assembly is not None:
-        (paths.evidence / "shader.asm").write_bytes(assembly)
-    print("Both shader variants compiled into the private lookup.", flush=True)
+    print("Requested shader profiles compiled into the private lookup.", flush=True)
 
 
 def run_installed_builder(paths):

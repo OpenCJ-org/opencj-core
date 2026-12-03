@@ -30,6 +30,73 @@ loaded by the client:
 - Menu lists pull in every listed menu, including stock ones (create-a-class
   popups and others appear in the compiled dump). That counts toward the
   menu-asset pools even when OpenCJ never opens them.
+  The server has 640 menu asset headers even though the reviewed CoD4x client
+  has 1,280. Count retained definitions as well as distinct names, remove unused
+  stock subtrees, and exercise an isolated startup with the candidate fastfile.
+
+### Disconnected front end
+
+OpenCJ overrides `ui_mp/menus.txt` and keeps the stock `main`/`main_text`
+entry names and profile initialization in `ui_mp/main.menu`. Register new
+front-end dialogs through that list: compiling a separate menu file does not
+automatically add its names to the client UI context. Preserve the stock
+dependencies used by settings, profiles, mods and the server browser.
+
+Reuse the same option wrapper path as `ingame.txt`. The supported stock
+`ui_mp/scriptmenus/ingame_options.menu` includes `ui_mp/options.menu` and
+defines `main_controls`/`main_options`; compiling both paths separately
+causes duplicate menu names. Read the actual stock inputs before extending the list.
+
+The stock MP background is layered `animbg_*` images with scrolling fog.
+The console `cinematic` command closes menus and changes input handling,
+so it is not an interactive MP background. CoD4x `openurl` accepts
+`cod4://` connection URLs, not HTTP browser links. Do not invent a
+`uiScript openURL` action: unknown UI scripts can compile but fail in game.
+
+Stock front-end pages can start `music_mainmenu_mp` through `soundLoop`,
+including the profile and local-server pages. The OpenCJ UI sound aliases override
+that one alias with silent `null.wav` at zero volume. Keep music suppression
+scoped to the alias instead of changing the player's audio dvars; removing
+`soundLoop` only from `main.menu` does not cover those stock pages.
+
+The legacy linker can emit malformed tokens for a cast with a nested arithmetic
+group, such as `int((milliseconds() % (N * 1000)) * FPS / 1000.0)`. Precompute
+constant periods and avoid nested cast arguments. For movie playback, use
+explicit millisecond page windows. Balanced tokens alone do not establish correct
+integer/float semantics or playback speed. The clock is
+read separately by visibility and alpha expressions, so clamp a video page's
+selector in its shader to its populated cells when a boundary passes between
+those reads. Nested UI `min(max(...))` can compile with shifted but balanced
+parentheses; do not assume balancing alone verifies its arithmetic.
+Check the actual Unlinker expressions, page windows and advancing-clock cases with
+`check_main_menu_assets.py`; a clean build log alone misses this. Repeated client parenthesis errors can stall the entire menu even when
+its animation is hidden, since visibility conditions still evaluate.
+
+Treat a populated-frame clamp as a bounds guard, not synchronization. It prevents
+an invalid sample but does not make separate visibility and alpha evaluations
+atomic. A structural design must derive page eligibility and its sample from the
+same frame value. A renderer `code.gameTime` binding alone does not establish a
+usable disconnected-menu clock: verify its component/units, actual advancement
+while disconnected, and behavior after connecting, disconnecting and reloading.
+Moving eligibility into the pixel shader can submit every atlas page rather
+than only the active page; its draw cost must be measured independently of
+texture memory and download size.
+
+Use the symptom to choose the next check:
+
+| Symptom | First check |
+| --- | --- |
+| Error spam, lag or missing cursor even with motion hidden | Linked expressions and native console errors; hiding an item does not necessarily skip evaluation. |
+| Correct motion-off image, moving foreground flickers | Page/selector boundary and loop-wrap behavior, including different clock values within one draw. |
+| Stable animation at the wrong speed | Actual wall-clock loop length and integer/float expression semantics. |
+| Sharp preview, blurry game | Final pixel density, IWI flags, native rectangle mapping and packed-image decoding. |
+
+A successful linker exit, balanced parentheses and an isolated server load prove
+different things. Check the arithmetic as well as token balance; server loading
+does not execute the graphical client. Record graphical-client validation separately. Preserve required native `main`/`main_text` branding and reset/input
+behavior when replacing stock menu content. Verify actions against the native
+client: an unknown action can compile, so compilation does not prove a clickable
+website/Discord launcher works.
 
 ## Server and client data flow
 
@@ -321,3 +388,11 @@ menu-specific checks.
    `visible when`; `uiscript_debug` traces UI scripts.
 5. Report source review, compiled inspection, automated checks and in-game
    observation separately, with the resolutions actually seen.
+
+### Native CoD4x front-end credit
+
+CoD4x draws its build/version and attribution outside the menu asset through
+`UI_DrawBuildString`. With two open menus, that path requires the second entry
+to be named `main_text`. Preserve the stock `main` / `main_text` stack and the
+native credit; do not add a duplicate static replacement. A menu-only offline
+preview omits this client overlay unless it is represented separately.

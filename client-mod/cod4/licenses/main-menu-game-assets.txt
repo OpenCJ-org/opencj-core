@@ -1,0 +1,16 @@
+OpenCJ main-menu game assets
+
+The rendered sequence uses character and weapon geometry, textures and movement animation
+from a separately installed copy of Call of Duty 4: Modern Warfare and its Mod
+Tools. The original game assets belong to their respective rights holders and
+are not relicensed under OpenCJ's AGPL license. No independent license grant for
+those underlying assets is asserted here.
+
+OpenCJ supplies the abstract course, lighting, choreography, render recipe and
+video-atlas conversion. The original game model and animation files are external
+build inputs and are not included with the editable scene recipe. See the
+main-menu asset documentation for model names, animation sources and conversion.
+
+The menu-music override also references the built-in null.wav silent sound
+from the same game/Mod Tools installation. It does not change player volume
+settings or replace gameplay sound assets.

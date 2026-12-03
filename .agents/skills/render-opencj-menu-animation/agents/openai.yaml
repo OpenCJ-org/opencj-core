@@ -1,0 +1,6 @@
+interface:
+  display_name: "OpenCJ Menu Animation"
+  short_description: "Create looping 3D CoD4 menu backgrounds"
+  default_prompt: "Use $render-opencj-menu-animation to create or revise a looping OpenCJ menu background from a scene and movement brief."
+policy:
+  allow_implicit_invocation: true
