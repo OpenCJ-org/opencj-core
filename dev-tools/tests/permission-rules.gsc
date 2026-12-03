@@ -187,8 +187,8 @@ verifyWorkshop(otherPlayer)
           "ordinary maps keep their console dispatch");
 
     openCJ\jumpBuilder::onInit("mp_ocj_builder");
-    check(isDefined(level.openCJBuilderCanEdit) && level.commands["ai"].requiredPermission == "cpedit",
-          "the workshop registers its server access policy and restricts AI edits");
+    check(isDefined(level.openCJBuilderCanEdit) && isDefined(level.commands["builder"]),
+          "the workshop registers its command and edit access check");
     level.openCJBuilderCommand = ::recordWorkshopCommand;
     level.openCJBuilderLeave = ::recordWorkshopLeave;
     level.workshopActions = 0;
@@ -201,15 +201,16 @@ verifyWorkshop(otherPlayer)
     check(level.workshopActions == 1 && level.workshopVerb == "status", "a ready non-editor can request read-only seat status");
     otherPlayer.adminUnlocked = true;
     otherPlayer openCJ\permissions::setPermissions(openCJ\permissions::permissionNamed("kick").flag);
-    otherPlayer openCJ\events\playerCommand::main(strTok("say !ai move landing", " "));
+    otherPlayer openCJ\events\playerCommand::main(strTok("say !builder landing up 32", " "));
     check(level.workshopActions == 1, "an unrelated unlocked permission does not allow edits");
     self.adminUnlocked = true;
     self openCJ\permissions::setPermissions(openCJ\permissions::permissionNamed("cpedit").flag);
     self openCJ\events\playerCommand::main(strTok("builder landing 4 0 0", " "));
     check(level.workshopActions == 2 && level.workshopVerb == "builder" && level.workshopArgs[1] == "4",
           "the console uses the same unlocked cpedit action and forwards its coordinates");
-    self openCJ\events\playerCommand::main(strTok("say !ai move landing", " "));
-    check(level.workshopActions == 3 && level.workshopVerb == "ai", "authorized chat dispatch reaches the same map hook");
+    self openCJ\events\playerCommand::main(strTok("say !builder landing up 32", " "));
+    check(level.workshopActions == 3 && level.workshopVerb == "builder" && level.workshopArgs[1] == "up",
+          "authorized chat edits reach the same map hook with the requested direction");
     check(isDefined(self.builderEntryHintShown), "an eligible playing editor gets an entry hint on unlock");
 
     self.workshopReleases = 0;
