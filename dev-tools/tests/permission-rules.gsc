@@ -27,6 +27,7 @@ main()
         otherPlayer prepareClient(2, spawnpoints[0].origin + (64, 0, spawnHeightUnits));
         player verifyReasons();
         player verifyTargets(otherPlayer);
+        player verifyWorkshop(otherPlayer);
     }
     printf("PERMISSIONS COMPLETE failures=" + level.permissionFailures + " checks=" +
            level.permissionChecks + "\n");
@@ -166,6 +167,129 @@ verifyTargets(otherPlayer)
     otherPlayer.permissions = 0;
     check(self openCJ\moderation::canModerate(onlineTarget),
           "ordinary players can be moderated");
+}
+
+// Exercise the real chat and console dispatch. The map callback records what
+// crossed the authorization boundary without requiring the optional custom map.
+verifyWorkshop(otherPlayer)
+{
+    self.settingsLoaded = true;
+    otherPlayer.settingsLoaded = true;
+    self.noclip = false;
+    otherPlayer.noclip = false;
+    openCJ\checkpointCreation::onInit();
+    self openCJ\permissions::setPermissions(4);
+    check(self openCJ\checkpointCreation::hasEditorAccess(), "ordinary maps retain cpedit access to CPC");
+    openCJ\jumpBuilder::onInit("mp_killhouse");
+    check(!isDefined(level.commands["builder"]) && !isDefined(level.openCJBuilderCanEdit),
+          "ordinary maps have no workshop command or access callback");
+    check(!self openCJ\jumpBuilder::onConsoleCommand(strTok("builder", " ")),
+          "ordinary maps keep their console dispatch");
+
+    openCJ\jumpBuilder::onInit("mp_ocj_builder");
+    check(isDefined(level.openCJBuilderCanEdit) && level.commands["ai"].requiredPermission == "cpedit",
+          "the workshop registers its server access policy and restricts AI edits");
+    level.openCJBuilderCommand = ::recordWorkshopCommand;
+    level.openCJBuilderLeave = ::recordWorkshopLeave;
+    level.workshopActions = 0;
+    self.adminStoredPermissions = 1;
+    self.adminUnlocked = false;
+    self openCJ\permissions::setPermissions(0);
+    self openCJ\events\playerCommand::main(strTok("builder landing 4 0 0", " "));
+    check(level.workshopActions == 0, "holding a locked uber account cannot edit");
+    self openCJ\events\playerCommand::main(strTok("say !builder status", " "));
+    check(level.workshopActions == 1 && level.workshopVerb == "status", "a ready non-editor can request read-only seat status");
+    otherPlayer.adminUnlocked = true;
+    otherPlayer openCJ\permissions::setPermissions(openCJ\permissions::permissionNamed("kick").flag);
+    otherPlayer openCJ\events\playerCommand::main(strTok("say !ai move landing", " "));
+    check(level.workshopActions == 1, "an unrelated unlocked permission does not allow edits");
+    self.adminUnlocked = true;
+    self openCJ\permissions::setPermissions(openCJ\permissions::permissionNamed("cpedit").flag);
+    self openCJ\events\playerCommand::main(strTok("builder landing 4 0 0", " "));
+    check(level.workshopActions == 2 && level.workshopVerb == "builder" && level.workshopArgs[1] == "4",
+          "the console uses the same unlocked cpedit action and forwards its coordinates");
+    self openCJ\events\playerCommand::main(strTok("say !ai move landing", " "));
+    check(level.workshopActions == 3 && level.workshopVerb == "ai", "authorized chat dispatch reaches the same map hook");
+    check(isDefined(self.builderEntryHintShown), "an eligible playing editor gets an entry hint on unlock");
+
+    self.workshopReleases = 0;
+    self openCJ\adminUnlock::onPermissionsChanged(0);
+    check(self.workshopReleases == 1 && !self [[level.openCJBuilderCanEdit]](),
+          "revoking cpedit immediately releases ownership and invalidates a delayed action");
+    self openCJ\permissions::setPermissions(1);
+    check(self [[level.openCJBuilderCanEdit]](), "an unlocked uber can edit without an explicit cpedit bit");
+    self.login_playerID = undefined;
+    check(!self [[level.openCJBuilderCanEdit]](), "an account login is required even with an effective mask");
+    self.login_playerID = 1;
+    self verifyWorkshopCpc(otherPlayer);
+    self.sessionState = "spectator";
+    check(!self [[level.openCJBuilderCanEdit]](), "spectators cannot edit geometry");
+    self.sessionState = "playing";
+    otherPlayer.noclip = true;
+    check(!otherPlayer [[level.openCJBuilderCanRecover]](), "noclip users are left alone below the workshop");
+    otherPlayer.noclip = false;
+    check(otherPlayer [[level.openCJBuilderCanRecover]](), "ordinary players can recover a fall without editing");
+
+    level.mapid_mapID = 230;
+    self openCJ\playerRuns::_createRunID();
+    self openCJ\playerRuns::restoreRun(12345);
+    check(!isDefined(self.playerRuns_runID), "a map ID does not enable creation or restoration of workshop runs");
+    self.playerRuns_runID = 12345;
+    self.runInstanceNumber = 1;
+    check(!self openCJ\playerRuns::hasRunID() && !self openCJ\playerRuns::onRunFinished(0),
+          "even a pre-existing run identity cannot rank a workshop finish");
+    self openCJ\jumpBuilder::leave();
+    check(self.workshopReleases == 2, "leaving the player lifecycle calls the map cleanup hook");
+    level.mapEnded = true;
+    check(!self [[level.openCJBuilderCanEdit]](), "the end-map vote blocks delayed edits");
+}
+
+// A named route, network/reset command and a saved keypad command all address
+// the same CPC handler. Direct draft/respawn hooks must stop before doing work.
+verifyWorkshopCpc(otherPlayer)
+{
+    self.adminUnlocked = true;
+    self openCJ\permissions::setPermissions(4);
+    otherPlayer.adminUnlocked = true;
+    otherPlayer openCJ\permissions::setPermissions(1);
+    check(!self openCJ\checkpointCreation::hasEditorAccess() &&
+          !otherPlayer openCJ\checkpointCreation::hasEditorAccess(),
+          "workshop CPC is disabled for both an unlocked cpedit player and an uber");
+    aliases = strTok("checkpoint cp cpc", " ");
+    for (index = 0; index < aliases.size; index++)
+    {
+        command = aliases[index];
+        self openCJ\events\playerCommand::main(strTok("say !" + command + " easy", " "));
+        otherPlayer openCJ\events\playerCommand::main(strTok(command + " finalize", " "));
+    }
+    self openCJ\events\playerCommand::main(strTok("say !cpc reset easy", " "));
+    self openCJ\events\playerCommand::main(strTok("say !cp confirm", " "));
+    self openCJ\checkpointCreation::_start("inherited");
+    check(!isDefined(self.cpc) && !isDefined(otherPlayer.cpc) &&
+          !self openCJ\checkpointOperation::begin(),
+          "aliases, raw binds, reset, finalization and internal draft start cannot open workshop CPC");
+
+    self.cpc = spawnStruct();
+    self.cpc.suspended = true;
+    self openCJ\checkpointCreation::_resume();
+    check(!self openCJ\checkpointCreation::isEditing() && self.cpc.suspended,
+          "a stale suspended draft cannot resume or consume checkpoint editor input");
+    self.cpc = undefined;
+}
+
+recordWorkshopCommand(verb, arguments)
+{
+    level.workshopActions++;
+    level.workshopVerb = verb;
+    level.workshopArgs = arguments;
+}
+
+recordWorkshopLeave(disconnecting)
+{
+    if (isDefined(self.workshopReleases))
+    {
+        self.workshopReleases++;
+    }
 }
 
 // Only spawned clients appear in the player array that target lookups search.

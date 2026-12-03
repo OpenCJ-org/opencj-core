@@ -15,6 +15,7 @@ main()
     openCJ\checkpointPointers::onInit();
     openCJ\savePosition::onInit();
     openCJ\commands_base::onInit();
+    openCJ\jumpBuilder::onInit(getCvar("mapname"));
     openCJ\moderation::onInit();
     openCJ\adminUnlock::onInit();
     openCJ\commands::onInit();

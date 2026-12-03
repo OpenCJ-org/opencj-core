@@ -43,6 +43,7 @@ main(atLastSavedPosition)
 
     self.demoSpectatorCaption = undefined;
     self setClientCvar("cg_drawSpectatorMessages", 1);
+    self openCJ\jumpBuilder::leave();
     self notify("spawned");
 
     resetTimeout();
@@ -90,6 +91,7 @@ main(atLastSavedPosition)
     self thread _notifySpawnedAfterFrame();
 
     self openCJ\checkpointCreation::onSpawnPlayer();
+    self openCJ\jumpBuilder::showEntryHint();
 
     // Set player at last saved position if requested
     if(isDefined(atLastSavedPosition) && atLastSavedPosition &&

@@ -2,6 +2,7 @@
 
 main() // Threaded
 {
+    self openCJ\jumpBuilder::leave(true);
     self openCJ\notifications::onDisconnect();
     self openCJ\showRecords::cancelReads();
     self openCJ\halfBeat::disableCorrection();

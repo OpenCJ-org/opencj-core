@@ -4,7 +4,7 @@ main(backwardsCount)
 {
     self openCJ\mapBoost::cancel();
     self openCJ\shop::stopInspect();
-    if (isDefined(self.cpc))
+    if (self openCJ\checkpointCreation::isEditing())
     {
         return self openCJ\checkpointCreation::loadPosition(backwardsCount);
     }

@@ -71,6 +71,10 @@ main(args)
         // Non-chat commands
         if(self isPlayerReady())
         {
+            if(self openCJ\jumpBuilder::onConsoleCommand(args))
+            {
+                return;
+            }
             // save, load ..
             if(self openCJ\savePosition::onPlayerCommand(args))
             {

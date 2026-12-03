@@ -90,6 +90,10 @@ Also add or update the row in `server-gsc/settings_and_commands.csv`
   (groups too), the commands and checks, SQL bit checks through a new
   migration with `_<name>Bit` variables, and tests and docs. Then run
   `python3 -B dev-tools/scripts/test.py portable permissions-unit`.
+- On `mp_ocj_builder`, `!builder status` is read-only for any ready player. Actual
+  edits and `!ai` require a playing, authenticated account with unlocked `cpedit`
+  or `uber`; recheck delayed edits at the map callback. CPC is disabled for every
+  account on this map, with or without a jump editor. The workshop never ranks.
 - Uber-only abilities are listed in the permissions reference; keep that list
   current when a command gains one.
 

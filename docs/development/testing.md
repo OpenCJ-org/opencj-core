@@ -490,6 +490,11 @@ bounds and Join decisions. Fixture-only hooks observe the client cvar batch and
 connect command. It does not run SQL or inspect human-client rendering.
 Compiled menu comparison separately verifies all ten flag/fallback pairs.
 
+The focused permission fixture exercises workshop registration, raw console and chat dispatch,
+locked and revoked access, public seat status, fall recovery, blocked CPC aliases and internals,
+and practice-only runs. Two isolated engine clients exercise the map callbacks. The
+optional builder map has its own geometry, ownership and UI integration fixtures.
+
 ### Map and route catalogues
 
 The focused map-catalogue fixture checks route deduplication, color decoding,
