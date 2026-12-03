@@ -12,6 +12,8 @@ main() // Threaded
     self openCJ\settings::onPlayerConnect();
     self openCJ\statistics::onPlayerConnect(); // Needs to be before hudStatistics
     self openCJ\playerRuns::onPlayerConnect();
+    // Unranked players can save and load positions before visiting a checkpoint.
+    self openCJ\checkpoints::resetPlayerCheckpointsToStart();
     self openCJ\checkpointPointers::onPlayerConnect();
     self openCJ\showRecords::onPlayerConnect();
     self openCJ\country::onPlayerConnect();
