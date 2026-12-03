@@ -1,6 +1,14 @@
 onPlayerConnect()
 {
     self.isActivelyPlaying = false;
+    self resetTimer();
+}
+
+// HUDs and statistics can read elapsed time even before a scored run exists.
+resetTimer()
+{
+    self.startTime = getTime();
+    self.stopTime = self.startTime;
 }
 
 whileAlive()
@@ -22,8 +30,7 @@ onSpawnPlayer()
 
 onRunCreated()
 {
-    self.startTime = getTime();
-    self.stopTime = getTime();
+    self resetTimer();
 
     self _setActivelyPlaying(true); // Start in actively-playing mode to avoid lag script exploits
 }

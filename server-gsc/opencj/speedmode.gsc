@@ -141,7 +141,7 @@ applySpeedMode()
         self.speedModeSpeed = level.speedMode["maxspeed"];
     }
 
-    if(self.speedModeNow)
+    if(self getSpeedModeNow())
     {
         self setClientCvar("g_speed", self.speedModeSpeed);
         self setg_speed(self.speedModeSpeed);
@@ -155,10 +155,10 @@ applySpeedMode()
 
 hasSpeedMode()
 {
-    return self.speedModeNow;
+    return self getSpeedModeNow();
 }
 
 hasSpeedModeEver()
 {
-    return self.speedModeEver;
+    return self getSpeedModeEver();
 }
