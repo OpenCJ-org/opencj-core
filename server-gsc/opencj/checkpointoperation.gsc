@@ -7,7 +7,7 @@
 // Start an operation. Returns false while this player's previous one is running.
 begin()
 {
-    if (self isBusy())
+    if (isDefined(level.openCJBuilderCanEdit) || self isBusy())
     {
         return false;
     }

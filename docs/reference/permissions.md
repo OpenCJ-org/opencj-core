@@ -28,7 +28,7 @@ its row says and nothing more.
 | --- | --- | --- |
 | 0 | `uber` | Everything below, plus the uber-only abilities. Set in the database only. |
 | 1 | `perms` | See other players' permissions; grant and revoke permissions you hold yourself. |
-| 2 | `cpedit` | Create and edit checkpoint routes (`!checkpoint`, `!cp`). |
+| 2 | `cpedit` | Create and edit checkpoint routes (`!checkpoint`, `!cp`), and edit the practice jump on `mp_ocj_builder` (`!builder`, `!ai`). |
 | 3 | `mute` | `!mute <player> [30m\|12h\|7d]`, `!unmute <player>`. |
 | 4 | `names` | `!frename`, `!resetprefname`. |
 | 5 | `maprestart` | `!maprestart`. |
@@ -144,6 +144,22 @@ players with their IDs. Use `!playerid <name>` to tell players with the same nam
 Online targets see their change at once. Every changed bit is recorded in
 `permissionChanges` (actor, target, bit, granted, time); a group change records one
 row per member that actually changed.
+
+## Jump workshop
+
+On `mp_ocj_builder` in OpenCJ, `!builder` takes the single editing seat and
+`!builder leave` releases it. Editing requires a logged-in player with unlocked
+`cpedit` or `uber`. Any ready player can see who holds the seat with
+`!builder status`. Other players can practise on the shared geometry.
+
+CPC is disabled on this map for every account, even while the seat is vacant.
+Existing checkpoint drafts stay available on their own maps. Respawning,
+spectating, disconnecting or losing access releases the seat and cancels pending
+edits.
+
+The workshop never creates or restores persistent runs because its geometry can
+move for everyone. The separate single-user workshop gametype has its own admission
+rules. On a passworded OpenCJ server, editing still requires unlocked `cpedit`.
 
 ## Bans and kicks
 

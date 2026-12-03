@@ -12,7 +12,9 @@ Restarting a database does not apply migrations.
 
 A logged-in account needs the `cpedit` [permission](../permissions.md) for
 checkpoint editing. Grant it in game with `!permissions grant <player> cpedit`.
-This permission is the only gate, on development and installed servers alike.
+CPC is disabled for every account on `mp_ocj_builder`. That map uses its own shared
+jump editor. On other maps the same account permission applies on development and
+installed servers alike.
 Use matching native code, scripts and compiled client assets; the current
 property panel uses client UI assets.
 See [native/script deployment](../../operations/native-scripts.md).

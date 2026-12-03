@@ -124,7 +124,8 @@ onSpawnSpectator()
 
 hasRunID()
 {
-    return isDefined(self.playerRuns_runID) && isDefined(self.runInstanceNumber);
+    return !isDefined(level.openCJBuilderCanEdit) &&
+           isDefined(self.playerRuns_runID) && isDefined(self.runInstanceNumber);
 }
 
 // Automatic mode detection only applies while actually playing a scored run.
@@ -306,6 +307,11 @@ saveRun(runLabel)
 
 _canAccessRuns()
 {
+    if(isDefined(level.openCJBuilderCanEdit))
+    {
+        self sendLocalChatMessage("The jump workshop is unranked and cannot restore competitive runs.", true);
+        return false;
+    }
     if(!openCJ\mapID::hasMapID())
     {
         self sendLocalChatMessage("Sorry, the current map is not in the database", true);
@@ -491,7 +497,8 @@ _invalidatePendingCreation()
 // Publish the run and its instance together, only for the latest creation request.
 _createRunID()
 {
-    if(isDefined(self.cpc))
+    // The workshop can move collision underneath any player, even without an editor present.
+    if(isDefined(self.cpc) || isDefined(level.openCJBuilderCanEdit))
     {
         return;
     }

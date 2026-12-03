@@ -24,7 +24,7 @@ loadCatalogue()
     level.permissionNames = [];
     addPermission("uber", 0, "Everything, incl. permbans and name rules. Database only.");
     addPermission("perms", 1, "View others' permissions; grant/revoke ones you hold.");
-    addPermission("cpedit", 2, "Create and edit checkpoint routes (!checkpoint).");
+    addPermission("cpedit", 2, "Edit checkpoint routes (!checkpoint) and the jump workshop (!builder).");
     addPermission("mute", 3, "Mute and unmute players (!mute, !unmute).");
     addPermission("names", 4, "Force names, reset preferred names (!frename, !resetprefname).");
     addPermission("maprestart", 5, "Restart the current map (!maprestart).");
@@ -181,6 +181,10 @@ isUberAdmin()
 setPermissions(permissionMask)
 {
     self.permissions = permissionMask;
+    if (isDefined(level.openCJBuilderAccessChanged))
+    {
+        self [[level.openCJBuilderAccessChanged]]();
+    }
     if (isDefined(self.currentMenu) && self.currentMenu == "opencj_commands")
     {
         self openCJ\menus\commands::refresh(false);

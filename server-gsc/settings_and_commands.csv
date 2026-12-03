@@ -50,6 +50,8 @@ mute,-,N/A,N/A,<playerName> [time in m/h/d],"Mute a player for a specific time p
 This also hides the player from everyone.",-,mute,,,,,,,,,
 unmute,-,N/A,N/A,<playerName>,Unmute a player,-,mute,,,,,,,,,
 kick,-,N/A,N/A,<playerName|playerId> <reason>,Kick an online player. A reason of at most 150 characters is required,-,kick,,,,,,,,,
+builder,-,N/A,N/A,[status/leave/action],Show workshop ownership or edit the practice jump on mp_ocj_builder.,cod4,cpedit (status public),,,,,,,,,
+ai,-,N/A,N/A,<change>,Request an edit to the current practice jump on mp_ocj_builder.,cod4,cpedit,,,,,,,,,
 maprestart,restartmap,N/A,N/A,N/A,"Restart the current map, useful for triggering an update of GSC code",-,maprestart,,,,,,,,,
 tempban,-,N/A,N/A,<playerName|playerId> <30m|12h|7d> <reason>,Ban a player for at most 7 days. The ban also covers their last IP address and CoD4x player ID,-,tempban,,,,,,,,,
 untempban,-,N/A,N/A,<playerId>,Lift a temporary ban,-,tempban,,,,,,,,,

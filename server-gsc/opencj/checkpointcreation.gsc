@@ -23,18 +23,24 @@ onInit()
 
 isEditing()
 {
-    return isDefined(self.cpc);
+    return isDefined(self.cpc) && !isDefined(level.openCJBuilderCanEdit);
 }
 
 // Editing needs the cpedit permission; account IDs do not grant access.
 hasEditorAccess()
 {
-    return self openCJ\login::isLoggedIn() && self openCJ\permissions::hasPermission("cpedit");
+    return !isDefined(level.openCJBuilderCanEdit) && self openCJ\login::isLoggedIn() &&
+           self openCJ\permissions::hasPermission("cpedit");
 }
 
 // Dispatch editor commands; route names open drafts while action names edit the current one.
 command(commandArguments)
 {
+    if (isDefined(level.openCJBuilderCanEdit))
+    {
+        self sendLocalChatMessage("CPC is disabled on this jump workshop. Use !builder to edit the jump.", true);
+        return;
+    }
     // While a database operation waits, self.cpc may belong to another draft.
     if (self openCJ\checkpointOperation::isBusy())
     {
@@ -565,6 +571,11 @@ _addAlternative()
 // Restore a private draft, prepare editor UI and suspend normal run scoring.
 _start(routeName, routeHex)
 {
+    // Network/recovery paths can open a draft directly, outside the chat command.
+    if (isDefined(level.openCJBuilderCanEdit))
+    {
+        return;
+    }
     self openCJ\mapBoost::cancel();
     routeName = self openCJ\checkpointNetwork::resolve(routeName);
     if (!isDefined(routeName))
@@ -809,6 +820,10 @@ onSpawnPlayer()
 // Show the suspended editor again for a player who is playing.
 _resume()
 {
+    if (!self isEditing())
+    {
+        return;
+    }
     self.cpc.suspended = undefined;
     // Normal spawning must not replay a pending draft-restoration teleport.
     self.cpc.restoreOrigin = undefined;
