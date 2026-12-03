@@ -15,10 +15,6 @@ onInit(mapName)
     openCJ\commands_base::registerCommand("builder",
         "See who is editing, or claim and edit the practice jump with unlocked cpedit. Usage: !builder [status|leave|action]",
         ::builderCommand, 0);
-    command = openCJ\commands_base::registerCommand("ai",
-        "Ask the jump editor to adjust the current practice jump. Usage: !ai <change>",
-        ::aiCommand, 1, undefined, "cpedit");
-    command.redactArgs = true;
 }
 
 isPlayingWorkshop()
@@ -93,7 +89,7 @@ onConsoleCommand(arguments)
     }
     verb = arguments[0];
     isCheckpointCommand = verb == "checkpoint" || verb == "cpc" || verb == "cp";
-    if (verb != "builder" && verb != "ai" && !isCheckpointCommand)
+    if (verb != "builder" && !isCheckpointCommand)
     {
         return false;
     }
@@ -118,13 +114,7 @@ builderCommand(arguments)
     self dispatch("builder", arguments);
 }
 
-aiCommand(arguments)
-{
-    self dispatch("ai", arguments);
-}
-
-// Status is read-only. Map code rechecks canEdit before every mutation or
-// delayed reply so a code revocation also cancels already submitted edits.
+// Status is read-only. The map rechecks edit access when queued input runs.
 dispatch(verb, arguments)
 {
     if (!isDefined(level.openCJBuilderCanEdit) || !isDefined(level.openCJBuilderCommand))
