@@ -1,8 +1,10 @@
 """Offline checks for private client-build validation and owned shader resources."""
 
 import contextlib
+import hashlib
 import importlib.util
 import io
+import json
 from pathlib import Path
 import struct
 import subprocess
@@ -122,7 +124,172 @@ class ShaderOwnershipTests(unittest.TestCase):
             self.assertEqual(after, before)
 
 
+class VideoShaderBuildTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        root = Path(self.directory.name)
+        self.paths = builder.BuildPaths(root / "task", root / "install", root / "game")
+        self.paths.evidence.mkdir(parents=True)
+        self.paths.shader_source.parent.mkdir()
+        self.paths.shader_source.write_bytes(b"flag source")
+        self.paths.video_shader_source.write_bytes(b"video source")
+        techset = self.paths.stage / "techsets/opencj_menu_video.techset"
+        techset.parent.mkdir(parents=True)
+        techset.write_text('"unlit": opencj_menu_video;')
+        self.shader_folder = self.paths.raw / "shader_bin"
+        self.shader_folder.mkdir(parents=True)
+        (self.shader_folder / "shader_names").write_bytes(struct.pack("<II", 0, 0))
+        self.flag_sm2 = struct.pack("<II", 0xFFFF0200, 11)
+        self.flag_sm3 = struct.pack("<II", 0xFFFF0300, 12)
+        self.video_sm2 = struct.pack("<II", 0xFFFF0200, 21)
+        self.video_sm3 = struct.pack("<II", 0xFFFF0300, 22)
+
+    def test_flag_and_video_profiles_have_distinct_registered_outputs(self):
+        compiler = mock.Mock()
+        compiler.compile.side_effect = [
+            self.flag_sm2, self.flag_sm3, self.video_sm2, self.video_sm3
+        ]
+        compiler.disassemble.return_value = b"synthetic assembly"
+        with mock.patch.object(builder, "ShaderCompiler", return_value=compiler):
+            builder.compile_shaders(self.paths)
+
+        expected_shaders = (
+            (builder.SHADER_NAME, self.flag_sm2, self.flag_sm3, ""),
+            (builder.VIDEO_SHADER_NAME, self.video_sm2, self.video_sm3, "menu-video-"),
+        )
+        for shader_name, sm2, sm3, prefix in expected_shaders:
+            with self.subTest(shader=shader_name):
+                _, file_id = builder.shader_identifier(shader_name)
+                for profile, bytecode in (("ps_2_0", sm2), ("ps_3_0", sm3)):
+                    output = self.shader_folder / f"{profile}_{file_id:08x}"
+                    self.assertEqual(output.read_bytes(), struct.pack("<I", 8) + bytecode)
+                self.assertEqual(
+                    (self.paths.evidence / (prefix + "compiled-shader.bin")).read_bytes(), sm2
+                )
+        lookup = (self.shader_folder / "shader_names").read_bytes()
+        self.assertEqual(struct.unpack_from("<II", lookup), (0, 2))
+        self.assertEqual(
+            [call.args[0] for call in compiler.compile.call_args_list],
+            [b"flag source", b"flag source", b"video source", b"video source"],
+        )
+
+    def test_video_failure_preserves_previous_flag_and_video_outputs(self):
+        for shader_name in (builder.SHADER_NAME, builder.VIDEO_SHADER_NAME):
+            _, file_id = builder.shader_identifier(shader_name)
+            (self.shader_folder / f"ps_2_0_{file_id:08x}").write_bytes(b"previous bytecode")
+        before = {path.name: path.read_bytes() for path in self.shader_folder.iterdir()}
+        compiler = mock.Mock()
+        compiler.compile.side_effect = [
+            self.flag_sm2, self.flag_sm3, self.video_sm2, RuntimeError("video SM3 failed")
+        ]
+        with mock.patch.object(builder, "ShaderCompiler", return_value=compiler):
+            with self.assertRaisesRegex(RuntimeError, "video SM3 failed"):
+                builder.compile_shaders(self.paths)
+        after = {path.name: path.read_bytes() for path in self.shader_folder.iterdir()}
+        self.assertEqual(after, before)
+
+
+class VideoAssetManifestTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        root = Path(self.directory.name)
+        installation = root / "ModTools"
+        self.paths = builder.BuildPaths(
+            installation / "Mods/opencj/cod4/_video", installation, root / "game"
+        )
+        required_files = [
+            self.paths.installed_builder,
+            self.paths.shader_source,
+            self.paths.video_shader_source,
+            self.paths.stage / "mod.csv",
+            installation / "raw/fileSysCheck.cfg",
+            installation / "raw/shader_bin/shader_names",
+        ]
+        required_files.extend(
+            installation / "bin" / name
+            for name in ("linker_pc.exe", "MSVCP71.DLL", "msvcr71.dll", "mss32.dll")
+        )
+        for path in required_files:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"synthetic prerequisite")
+        for name in ("techsets", "techniques", "statemaps", "shader_bin", "ui", "ui_mp", "mp"):
+            (installation / "raw" / name).mkdir(parents=True, exist_ok=True)
+        (self.paths.stage / "licenses").mkdir()
+        (self.paths.game_directory / "main").mkdir(parents=True)
+        assets = [
+            "ui_mp/opencj_main_video.inc",
+            "techniques/opencj_menu_video.tech",
+            "techsets/opencj_menu_video.techset",
+            "techsets/sm2/opencj_menu_video.techset",
+            "images/opencj_menu_video_0.iwi",
+            "materials/opencj_menu_video_0",
+            "material_properties/opencj_menu_video_0",
+        ]
+        records = {}
+        for relative_path in assets:
+            path = self.paths.stage / relative_path
+            path.parent.mkdir(parents=True, exist_ok=True)
+            content = ("synthetic " + relative_path).encode()
+            path.write_bytes(content)
+            records[relative_path] = {
+                "bytes": len(content), "sha256": hashlib.sha256(content).hexdigest()
+            }
+        shader_hash = hashlib.sha256(self.paths.video_shader_source.read_bytes()).hexdigest()
+        self.manifest = {"image_count": 1, "shader_sha256": shader_hash, "files": records}
+        self.paths.video_manifest.write_text(json.dumps(self.manifest))
+
+    def test_matching_video_bundle_passes_without_creating_output(self):
+        builder.validate_inputs(self.paths)
+        self.assertFalse(self.paths.toolroot.exists())
+
+    def test_stale_shader_include_or_page_is_rejected_before_build_output(self):
+        stale_files = (
+            self.paths.video_shader_source,
+            self.paths.stage / "ui_mp/opencj_main_video.inc",
+            self.paths.stage / "images/opencj_menu_video_0.iwi",
+        )
+        for path in stale_files:
+            with self.subTest(asset=path.name):
+                original = path.read_bytes()
+                try:
+                    path.write_bytes(original + b"stale")
+                    with self.assertRaisesRegex(ValueError, "mismatch"):
+                        builder.build(self.paths)
+                    self.assertFalse(self.paths.toolroot.exists())
+                finally:
+                    path.write_bytes(original)
+
+    def test_manifest_cannot_omit_the_generated_include(self):
+        del self.manifest["files"]["ui_mp/opencj_main_video.inc"]
+        self.paths.video_manifest.write_text(json.dumps(self.manifest))
+        with self.assertRaisesRegex(ValueError, "complete generated asset/include set"):
+            builder.build(self.paths)
+        self.assertFalse(self.paths.toolroot.exists())
+
+    def test_flag_only_staging_requires_neither_video_source_nor_manifest(self):
+        (self.paths.stage / "techsets/opencj_menu_video.techset").unlink()
+        self.paths.video_shader_source.unlink()
+        self.paths.video_manifest.unlink()
+        builder.validate_inputs(self.paths)
+        self.assertFalse(self.paths.toolroot.exists())
+
+
 class BuildInputTests(unittest.TestCase):
+    def test_staged_video_requires_its_shader_source_before_building(self):
+        with tempfile.TemporaryDirectory() as directory:
+            installation = Path(directory) / "ModTools"
+            paths = builder.BuildPaths(
+                installation / "Mods/opencj/cod4/_test", installation, Path(directory) / "game"
+            )
+            techset = paths.stage / "techsets/opencj_menu_video.techset"
+            techset.parent.mkdir(parents=True)
+            techset.write_text('"unlit": opencj_menu_video;')
+            with self.assertRaisesRegex(ValueError, "opencj_menu_video.hlsl"):
+                builder.build(paths)
+            self.assertFalse(paths.toolroot.exists())
+
     def test_missing_inputs_create_no_build_tree(self):
         with tempfile.TemporaryDirectory() as directory:
             installation = Path(directory) / "ModTools"

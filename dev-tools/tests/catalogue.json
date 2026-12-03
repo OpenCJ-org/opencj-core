@@ -105,7 +105,7 @@
     {
       "id": "client-build-unit",
       "category": "portable",
-      "description": "Client-builder validation, bounded linking, output publication, shader lookup and ownership, and notice packaging.",
+      "description": "Client-builder validation, bounded linking, output publication, flag/video shader lookup and failure preservation, matching video manifest/include/page staging, shader ownership, and notice packaging.",
       "requires": "Python 3 standard library; no Windows compiler, game assets or network.",
       "effects": "Synthetic binary tables and archives, mocked COM outputs, temporary files; no shared installation writes.",
       "files": [
@@ -629,18 +629,20 @@
     {
       "id": "compiled-menus",
       "category": "manual",
-      "description": "Current linked command controls, startup FPS/max-packets registration and route geometry.",
-      "requires": "Explicit current Unlinker output; uses the quote-aware block reader in check_demo_menu.py.",
+      "description": "Current linked command controls, startup FPS/max-packets registration, route geometry, front-end expressions, movie timing, advancing-clock selector bounds, native pixel layout and paused-frame selection.",
+      "requires": "Explicit current Unlinker output and matching movie frame manifest; uses the quote-aware block reader in check_demo_menu.py.",
       "effects": "Reads extracted assets and replays startup commands in a controlled model; optional private JSON evidence. Does not run or render the game client.",
       "files": [
         "dev-tools/tests/check-command-menu-assets.py",
         "dev-tools/tests/check-map-route-menu.py",
-        "dev-tools/tests/check_client_init_menu.py"
+        "dev-tools/tests/check_client_init_menu.py",
+        "dev-tools/tests/check_main_menu_assets.py"
       ],
       "commands": [
         "python3 -B dev-tools/tests/check-command-menu-assets.py UNLINKED_MENU_ROOT",
         "python3 -B dev-tools/tests/check_client_init_menu.py UNLINKED_MENU_ROOT",
-        "python3 -B dev-tools/tests/check-map-route-menu.py UNLINKED_MENU_ROOT"
+        "python3 -B dev-tools/tests/check-map-route-menu.py UNLINKED_MENU_ROOT",
+        "python3 -B dev-tools/tests/check_main_menu_assets.py UNLINKED_MENU_ROOT --manifest FRAME_MANIFEST"
       ]
     },
     {

@@ -1,0 +1,107 @@
+{
+  "description": "A genuine textured CoD4 soldier air-strafes from a floating octagonal platform, descends onto a steep pale stone bounce, continues forward and lands on the next identical platform. A visible night sky surrounds the repeating course.",
+  "body_model": "body_mp_usmc_specops",
+  "head_model": "head_mp_usmc_tactical_mich_stripes_nomex",
+  "external_inputs": "Licensed Call of Duty 4 mp_crash.ff model exports and common_mp.ff animation exports. Original inputs remain outside the distributable source tree.",
+  "duration_seconds": 9,
+  "fps": 24,
+  "width": 2560,
+  "height": 1440,
+  "weapon_model": "weapon_desert_eagle_silver",
+  "floating_course": {
+    "platform_centre_m": [
+      0,
+      0,
+      0
+    ],
+    "platform_size_m": [
+      2.1,
+      1.9
+    ],
+    "bounce_angle_degrees": 71.565051,
+    "bounce_run_m": 0.65,
+    "bounce_width_m": 1.6,
+    "course_heading_degrees": 45,
+    "bounce_visual_forward_offset_m": 0.241
+  },
+  "motion": {
+    "description": "Forward spatial repetition with 350 u/s carried bunnyhop speed: 333 FPS approach, 250 FPS rebound, 291.8 to 350 u/s outward air-strafe and a soft landing at the same height. This is a cinematic approximation derived from engine behavior, not a native input recording.",
+    "illustrative_gravity_units_s2": 666.666667,
+    "takeoff_vertical_units_s": 249.8,
+    "drop_units": 500,
+    "contact_horizontal_units_s": 350,
+    "fixed_root_offset_units": -0.4337197462992126,
+    "stock_clips": [
+      "pb_runjump_takeoff_pistol",
+      "pb_runjump_land_pistol"
+    ],
+    "contact_calibration": "A fixed root lift of 11.0165 mm aligns the stock boot sole with the platform. A fixed 241 mm forward wedge offset gives at least 3.304 mm of finite-face clearance in a 3 ms display-time sweep of evaluated boot vertices at a 45-degree course heading. No per-frame sole normalization is applied.",
+    "landing_horizontal_units_s": 350,
+    "landing_speed_multiplier": 1,
+    "lateral_strafe_m": 0.2,
+    "rebound_gravity_units_s2": 750
+  },
+  "camera": {
+    "lens_mm": 40,
+    "offset_m": [
+      -6,
+      -12,
+      1.8
+    ],
+    "description": "Constant lens, angle and player-relative distance throughout the forward loop."
+  },
+  "reference_videos": [
+    {
+      "url": "https://www.youtube.com/watch?v=syWw4cyQ5bE",
+      "title": "CoDJumper.com Bounce Jumping Tutorial",
+      "studied_interval_seconds": [
+        65,
+        73
+      ],
+      "purpose": "Reference only: early high launch, descending windshield contact, automatic upward redirect. No footage reused."
+    },
+    {
+      "url": "https://www.youtube.com/watch?v=qgrzERbmACM",
+      "title": "CoDJumper.com Pipeline Bounce Tutorial (backwards & forwards!)",
+      "purpose": "Reference only: real slope and air-strafe approach. No footage reused."
+    }
+  ],
+  "stock_material_inputs": {
+    "required_argument": "--material-inputs",
+    "manifest_format": "OpenCJ private Blender material inputs v1",
+    "preparation_script": "client-mod/source/prepare_main_menu_materials.py",
+    "description": "Six original CoD4 surface materials retain stock diffuse, specular and gloss maps. Five packed slope normals are decoded for Blender; the Desert Eagle uses its stock identity normal. All licensed source textures and prepared maps remain external inputs."
+  },
+  "celestial_background": {
+    "description": "A world-direction galaxy and a distant camera-centered planetary system preserve the spatial-repeat seam. Real planetary surface maps, dusty rings, a sunlit atmospheric limb and separately linked celestial sunlight provide detail without adding light to the approved course.",
+    "planets": [
+      {
+        "name": "Ringed storm planet",
+        "distance_m": 1800,
+        "radius_m": 88,
+        "right_offset": 0.15,
+        "up_offset": 0.16,
+        "texture_key": "gas_giant",
+        "longitude_degrees": 0,
+        "rings": true,
+        "pole_flip": true,
+        "focus_uv": [
+          0.365,
+          0.39
+        ]
+      },
+      {
+        "name": "Small distant moon",
+        "distance_m": 2200,
+        "radius_m": 29,
+        "right_offset": -0.19,
+        "up_offset": 0.11,
+        "texture_key": "rocky",
+        "longitude_degrees": 0,
+        "rings": false,
+        "pole_flip": false
+      }
+    ],
+    "required_argument": "--planet-inputs"
+  }
+}

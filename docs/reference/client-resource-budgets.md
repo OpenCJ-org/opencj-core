@@ -89,6 +89,13 @@ The shared asset-entry registry has **32,767 usable entries**, including
 overrides, separate from per-type pools. See client `xassets.c` and
 [server initialization](../../cod4x-server/src/db_load.cpp).
 
+The server also loads menu assets. Its
+[pool initialization](../../cod4x-server/src/db_load.cpp) allocates only **640 menu
+headers**, compared with the client's 1,280. Check this lower server budget
+when adding front-end menus; retained definitions with the same name still
+consume headers. The 640-entry UI list is a separate client limit. Verify a
+candidate fastfile in an isolated server startup before deploying it.
+
 ### Pool expansion is not automatic
 
 Server `r_xassetnum` defaults to empty. Explicit eligible increases are sent in
@@ -287,3 +294,52 @@ menu items and ten client dvar values across the bounded ten rows. It does not
 add a menu asset, an open-menu stack entry or UI local variables. Menu refreshes
 use the existing batched cvar publication. This is a source workload description;
 compiled comparison and client rendering are separate checks.
+
+## Disconnected main menu
+
+The frontend [menu list](../../client-mod/cod4/ui_mp/menus.txt) registers the
+OpenCJ `main` and `main_text` replacements, two client-only dialogs and stock
+settings, profiles, server-browser and local-server dependencies. It reuses the
+same options wrapper as `ingame.txt` so the linker sees one definition of each
+stock options menu. The list contains 100 menu entries; this is a compiled
+registration count, not the peak of the client's 640-entry loaded-menu table.
+The ordinary main-menu stack is `main`, `main_text`, then at most one OpenCJ
+dialog. Compiled item counts are `main` 0, `main_text` 77, quit dialog 7 and
+community dialog 9; the 77 include 42 playback pages, six sky tiles and one paused image.
+These remain within the 256-item per-menu limit after macro expansion.
+
+This frontend adds no script-menu precache names, script shaders, GSC HUD
+allocations, entities, fonts, models or animation assets. Its rendered character
+frames are textures; the stock models and animation inputs used by the offline
+renderer are not added to the mod. Navigation links the stock dependencies of
+the frontend list into `mod.ff`, so compare the entire fastfile inventory rather
+than counting only the new OpenCJ material names.
+
+The native 2560x1440 composition uses a fixed lossless BGRA8 sky and cropped
+RGBA foreground frames. Six power-of-two sky tiles use 15 MiB of payload;
+42 2048-square DXT5 animation pages use 168 MiB. Total resident texture payload
+is 183 MiB before driver/runtime overhead. Cropping preserves pixel density;
+the sky is not duplicated into each moving frame. Every individual IWI remains
+below the stock loader's 6 MiB temporary buffer. Pausing does not unload them.
+
+The 48 image/material pairs use existing 2D techniques for sky tiles and one
+custom technique family for motion (default and SM2 assets). Six sky tiles and
+one animation page draw at a time. Foreground vertex RGB carries cell layout,
+alpha carries the frame selector, and sampled texture alpha supplies coverage.
+The full compiled front-end change adds 55 images, 56 materials, four technique
+sets and one menu list relative to the clip-hologram baseline. The 48 footage
+pairs account for most of these, with the rest brought in by stock navigation.
+Removing six unused class/challenge registration roots drops 198 nested menus,
+leaving 118 fewer menu definitions than that baseline. The silent main-menu music override adds one sound alias and one loaded sound, using the existing stock names `music_mainmenu_mp` and
+`null.wav`. Its compiled volume endpoints are zero and its loop flag is clear;
+the 22,050-byte mono PCM payload is embedded in the fastfile, not a new IWD member.
+Other asset inventories are unchanged. These are offline candidate counts; they
+do not establish deployment, artwork acceptance or real-client behavior.
+All pages remain resident while `mod.ff` is loaded, including gameplay. Pausing
+stops the visual motion without freeing the image assets.
+
+Client loading assigns the mod to allocation group 16 and the stock UI to group
+8; loading a mod map replaces group 8. Therefore a UI-plus-map-plus-loadscreen
+inventory is a conservative envelope, not proof those zones coexist in steady
+play. Keep frontend-only, gameplay and transition estimates distinct, include
+retained overrides, and report actual runtime texture/memory peaks separately.

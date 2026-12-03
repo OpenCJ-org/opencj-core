@@ -1,0 +1,19 @@
+OpenCJ main-menu planetary texture sources
+
+Gas giant surface: Cassini Jupiter cylindrical color map PIA07782.
+Credit: NASA/JPL/Space Science Institute.
+Source: https://science.nasa.gov/photojournal/cassinis-best-maps-of-jupiter-cylindrical-map/
+Original map: https://pds-atmospheres.nmsu.edu/Jupiter/PIA07782.tif
+Reuse policy: https://www.jpl.nasa.gov/jpl-image-use-policy/
+
+Rocky surface: NASA CGI Moon Kit, 2025 LROC color map, 4k sRGB TIFF.
+Credit: NASA's Scientific Visualization Studio.
+Source: https://svs.gsfc.nasa.gov/4720/
+Original map: https://svs.gsfc.nasa.gov/vis/a000000/a004700/a004720/lroc_color_16bit_srgb_4k.tif
+Reuse guidance: https://www.nasa.gov/nasa-brand-center/images-and-media/
+
+The original planetary maps are not covered by OpenCJ's software license.
+NASA/JPL image-use terms and the source credits apply. The maps are projected
+onto fictional planets with artistic lighting, rings and possible color changes.
+This menu is an OpenCJ creation; NASA, JPL, Caltech and the credited institutions
+do not sponsor or endorse it.

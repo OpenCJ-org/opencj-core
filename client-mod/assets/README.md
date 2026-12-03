@@ -10,6 +10,7 @@ to edit or regenerate it here and under `source/`; do not add brainstorm preview
 | Challenge ranks 1-10 | `ranks/rings/rank-*.svg`, `ranks/rings/palette.json`, `source/build_rank_icons.py` | `ranks/rings/` |
 | Eight active mode badges | `source/build_mode_icons.py`, `source/mode-icons/*.svg` | `mode-icons/` |
 | Optional Oldschool bunny | `source/mode-icons/rabbit.svg`, `source/build_mode_icons.py --oldschool-only` | `mode-icons/oldschool/`, including reusable symbol SVG |
+| Main-menu character film | `source/render_main_menu_scene.py`, `source/build_main_menu_video.py` | `main-menu/` |
 | Branding | `source/build_logo.py` | `branding/` |
 | Flags | `source/build_flag_atlas.py`, `source/flag_atlas_manifest.json` | `flags/flag-icons-v7.5.0/` |
 | Map previews | `source/build_map_previews.py`, `source/map_previews.json` | `map-previews/` |

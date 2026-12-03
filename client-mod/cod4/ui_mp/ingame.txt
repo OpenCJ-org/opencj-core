@@ -44,13 +44,7 @@
 	loadMenu { "ui_mp/scriptmenus/popup_unlock.menu" }
 	loadMenu { "ui_mp/scriptmenus/endofgame.menu" }
 
-	loadMenu { "ui_mp/cac_assault.menu" }
-	loadMenu { "ui_mp/cac_demolitions.menu" }
-	loadMenu { "ui_mp/cac_heavygunner.menu" }
-	loadMenu { "ui_mp/cac_sniper.menu" }
-	loadMenu { "ui_mp/cac_specops.menu" }
 
-	loadMenu { "ui_mp/challenges_ingame.menu" }
 
 	loadMenu { "ui_mp/cdkey.menu" }
 	loadMenu { "ui_mp/scriptmenus/opencj_scoreboard_input.menu" }

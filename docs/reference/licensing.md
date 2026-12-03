@@ -51,6 +51,22 @@ mapper credits and source links and is included in client packages.
 The [map catalogue](maps/catalogue.md) contains the detailed source evidence.
 Map artwork and underlying game assets are not relicensed by the project AGPL.
 
+
+## Main-menu footage
+
+The main-menu film renders original CoD4 character/weapon meshes, textures and movement
+clips on an OpenCJ-authored abstract course. Original game inputs remain external;
+the scene recipe does not relicense them. The
+[packaged notice](../../client-mod/licenses/main-menu-game-assets.txt) records this
+boundary. This feature adds no claim of unrestricted redistribution rights for
+the underlying game assets.
+
+The planetary surfaces use the Cassini Jupiter map and NASA CGI Moon Kit under
+their source image-use policies. The [planet notice](../../client-mod/licenses/opencj-menu-planets.txt)
+retains credits, source links and the artistic-adaptation notice, and is packaged
+with the footage. The original maps remain external renderer inputs; no blanket
+CC0 or project-license grant is asserted for them.
+
 ## libcod license check
 
 The pinned libcod tree supports CoD2 1.0, 1.2c and 1.3. Its history shares the
