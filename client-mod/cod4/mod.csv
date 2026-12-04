@@ -158,6 +158,8 @@ localize,menu
 
 // OpenCJ front end; stock ui_mp/menus.txt requests this menu list.
 menufile,ui_mp/menus.txt
+// Map loading screen without the stock Intel box; the game requests ui_mp/code.txt.
+menufile,ui_mp/code.txt
 material,opencj_menu_video_0
 material,opencj_menu_video_1
 material,opencj_menu_video_2

@@ -295,6 +295,17 @@ add a menu asset, an open-menu stack entry or UI local variables. Menu refreshes
 use the existing batched cvar publication. This is a source workload description;
 compiled comparison and client rendering are separate checks.
 
+## Map loading screen
+
+The game opens the menus in `ui_mp/code.txt` itself. OpenCJ ships its own
+[code.txt](../../client-mod/cod4/ui_mp/code.txt) so its
+[connect.menu](../../client-mod/cod4/ui_mp/connect.menu) replaces the stock
+loading screen; the stock list's `ui/error.menu` stays. The compiled list has
+10 menu entries: nine stock error popups and `connect`, which has 2 items (the
+load bar and its background) instead of the stock 6. It adds no script-menu
+names, materials, images or fonts; `$levelBriefing` is still the map's own
+loading image.
+
 ## Disconnected main menu
 
 The frontend [menu list](../../client-mod/cod4/ui_mp/menus.txt) registers the
