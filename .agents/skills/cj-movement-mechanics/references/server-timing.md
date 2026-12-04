@@ -169,7 +169,19 @@ assumes a rate takes effect a fixed delay after it is sent overshoots side
 switches by 25-30 degrees and turns back; plan one rate per snapshot time
 instead, learning the phase and the lead a rate needs, and keep each step
 small enough (time constant two snapshot intervals) that a rate one snapshot
-late still stops short of the target. With the mouse's yaw off the view change between two
+late still stops short of the target. The view can only turn as evenly as the
+target it follows: the fastest rounded wish direction (the steering choice)
+moves from command to command, so its turn rate changes by tens of degrees
+per second between snapshots, while the textbook angle
+`acos((wishspeed - step) / speed)` from the velocity changes smoothly (engine
+test, held strafe: its turn rate changes by 2 degrees per second from one
+snapshot to the next at 333 FPS and 9 at 125, the choice's by 36 and 234). Its own turn rate is not the velocity's: rounding at 333 FPS turns
+the velocity far slower than `step * sin(angle) / (speed * frametime)`, so
+measure the turn instead.
+A client-turned view should follow the textbook angle (the server still
+accelerates along the fastest direction when the view's is not among them),
+leave differences under half a degree alone and correct small ones slowly,
+so a rate landing a snapshot early or late does not swing the turn. With the mouse's yaw off the view change between two
 commands is exactly the turn rate (to 0.0055 degrees, the angle resolution),
 so the server can tell which sent rate a command shows and learn the delay
 (tutorial autostrafe, [opencj-systems](opencj-systems.md)). Match the observed
