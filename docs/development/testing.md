@@ -111,6 +111,14 @@ human-client rendering.
 The shared GSC harness accepts `--binary` and `--scripts` for the exact release.
 Only isolated synthetic accounts and private fixture drafts are used.
 
+The `checkpoint-commands.gsc` fixture in `checkpoint-engine` executes the real
+command registry, checkpoint selection, forward/backward alternative cycling,
+Undo, confirmation and isolated draft save/reload. It checks explicit `!cpc open`
+routing, help, wrong-prefix and unknown-action rejection, argument counts,
+permission/workshop/operation locks, test mode and insertion restrictions.
+Fixture-only boundaries observe chat replies and the route-opening handoff;
+actual player startup, database publication and physical key binds are not exercised.
+
 ### Engine protocol and upstream regressions
 
 Run `python3 -B dev-tools/tests/run-snapshot-recovery.py` in an initialized

@@ -76,6 +76,17 @@ Also add or update the row in `server-gsc/settings_and_commands.csv`
   which posts to the private Discord moderation channel only (see
   `opencj-discord`). Kicks and bans need a reason of at most 150 characters.
 
+## Checkpoint commands
+
+`!cp` (alias `!checkpoint`) edits checkpoints inside an open draft. `!cpc` is a
+separate registered command for opening and managing drafts. Use
+`!cpc open <route> [#RRGGBB]` for create/resume, and `!cp select next|prev|previous`
+for directional selection. `!cp area next|prev|previous` cycles alternatives within
+the selected checkpoint; bare `!cp area` retains forward cycling. Both require `cpedit`; the workshop CPC block remains.
+Bare prefixes show help. Unknown actions, legacy bare route names and commands
+under the wrong prefix must not open, stop or alter a draft. Keep registry help,
+HUD/list guidance, the command CSV and numpad bindings consistent with this split.
+
 ## Permissions
 
 - Bits live in `playerInformation.permissions`; there are no levels. Bit 0

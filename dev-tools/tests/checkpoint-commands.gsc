@@ -1,0 +1,281 @@
+#include openCJ\util;
+
+// Real registry/handlers, editor mutations and draft files; the fixture observes
+// chat replies and the route-opening handoff without opening a player session.
+main()
+{
+    level.commandChecks = 0;
+    level.commandFailures = 0;
+    openCJ\commands_base::onInit();
+    openCJ\checkpointCreation::onInit();
+    wait 1;
+    editor = spawnStruct();
+    editor.name = "Command fixture";
+    editor.login_playerID = 123456;
+    editor.permissions = openCJ\permissions::permissionNamed("cpedit").flag;
+    editor.settingsLoaded = true;
+    editor.sessionState = "playing";
+    editor.messages = [];
+    editor.openRequests = [];
+    editor prepareDraft();
+    checkRegistrations();
+    checkCheckpointNavigation(editor);
+    checkAlternativeNavigation(editor);
+    checkCommandBoundaries(editor);
+    checkLifecycle(editor);
+    printf("CPC COMMANDS COMPLETE failures=" + level.commandFailures +
+           " checks=" + level.commandChecks + "\n");
+}
+
+prepareDraft()
+{
+    self.cpc = spawnStruct();
+    self.cpc.rows = [];
+    self.cpc.history = [];
+    self.cpc.selected = 0;
+    self.cpc.testing = false;
+    self.cpc.revision = 0;
+    self.cpc.route = "command_test";
+    self.cpc.routeHex = "#ff7777";
+    self.cpc.path = "command_test";
+    for (i = 0; i < 3; i++)
+    {
+        checkpoint = openCJ\checkpointCreation::_empty();
+        checkpoint.points = area(i * 200);
+        self.cpc.rows[i] = openCJ\checkpointCreation::_encode(checkpoint);
+    }
+    self.cpc.draft = openCJ\checkpointCreation::_decode(self.cpc.rows[0]);
+}
+
+area(x)
+{
+    points = [];
+    points[0] = (x, 0, 0);
+    points[1] = (x + 100, 0, 0);
+    points[2] = (x + 100, 100, 0);
+    points[3] = (x, 100, 0);
+    return points;
+}
+
+checkRegistrations()
+{
+    check(level.commands["cp"].name == "cp" && level.commands["cpc"].name == "cpc",
+          "checkpoint and creation commands have separate registry entries");
+    check(level.commands["checkpoint"].cmd == level.commands["cp"],
+          "full checkpoint alias remains a checkpoint operation");
+    check(level.commands["cp"].requiredPermission == "cpedit" &&
+          level.commands["cpc"].requiredPermission == "cpedit",
+          "both namespaces retain cpedit access");
+    entries = openCJ\commands_base::availableCommands(4, "");
+    found = 0;
+    for (i = 0; i < entries.size; i++)
+    {
+        if (entries[i].name == "cp" || entries[i].name == "cpc")
+        {
+            found++;
+        }
+    }
+    check(found == 2, "command browser discovers both namespaces independently");
+}
+
+checkCheckpointNavigation(editor)
+{
+    commands = strTok("next prev previous next 3 last", " ");
+    expected = strTok("1 0 2 0 2 2", " ");
+    for (i = 0; i < commands.size; i++)
+    {
+        editor execute("!cp select " + commands[i]);
+        check(editor.cpc.selected == int(expected[i]), "checkpoint selector " + commands[i]);
+    }
+    editor.cpc.selected = 3;
+    editor.cpc.draft = openCJ\checkpointCreation::_empty();
+    editor execute("!cp select next");
+    check(editor.cpc.selected == 0, "next from the append slot selects first checkpoint");
+    editor.cpc.selected = 3;
+    editor.cpc.draft = openCJ\checkpointCreation::_empty();
+    editor execute("!cp select prev");
+    check(editor.cpc.selected == 2, "previous from append selects last checkpoint");
+    editor execute("!checkpoint select NEXT");
+    check(editor.cpc.selected == 0, "alias and mixed-case selector reach the same navigation");
+    editor execute("!cp next");
+    editor execute("!cp previous");
+    check(editor.cpc.selected == 0, "existing next and previous binds remain compatible");
+    editor.cpc.draft.double = true;
+    editor execute("!cp select next");
+    editor execute("!cp undo");
+    check(editor.cpc.selected == 0 && editor.cpc.draft.double,
+          "Undo recovers the pending selection after navigation");
+    editor.cpc.rows = [];
+    editor.cpc.selected = 0;
+    editor rejectWithoutEdit("!cp select next", "no confirmed checkpoints");
+    editor rejectWithoutEdit("!cp select previous", "no confirmed checkpoints");
+    editor prepareDraft();
+}
+
+checkAlternativeNavigation(editor)
+{
+    editor.cpc.draft.alternatives[0] = area(200);
+    editor.cpc.draft.alternatives[1] = area(400);
+    editor.cpc.draft.double = true;
+    editor.cpc.draft.allowEle = true;
+    editor.cpc.draft.onGround = false;
+    confirmedRow = editor.cpc.rows[0];
+    editor execute("!cp area next");
+    check(openCJ\checkpointArea::contains(editor.cpc.draft.points, (250, 50, 0), true),
+          "next alternative selects the following landing");
+    editor execute("!cp area prev");
+    check(openCJ\checkpointArea::contains(editor.cpc.draft.points, (50, 50, 0), true),
+          "previous alternative reverses next");
+    editor execute("!cp area previous");
+    check(openCJ\checkpointArea::contains(editor.cpc.draft.points, (450, 50, 0), true),
+          "previous alternative wraps backward");
+    editor execute("!cp area");
+    check(openCJ\checkpointArea::contains(editor.cpc.draft.points, (50, 50, 0), true),
+          "bare area retains forward cycling and wraps");
+    check(editor.cpc.selected == 0 && editor.cpc.rows[0] == confirmedRow &&
+          editor.cpc.draft.alternatives.size == 2 && editor.cpc.draft.double &&
+          editor.cpc.draft.allowEle && !editor.cpc.draft.onGround,
+          "area cycling preserves checkpoint identity properties and confirmed geometry");
+    editor execute("!cp area PREV");
+    editor execute("!cp undo");
+    check(openCJ\checkpointArea::contains(editor.cpc.draft.points, (50, 50, 0), true),
+          "Undo restores the previous active alternative");
+    editor execute("!cp confirm");
+    saved = openCJ\checkpointCreation::_decode(editor.cpc.rows[0]);
+    check(saved.alternatives.size == 2 && saved.double && saved.allowEle && !saved.onGround,
+          "confirmation retains alternatives and their shared properties");
+    editor execute("!cp select 1");
+    editor execute("!cp area prev");
+    restored = openCJ\checkpointCreation::_read(editor.cpc.path + ".a", editor.cpc.route);
+    if (editor.cpc.revision % 2)
+    {
+        restored = openCJ\checkpointCreation::_read(editor.cpc.path + ".b", editor.cpc.route);
+    }
+    check(isDefined(restored) && restored.selected == 0 &&
+          restored.draft.points[0] == editor.cpc.draft.points[0],
+          "active alternative survives draft save and reload");
+    editor prepareDraft();
+    editor.cpc.draft.alternatives[0] = area(200);
+    editor execute("!cp area prev");
+    check(openCJ\checkpointArea::contains(editor.cpc.draft.points, (250, 50, 0), true),
+          "previous works with only two landing areas");
+    editor prepareDraft();
+    editor execute("!cp area prev");
+    check(editor.cpc.draft.alternatives.size == 0 && editor.cpc.draft.points[0] == (0, 0, 0),
+          "a checkpoint without alternatives keeps its only landing");
+}
+
+checkCommandBoundaries(editor)
+{
+    editor rejectWithoutEdit("!cp", "Edit checkpoints");
+    editor rejectWithoutEdit("!cpc", "Manage checkpoint drafts");
+    editor rejectWithoutEdit("!cp help", "Edit checkpoints");
+    editor rejectWithoutEdit("!cpc help", "Manage checkpoint drafts");
+    editor rejectWithoutEdit("!cp hard", "Unknown !cp action");
+    editor rejectWithoutEdit("!cpc hard", "Unknown !cpc action");
+    editor rejectWithoutEdit("!cpc opne hard", "Unknown !cpc action");
+    editor rejectWithoutEdit("!cp detect|corner", "Unknown !cp action");
+    editor rejectWithoutEdit("!cpc open|list", "Unknown !cpc action");
+    editor rejectWithoutEdit("!cp open hard", "!cpc open");
+    editor rejectWithoutEdit("!cp stop", "!cpc stop");
+    editor rejectWithoutEdit("!cp finalize", "!cpc finalize");
+    editor rejectWithoutEdit("!cpc select next", "!cp select");
+    editor rejectWithoutEdit("!cpc confirm", "!cp confirm");
+    editor rejectWithoutEdit("!cpc area prev", "!cp area");
+    editor rejectWithoutEdit("!cp select", "!cp select");
+    editor rejectWithoutEdit("!cp select nonsense", "!cp select");
+    editor rejectWithoutEdit("!cp select next extra", "!cp select");
+    editor rejectWithoutEdit("!cp select 9", "Choose 1-3");
+    editor rejectWithoutEdit("!cp area sideways", "!cp area");
+    editor rejectWithoutEdit("!cp area next extra", "!cp area");
+    editor rejectWithoutEdit("!cp delete area extra", "!cp delete");
+    editor rejectWithoutEdit("!cp finish extra", "!cp finish");
+    editor rejectWithoutEdit("!cpc open", "!cpc open");
+    editor rejectWithoutEdit("!cpc open hard #ffffff extra", "!cpc open");
+    editor.cpc.testing = true;
+    editor rejectWithoutEdit("!cp select next", "!cpc test");
+    editor.cpc.testing = false;
+    editor.cpc.insertAfter = 0;
+    editor rejectWithoutEdit("!cp select prev", "Confirm or discard");
+    editor.cpc.insertAfter = undefined;
+    editor.cpcOperation = spawnStruct();
+    editor rejectWithoutEdit("!cpc open hard", "database work is still running");
+    editor rejectWithoutEdit("!cp select next", "database work is still running");
+    editor rejectWithoutEdit("!cp area prev", "database work is still running");
+    editor.cpcOperation = undefined;
+    editor.permissions = 0;
+    editor rejectWithoutEdit("!cpc open hard", "sufficient permissions");
+    editor rejectWithoutEdit("!cp area prev", "sufficient permissions");
+    editor.permissions = 4;
+    level.openCJBuilderCanEdit = true;
+    editor rejectWithoutEdit("!cpc open hard", "disabled on this jump workshop");
+    editor rejectWithoutEdit("!cp select next", "disabled on this jump workshop");
+    level.openCJBuilderCanEdit = undefined;
+}
+
+checkLifecycle(editor)
+{
+    editor execute("!CPC OPEN HARD #FFFFFF");
+    check(editor.openRequests.size == 1 && editor.openRequests[0][0] == "hard" &&
+          editor.openRequests[0][1] == "#FFFFFF", "explicit open reaches create/resume with route and color");
+    editor execute("!cpc open reset");
+    check(editor.openRequests.size == 2 && editor.openRequests[1][0] == "reset",
+          "route names no longer conflict with action names after open");
+    editor execute("!cpc test");
+    check(editor.cpc.testing, "draft test command enters testing");
+    editor execute("!cpc test");
+    check(!editor.cpc.testing, "draft test command returns to editing");
+    revision = editor.cpc.revision;
+    editor execute("!cpc save");
+    check(editor.cpc.revision == revision + 1, "draft save writes through the existing writer");
+    editor.cpc = undefined;
+    editor.messages = [];
+    editor execute("!cp select next");
+    check(!isDefined(editor.cpc) && isSubStr(editor.messages[0], "!cpc open"),
+          "checkpoint command requires an explicitly open draft");
+}
+
+rejectWithoutEdit(command, messagePart)
+{
+    selected = self.cpc.selected;
+    revision = self.cpc.revision;
+    historyCount = self.cpc.history.size;
+    pending = openCJ\checkpointCreation::_encode(self.cpc.draft);
+    openCount = self.openRequests.size;
+    self.messages = [];
+    self execute(command);
+    unchanged = isDefined(self.cpc) && self.cpc.selected == selected &&
+                self.cpc.revision == revision && self.cpc.history.size == historyCount;
+    check(unchanged && openCJ\checkpointCreation::_encode(self.cpc.draft) == pending &&
+          self.openRequests.size == openCount && self.messages.size == 1 &&
+          isSubStr(self.messages[0], messagePart), command + " reports help without altering draft");
+}
+
+execute(command)
+{
+    self openCJ\commands_base::onPlayerCommand(strTok("say " + command, " "));
+}
+
+recordCommandMessage(message, isError)
+{
+    self.messages[self.messages.size] = message;
+}
+
+recordOpenRoute(arguments)
+{
+    self.openRequests[self.openRequests.size] = arguments;
+}
+
+check(condition, description)
+{
+    level.commandChecks++;
+    if (!condition)
+    {
+        level.commandFailures++;
+        printf("CPC COMMANDS FAIL " + description + "\n");
+    }
+    else
+    {
+        printf("CPC COMMANDS PASS " + description + "\n");
+    }
+}

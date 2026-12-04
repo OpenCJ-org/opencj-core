@@ -75,6 +75,13 @@ coordinate or guessed flag.
 
 ## Author and verify
 
+Open or continue a route with `!cpc open <route>`. `!cpc` owns draft lifecycle
+(open/list/save/stop/test/finalize/reset/rename/split/merge); `!cp` owns checkpoint
+operations. Bare commands show help, and a bare route name never opens a draft.
+Use `!cp select next` or `!cp select prev` (`previous` also works) to cycle the
+selection without teleporting. `!cp area next|prev|previous` cycles alternatives
+within that checkpoint; plain `!cp area` cycles forward. Existing `!cp next`/`!cp previous` binds still work.
+
 CPC supports both standing detection (Num 0 / `!cp detect`) and crosshair
 selection while flying: Fire selects a platform top, Aim/right-click adds the
 aimed alternative, and Num Enter confirms. Static walls/undersides are rejected;

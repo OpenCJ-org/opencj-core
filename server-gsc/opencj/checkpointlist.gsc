@@ -237,7 +237,7 @@ printRouteStatus(routeName, network, sectionNames, publishedByRoute)
             suffix = " - Unpublished draft changes";
         }
         self sendLocalChatMessage("^1" + routeName + suffix + " (" + draftSection.rows.size +
-                                  " checkpoints)^7 | !cpc " + routeName);
+                                  " checkpoints)^7 | !cpc open " + routeName);
         displayedCount++;
     }
     return displayedCount;

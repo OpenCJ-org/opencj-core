@@ -6,14 +6,14 @@ Draft edits do not change published data until finalization.
 
 ## Split and merge routes
 
-Resume the opening with `!cp start normal`. Confirm its last shared landing,
-then use `!cp split easy hard`. Up to 16 route names are supported. The editor
-opens Easy; `!cp start hard` resumes Hard at its latest section. An empty section
+Resume the opening with `!cpc open normal`. Confirm its last shared landing,
+then use `!cpc split easy hard`. Up to 16 route names are supported. The editor
+opens Easy; `!cpc open hard` resumes Hard at its latest section. An empty section
 places the editor at its incoming shared landing.
 
 Easy may be complete before Hard joins it. While building Hard, Detect on an
 existing Easy landing highlights that checkpoint and explains
-`!cp merge easy hard`. Merge before confirming a duplicate. Hard's approach
+`!cpc merge easy hard`. Merge before confirming a duplicate. Hard's approach
 joins that checkpoint and reuses Easy's saved continuation and finish. The editor
 opens at the join, not the route's end.
 
@@ -23,7 +23,7 @@ continuation exists yet, merge at the first common landing and author the shared
 section once. Include every route already using an incoming or shared section.
 
 To split again, stand on the last shared checkpoint and use Detect, or select
-its section index with `!cp edit N`. Then `!cp split easy hard` keeps Easy's
+its section index with `!cp edit N`. Then `!cpc split easy hard` keeps Easy's
 existing continuation and opens a new Hard branch. The first argument keeps the
 existing path; the remaining arguments receive new branches. They can merge
 back into another section or finish later.
@@ -51,8 +51,8 @@ behavior is described in [playing published routes](editor.md#playing-published-
 
 ## Rename and publish
 
-`!cp rename normal combined` renames a shared opening without renaming its
-descendant routes. `!cp rename easy newname` renames that route. Names cannot
+`!cpc rename normal combined` renames a shared opening without renaming its
+descendant routes. `!cpc rename easy newname` renames that route. Names cannot
 collide with another draft or published route. Renaming requires editor mode and
 does not finalize an unfinished draft.
 
@@ -72,10 +72,10 @@ that the database rename failed.
 A committed rename also stays saved if the following gameplay refresh fails.
 The editor reopens under the saved name and reports that refresh still needs a
 retry. The previous playable graph remains active; after database access recovers,
-use `!cp finalize` to publish and refresh the complete network. This does not
+use `!cpc finalize` to publish and refresh the complete network. This does not
 roll back the rename or discard its recovery snapshots.
 
-Complete every branch, mark its finish, then use `!cp finalize` to publish the
+Complete every branch, mark its finish, then use `!cpc finalize` to publish the
 network in one database transaction. A shared finish is supported. Finalization
 may reuse an identical recorded route but rejects unsupported changes to
 recorded geometry, grouping or requirements.

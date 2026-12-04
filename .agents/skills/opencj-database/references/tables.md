@@ -28,7 +28,7 @@ popularity with it. Insert-only for gameplay.
   (unique per map; rename keeps the ID), `cpID` (optional start checkpoint),
   `routeType` (`normal`, `bonus`, `secret`), `difficulty`, `colorRGB`.
 - Demos, winners, challenges and finishes refer to `routeID`, never to names.
-- Writer: checkpoint publication (`checkpointpublish.gsc`), `!cp rename`.
+- Writer: checkpoint publication (`checkpointpublish.gsc`), `!cpc rename`.
   Details in `docs/reference/database/route-identity.md`.
 
 **gameServers** - the in-game server browser.

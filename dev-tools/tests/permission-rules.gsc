@@ -245,8 +245,7 @@ verifyWorkshop(otherPlayer)
     check(!self [[level.openCJBuilderCanEdit]](), "the end-map vote blocks delayed edits");
 }
 
-// A named route, network/reset command and a saved keypad command all address
-// the same CPC handler. Direct draft/respawn hooks must stop before doing work.
+// Draft, network/reset commands and saved keypad commands share the CPC access checks. Direct draft/respawn hooks must stop before doing work.
 verifyWorkshopCpc(otherPlayer)
 {
     self.adminUnlocked = true;
@@ -263,6 +262,7 @@ verifyWorkshopCpc(otherPlayer)
         self openCJ\events\playerCommand::main(strTok("say !" + command + " easy", " "));
         otherPlayer openCJ\events\playerCommand::main(strTok(command + " finalize", " "));
     }
+    self openCJ\events\playerCommand::main(strTok("say !cpc open easy", " "));
     self openCJ\events\playerCommand::main(strTok("say !cpc reset easy", " "));
     self openCJ\events\playerCommand::main(strTok("say !cp confirm", " "));
     self openCJ\checkpointCreation::_start("inherited");

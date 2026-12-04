@@ -391,7 +391,7 @@ checkPublicationLock(editor)
     check(!editor openCJ\checkpointOperation::begin(), "a second editor operation is refused");
     stopArguments = [];
     stopArguments[0] = "stop";
-    editor openCJ\checkpointCreation::command(stopArguments);
+    editor openCJ\checkpointCreation::creationCommand(stopArguments);
     check(isDefined(editor.cpc) && editor.cpc == lockedDraft,
           "editor commands wait for the publication");
     check(!editor openCJ\checkpointCreation::loadPosition(0),
@@ -447,7 +447,7 @@ publishInBackground()
     level.backgroundPublication = publishDraft(self);
 }
 
-// Publication runs inside an editor operation, as it does for !cp finalize.
+// Publication runs inside an editor operation, as it does for !cpc finalize.
 publishDraft(editor)
 {
     if (!check(editor openCJ\checkpointOperation::begin(), "editor operation starts"))
