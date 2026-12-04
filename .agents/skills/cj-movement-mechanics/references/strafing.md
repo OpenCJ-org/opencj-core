@@ -211,6 +211,19 @@ gains as much but ends looking sideways. Running with W alone stops at the
 sprint speed, 285-290 u/s. A narrow platform limits the curve, so the start
 spot is part of the technique.
 
+How the mouse moves in that prestrafe (Yocairo, three tries in demo
+`mysticv3lol`, nearly identical): one way only, never back; the turn rate
+grows almost evenly from rest to about 330 deg/s over 0.4 s and then stays
+there until the jump. The view starts 35-40 degrees from the velocity and
+ends 5-10 degrees past it. A bot that picks the best angle every command
+instead wobbles back and forth at low speed, which looks robotic.
+
+The view pitch does not change movement: Pmove flattens the forward and
+side directions before using them. Players look down while jumping (Yocairo
+about 45 degrees down in the prestrafe, the bounce kept in the lower part of
+the view during the fall, then the landing); solver replays with that pitch
+stay exact.
+
 ## Strafe styles
 
 Air physics cannot tell the styles apart: only the wish direction relative
