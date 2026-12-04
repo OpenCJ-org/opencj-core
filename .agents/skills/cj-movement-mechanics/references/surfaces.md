@@ -162,12 +162,37 @@ below it is a separate, easier target). Players write such plans as keys
 plus FPS codes per strafe (1 = 125, 2 = 250, 3 = 333; "(3)" a brief 333
 at the end), for example `WA32 WD2 | bounce | WA32 WD21(3)`.
 
-- Every plan that reached the 1880 platform had the same shape: a W+D
-  prestrafe of about 0.43 s, then `WA32 WD32 WA2(3)` or `WA32 WD32 WA32(3)`
-  through the 1.7 s fall (690-700 u/s at contact); after the bounce one
-  long 333 strafe of about 0.7 s for the rise, then 250 strafes and a 125
-  or short 333 ending (`WD32 WA3 WD321`, `WA3 WD2(3)`). Best landing
-  margins: 21 and 8 units.
+- With the view snapping command by command (a jitter no player can do),
+  plans reached the 1880 platform with a W+D prestrafe of about 0.43 s,
+  then `WA32 WD32 WA2(3)` or `WA32 WD32 WA32(3)` through the 1.7 s fall
+  (690-700 u/s at contact); after the bounce one long 333 strafe of about
+  0.7 s for the rise, then 250 strafes and a 125 or short 333 ending
+  (`WD32 WA3 WD321`, `WA3 WD2(3)`). Best landing margins: 21 and 8 units.
+- With human turning (strafe switches swung at most 1500 deg/s and 30000
+  deg/s², the median player's switch, see [strafing](strafing.md)) plans
+  land too, and like Yocairo's own closest try (demo `mysticv3lol`,
+  2026-12-04) they share these traits:
+  - **Start spot**: about 70-90 units in from the platform's west end
+    (-2436..-2450, -34737..-34747), looking about 55 degrees right
+    (yaw -53..-57); a 333 W+A prestrafe of about 0.5 s turns the view
+    105 degrees left (view only 0-10 degrees from the velocity, see
+    [strafing](strafing.md)) and jumps at the platform's east edge with
+    347-351 u/s. Starting at the west end and jumping early lost about
+    100 units.
+  - **Reach the end of the face**: the bounce must hit the face's east end
+    (origin x -1598..-1605, the box overlapping the face up to x -1601),
+    not its middle. 675-680 u/s at contact is enough there; 700 u/s at
+    x -1640 still missed by 25. Where on the face matters more than speed.
+  - **Switch keys just before the bounce** to the first after-bounce
+    strafe (Yocairo 70 ms before, the solver 20 ms), so the rise strafe is
+    already turning when the bounce happens.
+  - **Few FPS changes**: the landing plans ran the whole approach at 333 and
+    `2321` after the bounce (`WA run, WD3 WA3 WD32 | bounce | WA3 WD321`:
+    WD 250 for about 1 s through the bounce, WA 333 0.54 s, WD 250 0.8 s
+    then 125). Yocairo played `WA32 WD32 (WA2) | bounce | WA3 WD32` with
+    the 333 carried over the last switch, landing 15 units short on the
+    1824 ledge. Best human-turning margins: 29 and 1 unit; under 0.5 degree
+    and 8 ms errors the best lands 7 times in 40.
 - The same search with every strafe at 333 (125 still allowed at the end)
   reached only 550-560 u/s at contact and missed by about 570 units: above
   216 u/s 333 cannot push along the axis already travelled and only grows

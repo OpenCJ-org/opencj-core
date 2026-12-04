@@ -190,6 +190,27 @@ strafe has collapsed (142 at 450 u/s: 143 against 54 without the wall); at
 125 it equals free strafing. Ground wallspeed is a separate, larger effect
 ([surfaces](surfaces.md)).
 
+## How fast players switch strafes (measured)
+
+From 533 strafe switches in 88 client demos (mp_sb10 collection, many
+players, per-frame archives): the view swings a median 56 degrees in 79 ms
+(p90 75 degrees, 103 ms), peaking at a median 1304 deg/s (p90 1809, p98
+2609). Easing in and out over that time is about 30000-40000 deg/s². A
+search that may snap the view every command gains a few u/s per strafe from
+the rounding (204-215 instead of 180-197 u/s per second at 450-700 u/s) and
+plans no player can play; model human switches instead.
+
+## Ground prestrafe at 333 (measured)
+
+Holding W+A (or W+D) from rest and turning the view with the strafe reaches
+about 350 u/s in 0.5 s; the best view stays only 0-10 degrees from the
+velocity, so the wish direction is 35-45 degrees to the side and the view
+turns about 105 degrees in that time (Yocairo's demo: -57 -> +47). The
+mirror (wish direction on the far side of the velocity, view turning away)
+gains as much but ends looking sideways. Running with W alone stops at the
+sprint speed, 285-290 u/s. A narrow platform limits the curve, so the start
+spot is part of the technique.
+
 ## Strafe styles
 
 Air physics cannot tell the styles apart: only the wish direction relative
