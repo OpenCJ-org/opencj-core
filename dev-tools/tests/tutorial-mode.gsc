@@ -72,6 +72,7 @@ checkAutoFPSOnTestClient()
     check(!player isAutoStrafeEnabled(), "disabled autostrafe reports off");
     checkCheckpointProjection(player);
     checkAutoStrafeFollowsRunMode(player);
+    checkSkipLoadWaitsAFrame(player);
 }
 
 // Autostrafe is on only while auto-FPS runs for a tutorial run, and a normal
@@ -105,6 +106,20 @@ checkAutoStrafeFollowsRunMode(player)
     player player_onconnect();
     check(!player isAutoStrafeEnabled(), "a player connecting to the slot has no autostrafe");
     player openCJ\tutorial::setTutorialRun(false);
+}
+
+// A skipped checkpoint is found inside the engine's movement callback, where
+// loading a save crashes the engine; the load must wait for the next frame.
+checkSkipLoadWaitsAFrame(player)
+{
+    player openCJ\tutorial::setTutorialRun(true);
+    player.tutorialSkipLoadPending = false;
+    player openCJ\tutorial::onCheckpointSkipped();
+    check(player openCJ\tutorial::isSkipLoadPending(), "a skipped checkpoint does not load at once");
+    player openCJ\tutorial::setTutorialRun(false);
+    wait 0.1;
+    check(!player openCJ\tutorial::isSkipLoadPending(),
+          "a skip load ends without loading once the run is no longer a tutorial run");
 }
 
 // Tutorial runs push harder when the RPG fires (64 units/s stock, 85 in tutorial
