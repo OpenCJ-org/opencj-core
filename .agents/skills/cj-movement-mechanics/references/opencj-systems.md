@@ -112,6 +112,12 @@ The held angle retains 333 while its push remains stronger. Different push
 directions still use the speed comparison; ordinary weak speed gains and the
 opening restriction retain their existing rules.
 
+With a checkpoint target, candidates compare speed toward its nearest point
+and, while the flight still reaches its height, the ground covered before
+falling back to it (horizon speed times flight time plus the best gain kept up
+for the flight). That lets 333's longer flight win early in long rises, as
+solved jumps do; a plain 48 ms speed comparison misses that trade.
+
 Checkpoint height only overrides speed when needed for arrival or peak reach;
 2 units of arrival clearance release it. An RPG rise retains separate peak
 protection. Both necessary checkpoint height and RPG protection take priority
