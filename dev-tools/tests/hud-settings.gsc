@@ -8,6 +8,8 @@ main()
     openCJ\settings::onInit();
     openCJ\checkpointPointers::onInit();
     openCJ\menus\hudSettings::onInit();
+    // Route lines end before the run mode icons, whose position this defines.
+    openCJ\huds\hudRunInfo::onInit();
     openCJ\settings::addSettingInt("fpshud", 0, 2, 0, "", ::changed);
     openCJ\settings::addSettingBool("speedometer", false, "", ::changed);
     openCJ\settings::addSettingBool("poshud", false, "", ::changed);
@@ -329,17 +331,33 @@ checkRouteChoices(player)
     player.anyPct = false;
     level.checkpoints_checkpoints = [];
 
-    // mp_futile_fixed starts with three routes; the third name wraps to a second line.
+    // Widths in normalFont pixels, read from the stock font: "Route: Easy / Inter / Hard"
+    // is 125 px, and the gap before the first mode icon holds (128 - 6 - 4) / 0.75 px.
+    check(openCJ\statistics::hudTextWidth("Route: Easy / Inter / Hard") == 125,
+          "route text is measured with the font's own character widths");
+    check(int(openCJ\statistics::routeLineWidthLimit()) == 157,
+          "the route line ends just before the first run mode icon");
+
+    // mp_futile_fixed starts with three routes; they fit on one line (151 px).
     threeWay = [];
     threeWay[0] = namedChoice("advanced", (0.67, 0.33, 1));
     threeWay[1] = namedChoice("easy", (0, 1, 0));
     threeWay[2] = namedChoice("inter", (1, 1, 0));
     lines = openCJ\statistics::routeChoiceLines(threeWay);
-    check(lines.size == 2 && visibleText(lines[0]) == "Route: Advanced / Easy" &&
-              visibleText(lines[1]) == "Inter",
-          "three routes wrap within the statistics column");
-    check(lines[0] == "Route: ^6Advanced^7 / ^2Easy^7" && lines[1] == "^3Inter^7",
+    check(lines.size == 1 && visibleText(lines[0]) == "Route: Advanced / Easy / Inter",
+          "three short routes share one line");
+    check(lines[0] == "Route: ^6Advanced^7 / ^2Easy^7 / ^3Inter^7",
           "purple, green and yellow routes use the nearest text colors");
+
+    // 214 px: the third name wraps to a second line.
+    longNames = [];
+    longNames[0] = namedChoice("advanced", undefined);
+    longNames[1] = namedChoice("beginner", undefined);
+    longNames[2] = namedChoice("intermediate", undefined);
+    lines = openCJ\statistics::routeChoiceLines(longNames);
+    check(lines.size == 2 && visibleText(lines[0]) == "Route: Advanced / Beginner" &&
+              visibleText(lines[1]) == "Intermediate",
+          "routes that do not fit wrap within the statistics column");
 
     many = [];
     for (i = 0; i < 20; i++)
@@ -347,9 +365,11 @@ checkRouteChoices(player)
         many[i] = namedChoice("route" + i, undefined);
     }
     lines = openCJ\statistics::routeChoiceLines(many);
-    check(lines.size == 2 && visibleText(lines[0]).size <= 22 &&
-              isSubStr(lines[1], " +"),
-          "a large split keeps two lines and counts the names that do not fit");
+    limit = openCJ\statistics::routeLineWidthLimit();
+    check(lines.size == 2 && isSubStr(lines[1], " +") &&
+              openCJ\statistics::hudTextWidth(visibleText(lines[0])) <= limit &&
+              openCJ\statistics::hudTextWidth(visibleText(lines[1])) <= limit,
+          "a large split keeps two lines, counts the names that do not fit and stays before the icons");
 
     // The statistics text replaces "Shared" with the choices and keeps progress when it fits.
     player.statistics = [];
@@ -362,9 +382,9 @@ checkRouteChoices(player)
     check(visibleText(player openCJ\statistics::getRouteAndProgress()) ==
               "Route: Easy / Hard\nProgress: 0 / 5 (0'/.)",
           "one choice line keeps the progress line");
-    player.statistics[level.statisticsStrings_routeChoices] = threeWay;
+    player.statistics[level.statisticsStrings_routeChoices] = longNames;
     check(visibleText(player openCJ\statistics::getRouteAndProgress()) ==
-              "Route: Advanced / Easy\nInter",
+              "Route: Advanced / Beginner\nIntermediate",
           "a second choice line takes the progress line's place");
     player.statistics[level.statisticsStrings_routeChoices] = [];
     check(visibleText(player openCJ\statistics::getRouteAndProgress()) ==

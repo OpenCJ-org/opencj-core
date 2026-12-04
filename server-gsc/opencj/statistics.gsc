@@ -20,6 +20,26 @@ onInit()
     level.statisticsStrings_progress = "progress";
     level.statisticsStrings_routeChoices = "routeChoices";
     level.statisticsStrings_FPSMode = "FPSMode";
+
+    // Advances in pixels of CoD4's fonts/normalFont (16 px high), read from
+    // localized_code_post_gfx_mp.ff. Characters not listed advance 7 px, the most
+    // common width; the double quote and backslash (4 px) are counted as 7.
+    level.statisticsGlyphWidths = [];
+    level.statisticsGlyphWidths[2] = " '";
+    level.statisticsGlyphWidths[3] = ",.:;I_ijl|";
+    level.statisticsGlyphWidths[4] = "!-/frt";
+    level.statisticsGlyphWidths[5] = "()*T[]{}";
+    level.statisticsGlyphWidths[6] = "ACEFJLVXYZacegkosvxz";
+    level.statisticsGlyphWidths[8] = "#HNw";
+    level.statisticsGlyphWidths[9] = "&MW";
+    level.statisticsGlyphWidths[10] = "@m";
+    level.statisticsDefaultGlyphWidth = 7;
+    // hud.menu draws the statistics text at x = 6 with textscale 0.25. The engine scales
+    // a 16 px font by 0.25 * 48 / 16, so one font pixel is 0.75 screen units.
+    level.statisticsTextX = 6;
+    level.statisticsUnitsPerFontPixel = 0.75;
+    // Space kept between the route line and the first run mode icon, in screen units.
+    level.statisticsIconMargin = 4;
 }
 
 onPlayerConnect()
@@ -333,17 +353,45 @@ getRouteAndProgress()
     return str;
 }
 
-// Lay out route choices as at most two lines, each within the width of the statistics
-// column. The run mode icons start beside the last two lines; the widest text designed
-// for that gap is "Progress: 25 / 25 (100%)" (24 characters), so stay below it.
-// Color codes take no width. Names that do not fit are counted as "+N".
+// The width in font pixels of text without color codes, as fonts/normalFont draws it.
+hudTextWidth(text)
+{
+    width = 0;
+    widths = getArrayKeys(level.statisticsGlyphWidths);
+    for (i = 0; i < text.size; i++)
+    {
+        glyphWidth = level.statisticsDefaultGlyphWidth;
+        for (j = 0; j < widths.size; j++)
+        {
+            if (isSubStr(level.statisticsGlyphWidths[widths[j]], text[i]))
+            {
+                glyphWidth = widths[j];
+                break;
+            }
+        }
+        width += glyphWidth;
+    }
+    return width;
+}
+
+// The widest route line in font pixels: from the statistics text to just before the
+// first run mode icon (hudruninfo.gsc), which sits beside the route and progress lines.
+routeLineWidthLimit()
+{
+    availableUnits = level.firstIconX - level.statisticsTextX - level.statisticsIconMargin;
+    return availableUnits / level.statisticsUnitsPerFontPixel;
+}
+
+// Lay out route choices as at most two lines that each end before the run mode icons.
+// Color codes take no width. Names that do not fit are counted as "+N"; on the last
+// line, room for that count is kept while more names follow.
 routeChoiceLines(choices)
 {
-    maximumVisibleCharacters = 22;
+    maximumWidth = routeLineWidthLimit();
     maximumLines = 2;
     lines = [];
     text = "Route: ";
-    visibleLength = text.size;
+    width = hudTextWidth(text);
     namesOnLine = 0;
     for (i = 0; i < choices.size; i++)
     {
@@ -353,22 +401,28 @@ routeChoiceLines(choices)
         {
             separator = " / ";
         }
-        fits = visibleLength + separator.size + name.size <= maximumVisibleCharacters;
+        isLastLine = lines.size + 1 >= maximumLines;
+        reservedWidth = 0;
+        if (isLastLine && i + 1 < choices.size)
+        {
+            reservedWidth = hudTextWidth(" +" + (choices.size - i - 1));
+        }
+        fits = width + hudTextWidth(separator + name) + reservedWidth <= maximumWidth;
         if (!fits && namesOnLine > 0)
         {
-            if (lines.size + 1 >= maximumLines)
+            if (isLastLine)
             {
                 lines[lines.size] = text + " +" + (choices.size - i);
                 return lines;
             }
             lines[lines.size] = text;
             text = "";
-            visibleLength = 0;
+            width = 0;
             namesOnLine = 0;
             separator = "";
         }
         text += separator + _routeColorCode(choices[i].color) + name + "^7";
-        visibleLength += separator.size + name.size;
+        width += hudTextWidth(separator + name);
         namesOnLine++;
     }
     lines[lines.size] = text;
