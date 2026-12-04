@@ -151,6 +151,45 @@ jump line and so a higher cap. Limits:
 Community practice matches: 500 (or 142/166) while falling onto or sliding
 into the bounce, 333 for the rise. In OpenCJ these values make the run hax.
 
+### A long standard-FPS bounce (measured, mp_mystic_v3 hard route)
+
+Engine `Pmove` runs with the most-gaining aim each command, only 125, 250
+and 333, no RPG (`jump_slowdownEnable 0` on this map). From the 2000
+platform at (-2506, -34742) down about 715 units onto the 72.3 degree face
+that faces -y (contact at z 1285, the bottom of the face), then about 1640
+units east onto the 1880 platform (its west edge at x 0; the 1824 ledge
+below it is a separate, easier target). Players write such plans as keys
+plus FPS codes per strafe (1 = 125, 2 = 250, 3 = 333; "(3)" a brief 333
+at the end), for example `WA32 WD2 | bounce | WA32 WD21(3)`.
+
+- Every plan that reached the 1880 platform had the same shape: a W+D
+  prestrafe of about 0.43 s, then `WA32 WD32 WA2(3)` or `WA32 WD32 WA32(3)`
+  through the 1.7 s fall (690-700 u/s at contact); after the bounce one
+  long 333 strafe of about 0.7 s for the rise, then 250 strafes and a 125
+  or short 333 ending (`WD32 WA3 WD321`, `WA3 WD2(3)`). Best landing
+  margins: 21 and 8 units.
+- The same search with every strafe at 333 (125 still allowed at the end)
+  reached only 550-560 u/s at contact and missed by about 570 units: above
+  216 u/s 333 cannot push along the axis already travelled and only grows
+  the other component (the [strafing](strafing.md) rounding rule), so the
+  long strafes at 500-950 u/s need 250, and 125 at the end.
+- After the bounce the vertical speed is at the cap (1076-1099 =
+  `sqrt(1600 x (2039 - 1285))`) and the horizontal speed is 660-690: the
+  speed along the face (+x, 570-600) plus about 345 u/s of the up-slope
+  direction in +y. Approach speed beyond what the cap needs only helps
+  through the part along the face.
+- The 333 strafe right after the bounce mostly grows the sideways (+y)
+  component (330 -> 520 u/s in 0.7 s, +x nearly flat); the later 250 and
+  125 strafes turn it into the travel direction (+x 594 -> 848). Peak about
+  2150; 333 through the whole rise would be about 40 units higher but gains
+  too little speed at this speed, and every good plan left it after 0.7 s.
+- The plan has almost no slack: run open loop (fixed phase lengths and aim
+  offsets), random errors of 0.5 degrees of aim and 8 ms per phase land
+  only 1 time in 40; in the search, changing the start yaw by a few degrees
+  or a fall phase by tens of milliseconds usually lost the face altogether.
+  Consistent landings therefore probably need corrections after the bounce
+  for the bounce actually reached, as players make, not a fixed plan.
+
 ### RPG on a bounce
 
 The RPG push is added after the movement of the command that fires, so in

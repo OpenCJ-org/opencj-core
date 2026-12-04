@@ -153,7 +153,11 @@ Among the standard values 125, 250 and 333:
 - **Approaching the next axis**: 333 stops first (earlier at higher speed),
   then 250 is best until its own cut-off, then 125.
 - **Very high speed** (600+): only narrow heading bands still gain; 333 to
-  about 45 degrees, 250 to about 60.
+  about 45 degrees, 250 to about 60. Over a long jump at 500-950 u/s,
+  strafes that switch from 333 to 250 (`32` in players' notation) gain far
+  more than 333 alone (690-700 against 550-560 u/s after a 1.7 s fall,
+  [surfaces](surfaces.md)); 333 there mostly grows the sideways component,
+  which a later 250 or 125 strafe turns into the travel direction.
 
 The intermediate frame times fill the gaps between these windows. Their
 axis windows lie between 250's (48.9 degrees) and 125's (70.8), so on and
