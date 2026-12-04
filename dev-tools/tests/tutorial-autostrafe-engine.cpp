@@ -521,18 +521,20 @@ static float simulatedTarget(int timeMs, int *side)
 }
 
 // A client that turns its view by cl_yawspeed every millisecond, in the clock
-// of its command times. A command reaches the server a whole ping later (the
-// client's clock runs half a ping behind the server's, and the trip takes the
-// other half). A rate the server sends leaves with the next 50 ms snapshot and
-// applies when the client's clock reaches that snapshot's time, or
-// lateApplyMs later for a client whose clock runs behind.
-static TurnSimulation simulateClientTurn(int pingMs, int frameMs, int lateApplyMs)
+// of its command times. The server reads a command half a ping after it was
+// made; a rate chosen for it leaves at once with its own snapshot and reaches
+// the client half a ping later, a ping after the command, or lateApplyMs after
+// that for a client that acts on it later. jitterMs adds 0..jitterMs more,
+// varying from rate to rate, as network jitter does.
+static TurnSimulation simulateClientTurn(int pingMs, int frameMs, int lateApplyMs,
+                                         int jitterMs = 0)
 {
     const int durationMs = 2000;
     const int maxDeliveries = 256;
     const int maxCommands = 1024;
     AutoStrafeTurnController controller;
-    opencj_autoStrafeStartTurnRate(&controller, 0, pingMs / SNAPSHOT_MS * SNAPSHOT_MS);
+    opencj_autoStrafeStartTurnRate(&controller, 0, 0);
+    unsigned jitterState = 12345;
     int deliveryTimes[maxDeliveries];
     float deliveryRates[maxDeliveries];
     int deliveryCount = 0;
@@ -554,7 +556,8 @@ static TurnSimulation simulateClientTurn(int pingMs, int frameMs, int lateApplyM
         if (timeMs < durationMs && timeMs % frameMs == 0 && commandCount < maxCommands)
         {
             commandTimes[commandCount] = timeMs;
-            commandViews[commandCount] = view;
+            // Commands carry angles in 65536ths of a turn.
+            commandViews[commandCount] = roundf(view * 65536.0f / 360.0f) * 360.0f / 65536.0f;
             ++commandCount;
         }
         // The server reads a command when its own clock is a ping past the
@@ -564,17 +567,28 @@ static TurnSimulation simulateClientTurn(int pingMs, int frameMs, int lateApplyM
             int commandTime = commandTimes[nextCommand];
             int side = 0;
             float target = simulatedTarget(commandTime, &side);
-            int serverFrameMs = (commandTime + pingMs) / SNAPSHOT_MS * SNAPSHOT_MS;
             float rate = 0;
             if (opencj_autoStrafeUpdateTurnRate(&controller, true, side, target,
                                                 commandViews[nextCommand], commandTime,
-                                                serverFrameMs, &rate) &&
+                                                commandTime, &rate) &&
                 deliveryCount < maxDeliveries)
             {
-                deliveryTimes[deliveryCount] = serverFrameMs + SNAPSHOT_MS + lateApplyMs;
+                int jitter = 0;
+                if (jitterMs > 0)
+                {
+                    jitterState = jitterState * 1103515245u + 12345u;
+                    jitter = int((jitterState >> 16) % unsigned(jitterMs + 1));
+                }
+                // Reliable commands keep their order.
+                int delivery = commandTime + pingMs + lateApplyMs + jitter;
+                if (deliveryCount > 0 && delivery < deliveryTimes[deliveryCount - 1])
+                {
+                    delivery = deliveryTimes[deliveryCount - 1];
+                }
+                deliveryTimes[deliveryCount] = delivery;
                 deliveryRates[deliveryCount] = rate;
                 ++deliveryCount;
-                opencj_autoStrafeMarkTurnRateSent(&controller, rate, serverFrameMs);
+                opencj_autoStrafeMarkTurnRateSent(&controller, rate, commandTime);
                 result.largestRate = fmaxf(result.largestRate, fabsf(rate));
                 ++result.sends;
             }
@@ -621,11 +635,10 @@ static void checkUnresponsiveClient()
     for (int commandTime = 1; commandTime < 2000; commandTime += 4)
     {
         float rate = 0;
-        int serverFrameMs = commandTime / SNAPSHOT_MS * SNAPSHOT_MS;
         if (opencj_autoStrafeUpdateTurnRate(&controller, true, AUTOSTRAFE_LEFT, 30.0f, 0.0f,
-                                            commandTime, serverFrameMs, &rate))
+                                            commandTime, commandTime, &rate))
         {
-            opencj_autoStrafeMarkTurnRateSent(&controller, rate, serverFrameMs);
+            opencj_autoStrafeMarkTurnRateSent(&controller, rate, commandTime);
             ++sends;
         }
         if (controller.unresponsive && noticedAt < 0)
@@ -639,9 +652,12 @@ static void checkUnresponsiveClient()
 
 // The client turns smoothly at the rate the server sets; the view must settle
 // on a turning target and swing to the other side without overshooting, for
-// pings up to 150 ms. A switch reaches the server a ping late and the new rate
-// the client a snapshot after that, so settling is measured from a ping plus
-// 300 ms after each change.
+// pings up to 150 ms. A switch reaches the server half a ping late and the new
+// rate the client half a ping after that, so settling is measured from a ping
+// plus 300 ms after each change. Network jitter delays each rate by a varying
+// amount; the view must still follow closely at 20 ms and must not swing wide
+// at 40 ms (it overshot a side switch by 27 degrees there while rates were
+// matched by their expected time instead of by their value).
 static void checkClientTurnTracking()
 {
     const int pings[] = {0, 50, 100, 150};
@@ -649,9 +665,11 @@ static void checkClientTurnTracking()
     // The client's clock trails the server's by its interpolation time, and
     // it may act on a rate when the snapshot arrives or when it reaches it.
     const int lateApplications[] = {-40, -10, 0, 20, 60};
-    float largestSettledError = 0;
-    float largestFirstError = 0;
-    float largestOvershoot = 0;
+    const int jitters[] = {0, 20, 40};
+    const int jitterCount = sizeof(jitters) / sizeof(jitters[0]);
+    float largestSettledError[jitterCount] = {};
+    float largestFirstError[jitterCount] = {};
+    float largestOvershoot[jitterCount] = {};
     float largestRate = 0;
     int mostSends = 0;
     bool anyUnresponsive = false;
@@ -660,34 +678,49 @@ static void checkClientTurnTracking()
         for (int frameMs : frameDurations)
         {
             for (int lateApplyMs : lateApplications)
+            for (int jitterIndex = 0; jitterIndex < jitterCount; ++jitterIndex)
             {
-                TurnSimulation run = simulateClientTurn(pingMs, frameMs, lateApplyMs);
-                Plugin_Printf("TUTORIAL AUTOSTRAFE client turn ping=%d frame=%d late=%d "
+                int jitterMs = jitters[jitterIndex];
+                TurnSimulation run = simulateClientTurn(pingMs, frameMs, lateApplyMs, jitterMs);
+                Plugin_Printf("TUTORIAL AUTOSTRAFE client turn ping=%d frame=%d late=%d jitter=%d "
                               "first_error=%.2f settled_error=%.2f at=%d overshoot=%.2f "
                               "largest_rate=%.0f sends=%d delay=%.1f\n",
-                              pingMs, frameMs, lateApplyMs, run.firstSettledError, run.settledError,
+                              pingMs, frameMs, lateApplyMs, jitterMs, run.firstSettledError,
+                              run.settledError,
                               run.settledErrorTime,
                               run.overshoot, run.largestRate, run.sends, run.applyDelayMs);
                 anyUnresponsive = anyUnresponsive || run.unresponsive;
-                largestSettledError = fmaxf(largestSettledError, run.settledError);
-                largestFirstError = fmaxf(largestFirstError, run.firstSettledError);
-                largestOvershoot = fmaxf(largestOvershoot, run.overshoot);
+                largestSettledError[jitterIndex] =
+                    fmaxf(largestSettledError[jitterIndex], run.settledError);
+                largestFirstError[jitterIndex] =
+                    fmaxf(largestFirstError[jitterIndex], run.firstSettledError);
+                largestOvershoot[jitterIndex] = fmaxf(largestOvershoot[jitterIndex], run.overshoot);
                 largestRate = fmaxf(largestRate, run.largestRate);
                 mostSends = mostSends > run.sends ? mostSends : run.sends;
             }
         }
     }
-    check(largestSettledError < 1.0f,
+    check(largestSettledError[0] < 1.0f,
           "a client-turned view is within a degree of the target from a ping plus 300 ms after a change",
-          largestSettledError);
-    check(largestFirstError < 6.0f,
+          largestSettledError[0]);
+    check(largestFirstError[0] < 6.0f,
           "while still learning a client's delay the view is within 6 degrees of the target",
-          largestFirstError);
-    check(largestOvershoot < 3.0f, "a side switch overshoots the target by under 3 degrees",
-          largestOvershoot);
+          largestFirstError[0]);
+    check(largestOvershoot[0] < 3.0f, "a side switch overshoots the target by under 3 degrees",
+          largestOvershoot[0]);
+    check(largestSettledError[1] < 3.0f && largestFirstError[1] < 3.0f,
+          "with 20 ms of jitter a client-turned view stays within 3 degrees of the target",
+          fmaxf(largestSettledError[1], largestFirstError[1]));
+    check(largestOvershoot[1] < 3.0f,
+          "with 20 ms of jitter a side switch overshoots the target by under 3 degrees",
+          largestOvershoot[1]);
+    check(largestSettledError[2] < 12.0f && largestFirstError[2] < 12.0f &&
+              largestOvershoot[2] < 6.0f,
+          "with 40 ms of jitter a client-turned view does not swing wide of the target",
+          fmaxf(fmaxf(largestSettledError[2], largestFirstError[2]), largestOvershoot[2]));
     check(largestRate <= 400.0f, "client turning never asks for more than 400 degrees per second",
           largestRate);
-    check(mostSends <= 2 * 20 + 2, "client turning sends at most one rate per snapshot", mostSends);
+    check(mostSends <= 2 * 40 + 2, "client turning sends at most one rate per 25 ms", mostSends);
     check(!anyUnresponsive, "a turning client is never taken for one that does not turn", 0);
 }
 
