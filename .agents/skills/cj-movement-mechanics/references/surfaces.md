@@ -215,6 +215,31 @@ at the end), for example `WA32 WD2 | bounce | WA32 WD21(3)`.
   Consistent landings therefore probably need corrections after the bounce
   for the bounce actually reached, as players make, not a fixed plan.
 
+### A long drop onto a small face (solver, mp_mystic_v3 window jump)
+
+The jump from the ring platform (top -6568) drops about 2550 units onto a
+72.3 degree face (normal z 0.305) only 156 units wide and 100 tall (z -9143
+to -9044), rises through a window whose sill is 184 units above the ring,
+and lands about 3800 units further on. The private solver found a landing
+(margin 15.5) without technique advice on 2026-12-04; a player has not
+confirmed it yet.
+
+- **Speed into the face**: falling about 1900 u/s at contact, the redirect
+  needs roughly 600 u/s into the face (condition 4, 3.1x for 72.3 degrees).
+  The landing plan spent the 2.7 s fall on five strafes
+  (`WD3 WA32 WD2 WA2`) and met the face at 859 u/s horizontally, leaving
+  with (577, 632, 1976).
+- **Where on the face**: unprompted it hit the face's end toward the window
+  and landing (origin x 17101 on a face ending at x 17086), like the hard
+  route's bounce.
+- **Rise at 333**: after the bounce it held 333 for 1.7 s (the window is
+  only reachable with 333's higher peak, see Result above), then 250 for
+  1.1 s and 125 only at the very end (Yocairo: distance bounces use 125
+  only at the end), all one W+D strafe.
+- **Fragile as a fixed plan**: with 0.5 degree aim and 8 ms timing errors it
+  lands 0 times in 40; most errors lose the face itself after the long fall.
+  Players correct during the fall; a fixed input plan cannot.
+
 ### RPG on a bounce
 
 The RPG push is added after the movement of the command that fires, so in
