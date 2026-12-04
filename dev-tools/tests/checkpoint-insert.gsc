@@ -189,6 +189,9 @@ checkInsertBefore(editor, original)
     editor openCJ\checkpointCreation::_action("postsert");
     check(editor.cpc.insertAfter == 0, "postsert command preserves insertion-after behavior");
     editor openCJ\checkpointCreation::_discard();
+    editor openCJ\checkpointCreation::_action("insert");
+    check(editor.cpc.insertAfter == 0, "insert alias begins insertion after the selection");
+    editor openCJ\checkpointCreation::_discard();
 }
 
 checkpointAtX(x)

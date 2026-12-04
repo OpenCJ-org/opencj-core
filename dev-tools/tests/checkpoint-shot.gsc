@@ -146,13 +146,45 @@ checkSelection(editor)
               "draft reload retains all aimed geometry and checkpoint properties");
     }
     editor openCJ\checkpointCreation::selectAimedCheckpoint("detect", firstLanding + (0, 0, 128), down);
-    check(editor.cpc.selected == 0 && editor.cpc.rows.size == 1 &&
+    check(editor.cpc.selected == 1 && editor.cpc.rows.size == 1 &&
+          editor.cpc.draft.alternatives.size == 0 && !editor.cpc.draft.double,
+          "Fire after confirmation starts a fresh checkpoint without inherited properties");
+    editor openCJ\checkpointCreation::_action("undo");
+    check(editor.cpc.selected == 0 && editor.cpc.draft.alternatives.size == 2,
+          "Undo next detection restores the confirmed selection and alternatives");
+    editor openCJ\checkpointCreation::_action("area");
+    check(editor openCJ\checkpointCreation::detectionStartsNewCheckpoint(),
+          "browsing alternatives does not arm replacement detection");
+    editor openCJ\checkpointCreation::selectAimedCheckpoint("detect", (0, 0, 120000), (-90, 0, 0));
+    check(editor.cpc.selected == 0 && editor.cpc.draft.alternatives.size == 2,
+          "miss while browsing does not enter the next slot");
+    activePoints = editor.cpc.draft.points;
+    editor openCJ\checkpointCreation::command(strTok("edit 1", " "));
+    check(editor.cpc.editExisting && sameArea(activePoints, editor.cpc.draft.points),
+          "explicit Edit keeps the currently selected alternative and arms replacement");
+    suffix = ".a";
+    if (editor.cpc.revision % 2)
+    {
+        suffix = ".b";
+    }
+    savedEdit = openCJ\checkpointCreation::_read(editor.cpc.path + suffix, editor.cpc.route);
+    check(isDefined(savedEdit) && savedEdit.editExisting,
+          "explicit Edit intent survives draft save and reload");
+    editor openCJ\checkpointCreation::selectAimedCheckpoint("detect", thirdLanding + (0, 0, 128), down);
+    check(editor.cpc.selected == 0 && editor.cpc.rows.size == 1 && editor.cpc.draft.double &&
           editor.cpc.draft.alternatives.size == 2,
-          "Fire after confirmation edits the retained checkpoint");
+          "detection in explicit Edit retains checkpoint identity alternatives and properties");
+    editor openCJ\checkpointCreation::_action("confirm");
+    check(editor openCJ\checkpointCreation::detectionStartsNewCheckpoint(),
+          "Confirm exits explicit Edit while retaining selection");
+    editor openCJ\checkpointCreation::_action("double");
+    editor openCJ\checkpointCreation::selectAimedCheckpoint("detect", secondLanding + (0, 0, 128), down);
+    check(editor.cpc.selected == 0 && !editor.cpc.draft.double && editor.cpc.draft.alternatives.size == 2,
+          "unapplied property change keeps detection on the edited checkpoint");
     editor openCJ\checkpointCreation::_action("new");
     editor openCJ\checkpointCreation::selectAimedCheckpoint("detect", firstLanding + (0, 0, 128), down);
     check(editor.cpc.selected == 1 && editor.cpc.rows.size == 1 &&
-          editor.cpc.draft.alternatives.size == 0, "explicit New starts the next checkpoint");
+          editor.cpc.draft.alternatives.size == 0, "explicit New still starts the next checkpoint");
     // The existing shared-opening guard must also protect the new input path.
     editor.cpc.selected = 0;
     editor.cpc.draft = restored;
@@ -161,6 +193,15 @@ checkSelection(editor)
     editor openCJ\checkpointCreation::selectAimedCheckpoint("detect", thirdLanding + (0, 0, 128), down);
     check(openCJ\checkpointCreation::_encode(editor.cpc.draft) == original,
           "aimed detection cannot replace a protected shared opening");
+    editor.cpc.draft = openCJ\checkpointCreation::_decode(editor.cpc.rows[0]);
+    editor openCJ\checkpointCreation::selectAimedCheckpoint("detect", thirdLanding + (0, 0, 128), down);
+    check(editor.cpc.selected == 1 && editor.cpc.rows.size == 1,
+          "Detect from a confirmed shared opening appends without editing the shared row");
+    editor openCJ\checkpointCreation::command(strTok("edit 1", " "));
+    revision = editor.cpc.revision;
+    editor openCJ\checkpointCreation::selectAimedCheckpoint("detect", secondLanding + (0, 0, 128), down);
+    check(editor.cpc.selected == 0 && editor.cpc.revision == revision,
+          "explicit Edit cannot bypass shared-opening protection");
     editor.cpc.sharedCount = undefined;
 }
 
@@ -168,31 +209,31 @@ checkUnavailableStates(editor)
 {
     eye = (-554.897949, -46.286156, -569.875);
     down = (90, 0, 0);
-    original = openCJ\checkpointCreation::_encode(editor.cpc.draft);
+    original = openCJ\checkpointCreation::_decode(openCJ\checkpointCreation::_encode(editor.cpc.draft));
     editor.cpc.testing = true;
     editor openCJ\checkpointCreation::selectAimedCheckpoint("detect", eye, down);
     editor.cpc.testing = false;
-    check(openCJ\checkpointCreation::_encode(editor.cpc.draft) == original, "test mode rejects selection");
+    check(openCJ\checkpointNetwork::sameCheckpoint(editor.cpc.draft, original), "test mode rejects selection");
     editor.cpcOperation = spawnStruct();
     editor openCJ\checkpointCreation::selectAimedCheckpoint("alternative", eye, down);
     editor.cpcOperation = undefined;
-    check(openCJ\checkpointCreation::_encode(editor.cpc.draft) == original, "database operation rejects selection");
+    check(openCJ\checkpointNetwork::sameCheckpoint(editor.cpc.draft, original), "database operation rejects selection");
     editor.permissions = 0;
     editor openCJ\checkpointCreation::selectAimedCheckpoint("detect", eye, down);
     editor.permissions = level.permissionCatalogue["cpedit"].flag;
-    check(openCJ\checkpointCreation::_encode(editor.cpc.draft) == original, "revoked editor permission rejects selection");
+    check(openCJ\checkpointNetwork::sameCheckpoint(editor.cpc.draft, original), "revoked editor permission rejects selection");
     editor.cpc.suspended = true;
     editor openCJ\checkpointCreation::selectAimedCheckpoint("detect", eye, down);
     editor.cpc.suspended = undefined;
-    check(openCJ\checkpointCreation::_encode(editor.cpc.draft) == original, "suspended editor rejects selection");
+    check(openCJ\checkpointNetwork::sameCheckpoint(editor.cpc.draft, original), "suspended editor rejects selection");
     level.openCJBuilderCanEdit = true;
     editor openCJ\checkpointCreation::selectAimedCheckpoint("detect", eye, down);
     level.openCJBuilderCanEdit = undefined;
-    check(openCJ\checkpointCreation::_encode(editor.cpc.draft) == original, "workshop CPC restriction remains effective");
+    check(openCJ\checkpointNetwork::sameCheckpoint(editor.cpc.draft, original), "workshop CPC restriction remains effective");
     editor.cpc.insertAfter = 0;
     editor openCJ\checkpointCreation::selectAimedCheckpoint("alternative", eye, down);
     editor.cpc.insertAfter = undefined;
-    check(openCJ\checkpointCreation::_encode(editor.cpc.draft) == original, "pending insertion refuses alternative action");
+    check(openCJ\checkpointNetwork::sameCheckpoint(editor.cpc.draft, original), "pending insertion refuses alternative action");
     while (editor.cpc.draft.alternatives.size < 7)
     {
         editor.cpc.draft.alternatives[editor.cpc.draft.alternatives.size] = editor.cpc.draft.points;
@@ -216,6 +257,12 @@ checkStandingDetection(editor)
     check(editor.cpc.draft.points.size >= 3 &&
           openCJ\checkpointArea::contains(editor.cpc.draft.points, landing, true),
           "existing standing detection remains available");
+    editor.cpc.rows = [];
+    editor.cpc.selected = 0;
+    editor openCJ\checkpointCreation::_action("confirm");
+    editor openCJ\checkpointCreation::_action("detect");
+    check(editor.cpc.selected == 1 && editor.cpc.rows.size == 1,
+          "standing Detect after Confirm starts the next checkpoint");
 }
 
 // Drive native usercmd buttons through the actual polling thread; no mouse or
@@ -334,6 +381,15 @@ checkMovingSelection(editor)
     check(editor.cpc.selected == 0 && editor.cpc.draft.platformRef == checkpoint.platformRef &&
           editor.cpc.draft.alternatives.size == 0,
           "rejected moving alternative preserves confirmed platform selection");
+    staticCheckpoint = openCJ\checkpointCreation::_empty();
+    staticCheckpoint.points = checkpoint.points;
+    staticCheckpoint.alternatives[0] = checkpoint.points;
+    editor.cpc.rows[0] = openCJ\checkpointCreation::_encode(staticCheckpoint);
+    editor.cpc.draft = staticCheckpoint;
+    editor openCJ\checkpointCreation::selectAimedCheckpoint("detect", center + (0, 0, 64), (90, 0, 0));
+    check(editor.cpc.selected == 1 && editor.cpc.draft.platformRef == checkpoint.platformRef &&
+          editor.cpc.draft.alternatives.size == 0,
+          "moving platform can start the next checkpoint after a confirmed multi-area selection");
 }
 
 sameArea(first, second)

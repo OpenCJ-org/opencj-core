@@ -86,6 +86,10 @@ the selected checkpoint; bare `!cp area` retains forward cycling. Both require `
 Bare prefixes show help. Unknown actions, legacy bare route names and commands
 under the wrong prefix must not open, stop or alter a draft. Keep registry help,
 HUD/list guidance, the command CSV and numpad bindings consistent with this split.
+Selection is browsing: Fire/Detect appends from an unchanged confirmed checkpoint,
+including after alternative cycling. `!cp edit <number>` explicitly enables area
+replacement; pending edits do too. Confirm retains selection and ends explicit Edit.
+`!cp insert`/`!cp postsert` insert after the selection; `!cp presert` inserts before it.
 
 ## Permissions
 

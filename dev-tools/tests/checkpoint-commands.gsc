@@ -21,6 +21,7 @@ main()
     checkRegistrations();
     checkCheckpointNavigation(editor);
     checkAlternativeNavigation(editor);
+    checkEditIntent(editor);
     checkCommandBoundaries(editor);
     checkLifecycle(editor);
     printf("CPC COMMANDS COMPLETE failures=" + level.commandFailures +
@@ -163,6 +164,36 @@ checkAlternativeNavigation(editor)
     editor execute("!cp area prev");
     check(editor.cpc.draft.alternatives.size == 0 && editor.cpc.draft.points[0] == (0, 0, 0),
           "a checkpoint without alternatives keeps its only landing");
+}
+
+// Selecting/browsing never arms replacement; explicit Edit survives Undo and
+// saved drafts, then Confirm or another selection returns to safe browsing.
+checkEditIntent(editor)
+{
+    editor prepareDraft();
+    editor execute("!cp edit 2");
+    check(editor.cpc.selected == 1 && editor.cpc.editExisting &&
+          !(editor openCJ\checkpointCreation::detectionStartsNewCheckpoint()),
+          "explicit Edit enables detection replacement");
+    editor execute("!cp select next");
+    check(editor.cpc.selected == 2 && (editor openCJ\checkpointCreation::detectionStartsNewCheckpoint()),
+          "directional selection returns to confirmed browsing");
+    editor execute("!cp undo");
+    check(editor.cpc.selected == 1 && editor.cpc.editExisting,
+          "Undo navigation restores explicit editing intent");
+    editor execute("!cp confirm");
+    check(editor.cpc.selected == 1 && (editor openCJ\checkpointCreation::detectionStartsNewCheckpoint()),
+          "Confirm keeps selection and ends explicit editing intent");
+    editor execute("!cp edit 2");
+    editor.cpc.heightTarget = "upper";
+    editor execute("!cp select 2");
+    check(!isDefined(editor.cpc.heightTarget) &&
+          (editor openCJ\checkpointCreation::detectionStartsNewCheckpoint()),
+          "numbered selection clears old edit and height modes");
+    editor execute("!cp insert");
+    check(editor.cpc.insertAfter == 1, "insert command starts after the selected checkpoint");
+    editor execute("!cp discard");
+    editor prepareDraft();
 }
 
 checkCommandBoundaries(editor)

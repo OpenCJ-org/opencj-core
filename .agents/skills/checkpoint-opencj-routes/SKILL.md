@@ -87,9 +87,12 @@ selection while flying: pistol Fire selects a platform top (RPG Fire does not).
 Aim/right-click adds the aimed alternative, and Num Enter confirms. Static walls/undersides are rejected;
 moving platforms retain their whole-platform references. Inspect the outline and
 edit the usual properties before confirming. A miss does not change the selection.
-Confirm keeps that checkpoint selected, including inserted checkpoints; use
-`!cp new` to append another. Deletion selects the predecessor, or the new first
-checkpoint when deleting the first. Deleting the only checkpoint leaves an empty slot.
+Confirm keeps that checkpoint selected, including inserted checkpoints. Fire/Detect
+from an unchanged confirmed selection appends a new checkpoint; browsing alternatives
+also preserves this behavior. Explicit `!cp edit <number>`, `!cp replace`, or pending
+property/geometry changes instead keep detection on the edited checkpoint. Aim still
+adds an alternative to the selection. Deletion selects the predecessor, or the new
+first checkpoint when deleting the first. Deleting the only checkpoint leaves an empty slot.
 
 Use the existing editor/draft format and publisher. Do not insert checkpoint
 SQL directly, fabricate competitive runs, or impersonate a real player's editor

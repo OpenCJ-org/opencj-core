@@ -82,8 +82,12 @@ Checkpoint connections run from center to center.
    point under your crosshair instead; select corners around the perimeter.
 3. Use `!cp confirm` (Num Enter) to keep the checkpoint. It stays selected for
    further property or geometry edits, including after `!cp insert` or `!cp presert`.
-   Use `!cp new` before detecting the next checkpoint; new checkpoints append
-   sequentially after the last confirmed one. Shooting again edits the selected area.
+   While browsing a confirmed checkpoint, Fire or Detect starts the next checkpoint
+   after the route's last confirmed one. Use `!cp edit <number>` or `!cp replace`
+   to edit an existing area; Detect then changes that checkpoint instead. Unapplied
+   property/geometry edits also keep Detect on the current checkpoint. Cycling
+   alternatives only browses them. Right-click still adds an alternative to the
+   selected checkpoint. A missed detection never changes the selection.
 4. At the last landing, use `!cp finish` **before** confirming it.
 5. Use `!cpc test` to follow the confirmed route. It reports each landing and
    out-of-order areas. `!cpc test` again returns to editing.
@@ -106,7 +110,8 @@ Additional commands:
 
 | Command | Behavior |
 | --- | --- |
-| `!cp select 3` | Edit checkpoint 3; Confirm applies the edit. A nonexistent checkpoint reports an error without changing the selection |
+| `!cp select 3` | Select checkpoint 3 for browsing and properties; Fire/Detect starts a new checkpoint while it is unchanged. A nonexistent checkpoint reports an error without changing the selection |
+| `!cp edit 3` | Explicitly edit checkpoint 3; Fire/Detect replaces its selected area. Confirm applies the edit and returns to browsing. Editing the already selected checkpoint keeps its active alternative |
 | `!cp new` | Start a new checkpoint after the last confirmed one |
 | `!cp select next` / `!cp select prev` | Cycle forward/backward through confirmed checkpoints; `previous` also works. From the empty next slot, Next selects the first and Prev the last. Selection changes the preview, not your position |
 | `!cp undo` | Undo the last draft edit; up to 32 edits in this session |
@@ -130,7 +135,9 @@ In this Compose setup that is
 `dev-tools/local/runtime/mods/opencj/checkpoints/drafts/`.
 Two alternating snapshots retain the previous complete save if a write is
 interrupted. Reopening validates the map, route, format and confirmed geometry.
-CPC4 snapshots store the route color and alternative areas, and still read existing CPC2/CPC3 drafts. They intentionally do not claim compatibility with the old
+CPC4 snapshots store the route color and alternative areas, and still read existing CPC2/CPC3 drafts.
+The optional `EDIT 1` trailer retains explicit editing intent across reopen; older
+snapshots without it infer pending edits from their selected geometry and properties. They intentionally do not claim compatibility with the old
 native branch's `.cpc` format. Legacy branches use CPC6 and retain CPC5
 compatibility. [Shared section networks](shared-sections.md) additionally require
 their CPN1 manifests and every referenced section draft. Publishing clears none

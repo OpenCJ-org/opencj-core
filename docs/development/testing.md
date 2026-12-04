@@ -115,7 +115,9 @@ The insertion and replacement fixtures also check retained selection after
 Confirm/Apply, before/after insertion, deletion at every route position,
 predecessor selection with properties, Undo and draft reload. The panel fixture
 checks that a retained finish still offers editing and finalization within the
-HUD text limit.
+HUD text limit. Crosshair and command fixtures distinguish confirmed browsing
+(including rotated alternatives) from explicit/pending edits, check automatic
+append versus area replacement, and retain explicit Edit through save/reload and Undo.
 
 The `checkpoint-commands.gsc` fixture in `checkpoint-engine` executes the real
 command registry, checkpoint selection, forward/backward alternative cycling,
