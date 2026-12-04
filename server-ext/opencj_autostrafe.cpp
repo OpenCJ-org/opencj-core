@@ -27,8 +27,10 @@
 // With client turning the client turns its own view every frame: the client
 // mod holds +left with the mouse's yaw off, and the server sets cl_yawspeed to
 // the target's turn rate plus a correction, aimed at where the target will be
-// when the change arrives a ping later. The view then turns smoothly and the
-// client's own prediction sees the same view as the server. Without it, the
+// when the change arrives a ping later. Each change leaves at once with its own
+// snapshot, so it arrives about a ping after the command that caused it. The
+// view then turns smoothly and the client's own prediction sees the same view
+// as the server. Without it, the
 // view is turned on the server through delta_angles, which reaches the client
 // with each snapshot, so the client sees it in snapshot-sized steps.
 // Following the target's smooth turn and limiting the correction rate keeps
@@ -92,28 +94,39 @@ static const float MAX_VIEW_CORRECTION_DEGREES_PER_SECOND = 150.0f;
 // through the limited correction instead.
 static const float MAX_FOLLOWED_TARGET_TURN_DEGREES_PER_SECOND = 90.0f;
 
-// Client turning. A reliable command leaves with the next snapshot, one server
-// frame (50 ms at sv_fps 20) after the frame now being processed, and the
-// client turns at it from some later command on. That delay starts at one
-// server frame and is then learned from the commands.
-static const int SERVER_FRAME_MS = 50;
+// Client turning. A rate leaves with a snapshot sent while the command that
+// caused it is processed, and the client turns at it from some later command
+// on. Times are in the client's command clock; the delay from a command to the
+// one that shows its rate is about the client's ping, which it starts from, and
+// is then learned from the commands. A rate left waiting for the next regular
+// snapshot would arrive 0-50 ms later depending on where in the server frame
+// it was chosen, or early when AutoFPS sends a snapshot for a frame rate
+// change: at 400 degrees per second that spread overshot a side switch by
+// about 12 degrees (demo "mismatch", mp_mystic_v3, 2026-12-04).
+static const int INITIAL_APPLY_DELAY_MS = 50;
 static const float MIN_APPLY_DELAY_MS = -200.0f;
 static const float MAX_APPLY_DELAY_MS = 1000.0f;
 static const float APPLY_DELAY_LEARNING_SHARE = 0.25f;
-// A rate change shows only when the two rates differ by this much over one
-// command interval; angles in commands have a resolution of 0.0055 degrees.
+// Angles in commands have a resolution of 0.0055 degrees, so a rate read from
+// the view change over one command interval may be off by this much over the
+// interval.
+static const float RATE_READ_TOLERANCE_DEGREES = 0.012f;
+// A change of rate dates the moment it applied only when the two rates differ
+// by this much over one command interval.
 static const float MIN_VISIBLE_RATE_CHANGE_DEGREES = 0.1f;
+// How much earlier than expected a rate may show; network delivery varies by
+// tens of milliseconds.
+static const float APPLY_DELAY_SPREAD_MS = 50.0f;
 static const int MAX_OBSERVED_COMMAND_INTERVAL_MS = 20;
-// The share of the interval at the new rate from which it counts as applied.
-static const float APPLIED_SHARE = 0.3f;
 // A rate not seen this long after it was due means the client does not turn.
 static const int UNRESPONSIVE_AFTER_MS = 500;
 // The remaining difference is turned away with this time constant on top of
 // the target's own turn rate. The controller accounts for every rate still on
-// its way, so the delay does not make it overshoot; 60 ms settles a side switch
+// its way, so the delay does not make it overshoot; 70 ms settles a side switch
 // within about a quarter second of the new rate arriving without jerking the
-// view.
-static const float CLIENT_TURN_TIME_CONSTANT_SECONDS = 0.06f;
+// view, and keeps the turn slow enough near the target that a rate arriving
+// 20 ms later than expected overshoots by under 2 degrees (engine simulation).
+static const float CLIENT_TURN_TIME_CONSTANT_SECONDS = 0.07f;
 // A switch from W+A to W+D moves the target by 20-50 degrees; at most this
 // rate takes about a tenth of a second for it.
 static const float MAX_CLIENT_TURN_DEGREES_PER_SECOND = 400.0f;
@@ -122,9 +135,9 @@ static const float MAX_CLIENT_TURN_DEGREES_PER_SECOND = 400.0f;
 // the correction handles instead.
 static const float MAX_TRACKED_TARGET_RATE_DEGREES_PER_SECOND = 150.0f;
 static const float TARGET_RATE_SMOOTHING_MS = 50.0f;
-// One rate per server frame at most, since each change waits for a snapshot,
-// and none for differences too small to see.
-static const int MIN_TURN_RATE_SEND_INTERVAL_MS = 50;
+// One rate (and snapshot) per 25 ms at most, so a swing is slowed in finer
+// steps, and none for differences too small to see.
+static const int MIN_TURN_RATE_SEND_INTERVAL_MS = 25;
 static const float MIN_TURN_RATE_CHANGE_DEGREES_PER_SECOND = 1.0f;
 
 static const float DEGREES_PER_RADIAN = float(180.0 / M_PI);
@@ -148,8 +161,11 @@ struct AutoStrafeClient
     bool hasViewTarget;
     int viewTargetSide;
     float viewTargetYawDegrees;
-    // Client turning (see opencj_autoStrafeSetClientTurn).
+    // Client turning (see opencj_autoStrafeSetClientTurn). The controller starts
+    // on the first command after client turning was switched on, in that
+    // command's clock.
     bool clientTurns;
+    bool turnControllerPending;
     AutoStrafeTurnController turnController;
 };
 
@@ -532,16 +548,37 @@ static bool sendClientTurnRate(int clientNum, float rate)
         return false;
     }
     SV_GameSendServerCommand(clientNum, 1, va("v cl_yawspeed \"%.1f\"", rate));
+    SV_SendClientSnapshotNow(client);
     return true;
 }
 
 static void steerClientTurn(AutoStrafeClient &state, int clientNum, bool hasTarget,
                             float targetYawDegrees, float viewYawDegrees, int commandTime)
 {
+    if (state.turnControllerPending)
+    {
+        // A client's apply delay barely changes between jumps, so a delay
+        // learned in an earlier jump is kept; the first jump starts from the ping.
+        float learnedDelayMs = state.turnController.applyDelayMs;
+        int learnedSamples = state.turnController.applyDelaySamples;
+        // The client mod's start menu set cl_yawspeed to 0.
+        opencj_autoStrafeStartTurnRate(&state.turnController, 0, commandTime);
+        if (learnedSamples > 0)
+        {
+            state.turnController.applyDelayMs = learnedDelayMs;
+            state.turnController.applyDelaySamples = learnedSamples;
+        }
+        else if (svs.clients[clientNum].ping > 0)
+        {
+            state.turnController.applyDelayMs = float(svs.clients[clientNum].ping);
+        }
+        state.turnControllerPending = false;
+    }
     float rate = 0;
+    // The rate leaves with this command's snapshot, so it is timed by the command.
     bool send = opencj_autoStrafeUpdateTurnRate(&state.turnController, hasTarget, state.chosenSide,
                                                 targetYawDegrees, viewYawDegrees, commandTime,
-                                                svs.time, &rate);
+                                                commandTime, &rate);
     if (state.turnController.unresponsive)
     {
         // The client mod's menus did not take effect: turn the view here.
@@ -550,7 +587,7 @@ static void steerClientTurn(AutoStrafeClient &state, int clientNum, bool hasTarg
     }
     if (send && sendClientTurnRate(clientNum, rate))
     {
-        opencj_autoStrafeMarkTurnRateSent(&state.turnController, rate, svs.time);
+        opencj_autoStrafeMarkTurnRateSent(&state.turnController, rate, commandTime);
     }
 }
 
@@ -588,49 +625,14 @@ static void dropFirstRate(AutoStrafeTurnController *controller)
             controller->sentCount * sizeof(controller->sentRates[0]));
 }
 
-// Reads the client's turn rate from the view change since its previous command.
-// Once the first rate still on its way shows, it becomes the current one; a
-// change seen partway through an interval dates it, which teaches the
-// controller this client's apply delay.
-static void observeClientTurn(AutoStrafeTurnController *controller, float viewYawDegrees,
-                              int commandTime)
+// Whether sent rate index can show in a command made at commandTime.
+static bool canShow(const AutoStrafeTurnController *controller, int index, int commandTime)
 {
-    bool hasInterval = controller->hasLastCommand && commandTime > controller->lastCommandTime;
-    int intervalMs = commandTime - controller->lastCommandTime;
-    float viewTurnDegrees = wrapDegrees(viewYawDegrees - controller->lastViewYawDegrees);
-    controller->hasLastCommand = true;
-    controller->lastCommandTime = commandTime;
-    controller->lastViewYawDegrees = viewYawDegrees;
-    if (controller->sentCount < 2)
-    {
-        return;
-    }
-    float expectedTime = expectedApplyTime(controller, 1);
-    float oldRate = controller->sentRates[0];
-    float newRate = controller->sentRates[1];
-    bool visible = hasInterval && intervalMs <= MAX_OBSERVED_COMMAND_INTERVAL_MS &&
-                   fabsf(newRate - oldRate) * intervalMs * 0.001f >= MIN_VISIBLE_RATE_CHANGE_DEGREES;
-    if (!visible)
-    {
-        // The change cannot be seen in this interval; trust the expected time.
-        if (commandTime >= expectedTime)
-        {
-            dropFirstRate(controller);
-        }
-        return;
-    }
-    float observedRate = viewTurnDegrees / (intervalMs * 0.001f);
-    float newShare = (observedRate - oldRate) / (newRate - oldRate);
-    if (newShare < APPLIED_SHARE)
-    {
-        if (commandTime - expectedTime > UNRESPONSIVE_AFTER_MS)
-        {
-            controller->unresponsive = true;
-        }
-        return;
-    }
-    float appliedTime = commandTime - fminf(1.0f, newShare) * intervalMs;
-    float delayMs = appliedTime - controller->sentSendTimes[1];
+    return commandTime >= expectedApplyTime(controller, index) - APPLY_DELAY_SPREAD_MS;
+}
+
+static void learnApplyDelay(AutoStrafeTurnController *controller, float delayMs)
+{
     delayMs = fmaxf(MIN_APPLY_DELAY_MS, fminf(MAX_APPLY_DELAY_MS, delayMs));
     if (controller->applyDelaySamples == 0)
     {
@@ -641,7 +643,101 @@ static void observeClientTurn(AutoStrafeTurnController *controller, float viewYa
         controller->applyDelayMs += (delayMs - controller->applyDelayMs) * APPLY_DELAY_LEARNING_SHARE;
     }
     ++controller->applyDelaySamples;
-    dropFirstRate(controller);
+}
+
+// Makes sent rate index the one the client turns at now.
+static void dropRatesBefore(AutoStrafeTurnController *controller, int index)
+{
+    for (int dropped = 0; dropped < index; ++dropped)
+    {
+        dropFirstRate(controller);
+    }
+}
+
+// Reads the client's turn rate from the view change since its previous command
+// and finds the sent rate it shows: rates arrive a varying time after they were
+// sent, so the observed rate is matched against every rate still on its way
+// rather than expected at a given time. Rates before the one that shows are
+// then over. A change seen right after a command that still showed the current
+// rate is dated by how much of the interval it took up, which teaches the
+// controller this client's apply delay.
+static void observeClientTurn(AutoStrafeTurnController *controller, float viewYawDegrees,
+                              int commandTime)
+{
+    bool hasInterval = controller->hasLastCommand && commandTime > controller->lastCommandTime;
+    int intervalMs = commandTime - controller->lastCommandTime;
+    float viewTurnDegrees = wrapDegrees(viewYawDegrees - controller->lastViewYawDegrees);
+    bool showedCurrentRate = controller->showedCurrentRate;
+    controller->hasLastCommand = true;
+    controller->lastCommandTime = commandTime;
+    controller->lastViewYawDegrees = viewYawDegrees;
+    controller->showedCurrentRate = false;
+    if (!hasInterval || intervalMs > MAX_OBSERVED_COMMAND_INTERVAL_MS)
+    {
+        // Several rates may have shown in a long interval; the next one tells.
+        return;
+    }
+    float intervalSeconds = intervalMs * 0.001f;
+    float observedRate = viewTurnDegrees / intervalSeconds;
+    float tolerance = RATE_READ_TOLERANCE_DEGREES / intervalSeconds;
+
+    // Rates that cannot be told from the one before them are over once due.
+    while (controller->sentCount > 1 &&
+           fabsf(controller->sentRates[1] - controller->sentRates[0]) <= tolerance &&
+           commandTime >= expectedApplyTime(controller, 1))
+    {
+        dropFirstRate(controller);
+    }
+
+    // In the order sent, the first rate the interval was turned at wholly, or
+    // the first change from one rate to the next it was turned at partway. A
+    // rate on its way is considered only once it can be due, so that a rate
+    // that merely lies between two others is not taken for one that cannot
+    // have arrived yet.
+    for (int index = 0; index < controller->sentCount; ++index)
+    {
+        if (index >= 1 && !canShow(controller, index, commandTime))
+        {
+            return;
+        }
+        float rate = controller->sentRates[index];
+        if (fabsf(observedRate - rate) <= tolerance)
+        {
+            if (index == 1 && showedCurrentRate)
+            {
+                // The new rate applied from the previous command on.
+                learnApplyDelay(controller,
+                                commandTime - intervalMs - controller->sentSendTimes[1]);
+            }
+            dropRatesBefore(controller, index);
+            controller->showedCurrentRate = true;
+            if (index == 0 && controller->sentCount > 1 &&
+                commandTime - expectedApplyTime(controller, 1) > UNRESPONSIVE_AFTER_MS)
+            {
+                controller->unresponsive = true;
+            }
+            return;
+        }
+        if (index + 1 >= controller->sentCount || !canShow(controller, index + 1, commandTime))
+        {
+            return;
+        }
+        float nextRate = controller->sentRates[index + 1];
+        if (observedRate < fminf(rate, nextRate) - tolerance ||
+            observedRate > fmaxf(rate, nextRate) + tolerance)
+        {
+            continue;
+        }
+        if (index == 0 && showedCurrentRate &&
+            fabsf(nextRate - rate) * intervalSeconds >= MIN_VISIBLE_RATE_CHANGE_DEGREES)
+        {
+            float newShare = (observedRate - rate) / (nextRate - rate);
+            float appliedTime = commandTime - fmaxf(0.0f, fminf(1.0f, newShare)) * intervalMs;
+            learnApplyDelay(controller, appliedTime - controller->sentSendTimes[1]);
+        }
+        dropRatesBefore(controller, index + 1);
+        return;
+    }
 }
 
 extern "C" void opencj_autoStrafeStartTurnRate(AutoStrafeTurnController *controller, float rate,
@@ -651,8 +747,10 @@ extern "C" void opencj_autoStrafeStartTurnRate(AutoStrafeTurnController *control
     controller->sentCount = 1;
     controller->sentSendTimes[0] = nowMs;
     controller->sentRates[0] = rate;
-    controller->applyDelayMs = SERVER_FRAME_MS;
-    controller->lastSendTime = nowMs;
+    controller->applyDelayMs = INITIAL_APPLY_DELAY_MS;
+    // The first new rate may go at once: the start menu was an earlier
+    // reliable command, which a later one cannot overtake.
+    controller->lastSendTime = nowMs - MIN_TURN_RATE_SEND_INTERVAL_MS;
 }
 
 extern "C" bool opencj_autoStrafeUpdateTurnRate(AutoStrafeTurnController *controller,
@@ -835,17 +933,9 @@ extern "C" void opencj_autoStrafeSetClientTurn(int clientNum, bool clientTurns)
     opencj_autoStrafeResetView(clientNum);
     AutoStrafeClient &state = autoStrafeClients[clientNum];
     state.clientTurns = clientTurns;
-    // A client's apply delay barely changes between jumps, so a delay learned
-    // in an earlier jump is kept.
-    float learnedDelayMs = state.turnController.applyDelayMs;
-    int learnedSamples = state.turnController.applyDelaySamples;
-    // The client mod's start menu sets cl_yawspeed to 0.
-    opencj_autoStrafeStartTurnRate(&state.turnController, 0, svs.time);
-    if (learnedSamples > 0)
-    {
-        state.turnController.applyDelayMs = learnedDelayMs;
-        state.turnController.applyDelaySamples = learnedSamples;
-    }
+    // Started by the next command, in its clock (steerClientTurn).
+    state.turnControllerPending = clientTurns;
+    state.turnController.unresponsive = false;
 }
 
 extern "C" bool opencj_autoStrafeIsClientTurn(int clientNum)

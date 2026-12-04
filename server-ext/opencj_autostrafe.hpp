@@ -22,10 +22,11 @@ enum AutoStrafeSide
 
 // Client turning: the client turns its own view every frame at cl_yawspeed
 // degrees per second (negative turns right) while the client mod holds +left.
-// A rate sent now leaves with the next snapshot; it shows in the client's
-// commands some time later, which depends on the client's clock and is learned
-// from the commands themselves: with the mouse's yaw off, the view change
-// between two commands is the client's turn rate.
+// A rate leaves at once with its own snapshot, sent while the command that
+// caused it is processed; it shows in the client's commands some time later,
+// about a ping, which is learned from the commands themselves: with the
+// mouse's yaw off, the view change between two commands is the client's turn
+// rate. All times are command times (the client's clock).
 static const int AUTOSTRAFE_TURN_HISTORY = 16;
 struct AutoStrafeTurnController
 {
@@ -35,8 +36,8 @@ struct AutoStrafeTurnController
     int sentSendTimes[AUTOSTRAFE_TURN_HISTORY];
     float sentRates[AUTOSTRAFE_TURN_HISTORY];
     int lastSendTime;
-    // From a rate's send time (server clock) to the command time from which the
-    // client turns at it (client clock).
+    // From the command time a rate was sent at to the command time from which
+    // the client turns at it.
     float applyDelayMs;
     int applyDelaySamples;
     // A sent rate never showed in the commands: the client does not turn.
@@ -44,6 +45,8 @@ struct AutoStrafeTurnController
     bool hasLastCommand;
     int lastCommandTime;
     float lastViewYawDegrees;
+    // The interval up to the last command was turned wholly at sentRates[0].
+    bool showedCurrentRate;
     bool hasTarget;
     int targetSide;
     float targetYawDegrees;
@@ -107,17 +110,18 @@ extern "C"
     void opencj_autoStrafeSetClientTurn(int clientNum, bool clientTurns);
     bool opencj_autoStrafeIsClientTurn(int clientNum);
 
-    // Starts a controller for a client whose cl_yawspeed is rate. The first new
-    // rate waits a server frame, so it cannot overtake the start menu.
+    // Starts a controller for a client whose cl_yawspeed is rate, at command time
+    // nowMs. The first new rate may be sent at once.
     void opencj_autoStrafeStartTurnRate(AutoStrafeTurnController *controller, float rate, int nowMs);
 
     // The cl_yawspeed for the view to follow the target. hasTarget false asks
     // for no turning. viewYawDegrees is the view of the command made at
-    // commandTime; nowMs is the server time of the frame being processed, whose
-    // next snapshot would carry a new rate. Returns true with *rateToSend when a
+    // commandTime. Returns true with *rateToSend when a
     // new rate should be sent; after sending it, call
     // opencj_autoStrafeMarkTurnRateSent. Sets controller->unresponsive when the
-    // client's view does not follow. Pure apart from *controller.
+    // client's view does not follow. nowMs is the command time the rate would
+    // be sent at (each rate leaves with its own snapshot). Pure apart from
+    // *controller.
     bool opencj_autoStrafeUpdateTurnRate(AutoStrafeTurnController *controller, bool hasTarget,
                                          int side, float targetYawDegrees, float viewYawDegrees,
                                          int commandTime, int nowMs, float *rateToSend);
