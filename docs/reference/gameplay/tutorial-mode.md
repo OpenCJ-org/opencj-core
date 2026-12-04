@@ -163,15 +163,19 @@ chooses the FPS, with no setting of its own.
   save the player's `m_yaw` and `cl_yawspeed` in archived dvars, set `m_yaw 0`
   (the mouse no longer turns left or right; looking up and down still works)
   and hold `+left`. The server then sets `cl_yawspeed` to the target's own
-  turn rate plus a correction with a 70 ms time constant (at most 400 degrees
-  per second, at most one change per 25 ms), aimed at where the target will
-  be when the change takes effect. Each change is sent with its own snapshot
-  as soon as the command that caused it is read, so it arrives about a ping
-  after that command. The exact delay depends on the client's clock and the
-  network; the server learns it from the commands, where the view's change
-  between two commands is the client's turn rate, and keeps it for later
-  jumps. It finds which sent rate a command shows by its value, in the order
-  sent, and considers a rate only from shortly before it can be due. On landing
+  turn rate plus a correction with a 100 ms time constant (at most 400
+  degrees per second), aimed at where the target will be when the change
+  takes effect. A client acts on a new `cl_yawspeed` only when its clock
+  reaches the next snapshot time, so rates take effect every 50 ms at a fixed
+  phase (every change in the demos `mismatch` and `mismatch2` did). The
+  server learns that phase and how long before a snapshot time a rate must be
+  sent from the commands, where the view's change between two commands is the
+  client's turn rate, then plans one rate per snapshot time, sent with the last
+  command that still reaches it in its own snapshot. It finds which sent rate
+  a command shows by its value, in the order sent, and learns timing only from
+  rates that differ clearly from the others; until the phase is known it sends
+  one clearly different rate at a time. What it learned is kept for later
+  jumps. On landing
   the server sends `cl_yawspeed 0` and the stop commands give the player's own
   values back. Every connection runs the restore once, which repairs a game
   closed in the air. The client reports its state in userinfo `opencj_turn`
@@ -188,19 +192,23 @@ chooses the FPS, with no setting of its own.
   run mode, not at the next 50 ms check. It never applies outside tutorial runs.
 
 Limits: the server learns of a key switch half a ping late, and a new turn rate
-reaches the client half a ping after that, so after W+A to W+D the view keeps
-its old turn for about a ping before it swings. Before 2026-12-04 a rate waited
-for the next regular snapshot (0-50 ms) or left early with an AutoFPS
-snapshot, and the server matched rates to commands by their expected time;
-under that varying delay the view overshot side switches by up to about 12
-degrees in play (demo `mismatch`, `mp_mystic_v3`). The
+reaches the client half a ping after that and takes effect at its next
+snapshot time, so after W+A to W+D the view keeps its old turn for about a
+ping plus up to 50 ms before it swings. Until 2026-12-04 the server assumed a
+rate took effect a fixed delay after it was sent; since it really takes effect
+only at the client's next snapshot time, the view overshot side switches,
+stopped and turned back (demos `mismatch` and `mismatch2`, `mp_mystic_v3`;
+25-30 degrees in the simulation of that controller). The
 server's own choice never turns the view against the held keys (engine test).
-In the engine simulation, with pings up to 150 ms and clients acting on a rate
-40 ms early to 60 ms late, a client stays within a degree of the target once a
-change has settled and a side switch does not overshoot; with each rate
-delayed by up to 20 ms more at random (network jitter), the view stays within
-about 2-3 degrees and overshoots a switch by under 2; at 40 ms of jitter it
-stays within about 10 degrees. Client turning
+In the engine simulation (rates taking effect at 50 ms snapshot times, pings
+up to 150 ms, clients acting on a rate 40 ms early to 60 ms late) a side
+switch does not overshoot, and the view is within about 5 degrees of the
+target 300 ms after a change and closes in from there; with each rate delayed
+by up to 20 ms more at random (network jitter) a switch overshoots by up to
+about 4 degrees, at 40 ms by up to about 15. The handover at takeoff (the
+server turns the view through `delta_angles` until the client reports
+`opencj_turn` 2, about 100-200 ms) still shows snapshot steps and a short
+pause. Client turning
 also lets the client's own prediction see the server's view. Opening the
 client command menu in the air and `+left` from the console are not yet
 checked with a real client. The server-turned fallback moves the camera in

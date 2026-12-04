@@ -52,6 +52,22 @@ struct AutoStrafeTurnController
     float targetYawDegrees;
     int targetCommandTime;
     float targetRateDegreesPerSecond;
+    // A client acts on a new rate only when its clock reaches the next
+    // snapshot's time, so rates take effect at slot starts: every slotMs (one
+    // server frame) at slotPhaseMs, learned from the commands. Once the phase
+    // is known, each rate is planned for one slot start (sentSlotStarts) and
+    // sent with the last command made at least slotLeadMs before it.
+    int slotMs;
+    bool hasSlotPhase;
+    float slotPhaseMs;
+    float slotLeadMs;
+    bool sentOnSlot[AUTOSTRAFE_TURN_HISTORY];
+    int sentSlotStarts[AUTOSTRAFE_TURN_HISTORY];
+    bool hasPlannedSlot;
+    int plannedSlotStart;
+    bool hasLastSlotStart;
+    int lastSlotStart;
+    int commandIntervalMs;
 };
 
 extern "C"
@@ -111,7 +127,9 @@ extern "C"
     bool opencj_autoStrafeIsClientTurn(int clientNum);
 
     // Starts a controller for a client whose cl_yawspeed is rate, at command time
-    // nowMs. The first new rate may be sent at once.
+    // nowMs, with 50 ms slots. The first new rate may be sent at once. The caller
+    // may then set slotMs to its server frame and slotLeadMs and applyDelayMs
+    // from what it knows of the client.
     void opencj_autoStrafeStartTurnRate(AutoStrafeTurnController *controller, float rate, int nowMs);
 
     // The cl_yawspeed for the view to follow the target. hasTarget false asks
