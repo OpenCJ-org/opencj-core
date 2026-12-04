@@ -614,11 +614,34 @@ checkLoadedGraphRoutes()
     sharedNext = openCJ\checkpoints::filterOutBrothers(sharedStart.childs);
     check(sharedStart.childs.size == 2 && sharedNext.size == 1,
           "both alternative areas resolve to one next checkpoint group");
-    check(sharedNext[0].childs.size == 2 && sharedNext[0].contactAreas.size == 2,
+    check(sharedNext[0].childs.size == 2 && openCJ\checkpoints::getContactAreas(sharedNext[0]).size == 2,
           "shared group retains its two branch finishes and two contact areas");
     check(sharedStart.endCheckpoints.size == 2 &&
           !isDefined(openCJ\checkpoints::getRouteNameForCheckpoint(sharedStart)),
           "shared opening keeps both reachable routes without choosing one");
+    check(graphHasNoSelfReferences(),
+          "no checkpoint lists itself, so a replaced graph can be freed");
+}
+
+// Script structs are freed by reference count only; a checkpoint that refers to itself
+// keeps the whole replaced graph alive after every publication.
+graphHasNoSelfReferences()
+{
+    checkpoints = openCJ\checkpoints::getAllCheckpoints();
+    for (i = 0; i < checkpoints.size; i++)
+    {
+        checkpoint = checkpoints[i];
+        if (isDefined(checkpoint.contactAreas))
+        {
+            return false;
+        }
+        if (isDefined(checkpoint.endCheckpoints) &&
+            openCJ\util::isInArray(checkpoint, checkpoint.endCheckpoints))
+        {
+            return false;
+        }
+    }
+    return true;
 }
 
 // Corrupt only the fixture's returned row; the stored synthetic graph remains unchanged.

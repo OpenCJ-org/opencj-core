@@ -103,6 +103,9 @@ onInit()
         {
             checkpoints[i] = decodeCheckpointRow(checkpointRows[i]);
         }
+        // Release the raw rows before building the rest of the graph; on large maps they
+        // hold thousands of script variables while the previous graph is still alive.
+        checkpointRows = undefined;
         linkCheckpointChildren(checkpoints);
         if(!resolveCheckpointBrothers(checkpoints))
         {
@@ -258,6 +261,9 @@ resolveCheckpointBrothers(checkpoints)
 }
 
 // Walk back from each finish to record reachable routes and distances to a finish.
+// A finish does not list itself; getEndCheckpoints answers for leaves. A checkpoint that
+// referenced itself would form a cycle, and the script engine frees structs only by
+// reference count, so every reload would leak the replaced graph.
 annotateRouteEndpoints()
 {
     finishCheckpoints = getAllEndCheckpoints();
@@ -272,7 +278,6 @@ annotateRouteEndpoints()
         finish = finishCheckpoints[i];
         frontier = [];
         frontier[0] = finish;
-        finish.endCheckpoints[finish.endCheckpoints.size] = finish;
         finish.checkpointsTillEnd = 0;
         visited = finishCheckpoints;
         distanceFromFinish = 0;
@@ -353,6 +358,7 @@ captureCheckpointGraph()
     previousGraph.checkpoints = level.checkpoints_checkpoints;
     previousGraph.routes = level.checkpointRoutes;
     previousGraph.routeEnders = level.routeEnders;
+    previousGraph.contactAreas = level.checkpointContactAreas;
     return previousGraph;
 }
 
@@ -364,6 +370,7 @@ restoreCheckpointGraph(previousGraph)
         level.checkpoints_checkpoints = previousGraph.checkpoints;
         level.checkpointRoutes = previousGraph.routes;
         level.routeEnders = previousGraph.routeEnders;
+        level.checkpointContactAreas = previousGraph.contactAreas;
         return;
     }
 
@@ -378,6 +385,7 @@ restoreCheckpointGraph(previousGraph)
     level.checkpoints_checkpoints = [];
     level.checkpointRoutes = [];
     level.routeEnders = [];
+    level.checkpointContactAreas = [];
 }
 
 _parseRoutesAndFixUnnamedRoutes()
@@ -1293,13 +1301,13 @@ contactReady(checkpoint, grounded, nowMs, velocity)
     return nowMs - contact.startedMs >= requiredContactMs;
 }
 
-// Cache alternative groups once when loading the graph, not every player tick.
+// Cache alternative groups once when loading the graph, not every player tick. The table is
+// keyed by the group leader's ID and lives on level rather than on the leader, because
+// leader -> alternative -> bigBrother -> leader would be a reference cycle that keeps every
+// replaced graph alive.
 linkContactAreas(checkpoints)
 {
-    for (i = 0; i < checkpoints.size; i++)
-    {
-        checkpoints[i].contactAreas = [];
-    }
+    level.checkpointContactAreas = [];
     for (i = 0; i < checkpoints.size; i++)
     {
         checkpoint = checkpoints[i];
@@ -1308,8 +1316,24 @@ linkContactAreas(checkpoints)
         {
             groupLeader = checkpoint.bigBrother;
         }
-        groupLeader.contactAreas[groupLeader.contactAreas.size] = checkpoint;
+        if (!isDefined(level.checkpointContactAreas[groupLeader.id]))
+        {
+            level.checkpointContactAreas[groupLeader.id] = [];
+        }
+        groupAreaCount = level.checkpointContactAreas[groupLeader.id].size;
+        level.checkpointContactAreas[groupLeader.id][groupAreaCount] = checkpoint;
     }
+}
+
+// Areas that count as touching the checkpoint group led by groupLeader, or undefined
+// when the loaded graph has no table for it.
+getContactAreas(groupLeader)
+{
+    if (!isDefined(level.checkpointContactAreas) || !isDefined(groupLeader.id))
+    {
+        return undefined;
+    }
+    return level.checkpointContactAreas[groupLeader.id];
 }
 
 touchesArea(checkpoint, grounded, groundEntity)
@@ -1347,13 +1371,14 @@ touchesCheckpointGroup(checkpoint, grounded, groundEntity)
     {
         groupLeader = checkpoint.bigBrother;
     }
-    if (!isDefined(groupLeader.contactAreas))
+    contactAreas = getContactAreas(groupLeader);
+    if (!isDefined(contactAreas))
     {
         return self touchesArea(checkpoint, grounded, groundEntity);
     }
-    for (i = 0; i < groupLeader.contactAreas.size; i++)
+    for (i = 0; i < contactAreas.size; i++)
     {
-        if (self touchesArea(groupLeader.contactAreas[i], grounded, groundEntity))
+        if (self touchesArea(contactAreas[i], grounded, groundEntity))
         {
             return true;
         }
