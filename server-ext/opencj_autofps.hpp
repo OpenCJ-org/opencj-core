@@ -16,6 +16,16 @@ struct AutoFpsOpeningPhase
     float turnExtremeYawRadians;
 };
 
+// How predictions find the wish direction of a command's movement keys.
+enum AutoFpsSteering
+{
+    // The keys relative to the player's view and its recent turning.
+    AUTO_FPS_STEERING_VIEW = 0,
+    // Tutorial autostrafe's choice for W+A and W+D in every predicted frame
+    // (opencj_autostrafe.hpp); other keys still follow the view.
+    AUTO_FPS_STEERING_AUTOSTRAFE = 1,
+};
+
 // Pure controller state, independent of client slots and network delivery. Zero
 // initialization is valid; reset it whenever tutorial control starts or stops.
 struct AutoFpsController
@@ -65,10 +75,13 @@ extern "C"
     // reversal, bounce or landing. Positive gaps and mid-jump activation preserve
     // the arc. RPG rise and necessary target
     // height remain explicit exceptions. inPushRise is set by the RPG observer.
+    // With autostrafe steering, W+A and W+D predictions use autostrafe's wish
+    // direction and the view's turning is not treated as the player's steering.
     int opencj_autoFpsUpdateController(AutoFpsController *controller,
                                       const playerState_t *playerState,
                                       const usercmd_t *movementCommand,
-                                      int switchLeadMs, const float *target);
+                                      int switchLeadMs, const float *target,
+                                      AutoFpsSteering steering);
 
     // True when a command ended rising, at least 50 units/s faster upward than the
     // previous command ended. Such a gain is a bounce or a push.

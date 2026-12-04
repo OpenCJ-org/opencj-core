@@ -54,6 +54,8 @@
 {"notifyAutoFPSRPGFired", Gsc_AutoFps_NotifyRPGFired, 0},
 {"setAutoFPSTarget", Gsc_AutoFps_SetTarget, 0},
 {"clearAutoFPSTarget", Gsc_AutoFps_ClearTarget, 0},
+{"setAutoStrafeEnabled", Gsc_AutoStrafe_SetEnabled, 0},
+{"isAutoStrafeEnabled", Gsc_AutoStrafe_IsEnabled, 0},
 #endif
 {"clearfpsfilter", Gsc_Player_ClearFPSFilter, 0},
 {"resetfastframereports", Gsc_Player_ResetFastFrameReports, 0},

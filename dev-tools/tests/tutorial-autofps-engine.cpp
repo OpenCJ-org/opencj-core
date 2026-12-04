@@ -266,7 +266,8 @@ static int updateController(AutoFpsController &controller, playerState_t &state,
 {
     state.commandTime = commandTime;
     command.serverTime = commandTime;
-    return opencj_autoFpsUpdateController(&controller, &state, &command, deliveryLeadMs, target);
+    return opencj_autoFpsUpdateController(&controller, &state, &command, deliveryLeadMs, target,
+                                          AUTO_FPS_STEERING_VIEW);
 }
 
 static void checkDirectionalChoices()
@@ -606,7 +607,8 @@ static void checkSameKeyBrakingTurns()
             {
                 collisionFree = stepOraclePlayer(turning, previous, 3, turnedYaw, false,
                                                    rightMove) && collisionFree;
-                chosen = opencj_autoFpsUpdateController(&controller, &turning, &previous, 0, NULL);
+                chosen = opencj_autoFpsUpdateController(&controller, &turning, &previous, 0, NULL,
+                                                        AUTO_FPS_STEERING_VIEW);
                 kept333 = kept333 && chosen == 333;
             }
             check(kept333, "held steering stays on 333 while crossing the velocity axis", int(kept333));
