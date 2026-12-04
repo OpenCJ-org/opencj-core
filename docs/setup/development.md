@@ -138,6 +138,18 @@ Source and asset directories remain bind mounts. The development containers
 use container UID 0 on Windows to write the Linux volume; no Windows
 administrator account or OpenCJ service is created.
 
+## Development admin access
+
+The development launcher sets `opencj_environment` to `development` after loading
+its config. To skip repeated code entry for a trusted development installation,
+put `set opencj_dev_admins "<accountID>:<installationID>"` in the ignored
+`opencj-dev.cfg` (separate additional pairs with spaces), then restart development.
+Verify each pair from a successful admin-code unlock. No permissions are granted:
+the account must already hold them. Other installations and public servers still
+require their normal code. Keep this list private and out of shared configurations.
+See [permissions](../reference/permissions.md#development-auto-unlock) for removal
+and map-change behavior.
+
 ## Daily commands
 
 Run from `dev-tools`, using `python3` on Linux or `python` on Windows:

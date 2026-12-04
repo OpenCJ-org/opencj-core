@@ -82,12 +82,19 @@ Checkpoint connections run from center to center.
    point under your crosshair instead; select corners around the perimeter.
 3. Use `!cp confirm` (Num Enter) to keep the checkpoint. It stays selected for
    further property or geometry edits, including after `!cp insert` or `!cp presert`.
-   While browsing a confirmed checkpoint, Fire or Detect starts the next checkpoint
-   after the route's last confirmed one. Use `!cp edit <number>` or `!cp replace`
+   While browsing a confirmed checkpoint, Fire on an unassigned platform or standing
+   Detect starts the next checkpoint after the route's last confirmed one. A pistol
+   shot hitting a unique area already in this draft selects its checkpoint and
+   alternative, including from an empty new slot. It does not create a duplicate.
+   Use `!cp edit <number>` or `!cp replace`
    to edit an existing area; Detect then changes that checkpoint instead. Unapplied
    property/geometry edits also keep Detect on the current checkpoint. Cycling
    alternatives only browses them. Right-click still adds an alternative to the
    selected checkpoint. A missed detection never changes the selection.
+   Pending changes or insertions block automatic shot navigation; confirm or undo
+   them first. Explicit Edit and clearing all areas keep shooting in replacement
+   mode. Overlapping areas require explicit selection. Shooting never opens
+   another route; existing overlap warnings remain available.
 4. At the last landing, use `!cp finish` **before** confirming it.
 5. Use `!cpc test` to follow the confirmed route. It reports each landing and
    out-of-order areas. `!cpc test` again returns to editing.
@@ -115,7 +122,7 @@ Additional commands:
 
 | Command | Behavior |
 | --- | --- |
-| `!cp select 3` | Select checkpoint 3 for browsing and properties; Fire/Detect starts a new checkpoint while it is unchanged. A nonexistent checkpoint reports an error without changing the selection |
+| `!cp select 3` | Select checkpoint 3 for browsing and properties; Standing Detect or a shot at an unassigned platform starts a new checkpoint while it is unchanged. Shooting an existing area selects it. A nonexistent checkpoint reports an error without changing the selection |
 | `!cp edit 3` | Explicitly edit checkpoint 3; Fire/Detect replaces its selected area. Confirm applies the edit and returns to browsing. Editing the already selected checkpoint keeps its active alternative |
 | `!cp new` | Start a new checkpoint after the last confirmed one |
 | `!cp select next` / `!cp select prev` | Cycle forward/backward through confirmed checkpoints; `previous` also works. From the empty next slot, Next selects the first and Prev the last. Selection changes the preview, not your position |

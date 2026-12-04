@@ -50,5 +50,6 @@ exec /workspace/cod4x-server/bin/cod4x18_dedrun \
     +set developer 1 \
     +set g_gametype cj \
     +exec opencj-dev.cfg \
+    +set opencj_environment development \
     +set sv_timeout 1800 \
     +map "$START_MAP"
