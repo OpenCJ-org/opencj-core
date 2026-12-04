@@ -28,6 +28,23 @@ clock nudges a second, see [server-timing](server-timing.md).
 (code-derived). Speed mode also sends the client a `g_speed` value for its
 own prediction.
 
+## Noclip and UFO travel
+
+`server-gsc/opencj/noclip.gsc` moves a linked script origin every 50 ms; this is
+scripted travel, not ordinary `Pmove` acceleration. `!noclip [speed]` and
+`!ufo [speed]` keep their existing base speeds and 10-120 command limit. Crouch input
+scales that speed to 10%; Sprint input scales it to 8x; Crouch wins if both are
+active. Aim has no speed effect. Releasing directional input stops displacement
+on the next update, without added acceleration or inertia.
+
+`isCrouching()` reads the native usercmd crouch bit, and `sprintButtonPressed()`
+reads its sprint bit; these do not require a successful grounded stance/sprint
+transition while the player is linked. A toggle-crouch bind still sends crouch
+until toggled off; hold-crouch gives hold-to-slow behavior. The mod
+does not change bindings. Enabling noclip still marks assisted travel and pauses
+normal scoring; changing or releasing modifiers never resumes a run. See the
+[checkpoint editor](../../../../docs/reference/checkpoints/editor.md) for CPC travel.
+
 ## FPS modes and detection
 
 Maintained reference: [FPS modes](../../../../docs/reference/gameplay/fps-modes.md).

@@ -381,12 +381,13 @@
     {
       "id": "movement-engine",
       "category": "integration",
-      "description": "Aim teleport, measurement, moon boost and FPS history. Delayed equipment or FPS-registration replies cannot undo a later spectator request or supersede a newer spawn. The moon runner uses the shared isolated-server harness and reports script/engine hashes. Moon reset contacts queue immediately and cannot schedule a stale load after another player action; non-player and dead actors are rejected. Measurement uses the shared runner, current engine selection and an actual spawnpoint on the selected map.",
+      "description": "Aim teleport, measurement, moon boost and FPS history. Delayed equipment or FPS-registration replies cannot undo a later spectator request or supersede a newer spawn. The moon runner uses the shared isolated-server harness and reports script/engine hashes. Moon reset contacts queue immediately and cannot schedule a stale load after another player action; non-player and dead actors are rejected. Measurement uses the shared runner, current engine selection and an actual spawnpoint on the selected map. Noclip uses real bot inputs to check linked-origin displacement at normal, Crouch and Sprint speeds, modifier release and priority, Aim neutrality, UFO scaling and assisted-travel lifecycle guards.",
       "requires": "Initialized Compose, matching engine, game/compiled mod and relevant maps; FPS history compiles a plugin. Aim-teleport coordinates require mp_dark.",
       "effects": "Isolated fixture servers, synthetic players and private logs; no gameplay database.",
       "files": [
         "dev-tools/tests/run-aim-teleport-smoke.py",
         "dev-tools/tests/aim-teleport.gsc",
+        "dev-tools/tests/noclip-controls.gsc",
         "dev-tools/tests/run-measure-smoke.py",
         "dev-tools/tests/measure.gsc",
         "dev-tools/tests/run-moon-boost-smoke.py",
@@ -397,6 +398,7 @@
       ],
       "commands": [
         "python3 -B dev-tools/tests/run-aim-teleport-smoke.py mp_dark",
+        "python3 -B dev-tools/tests/gsc_fixture.py mp_killhouse --fixture dev-tools/tests/noclip-controls.gsc --completion-marker \"NOCLIP COMPLETE\"",
         "python3 -B dev-tools/tests/run-measure-smoke.py mp_killhouse",
         "python3 -B dev-tools/tests/run-moon-boost-smoke.py",
         "python3 -B dev-tools/tests/run-fps-history-smoke.py mp_killhouse"
