@@ -67,6 +67,13 @@ main()
     check(replacement.double &&replacement.allowEle && !replacement.allowSave &&
               !replacement.onGround,
           "requirements preserved");
+    check(editor.cpc.selected == 1 && sameCorners(editor.cpc.draft.points, replacement.points) &&
+              !openCJ\checkpointNetwork::pendingEdit(editor.cpc),
+          "Apply keeps the edited middle checkpoint selected with no pending work");
+    editor openCJ\checkpointCreation::_action("double");
+    check(!editor.cpc.draft.double && editor.cpc.selected == 1 && editor.cpc.rows[2] == followingRow,
+          "property changes after Apply still target the middle checkpoint");
+    editor openCJ\checkpointCreation::_action("undo");
     editor openCJ\checkpointCreation::_action("undo");
     check(editor.cpc.rows[1] == originalMiddleRow && editor.cpc.selected == 1,
           "Undo Apply restores original linked checkpoint");
@@ -86,6 +93,8 @@ main()
     check(editor.cpc.rows.size == 2 && editor.cpc.rows[0] == precedingRow &&
               editor.cpc.rows[1] == followingRow,
           "Discard deletes selected middle checkpoint and retains finish");
+    check(editor.cpc.selected == 0 && sameCorners(editor.cpc.draft.points, startCheckpoint.points),
+          "Discard selects the deleted checkpoint's predecessor");
     replacement = openCJ\checkpointCreation::_decode(editor.cpc.rows[1]);
     check(replacement.finish, "finish marker survives selected discard");
     editor openCJ\checkpointCreation::_action("undo");
@@ -105,8 +114,65 @@ main()
     check(editor.cpc.rows.size == 3 && editor.cpc.rows[2] == followingRow &&
               editor.cpc.draft.points.size == 0,
           "Discard new geometry preserves finish");
+    checkDeletionSelection(editor);
     checkSelectionErrors();
     printf("REPLACEMENT SELFTEST COMPLETE failures=" + level.replacementFailures + "\n");
+}
+
+// Exercise the first, middle, last and sole row, plus Delete-last from New.
+checkDeletionSelection(editor)
+{
+    for (deletedIndex = 0; deletedIndex < 3; deletedIndex++)
+    {
+        editor.cpc.rows = [];
+        for (i = 0; i < 3; i++)
+        {
+            checkpoint = area(i * 200);
+            checkpoint.double = i == 1;
+            checkpoint.finish = i == 2;
+            editor.cpc.rows[i] = openCJ\checkpointCreation::_encode(checkpoint);
+        }
+        editor.cpc.selected = deletedIndex;
+        editor.cpc.draft = openCJ\checkpointCreation::_decode(editor.cpc.rows[deletedIndex]);
+        editor openCJ\checkpointCreation::_action("delete");
+        expectedIndex = max(0, deletedIndex - 1);
+        expectedX = expectedIndex * 200;
+        if (deletedIndex == 0)
+        {
+            expectedX = 200;
+        }
+        check(editor.cpc.rows.size == 2 && editor.cpc.selected == expectedIndex &&
+              sameCorners(editor.cpc.draft.points, area(expectedX).points) &&
+              editor.cpc.draft.double == (expectedX == 200),
+              "delete row " + (deletedIndex + 1) + " selects predecessor or first fallback with properties");
+        suffix = ".a";
+        if (editor.cpc.revision % 2)
+        {
+            suffix = ".b";
+        }
+        restored = openCJ\checkpointCreation::_read(editor.cpc.path + suffix, editor.cpc.route);
+        check(isDefined(restored) && restored.selected == expectedIndex &&
+              sameCorners(restored.draft.points, area(expectedX).points),
+              "deletion selection survives reload for row " + (deletedIndex + 1));
+        editor openCJ\checkpointCreation::_action("undo");
+        check(editor.cpc.rows.size == 3 && editor.cpc.selected == deletedIndex &&
+              sameCorners(editor.cpc.draft.points, area(deletedIndex * 200).points),
+              "Undo deletion restores original selection for row " + (deletedIndex + 1));
+    }
+    editor openCJ\checkpointCreation::_action("new");
+    editor openCJ\checkpointCreation::_action("discard");
+    check(editor.cpc.rows.size == 2 && editor.cpc.selected == 1 && editor.cpc.draft.double,
+          "Delete-last from empty New selects the remaining predecessor");
+    editor.cpc.rows = [];
+    editor.cpc.rows[0] = openCJ\checkpointCreation::_encode(area(0));
+    editor.cpc.selected = 0;
+    editor.cpc.draft = area(0);
+    editor openCJ\checkpointCreation::_action("delete");
+    check(editor.cpc.rows.size == 0 && editor.cpc.selected == 0 && editor.cpc.draft.points.size == 0,
+          "deleting the only checkpoint leaves an empty first slot");
+    editor openCJ\checkpointCreation::_action("undo");
+    check(editor.cpc.rows.size == 1 && editor.cpc.selected == 0 && editor.cpc.draft.points.size == 4,
+          "Undo sole deletion restores its checkpoint selection");
 }
 
 area(x)

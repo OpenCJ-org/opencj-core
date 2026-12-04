@@ -105,11 +105,17 @@ static flat/sloped collision, airborne selection, alternatives, confirmation,
 properties, undo, draft reload, standing detection and unavailable-editor guards.
 `mp_qube` checks stable moving-platform references and alternative restrictions.
 Button edge cases use explicit held states and native bot usercmd inputs through
-the actual polling loop, including held inputs during database work, Use + Fire
-and cancellation on close. This does not establish physical mouse timing or
+the actual polling loop, including pistol-only Fire, RPG rejection, held Fire
+across weapon switching, configured pistol loadouts, Aim while holding an RPG,
+held inputs during database work, Use + Fire and cancellation on close. This does not establish physical mouse timing or
 human-client rendering.
 The shared GSC harness accepts `--binary` and `--scripts` for the exact release.
 Only isolated synthetic accounts and private fixture drafts are used.
+The insertion and replacement fixtures also check retained selection after
+Confirm/Apply, before/after insertion, deletion at every route position,
+predecessor selection with properties, Undo and draft reload. The panel fixture
+checks that a retained finish still offers editing and finalization within the
+HUD text limit.
 
 The `checkpoint-commands.gsc` fixture in `checkpoint-engine` executes the real
 command registry, checkpoint selection, forward/backward alternative cycling,

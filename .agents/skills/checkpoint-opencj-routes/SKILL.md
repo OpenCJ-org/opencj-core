@@ -83,10 +83,13 @@ selection without teleporting. `!cp area next|prev|previous` cycles alternatives
 within that checkpoint; plain `!cp area` cycles forward. Existing `!cp next`/`!cp previous` binds still work.
 
 CPC supports both standing detection (Num 0 / `!cp detect`) and crosshair
-selection while flying: Fire selects a platform top, Aim/right-click adds the
-aimed alternative, and Num Enter confirms. Static walls/undersides are rejected;
+selection while flying: pistol Fire selects a platform top (RPG Fire does not).
+Aim/right-click adds the aimed alternative, and Num Enter confirms. Static walls/undersides are rejected;
 moving platforms retain their whole-platform references. Inspect the outline and
 edit the usual properties before confirming. A miss does not change the selection.
+Confirm keeps that checkpoint selected, including inserted checkpoints; use
+`!cp new` to append another. Deletion selects the predecessor, or the new first
+checkpoint when deleting the first. Deleting the only checkpoint leaves an empty slot.
 
 Use the existing editor/draft format and publisher. Do not insert checkpoint
 SQL directly, fabricate competitive runs, or impersonate a real player's editor

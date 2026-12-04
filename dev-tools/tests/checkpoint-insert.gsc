@@ -74,7 +74,8 @@ checkInsertAfterAndUndo(editor, original)
         suffix = ".b";
     }
     restoredDraft = openCJ\checkpointCreation::_read("insert-test" + suffix, "test");
-    check(isDefined(restoredDraft) && restoredDraft.insertAfter == 0 && restoredDraft.draft.points[0][0] == 100 &&
+    check(isDefined(restoredDraft) && restoredDraft.insertAfter == 0 &&
+              openCJ\checkpointArea::contains(restoredDraft.draft.points, (110, 10, 0), true) &&
               restoredDraft.savedPosition.angles[1] == 90,
           "insertion geometry and manual travel save both roundtrip");
     check(!(editor openCJ\checkpointPublish::publish()),
@@ -83,11 +84,20 @@ checkInsertAfterAndUndo(editor, original)
     check(editor.cpc.rows.size == 4 && editor.cpc.rows[0] == original.startRow && editor.cpc.rows[2] == original.middleRow &&
               editor.cpc.rows[3] == original.finishRow,
           "confirm shifts suffix intact including properties and alternatives");
-    check(!isDefined(editor.cpc.insertAfter) && editor.cpc.selected == editor.cpc.rows.size &&
-              editor.cpc.draft.points.size == 0,
-          "confirm insertion returns to empty new-checkpoint state");
-    check(openCJ\checkpointCreation::nextPreviewIndex(editor.cpc) > editor.cpc.rows.size,
-          "confirmed insertion leaves no editing neighbor selection");
+    check(!isDefined(editor.cpc.insertAfter) && editor.cpc.selected == 1 &&
+              openCJ\checkpointArea::contains(editor.cpc.draft.points, (110, 10, 0), true),
+          "confirm insertion retains the inserted checkpoint and geometry");
+    check(openCJ\checkpointCreation::nextPreviewIndex(editor.cpc) == 2,
+          "confirmed insertion previews its actual successor");
+    restoredDraft = openCJ\checkpointCreation::_read("insert-test.a", "test");
+    if(editor.cpc.revision % 2)
+    {
+        restoredDraft = openCJ\checkpointCreation::_read("insert-test.b", "test");
+    }
+    check(isDefined(restoredDraft) && restoredDraft.selected == 1 &&
+              openCJ\checkpointArea::contains(restoredDraft.draft.points, (110, 10, 0), true) &&
+              !isDefined(restoredDraft.insertAfter),
+          "confirmed insertion selection survives draft reload");
     countAfterFirst = editor.cpc.rows.size;
     editor openCJ\checkpointCreation::_action("confirm");
     check(editor.cpc.rows.size == countAfterFirst && editor.cpc.rows[1] != original.middleRow &&
@@ -144,6 +154,9 @@ checkInsertBefore(editor, original)
     editor openCJ\checkpointCreation::_action("confirm");
     check(editor.cpc.rows.size == 4 && editor.cpc.rows[3] == original.finishRow && editor.cpc.rows[1] == original.middleRow,
           "presert retains finish and earlier checkpoint properties");
+    check(editor.cpc.selected == 2 &&
+              openCJ\checkpointArea::contains(editor.cpc.draft.points, (310, 10, 0), true),
+          "presert before finish retains inserted selection");
     editor openCJ\checkpointCreation::_action("undo");
     editor openCJ\checkpointCreation::_discard();
     editor.cpc.selected = 0;
@@ -163,6 +176,9 @@ checkInsertBefore(editor, original)
     editor openCJ\checkpointCreation::_action("confirm");
     check(editor.cpc.rows.size == 4 && editor.cpc.rows[1] == original.startRow && editor.cpc.rows[2] == original.middleRow,
           "presert shifts all original checkpoints intact");
+    check(editor.cpc.selected == 0 &&
+              openCJ\checkpointArea::contains(editor.cpc.draft.points, (-90, 10, 0), true),
+          "presert before first retains inserted selection");
     editor openCJ\checkpointCreation::_action("undo");
     editor openCJ\checkpointCreation::_discard();
     check(editor.cpc.selected == 0 && editor.cpc.rows[0] == original.startRow,
