@@ -106,8 +106,9 @@ preserve its unique current guidance in the right reference or operations page
 and update its incoming links. Migration files and Git history already record
 implementation chronology; current guides should not become feature changelogs.
 
-Keep reusable accepted decisions, proposals and research in their established
-folders with explicit status and assumptions. Do not treat a proposal, research
+Keep reusable accepted decisions and proposals in their established folders
+with explicit status and assumptions; research belongs in the private tools
+repository. Do not treat a proposal, research
 recommendation or old investigation as implementation approval. A superseded
 decision must point to its replacement and leave the normal setup path. Retain
 compatibility requirements and useful reasons; age alone does not make them
