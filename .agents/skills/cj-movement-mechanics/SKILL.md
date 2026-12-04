@@ -55,7 +55,8 @@ they agree or where a difference is explained.
   time per FPS value, gravity, jump height and air time tables, step-up reach,
   jump rules and cooldown, landing loss, bunny hops, sprint, RPG height maths.
 - [references/strafing.md](references/strafing.md): air acceleration, the
-  rounding step model, measured gain by FPS, speed and heading, best FPS per
+  rounding step model, the rounding-aware best angle of one command (tutorial
+  autostrafe), measured gain by FPS, speed and heading, best FPS per
   situation, strafe styles and why halfbeat helps.
 - [references/surfaces.md](references/surfaces.md): bounces (conditions,
   redirection, height cap, FPS before and after, RPG timing), sliding, edge

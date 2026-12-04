@@ -160,10 +160,10 @@ The rounding consequences are in [strafing](strafing.md) and
 
 | Hook | Where | Purpose |
 | --- | --- | --- |
-| `opencj_airAccelerate` | `PM_AirMove` | halfbeat cap (`server-ext/opencj_movement.cpp`) |
+| `opencj_airAccelerate` | `PM_AirMove` | halfbeat cap (`server-ext/opencj_movement.cpp`); tutorial autostrafe wish direction (`server-ext/opencj_autostrafe.cpp`) |
 | `Ext_IsPlayerAllowedToEle`, `Ext_PlayerNotEle` | `PM_GroundTrace` | elevator permission and detection |
 | `Dirty_GetJumpHeight` | `Jump_GetHeight` | per-player jump height |
 | `opencj_onStartJump` | `Jump_Start` | script callback |
 | `OpenCJ_StickyWallRecovery` | `PM_SlideMove` | wall-sticking fix |
 | `Ext_ApplyRPGPush` | `Weapon_RocketLauncher_Fire` | per-player RPG push |
-| `opencj_onClientMoveCommand` | after each command | bounce detection, ground changes, movement input, fast-frame FPS evidence, auto FPS |
+| `opencj_onClientMoveCommand` | after each command | bounce detection, ground changes, movement input, fast-frame FPS evidence, tutorial autostrafe view turn, auto FPS |
