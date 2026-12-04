@@ -216,6 +216,16 @@ isSkipLoadPending()
 _loadBackAfterSkip()
 {
     self endon("disconnect");
+    // A skipped checkpoint is found inside the engine's movement callback, between
+    // server frames. Loading there teleports the player with a manual Pmove, which
+    // crashes the engine (BG_AnimUpdatePlayerStateConditions), as the mode switch
+    // did. Wait a frame, then load only if the run still needs it.
+    wait 0.05;
+    if (!self isTutorialRun() || self.sessionState != "playing")
+    {
+        self.tutorialSkipLoadPending = false;
+        return;
+    }
     noSavesError = 1;
     loadError = self openCJ\savePosition::canLoadError(0);
     if (loadError == noSavesError)
