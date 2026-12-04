@@ -22,6 +22,7 @@ main()
     checkCheckpointNavigation(editor);
     checkAlternativeNavigation(editor);
     checkEditIntent(editor);
+    checkDeleteAllAreas(editor);
     checkCommandBoundaries(editor);
     checkLifecycle(editor);
     printf("CPC COMMANDS COMPLETE failures=" + level.commandFailures +
@@ -193,6 +194,36 @@ checkEditIntent(editor)
     editor execute("!cp insert");
     check(editor.cpc.insertAfter == 1, "insert command starts after the selected checkpoint");
     editor execute("!cp discard");
+    editor prepareDraft();
+}
+
+checkDeleteAllAreas(editor)
+{
+    editor prepareDraft();
+    editor.cpc.draft.alternatives[0] = area(600);
+    editor.cpc.draft.double = true;
+    editor.cpc.draft.allowEle = true;
+    editor.cpc.rows[0] = openCJ\checkpointCreation::_encode(editor.cpc.draft);
+    editor execute("!cp delete areas");
+    check(editor.cpc.selected == 0 && editor.cpc.rows.size == 3 &&
+          editor.cpc.draft.points.size == 0 && editor.cpc.draft.alternatives.size == 0 &&
+          editor.cpc.draft.double && editor.cpc.draft.allowEle,
+          "delete areas clears all geometry while retaining checkpoint identity and properties");
+    confirmed = openCJ\checkpointCreation::_decode(editor.cpc.rows[0]);
+    check(confirmed.points.size == 4 && confirmed.alternatives.size == 1,
+          "delete areas leaves confirmed geometry intact until replacement is applied");
+    check(!(editor openCJ\checkpointCreation::detectionStartsNewCheckpoint()),
+          "detection after deleting all areas edits the same checkpoint");
+    editor execute("!cp undo");
+    check(editor.cpc.draft.points.size == 4 && editor.cpc.draft.alternatives.size == 1,
+          "one Undo restores all cleared areas");
+    editor execute("!cp new");
+    editor.cpc.draft.points = area(800);
+    editor.cpc.draft.double = true;
+    editor execute("!cp delete areas");
+    check(editor.cpc.selected == 3 && editor.cpc.rows.size == 3 &&
+          editor.cpc.draft.points.size == 0 && editor.cpc.draft.double,
+          "delete areas also clears pending new geometry without resetting properties");
     editor prepareDraft();
 }
 

@@ -37,7 +37,7 @@ commandHelp(commandName)
     }
     return "Edit checkpoints. Usage: !cp select <number|next|prev|previous|last> | detect | " +
            "confirm | new | edit [number|last] | alternative | area [next|prev|previous] | " +
-           "replace | delete [area] | undo | discard | corner | height [units] | " +
+           "replace | delete [area|areas] | undo | discard | corner | height [units] | " +
            "finish | double | ele | os | ground | " +
            "allowsave | insert | postsert | presert. Drafts: !cpc open <route>.";
 }
@@ -83,7 +83,7 @@ commandSyntax(action)
     case "area":
         return "!cp area [next|prev|previous]";
     case "delete":
-        return "!cp delete [area]";
+        return "!cp delete [area|areas]";
     }
     return "!" + commandNamespace(action) + " " + action;
 }
@@ -244,12 +244,20 @@ command(commandArguments)
     }
     if (action == "delete" && commandArguments.size == 2)
     {
-        if (toLower(commandArguments[1]) != "area")
+        areaScope = toLower(commandArguments[1]);
+        if (areaScope == "area")
         {
-            self sendLocalChatMessage("Use !cp delete area for one area, or !cp delete for the whole checkpoint.");
+            action = "deletearea";
+        }
+        else if (areaScope == "areas")
+        {
+            action = "deleteareas";
+        }
+        else
+        {
+            self sendLocalChatMessage("Use !cp delete area, !cp delete areas, or !cp delete for the whole checkpoint.");
             return;
         }
-        action = "deletearea";
     }
     if (action == "height" && commandArguments.size == 2)
     {
@@ -1152,6 +1160,7 @@ _action(action, areaDirection)
         }
         break;
     case "replace":
+    case "deleteareas":
         // Keep the original confirmed row until Apply succeeds. Its index,
         // requirements, incoming link and outgoing link remain unchanged.
         self.cpc.draft.platformRef = undefined;
@@ -2358,7 +2367,9 @@ readyToFinalize(draft)
 previewSelection()
 {
     preview = spawnStruct();
-    preview.checkpoint = self.cpc.draft;
+    // Drawing yields between batches. Keep geometry independent of live area
+    // deletion, cycling and replacement until this complete preview finishes.
+    preview.checkpoint = _decode(_encode(self.cpc.draft));
     preview.checkpointNumber = self.cpc.selected + 1;
     preview.inserting = isDefined(self.cpc.insertAfter);
     if (preview.inserting)
