@@ -65,7 +65,8 @@ Checkpoint connections run from center to center.
 1. Spawn and enter `!cpc open easy` in chat. This reopens your saved draft when
    one exists for this account, map, and route.
 2. Stand on a platform and use `!cp detect` (Num 0), or point at its top and
-   press Fire/left-click. Crosshair detection also works while flying in noclip/UFO.
+   press Fire/left-click with your pistol. RPG fire does not select platforms.
+   Crosshair detection also works while flying in noclip/UFO.
    Aim/right-click detects an alternative landing for the same checkpoint.
    Inspect the proposed boundary before pressing Num Enter to confirm.
    Crosshair detection uses the first collision surface: static walls and undersides
@@ -79,8 +80,10 @@ Checkpoint connections run from center to center.
    elsewhere on the same edge; inspect the proposed boundary before confirming.
    It rejects surfaces it cannot verify. `!cp corner` adds the surface
    point under your crosshair instead; select corners around the perimeter.
-3. Use `!cp confirm` to keep the checkpoint. The editor prepares the next one,
-   connected sequentially to the previous checkpoint.
+3. Use `!cp confirm` (Num Enter) to keep the checkpoint. It stays selected for
+   further property or geometry edits, including after `!cp insert` or `!cp presert`.
+   Use `!cp new` before detecting the next checkpoint; new checkpoints append
+   sequentially after the last confirmed one. Shooting again edits the selected area.
 4. At the last landing, use `!cp finish` **before** confirming it.
 5. Use `!cpc test` to follow the confirmed route. It reports each landing and
    out-of-order areas. `!cpc test` again returns to editing.
@@ -91,7 +94,7 @@ Checkpoint connections run from center to center.
 The panel sits lower on the left to leave room for chat. Status and actions are separate from compact checkpoint properties using the regular crisp font (Double RPG, Finish, and onGround). It identifies new versus confirmed
 checkpoints, and guides detection, review, and confirmation. Gameplay
 save/load binds retain their normal meaning during CPC, including Use + Fire.
-Fire additionally selects the aimed landing; Aim adds the aimed landing as an
+Pistol Fire additionally selects the aimed landing; Aim adds the aimed landing as an
 alternative. While Aim is held, Fire does not replace that alternative. These
 inputs never confirm a checkpoint, and all property controls still apply normally.
 Melee and Use remain travel controls. Crosshair selection is disabled while testing,
@@ -109,14 +112,14 @@ Additional commands:
 | `!cp undo` | Undo the last draft edit; up to 32 edits in this session |
 | `!cp replace` | Clear all areas in the selection while retaining this checkpoint's route position and requirements; Detect then Confirm applies the replacement |
 | `!cp delete area` | Remove only the currently selected/cycled area; Confirm applies it. Removing the last area leaves this checkpoint selected for replacement |
-| `!cp delete` | Delete the selected checkpoint from the draft; later checkpoints reconnect sequentially |
+| `!cp delete` | Delete the selected checkpoint and select its predecessor; deleting the first selects the new first, and deleting the only checkpoint leaves an empty first slot. Later checkpoints reconnect sequentially |
 | `!cp double` | Toggle double-RPG permission **while approaching this checkpoint**; Confirm applies it |
 | `!cp ele` | Toggle elevator permission for the checkpoint |
 | `!cp os` | Toggle [old school](../gameplay/old-school.md) permission for the checkpoint (also `!cp oldschool`); it has no keypad key |
 | `!cp ground` | Toggle required ground contact |
 | `!cp allowsave` | Toggle saving permission at the checkpoint |
 | `!cp height [units]` | Edit the volume's added height; no value enters interactive height editing |
-| `!cp postsert` / `!cp presert` | Begin a new checkpoint after / before the selection; Confirm inserts it |
+| `!cp postsert` / `!cp presert` | Begin a new checkpoint after / before the selection; Confirm inserts it and keeps it selected (`!cp insert` also inserts after) |
 | `!cp discard` | Delete the selected confirmed checkpoint, or discard the new selection while appending |
 | `!cpc save` | Explicitly save the current draft, including unfinished corner placement |
 | `!cpc stop` | Save and leave the editor |

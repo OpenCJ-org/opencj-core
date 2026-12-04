@@ -73,14 +73,14 @@ checkPanelStates(checkpoint)
     editor.cpc.draft = checkpoint;
     preview = editor openCJ\checkpointCreation::previewSelection();
     panelText = editor openCJ\checkpointCreation::actionPanelText(preview);
-    check(isSubStr(panelText, "Confirm:") && !isSubStr(panelText, "Apply changes:"),
+    check(isSubStr(panelText, "Confirm:") && !isSubStr(panelText, "Apply:"),
           "new landing offers confirmation");
 
     editor.cpc.rows[0] = openCJ\checkpointCreation::_encode(checkpoint);
     preview = editor openCJ\checkpointCreation::previewSelection();
     panelText = editor openCJ\checkpointCreation::actionPanelText(preview);
-    check(isSubStr(panelText, "Apply changes:") && isSubStr(panelText, "!cp replace"),
-          "existing landing offers apply and replacement");
+    check(isSubStr(panelText, "Apply:") && isSubStr(panelText, "!cp new"),
+          "existing landing offers apply and explicit New");
 
     editor.cpc.draft = openCJ\checkpointCreation::_empty();
     preview = editor openCJ\checkpointCreation::previewSelection();
@@ -105,6 +105,19 @@ checkPanelStates(checkpoint)
     check(preview.showRouteSummary && preview.checkpoint.finish && preview.checkpointNumber == 1,
           "empty slot after finish previews the completed route");
     check(isSubStr(panelText, "!cpc finalize"), "completed route offers publication");
+
+    editor.cpc.selected = 0;
+    editor.cpc.draft = openCJ\checkpointCreation::_decode(editor.cpc.rows[0]);
+    editor.cpc.draft.alternatives[0] = checkpoint.points;
+    editor.cpc.rows[0] = openCJ\checkpointCreation::_encode(editor.cpc.draft);
+    preview = editor openCJ\checkpointCreation::previewSelection();
+    panelText = editor openCJ\checkpointCreation::actionPanelText(preview);
+    check(!preview.showRouteSummary && isSubStr(panelText, "Apply:") &&
+          isSubStr(panelText, "!cpc finalize") && panelText.size <= 240,
+          "retained finish offers editing and finalization within HUD limit");
+    editor.cpc.draft.double = !editor.cpc.draft.double;
+    check(!openCJ\checkpointCreation::readyToFinalize(editor.cpc),
+          "unapplied changes hide finalization guidance");
 
     editor.cpc.insertAfter = -1;
     editor.cpc.draft = checkpoint;

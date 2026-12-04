@@ -7,6 +7,11 @@ main()
     {
         return;
     }
+    precacheItem("deserteagle_mp");
+    precacheItem("rpg_mp");
+    precacheItem("usp_mp");
+    level.weapons_loadouts = [];
+    level.weapons_loadouts["default"] = "deserteagle_mp";
     level.shotFailures = 0;
     level.shotChecks = 0;
     level.checkpoints_checkpoints = [];
@@ -109,11 +114,11 @@ checkSelection(editor)
     editor openCJ\checkpointCreation::_action("confirm");
     confirmed = editor.cpc.rows[0];
     editor openCJ\checkpointCreation::selectAimedCheckpoint("alternative", (0, 0, 120000), (-90, 0, 0));
-    check(editor.cpc.selected == 1 && editor.cpc.draft.points.size == 0 && editor.cpc.rows[0] == confirmed,
-          "miss after Confirm does not reopen or overwrite the confirmed checkpoint");
+    check(editor.cpc.selected == 0 && editor.cpc.draft.points.size >= 3 && editor.cpc.rows[0] == confirmed,
+          "miss after Confirm preserves the confirmed checkpoint selection");
     editor openCJ\checkpointCreation::selectAimedCheckpoint("alternative", secondLanding + (0, 0, 128), down);
     check(editor.cpc.selected == 0 && editor.cpc.draft.alternatives.size == 1 &&
-          editor.cpc.rows[0] == confirmed, "Aim reopens the last checkpoint without committing its alternative");
+          editor.cpc.rows[0] == confirmed, "Aim edits the retained checkpoint without committing its alternative");
     editor openCJ\checkpointCreation::_action("confirm");
     restored = openCJ\checkpointCreation::_decode(editor.cpc.rows[0]);
     check(editor.cpc.rows.size == 1 && restored.alternatives.size == 1,
@@ -128,7 +133,8 @@ checkSelection(editor)
     {
         saved = editor openCJ\checkpointCreation::_read(editor.cpc.path + ".b", editor.cpc.route);
     }
-    check(isDefined(saved) && saved.rows.size == 1, "aimed draft snapshot reloads");
+    check(isDefined(saved) && saved.rows.size == 1 && saved.selected == 0 &&
+          saved.draft.alternatives.size == 2, "aimed draft reload retains confirmed selection");
     if (isDefined(saved))
     {
         savedCheckpoint = openCJ\checkpointCreation::_decode(saved.rows[0]);
@@ -140,8 +146,13 @@ checkSelection(editor)
               "draft reload retains all aimed geometry and checkpoint properties");
     }
     editor openCJ\checkpointCreation::selectAimedCheckpoint("detect", firstLanding + (0, 0, 128), down);
-    check(editor.cpc.selected == 1 && editor.cpc.rows.size == 1,
-          "Fire after confirmation selects the next checkpoint");
+    check(editor.cpc.selected == 0 && editor.cpc.rows.size == 1 &&
+          editor.cpc.draft.alternatives.size == 2,
+          "Fire after confirmation edits the retained checkpoint");
+    editor openCJ\checkpointCreation::_action("new");
+    editor openCJ\checkpointCreation::selectAimedCheckpoint("detect", firstLanding + (0, 0, 128), down);
+    check(editor.cpc.selected == 1 && editor.cpc.rows.size == 1 &&
+          editor.cpc.draft.alternatives.size == 0, "explicit New starts the next checkpoint");
     // The existing shared-opening guard must also protect the new input path.
     editor.cpc.selected = 0;
     editor.cpc.draft = restored;
@@ -217,29 +228,67 @@ checkInputLoop(editor)
     editor setOrigin(landing + (0, 0, 256));
     editor setVelocity((0, 0, 0));
     editor.health = 100;
+    editor takeAllWeapons();
+    editor giveWeapon("deserteagle_mp");
+    editor giveWeapon("rpg_mp");
+    editor giveWeapon("usp_mp");
+    editor setWeaponAmmoClip("rpg_mp", 0);
+    editor setWeaponAmmoStock("rpg_mp", 0);
+    editor setSpawnWeapon("rpg_mp");
+    editor botWeapon("rpg_mp");
     editor freezeControls(false);
     editor botLookAt(landing, .05);
     editor thread openCJ\checkpointCreation::_selectionLoop();
     wait .15;
     revision = editor.cpc.revision;
+    check(editor getCurrentWeapon() == "rpg_mp", "native input starts with RPG selected");
+    editor botAction("+fire");
+    wait .15;
+    check(editor.cpc.revision == revision && editor.cpc.draft.points.size == 0,
+          "RPG Fire cannot select a platform");
+    editor setSpawnWeapon("deserteagle_mp");
+    editor botWeapon("deserteagle_mp");
+    wait .15;
+    check(editor getCurrentWeapon() == "deserteagle_mp" && editor.cpc.revision == revision,
+          "switching to pistol while Fire is held does not replay the RPG press");
+    editor botAction("-fire");
+    wait .1;
     editor botAction("+fire");
     wait .15;
     check(editor.cpc.revision == revision + 1 && editor.cpc.draft.points.size >= 3,
-          "native Fire input reaches the independent selection loop");
+          "pistol Fire reaches the independent selection loop");
     revision = editor.cpc.revision;
     wait .15;
     check(editor.cpc.revision == revision, "native held Fire does not repeat selection");
     editor botAction("-fire");
     wait .1;
+    // All shop pistol loadouts use the same equipped-pistol lookup.
+    level.weapons_loadouts["default"] = "usp_mp";
+    editor setSpawnWeapon("usp_mp");
+    editor botWeapon("usp_mp");
+    wait .15;
+    editor botAction("+fire");
+    wait .15;
+    check(editor getCurrentWeapon() == "usp_mp" && editor.cpc.revision == revision + 1,
+          "configured pistol loadout can select platforms");
+    revision = editor.cpc.revision;
+    editor botAction("-fire");
+    wait .1;
+    editor setSpawnWeapon("rpg_mp");
+    editor botWeapon("rpg_mp");
+    wait .15;
     editor botAction("+ads");
     wait .15;
     check(editor.cpc.draft.alternatives.size == 1 && editor.cpc.revision == revision + 1,
-          "native Aim input selects one alternative");
+          "Aim still selects one alternative while RPG is equipped");
     revision = editor.cpc.revision;
     wait .1;
     check(editor.cpc.revision == revision, "native held Aim adds no further alternatives");
     editor botAction("-ads");
     wait .1;
+    editor setSpawnWeapon("usp_mp");
+    editor botWeapon("usp_mp");
+    wait .15;
     editor.cpcOperation = spawnStruct();
     editor botAction("+fire");
     wait .15;
@@ -282,8 +331,9 @@ checkMovingSelection(editor)
     editor openCJ\checkpointCreation::_action("confirm");
     check(editor.cpc.rows.size == 1, "moving selection waits for and accepts Confirm");
     editor openCJ\checkpointCreation::selectAimedCheckpoint("alternative", center + (0, 0, 64), (90, 0, 0));
-    check(editor.cpc.selected == 1 && editor.cpc.draft.points.size == 0,
-          "whole moving platform cannot be added as an alternative");
+    check(editor.cpc.selected == 0 && editor.cpc.draft.platformRef == checkpoint.platformRef &&
+          editor.cpc.draft.alternatives.size == 0,
+          "rejected moving alternative preserves confirmed platform selection");
 }
 
 sameArea(first, second)

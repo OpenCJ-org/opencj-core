@@ -1169,9 +1169,12 @@ _action(action, areaDirection)
                 self.cpc.rows[i - 1] = self.cpc.rows[i];
             }
             self.cpc.rows[self.cpc.rows.size - 1] = undefined;
+            self selectAfterDeletion(self.cpc.selected);
         }
-        self.cpc.selected = self.cpc.rows.size;
-        self.cpc.draft = _empty();
+        else
+        {
+            self.cpc.draft = _empty();
+        }
         self.cpc.status = "Removed from draft; Undo restores it";
         break;
     default:
@@ -1376,6 +1379,12 @@ _selectionLoop()
     {
         // Consume presses while busy/testing too: never replay them after unlocking.
         action = self selectionButtonAction(self attackButtonPressed(), self aimButtonPressed());
+        // Consume RPG presses too, so switching weapons while holding Fire
+        // cannot turn the old press into a new pistol selection.
+        if (action == "detect" && self getCurrentWeapon() != self openCJ\weapons::pistolWeapon())
+        {
+            action = "";
+        }
         if (action != "" && !self useButtonPressed())
         {
             self selectAimedCheckpoint(action, self getEyePos(), self getPlayerAngles());
@@ -1578,20 +1587,13 @@ confirmSelection()
         self.cpc.status = "Maximum 256 checkpoints per route";
         return false;
     }
-    followingShared = self openCJ\checkpointNetwork::followingShared();
     if (isDefined(self.cpc.insertAfter))
     {
         self confirmInsertion();
         return true;
     }
     self.cpc.rows[self.cpc.selected] = _encode(self.cpc.draft);
-    self.cpc.status = "";
-    if (followingShared)
-    {
-        return true;
-    }
-    self.cpc.selected = self.cpc.rows.size;
-    self.cpc.draft = _empty();
+    self.cpc.status = "Confirmed checkpoint " + (self.cpc.selected + 1) + "; !cp new starts another";
     self.cpc.heightTarget = undefined;
     return true;
 }
@@ -1708,8 +1710,7 @@ confirmInsertion()
         self.cpc.rows[i] = self.cpc.rows[i - 1];
     }
     self.cpc.rows[index] = _encode(self.cpc.draft);
-    self.cpc.selected = self.cpc.rows.size;
-    self.cpc.draft = _empty();
+    self.cpc.selected = index;
     self.cpc.insertAfter = undefined;
     self.cpc.heightTarget = undefined;
     self.cpc.status =
@@ -1740,6 +1741,21 @@ removeSelectedArea(checkpoint)
         checkpoint.alternatives[checkpoint.alternatives.size - 1] = undefined;
     }
     return checkpoint;
+}
+
+// Keep the predecessor selected. The first remaining row is the fallback when
+// deleting checkpoint 1; deleting the only row leaves an empty append slot.
+selectAfterDeletion(deletedIndex)
+{
+    self.cpc.selected = int(max(0, deletedIndex - 1));
+    self.cpc.draft = _empty();
+    if (self.cpc.rows.size > 0)
+    {
+        self.cpc.draft = _decode(self.cpc.rows[self.cpc.selected]);
+    }
+    self.cpc.heightTarget = undefined;
+    self.cpc.overlap = undefined;
+    self.cpc.alternativeBlocked = undefined;
 }
 
 // Delete the selected existing checkpoint; otherwise discard the pending new
@@ -1782,16 +1798,17 @@ _discard()
     self.cpc.alternativeBlocked = undefined;
     if (pending)
     {
+        self.cpc.selected = self.cpc.rows.size;
+        self.cpc.draft = _empty();
         self.cpc.status = "Discarded unconfirmed checkpoint; [Num -] Undo";
     }
     else
     {
         number = self.cpc.rows.size;
         self.cpc.rows[number - 1] = undefined;
+        self selectAfterDeletion(number - 1);
         self.cpc.status = "Discarded checkpoint " + number + "; [Num -] Undo";
     }
-    self.cpc.selected = self.cpc.rows.size;
-    self.cpc.draft = _empty();
     self _save();
 }
 
@@ -2251,15 +2268,14 @@ _testStep()
     }
 }
 
-// An empty next slot after a confirmed finish is a route summary, not a new area.
+// Offer finalization after a confirmed finish, including when it stays selected.
 readyToFinalize(draft)
 {
     if (isDefined(draft.insertAfter))
     {
         return false;
     }
-    if (draft.selected != draft.rows.size || draft.rows.size == 0 || draft.draft.points.size > 0 ||
-       draft.draft.alternatives.size > 0)
+    if (draft.rows.size == 0 || openCJ\checkpointNetwork::pendingEdit(draft))
     {
         return false;
     }
@@ -2280,7 +2296,8 @@ previewSelection()
     }
     preview.followingShared = !self.cpc.testing && self openCJ\checkpointNetwork::followingShared();
     preview.showRouteSummary =
-        !self.cpc.testing && !preview.followingShared && readyToFinalize(self.cpc);
+        !self.cpc.testing && !preview.followingShared &&
+        self.cpc.selected == self.cpc.rows.size && readyToFinalize(self.cpc);
     if (preview.showRouteSummary)
     {
         preview.checkpointNumber = self.cpc.rows.size;
@@ -2466,16 +2483,23 @@ actionPanelText(preview)
         panelText = "^2Confirm:^7 Num Enter";
         if (self.cpc.selected < self.cpc.rows.size)
         {
-            panelText = "^3Apply changes:^7 Num Enter";
+            panelText = "^3Apply:^7 Num Enter";
         }
-        panelText += "\n^2Detect again:^7 Fire / Num 0\n" + discardLabel;
+        panelText += "\n^2Detect:^7 Fire / Num 0\n" + discardLabel;
         if (!preview.inserting)
         {
             panelText += "\n^5Alternative:^7 Aim / Num /";
         }
         if (self.cpc.selected < self.cpc.rows.size)
         {
-            panelText += "\n^3Replace:^7 !cp replace";
+            if (readyToFinalize(self.cpc))
+            {
+                panelText += "\n^2Finalize:^7 !cpc finalize";
+            }
+            else
+            {
+                panelText += "\n^3New:^7 !cp new";
+            }
         }
         if (preview.checkpoint.alternatives.size > 0)
         {
