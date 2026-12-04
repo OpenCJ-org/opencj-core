@@ -7,6 +7,8 @@
 // Leaving 333 is immediate when a lower cap supplies the better speed/direction.
 // An ordinary jump's opening strafe leaves 333 at its predicted apex, with
 // earlier speed exits retained. RPG pushes and necessary height are exceptions.
+// With a target, candidates compare their speed toward it and the ground they
+// cover before falling to its height, so 333's longer flight counts.
 //
 // This is free-flight prediction, not a collision or bounce-contact planner.
 // Unknown targets retain the conservative RPG rise rule. Network delay, changing
@@ -274,15 +276,59 @@ struct SpeedComparison
     double speedAt250;
     double speedAt125;
     double steeringAdvantageAt333;
+    // Seconds until the player falls back to the target's height with 333 or
+    // with 250 (and 125) over the horizon; 0 without a reachable target.
+    double flightTimeAt333;
+    double flightTimeAt250;
+    // The compared speed before the horizon, to measure each candidate's gain.
+    double initialCompared;
+    // With a target ahead: each candidate's horizon velocity along the
+    // horizontal direction to the target, which is what the choice compares.
+    bool comparesTowardTarget;
+    double towardTargetAt333;
+    double towardTargetAt250;
+    double towardTargetAt125;
     bool hasMovement;
 };
+
+// Seconds from playerState until it falls back to the target's height when it
+// flies the comparison horizon under effectiveGravity and the rest under 250's,
+// or a negative value when it never reaches that height.
+static double flightTimeToTargetHeight(const playerState_t *playerState, const float *target,
+                                       float effectiveGravity)
+{
+    double horizon = SPEED_COMPARISON_HORIZON_MS / 1000.0;
+    double verticalSpeed = playerState->velocity[2] - effectiveGravity * horizon;
+    double height = playerState->origin[2] + playerState->velocity[2] * horizon -
+                    0.5 * effectiveGravity * horizon * horizon;
+    double discriminant = verticalSpeed * verticalSpeed +
+                          2.0 * EFFECTIVE_GRAVITY_AT_250 * (height - target[2]);
+    if (discriminant < 0)
+    {
+        return -1;
+    }
+    double remaining = (verticalSpeed + sqrt(discriminant)) / EFFECTIVE_GRAVITY_AT_250;
+    if (remaining < 0)
+    {
+        return -1;
+    }
+    return horizon + remaining;
+}
 
 static SpeedComparison compareFrameRates(const playerState_t *playerState,
                                           const usercmd_t *movementCommand,
                                           AutoFpsSteering steering,
-                                          const float *measuredTurnRate = NULL)
+                                          const float *measuredTurnRate = NULL,
+                                          const float *target = NULL)
 {
     SpeedComparison comparison = {};
+    if (target && playerState->groundEntityNum == GROUND_ENTITY_NONE)
+    {
+        comparison.flightTimeAt333 =
+            fmax(0.0, flightTimeToTargetHeight(playerState, target, EFFECTIVE_GRAVITY_AT_333));
+        comparison.flightTimeAt250 =
+            fmax(0.0, flightTimeToTargetHeight(playerState, target, EFFECTIVE_GRAVITY_AT_250));
+    }
     comparison.hasMovement = movementCommand->forwardmove != 0 || movementCommand->rightmove != 0;
     bool validState = isfinite(playerState->velocity[0]) &&
                       isfinite(playerState->velocity[1]) &&
@@ -293,6 +339,7 @@ static SpeedComparison compareFrameRates(const playerState_t *playerState,
         return comparison;
     }
     comparison.initialSpeed = hypot(double(playerState->velocity[0]), double(playerState->velocity[1]));
+    comparison.initialCompared = comparison.initialSpeed;
     float yawRadians = playerState->viewangles[1] * float(M_PI / 180.0);
     float wishSpeed = float(playerState->speed);
     float changeAt333[2];
@@ -309,10 +356,32 @@ static SpeedComparison compareFrameRates(const playerState_t *playerState,
         wishSpeed, AUTO_FPS_333, steering, measuredTurnRate, changeAt333);
     comparison.steeringAdvantageAt333 = sameAxisSteeringAdvantage(
         changeAt333, changeAt250, changeAt125);
+    if (target)
+    {
+        double toTargetX = target[0] - playerState->origin[0];
+        double toTargetY = target[1] - playerState->origin[1];
+        double distance = hypot(toTargetX, toTargetY);
+        if (distance >= TARGET_REACHED_DISTANCE_UNITS)
+        {
+            double directionX = toTargetX / distance;
+            double directionY = toTargetY / distance;
+            double toward = playerState->velocity[0] * directionX +
+                            playerState->velocity[1] * directionY;
+            comparison.comparesTowardTarget = true;
+            comparison.initialCompared = toward;
+            comparison.towardTargetAt333 =
+                toward + changeAt333[0] * directionX + changeAt333[1] * directionY;
+            comparison.towardTargetAt250 =
+                toward + changeAt250[0] * directionX + changeAt250[1] * directionY;
+            comparison.towardTargetAt125 =
+                toward + changeAt125[0] * directionX + changeAt125[1] * directionY;
+        }
+    }
     return comparison;
 }
 
-static double comparedSpeed(const SpeedComparison &comparison, int frameRate)
+// Horizontal speed after the horizon at frameRate.
+static double horizonSpeed(const SpeedComparison &comparison, int frameRate)
 {
     if (frameRate == AUTO_FPS_333)
     {
@@ -325,17 +394,72 @@ static double comparedSpeed(const SpeedComparison &comparison, int frameRate)
     return comparison.speedAt250;
 }
 
+// A candidate's speed after the horizon: toward the target when there is one
+// farther away than TARGET_REACHED_DISTANCE_UNITS, otherwise its scalar speed.
+static double baseComparedSpeed(const SpeedComparison &comparison, int frameRate)
+{
+    if (comparison.comparesTowardTarget)
+    {
+        if (frameRate == AUTO_FPS_333)
+        {
+            return comparison.towardTargetAt333;
+        }
+        if (frameRate == AUTO_FPS_125)
+        {
+            return comparison.towardTargetAt125;
+        }
+        return comparison.towardTargetAt250;
+    }
+    return horizonSpeed(comparison, frameRate);
+}
+
+// Ground covered until the fall back to the target's height, as a speed over
+// 250's flight time: the horizon speed held for the flight plus the best
+// candidate's gain kept up for it. 333's longer flight is worth the speed the
+// player has by the end of it, not the speed now. Against solved bounce jumps
+// (engine-exact search, mp_mystic_v3, 2026-12-04) the plain 48 ms comparison left
+// 333 at strafe starts and in the rise after the bounce and missed by 82 units;
+// with this comparison a search with AutoFPS choosing every rate landed.
+static double distanceComparedSpeed(const SpeedComparison &comparison, int frameRate)
+{
+    double horizon = SPEED_COMPARISON_HORIZON_MS / 1000.0;
+    double bestGain = fmax(baseComparedSpeed(comparison, AUTO_FPS_333),
+                           fmax(baseComparedSpeed(comparison, AUTO_FPS_250),
+                                baseComparedSpeed(comparison, AUTO_FPS_125))) -
+                      comparison.initialCompared;
+    double acceleration = fmax(0.0, bestGain / horizon);
+    double flightTime = comparison.flightTimeAt250;
+    if (frameRate == AUTO_FPS_333)
+    {
+        flightTime = comparison.flightTimeAt333;
+    }
+    double distance = baseComparedSpeed(comparison, frameRate) * flightTime +
+                      0.5 * acceleration * flightTime * flightTime;
+    return distance / comparison.flightTimeAt250;
+}
+
+// The value candidates are chosen by: the ground they cover while the target's
+// height is still ahead in the flight, otherwise their horizon speed.
+static double comparedSpeed(const SpeedComparison &comparison, int frameRate)
+{
+    if (comparison.flightTimeAt250 > 0 && comparison.flightTimeAt333 > 0)
+    {
+        return distanceComparedSpeed(comparison, frameRate);
+    }
+    return baseComparedSpeed(comparison, frameRate);
+}
+
 // Keep 250 as the neutral choice when no candidate gains a meaningful advantage.
 static int fastestFrameRate(const SpeedComparison &comparison)
 {
     int bestFrameRate = AUTO_FPS_250;
-    double bestSpeed = comparison.speedAt250;
-    if (comparison.speedAt333 > bestSpeed + MIN_SPEED_ADVANTAGE)
+    double bestSpeed = comparedSpeed(comparison, AUTO_FPS_250);
+    if (comparedSpeed(comparison, AUTO_FPS_333) > bestSpeed + MIN_SPEED_ADVANTAGE)
     {
         bestFrameRate = AUTO_FPS_333;
-        bestSpeed = comparison.speedAt333;
+        bestSpeed = comparedSpeed(comparison, AUTO_FPS_333);
     }
-    if (comparison.speedAt125 > bestSpeed + MIN_SPEED_ADVANTAGE)
+    if (comparedSpeed(comparison, AUTO_FPS_125) > bestSpeed + MIN_SPEED_ADVANTAGE)
     {
         bestFrameRate = AUTO_FPS_125;
     }
@@ -356,7 +480,7 @@ static float horizontalAcceleration(const playerState_t *playerState,
         return 0;
     }
     double currentSpeed = hypot(double(playerState->velocity[0]), double(playerState->velocity[1]));
-    double gain = comparedSpeed(comparison, frameRate) - currentSpeed;
+    double gain = horizonSpeed(comparison, frameRate) - currentSpeed;
     if (gain <= 0)
     {
         return 0;
@@ -796,7 +920,7 @@ static int constrainOpeningChoice(AutoFpsOpeningPhase &opening, const SpeedCompa
     }
     if (opening.blocked333 && frameRate == AUTO_FPS_333)
     {
-        return comparison.speedAt125 > comparison.speedAt250 + MIN_SPEED_ADVANTAGE ?
+        return comparedSpeed(comparison, AUTO_FPS_125) > comparedSpeed(comparison, AUTO_FPS_250) + MIN_SPEED_ADVANTAGE ?
                AUTO_FPS_125 : AUTO_FPS_250;
     }
     return frameRate;
@@ -1018,7 +1142,7 @@ static int applyHeightRequirement(AutoFpsController &controller, const playerSta
     if (lowerCandidate == AUTO_FPS_333)
     {
         lowerCandidate = AUTO_FPS_250;
-        if (comparison.speedAt125 > comparison.speedAt250 + MIN_SPEED_ADVANTAGE)
+        if (comparedSpeed(comparison, AUTO_FPS_125) > comparedSpeed(comparison, AUTO_FPS_250) + MIN_SPEED_ADVANTAGE)
         {
             lowerCandidate = AUTO_FPS_125;
         }
@@ -1090,7 +1214,7 @@ extern "C" int opencj_autoFpsUpdateController(AutoFpsController *controller,
         measuredTurnRate = &turnRate;
     }
     SpeedComparison comparison = compareFrameRates(&predicted, movementCommand, steering,
-                                                   measuredTurnRate);
+                                                   measuredTurnRate, target);
     int frameRate = stableSpeedChoice(*controller, comparison, playerState->commandTime, changedPhase);
     frameRate = constrainOpeningChoice(controller->opening, comparison, frameRate,
                                        predicted.velocity[2]);
