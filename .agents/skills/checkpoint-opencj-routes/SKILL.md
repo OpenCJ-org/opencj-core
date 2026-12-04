@@ -83,24 +83,31 @@ selection without teleporting. `!cp area next|prev|previous` cycles alternatives
 within that checkpoint; plain `!cp area` cycles forward. Existing `!cp next`/`!cp previous` binds still work.
 
 CPC supports both standing detection (Num 0 / `!cp detect`) and crosshair
-selection while flying: pistol Fire selects a platform top (RPG Fire does not).
-Aim/right-click adds the aimed alternative, and Num Enter confirms. Static walls/undersides are rejected;
+selection while flying: single Use selects a platform top; single Frag adds the
+aimed alternative. Use waits 500 ms and Frag 300 ms (plus the next 50 ms update)
+to preserve double-tap load/teleport. Travel/save gestures cancel pending selection;
+the trace uses the first tap's aim. Fire/Aim no longer select. Num Enter confirms. Static walls/undersides are rejected;
 moving platforms retain their whole-platform references. Inspect the outline and
 edit the usual properties before confirming. A miss does not change the selection.
-Confirm keeps that checkpoint selected, including inserted checkpoints. Fire/Detect
+Confirm keeps that checkpoint selected, including inserted checkpoints. Use/Detect
 from an unchanged confirmed selection appends a new checkpoint for unassigned
-platforms; browsing alternatives also preserves this behavior. Pistol shots hitting
+platforms; browsing alternatives also preserves this behavior. Use traces hitting
 a unique existing area in the open draft select its checkpoint and active alternative.
 Pending changes/insertions block that navigation, explicit Edit and clear-all keep
-replacement intent, and ambiguous overlaps require explicit selection. Shots never
+replacement intent, and ambiguous overlaps require explicit selection. Crosshair selection never
 open another route. Explicit `!cp edit <number>`, `!cp replace`, or pending
-property/geometry changes instead keep detection on the edited checkpoint. Aim still
+property/geometry changes instead keep detection on the edited checkpoint. Frag still
 adds an alternative to the selection. Deletion selects the predecessor, or the new
 first checkpoint when deleting the first. Deleting the only checkpoint leaves an empty slot.
 `!cp delete area` removes the active area; `!cp delete areas` clears all geometry
 while keeping this checkpoint and its properties ready for replacement detection.
 Both retain Undo and leave confirmed geometry intact until Apply. Preview drawing
 must use independent geometry because its line batches yield to these edits.
+
+Reopening preserves and announces pending edits from previous sessions. One Undo
+restores the confirmed selection or cancels pending new/insertion work; confirmed
+alternative cycling alone is not a pending change. Never apply or discard recovered
+geometry automatically.
 
 Use the existing editor/draft format and publisher. Do not insert checkpoint
 SQL directly, fabricate competitive runs, or impersonate a real player's editor

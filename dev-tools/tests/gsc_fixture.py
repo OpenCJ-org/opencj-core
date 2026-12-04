@@ -478,6 +478,13 @@ def prepare_fixture(options, home, *, retained_callbacks=("CodeCallback_FragButt
             mod / "opencj/demoselectiontest.gsc",
         )
     install_observation_hooks(mod, options.fixture.name)
+    if options.fixture.name == "checkpoint-shot.gsc":
+        # Exercise real Use/Frag double-tap classification and accidental firing,
+        # while connect, login and gameplay/database callbacks remain isolated.
+        retained_callbacks = (
+            "CodeCallback_UseButton", "CodeCallback_FragButton",
+            "CodeCallback_AttackButton", "CodeCallback_MeleeButton",
+        )
     isolate_callbacks(mod, retained_callbacks)
     return original_hashes, script_hashes(mod)
 

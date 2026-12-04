@@ -23,6 +23,7 @@ main()
     checkAlternativeNavigation(editor);
     checkEditIntent(editor);
     checkDeleteAllAreas(editor);
+    checkRestoredEdits(editor);
     checkCommandBoundaries(editor);
     checkLifecycle(editor);
     printf("CPC COMMANDS COMPLETE failures=" + level.commandFailures +
@@ -57,6 +58,81 @@ area(x)
     points[2] = (x + 100, 100, 0);
     points[3] = (x, 100, 0);
     return points;
+}
+
+// Reopening retains earlier pending edits and gives the new session one Undo
+// back to the confirmed selection, without changing confirmed rows on open.
+checkRestoredEdits(editor)
+{
+    editor prepareDraft();
+    editor.cpc.path = "restored_area_deletion";
+    original = openCJ\checkpointCreation::_decode(editor.cpc.rows[1]);
+    original.alternatives[0] = area(600);
+    original.alternatives[1] = area(800);
+    original.alternatives[2] = area(1000);
+    editor.cpc.rows[1] = openCJ\checkpointCreation::_encode(original);
+    editor.cpc.selected = 1;
+    editor.cpc.draft = openCJ\checkpointCreation::_decode(editor.cpc.rows[1]);
+    editor openCJ\checkpointCreation::_action("deletearea");
+    editor openCJ\checkpointCreation::_action("deletearea");
+    revision = editor.cpc.revision;
+    editor.cpc.history = [];
+    check(editor openCJ\checkpointCreation::restoreDraftSnapshots(editor.cpc.route),
+          "reopen reads the saved pending area deletions");
+    check(editor.cpc.selected == 1 && editor.cpc.draft.alternatives.size == 1 &&
+          editor.cpc.rows.size == 3 && editor.cpc.revision == revision,
+          "opening preserves the recovered two-area selection without confirming or writing");
+    check(editor.cpc.history.size == 1 && getSubStr(editor.cpc.status, 0, 8) == "Restored",
+          "recovered edits are announced and have an actual Undo choice");
+    check(openCJ\checkpointNetwork::sameCheckpoint(
+              openCJ\checkpointCreation::_decode(editor.cpc.rows[1]), original),
+          "opening preserves all four confirmed areas");
+    editor openCJ\checkpointCreation::_action("undo");
+    check(editor.cpc.selected == 1 && editor.cpc.rows.size == 3 &&
+          openCJ\checkpointNetwork::sameCheckpoint(editor.cpc.draft, original),
+          "Undo after reopen restores all confirmed areas without deleting a checkpoint");
+    check(editor openCJ\checkpointCreation::detectionStartsNewCheckpoint(),
+          "Undo recovered changes returns to browsing for crosshair selection");
+    editor openCJ\checkpointCreation::_action("area");
+    editor.cpc.history = [];
+    editor openCJ\checkpointCreation::restoreDraftSnapshots(editor.cpc.route);
+    check(editor.cpc.history.size == 0 && !editor openCJ\checkpointCreation::hasPendingSelectionChanges(),
+          "reopening a cycled confirmed alternative does not invent pending changes");
+    editor.cpc.editExisting = true;
+    editor openCJ\checkpointCreation::_save();
+    editor.cpc.history = [];
+    editor openCJ\checkpointCreation::restoreDraftSnapshots(editor.cpc.route);
+    check(editor.cpc.editExisting && editor.cpc.history.size == 0,
+          "restored explicit Edit without changes is not reported as unapplied work");
+    editor.cpc.path = "restored_property_only";
+    editor.cpc.revision = 0;
+    editor.cpc.selected = editor.cpc.rows.size;
+    editor.cpc.draft = openCJ\checkpointCreation::_empty();
+    editor.cpc.draft.allowSave = false;
+    editor.cpc.editExisting = undefined;
+    editor openCJ\checkpointCreation::_save();
+    editor.cpc.history = [];
+    editor openCJ\checkpointCreation::restoreDraftSnapshots(editor.cpc.route);
+    check(editor.cpc.history.size == 1 && !editor.cpc.draft.allowSave,
+          "empty append slot with a saved property change is recovered as pending");
+    editor openCJ\checkpointCreation::_action("undo");
+    check(editor.cpc.selected == 3 && editor.cpc.draft.allowSave && editor.cpc.draft.points.size == 0,
+          "Undo pending append properties restores an empty slot and retains confirmed rows");
+    editor.cpc.path = "restored_insertion";
+    editor.cpc.revision = 0;
+    editor.cpc.selected = 3;
+    editor.cpc.insertAfter = -1;
+    editor.cpc.draft = openCJ\checkpointCreation::_empty();
+    editor.cpc.draft.points = area(-200);
+    editor openCJ\checkpointCreation::_save();
+    editor.cpc.history = [];
+    editor openCJ\checkpointCreation::restoreDraftSnapshots(editor.cpc.route);
+    check(editor.cpc.history.size == 1 && editor.cpc.insertAfter == -1,
+          "unfinished insertion survives reopening with one Undo available");
+    editor openCJ\checkpointCreation::_action("undo");
+    check(editor.cpc.selected == 0 && !isDefined(editor.cpc.insertAfter) && editor.cpc.rows.size == 3,
+          "Undo recovered presert selects its anchor without removing confirmed rows");
+    editor prepareDraft();
 }
 
 checkRegistrations()

@@ -718,7 +718,6 @@ _start(routeName, routeHex)
     }
     self openCJ\historySave::cancelPendingPage();
     self notify("cpc_started");
-    self.cpcSelectionButtons = undefined;
     self.cpc = spawnStruct();
     // Spectators following this editor; refreshed before every redraw.
     self.cpc.viewers = [];
@@ -821,8 +820,38 @@ restoreDraftSnapshots(routeName)
     if (isDefined(latestSnapshot))
     {
         self.cpc.routeHex = latestSnapshot.routeHex;
+        self prepareRestoredSelection();
     }
     return true;
+}
+
+// Reopening preserves pending edits, but the previous session's undo stack is
+// gone. Seed one undo to the confirmed selection so the recovery warning offers
+// a real choice without silently applying or discarding the recovered work.
+prepareRestoredSelection()
+{
+    if (!self hasPendingSelectionChanges())
+    {
+        return;
+    }
+    self _remember();
+    undoSnapshot = self.cpc.history[self.cpc.history.size - 1];
+    undoSnapshot.insertAfter = undefined;
+    undoSnapshot.editExisting = undefined;
+    if (isDefined(self.cpc.insertAfter))
+    {
+        undoSnapshot.selected = int(max(0, self.cpc.insertAfter));
+    }
+    if (undoSnapshot.selected < self.cpc.rows.size)
+    {
+        undoSnapshot.draft = self.cpc.rows[undoSnapshot.selected];
+    }
+    else
+    {
+        undoSnapshot.draft = _encode(_empty());
+    }
+    self.cpc.status = "Restored unconfirmed edits from a previous session; Num Enter applies, Num - undoes";
+    self sendLocalChatMessage("Checkpoint " + (self.cpc.selected + 1) + ": " + self.cpc.status, true);
 }
 
 // Use three server HUD slots; the properties column belongs to the client menu.
@@ -960,7 +989,6 @@ _resume()
         return;
     }
     self.cpc.suspended = undefined;
-    self.cpcSelectionButtons = undefined;
     // Normal spawning must not replay a pending draft-restoration teleport.
     self.cpc.restoreOrigin = undefined;
     self.cpc.restoreAngles = undefined;
@@ -1402,6 +1430,16 @@ detectionStartsNewCheckpoint()
     {
         return false;
     }
+    return self selectionMatchesConfirmed();
+}
+
+// Alternative cycling is browsing, so compare every rotation of the saved areas.
+selectionMatchesConfirmed()
+{
+    if (self.cpc.selected >= self.cpc.rows.size)
+    {
+        return false;
+    }
     confirmed = _decode(self.cpc.rows[self.cpc.selected]);
     for (areaIndex = 0; areaIndex <= confirmed.alternatives.size; areaIndex++)
     {
@@ -1417,8 +1455,61 @@ detectionStartsNewCheckpoint()
     return false;
 }
 
-// Outlines yield between drawing batches. Sample input independently so a
-// large checkpoint cannot delay selection; keep only the current button state.
+// Explicit Edit alone is intent, not an unapplied change. Empty new slots may
+// still hold property edits, and unfinished insertions always remain pending.
+hasPendingSelectionChanges()
+{
+    if (isDefined(self.cpc.insertAfter))
+    {
+        return true;
+    }
+    if (self.cpc.selected < self.cpc.rows.size)
+    {
+        return !self selectionMatchesConfirmed();
+    }
+    return !openCJ\checkpointNetwork::sameCheckpoint(self.cpc.draft, _empty());
+}
+
+// Button callbacks preserve their double-tap travel actions. A single press is
+// eligible only after that key's full window, using the aim from the press.
+queueSelectionInput(action, doubleTapWindowMs)
+{
+    if (!self isEditing() || self.cpc.testing || self.sessionState != "playing" ||
+        isDefined(self.cpc.suspended) || self openCJ\checkpointOperation::isBusy())
+    {
+        return;
+    }
+    if (!isDefined(self.cpc.selectionInputs))
+    {
+        self.cpc.selectionInputs = [];
+    }
+    // Two keys can each have an expired press awaiting the next 50 ms update
+    // and a new press. Reject extra requests rather than accumulating work.
+    maxPendingSelections = 4;
+    if (self.cpc.selectionInputs.size >= maxPendingSelections)
+    {
+        self.cpc.status = "Selection input busy; release the key and try again";
+        return;
+    }
+    request = spawnStruct();
+    request.action = action;
+    request.deadlineMs = getTime() + doubleTapWindowMs;
+    request.eyePosition = self getEyePos();
+    request.aimAngles = self getPlayerAngles();
+    self.cpc.selectionInputs[self.cpc.selectionInputs.size] = request;
+}
+
+// A deliberate travel/save gesture takes priority over all pending selections.
+cancelSelectionInputs()
+{
+    if (self isEditing())
+    {
+        self.cpc.selectionInputs = [];
+    }
+}
+
+// Outline drawing yields independently. Resolve gestures even while busy or
+// testing so an expired input is consumed rather than replayed after unlocking.
 _selectionLoop()
 {
     self endon("disconnect");
@@ -1426,44 +1517,32 @@ _selectionLoop()
     inputIntervalSeconds = 0.05;
     while (self isEditing())
     {
-        // Consume presses while busy/testing too: never replay them after unlocking.
-        action = self selectionButtonAction(self attackButtonPressed(), self aimButtonPressed());
-        // Consume RPG presses too, so switching weapons while holding Fire
-        // cannot turn the old press into a new pistol selection.
-        if (action == "detect" && self getCurrentWeapon() != self openCJ\weapons::pistolWeapon())
-        {
-            action = "";
-        }
-        if (action != "" && !self useButtonPressed())
-        {
-            self selectAimedCheckpoint(action, self getEyePos(), self getPlayerAngles());
-        }
+        self processSelectionInputs();
         wait inputIntervalSeconds;
     }
 }
 
-// One selection per press, including while flying. A held button on entry
-// must be released first; Aim wins a simultaneous press to avoid two edits.
-selectionButtonAction(fireHeld, aimHeld)
+processSelectionInputs()
 {
-    fireMask = 1;
-    aimMask = 2;
-    buttons = int(fireHeld) * fireMask + int(aimHeld) * aimMask;
-    previousButtons = self.cpcSelectionButtons;
-    self.cpcSelectionButtons = buttons;
-    if (!isDefined(previousButtons))
+    if (!isDefined(self.cpc.selectionInputs))
     {
-        return "";
+        return;
     }
-    if ((buttons & aimMask) && !(previousButtons & aimMask))
+    pendingInputs = self.cpc.selectionInputs;
+    self.cpc.selectionInputs = [];
+    for (i = 0; i < pendingInputs.size; i++)
     {
-        return "alternative";
+        request = pendingInputs[i];
+        // Frag still accepts a second press exactly at its window boundary.
+        if (getTime() <= request.deadlineMs)
+        {
+            self.cpc.selectionInputs[self.cpc.selectionInputs.size] = request;
+        }
+        else
+        {
+            self selectAimedCheckpoint(request.action, request.eyePosition, request.aimAngles);
+        }
     }
-    if ((buttons & fireMask) && !(previousButtons & fireMask) && !aimHeld)
-    {
-        return "detect";
-    }
-    return "";
 }
 
 // Resolve the crosshair before changing the draft. A miss or unsupported face
@@ -1520,7 +1599,7 @@ selectAimedCheckpoint(action, eyePosition, aimAngles)
     self _save();
 }
 
-// A pistol shot may navigate only a clean selection. Explicit Edit and clearing
+// Crosshair selection may navigate only a clean selection. Explicit Edit and clearing
 // geometry are replacement intent; ordinary pending edits must not be discarded.
 // Return true when an existing hit was handled, including an ambiguity/conflict.
 selectExistingAimedCheckpoint(detected)
@@ -1540,7 +1619,7 @@ selectExistingAimedCheckpoint(detected)
             {
                 if (isDefined(match))
                 {
-                    self.cpc.status = "Shot overlaps multiple checkpoint areas; select a checkpoint/area explicitly";
+                    self.cpc.status = "Aim overlaps multiple checkpoint areas; select a checkpoint/area explicitly";
                     return true;
                 }
                 match = spawnStruct();
@@ -1557,12 +1636,9 @@ selectExistingAimedCheckpoint(detected)
     {
         return false;
     }
-    emptyAppend = self.cpc.selected == self.cpc.rows.size &&
-                  openCJ\checkpointNetwork::sameCheckpoint(self.cpc.draft, _empty());
-    if (isDefined(self.cpc.insertAfter) ||
-        (!emptyAppend && !self detectionStartsNewCheckpoint()))
+    if (self hasPendingSelectionChanges())
     {
-        self.cpc.status = "Shot hits an existing checkpoint; confirm or undo pending changes before selecting it";
+        self.cpc.status = "Aim hits an existing checkpoint; confirm or undo pending changes before selecting it";
         return true;
     }
     self _remember();
@@ -2602,10 +2678,10 @@ actionPanelText(preview)
     }
     else if (preview.inserting)
     {
-        panelText = "Before checkpoint " + (self.cpc.insertAfter + 2) + "\n^2Detect:^7 Fire / Num 0";
+        panelText = "Before checkpoint " + (self.cpc.insertAfter + 2) + "\n^2Detect:^7 Use / Num 0";
         if (self.cpc.insertAfter + 1 == self.cpc.rows.size)
         {
-            panelText = "After checkpoint " + (self.cpc.insertAfter + 1) + "\n^2Detect:^7 Fire / Num 0";
+            panelText = "After checkpoint " + (self.cpc.insertAfter + 1) + "\n^2Detect:^7 Use / Num 0";
         }
         if (!preview.emptySelection)
         {
@@ -2615,7 +2691,7 @@ actionPanelText(preview)
     }
     else if (preview.followingShared)
     {
-        panelText = "Follow shared landings\n^2Detect:^7 Fire / Num 0\n^5Split:^7 !cpc split <routes>";
+        panelText = "Follow shared landings\n^2Detect:^7 Use / Num 0\n^5Split:^7 !cpc split <routes>";
         if (preview.checkpoint.finish)
         {
             panelText += "\n^2Finalize:^7 !cpc finalize";
@@ -2623,14 +2699,14 @@ actionPanelText(preview)
     }
     else if (preview.emptySelection && self.cpc.selected < self.cpc.rows.size)
     {
-        panelText = "^2Detect replacement:^7 Fire / Num 0\n^3Undo:^7 Num -";
+        panelText = "^2Detect replacement:^7 Use / Num 0\n^3Undo:^7 Num -";
     }
     else if (preview.emptySelection || preview.showRouteSummary)
     {
-        panelText = "^2Detect:^7 Fire / Num 0";
+        panelText = "^2Detect:^7 Use / Num 0";
         if (self.cpc.rows.size > 0)
         {
-            panelText += "\n^3Edit:^7 Num 4\n" + discardLabel + "\n^5Alternative:^7 Aim / Num /";
+            panelText += "\n^3Edit:^7 Num 4\n" + discardLabel + "\n^5Alternative:^7 Frag / Num /";
         }
         if (preview.showRouteSummary)
         {
@@ -2639,11 +2715,11 @@ actionPanelText(preview)
     }
     else if (self.cpc.draft.points.size == 0)
     {
-        panelText = "^2Detect alternative:^7 Fire / Num 0\n" + discardLabel;
+        panelText = "^2Detect alternative:^7 Use / Num 0\n" + discardLabel;
     }
     else if (preview.validationError != "")
     {
-        panelText = "^2Corner:^7 Num +\n^3Undo:^7 Num -\n^2Detect:^7 Fire / Num 0\n" + discardLabel;
+        panelText = "^2Corner:^7 Num +\n^3Undo:^7 Num -\n^2Detect:^7 Use / Num 0\n" + discardLabel;
     }
     else
     {
@@ -2657,10 +2733,10 @@ actionPanelText(preview)
         {
             detectLabel = "Detect next";
         }
-        panelText += "\n^2" + detectLabel + ":^7 Fire / Num 0\n" + discardLabel;
+        panelText += "\n^2" + detectLabel + ":^7 Use / Num 0\n" + discardLabel;
         if (!preview.inserting)
         {
-            panelText += "\n^5Alternative:^7 Aim / Num /";
+            panelText += "\n^5Alternative:^7 Frag / Num /";
         }
         if (self.cpc.selected < self.cpc.rows.size)
         {

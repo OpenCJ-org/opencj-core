@@ -19,6 +19,7 @@ onMeleeButton()
 
     if(isDefined(self.buttons_lastMelee) && getTime() - self.buttons_lastMelee < 500)
     {
+        self openCJ\checkpointCreation::cancelSelectionInputs();
         //save
         self.buttons_lastUse = undefined;
         self.buttons_lastMelee = undefined;
@@ -41,8 +42,9 @@ onUseButton()
         return;
     }
 
-    if(isDefined(self.buttons_lastUse) && getTime() - self.buttons_lastUse < 500)
+    if(isDefined(self.buttons_lastUse) && getTime() - self.buttons_lastUse < useDoubleTapWindowMs())
     {
+        self openCJ\checkpointCreation::cancelSelectionInputs();
         //load
         self.buttons_lastUse = undefined;
         self.buttons_lastMelee = undefined;
@@ -51,6 +53,7 @@ onUseButton()
     else
     {
         self.buttons_lastUse = getTime();
+        self openCJ\checkpointCreation::queueSelectionInput("detect", useDoubleTapWindowMs());
     }
 }
 
@@ -67,6 +70,7 @@ onAttackButton()
 
     if(self useButtonPressed())
     {
+        self openCJ\checkpointCreation::cancelSelectionInputs();
         //load secondary
         self openCJ\events\eventHandler::onLoadPositionRequest(1);
     }
@@ -74,6 +78,7 @@ onAttackButton()
 
 resetButtons()
 {
+    self openCJ\checkpointCreation::cancelSelectionInputs();
     self.buttons_lastFrag = undefined;
     if(isDefined(self.eventQueue))
     {
@@ -112,8 +117,10 @@ onFragButton()
     }
     if(!self registerFragTap(getTime()))
     {
+        self openCJ\checkpointCreation::queueSelectionInput("alternative", fragDoubleTapWindowMs());
         return;
     }
+    self openCJ\checkpointCreation::cancelSelectionInputs();
     // Input callbacks run outside the movement/animation context. Queue only;
     // setOriginAndAngles invokes Pmove and must run from the normal game frame.
     request = spawnStruct();
@@ -150,9 +157,19 @@ processFragTeleport()
     self setOriginAndAngles(destination, self getPlayerAngles());
 }
 
+useDoubleTapWindowMs()
+{
+    return 500;
+}
+
+fragDoubleTapWindowMs()
+{
+    return 300;
+}
+
 registerFragTap(nowMs)
 {
-    doubleTapWindowMs = 300;
+    doubleTapWindowMs = fragDoubleTapWindowMs();
     if(!isDefined(self.buttons_lastFrag) || nowMs < self.buttons_lastFrag ||
        nowMs - self.buttons_lastFrag > doubleTapWindowMs)
     {
