@@ -19,9 +19,30 @@ Use matching native code, scripts and compiled client assets; the current
 property panel uses client UI assets.
 See [native/script deployment](../../operations/native-scripts.md).
 
+## Checkpoint actions and draft actions
+
+`!cp` operates on checkpoints inside the open draft: select, detect, confirm,
+geometry and properties. `!cpc` manages the draft: open, list, save, stop, test,
+finalize, reset, rename, split and merge. Both retain the same `cpedit` access.
+
+Use `!cpc open <route> [#RRGGBB]` to create or continue a draft. A route name by
+itself is no longer a command. Bare `!cp`, bare `!cpc`, and either command followed
+by `help` show guidance without closing the editor. Unknown actions and the wrong
+prefix report the correct syntax without changing the draft. Existing `!cp next`
+and `!cp previous` bindings still work; `!checkpoint` remains an alias of `!cp`.
+`!cpc publish` remains an alias of `!cpc finalize`.
+
+For custom navigation binds, use `say !cp select next` and `say !cp select prev`
+(`previous` is also accepted). Num 4/6 use these same commands automatically.
+Use `say !cp area next` and `say !cp area prev` for alternatives within the
+selected checkpoint; `previous` also works. Plain `!cp area` and Num `*` cycle
+forward. These commands do not change your normal arrow-key bindings.
+Like numbered selection, these commands change the preview and retain Undo;
+confirm the current changes first if you want to keep them in the route.
+
 ## Create a route
 
-`!cp <route> [#RRGGBB]` chooses the selected area's editor color. Route names
+`!cpc open <route> [#RRGGBB]` chooses the selected area's editor color. Route names
 are normalized to lowercase and may include `+`. With no explicit hex color,
 reopening uses the saved draft color, then the published route color, then the name-based palette below. An explicit color overrides it
 and is retained in the draft and stored on finalization. The route heading uses this exact color. Gameplay waypoints use a stock neutral waypoint icon tinted with the saved route color.
@@ -37,11 +58,11 @@ and is retained in the draft and stored on finalization. The route heading uses 
 | adv+ / advanced+ | Pink `#ff77cc` |
 | Other names | Cyan `#00ccff` |
 
-For example, `!cp EASY #ffffff` edits `easy` with a white selection.
+For example, `!cpc open EASY #ffffff` edits `easy` with a white selection.
 Previous areas remain gray, connections yellow, and alternatives magenta.
 Checkpoint connections run from center to center.
 
-1. Spawn and enter `!cp easy` in chat. This reopens your saved draft when
+1. Spawn and enter `!cpc open easy` in chat. This reopens your saved draft when
    one exists for this account, map, and route.
 2. Stand on a platform and use `!cp detect` (Num 0), or point at its top and
    press Fire/left-click. Crosshair detection also works while flying in noclip/UFO.
@@ -61,11 +82,11 @@ Checkpoint connections run from center to center.
 3. Use `!cp confirm` to keep the checkpoint. The editor prepares the next one,
    connected sequentially to the previous checkpoint.
 4. At the last landing, use `!cp finish` **before** confirming it.
-5. Use `!cp test` to follow the confirmed route. It reports each landing and
-   out-of-order areas. `!cp test` again returns to editing.
-6. `!cp finalize` stores the route in the database and activates it immediately. It exits CPC,
+5. Use `!cpc test` to follow the confirmed route. It reports each landing and
+   out-of-order areas. `!cpc test` again returns to editing.
+6. `!cpc finalize` stores the route in the database and activates it immediately. It exits CPC,
    confirms completion in chat, and returns you to spawn with a fresh run. Marking Finish alone only saves a draft.
-7. Continue with `!cp hard`. Switching directly from another route saves that draft and warns that it still needs `!cp finalize` to become playable. `!cp stop` saves and closes the editor without publishing.
+7. Continue with `!cpc open hard`. Switching directly from another route saves that draft and warns that it still needs `!cpc finalize` to become playable. `!cpc stop` saves and closes the editor without publishing.
 
 The panel sits lower on the left to leave room for chat. Status and actions are separate from compact checkpoint properties using the regular crisp font (Double RPG, Finish, and onGround). It identifies new versus confirmed
 checkpoints, and guides detection, review, and confirmation. Gameplay
@@ -84,7 +105,7 @@ Additional commands:
 | --- | --- |
 | `!cp select 3` | Edit checkpoint 3; Confirm applies the edit. A nonexistent checkpoint reports an error without changing the selection |
 | `!cp new` | Start a new checkpoint after the last confirmed one |
-| `!cp previous` / `!cp next` | Select a confirmed checkpoint |
+| `!cp select next` / `!cp select prev` | Cycle forward/backward through confirmed checkpoints; `previous` also works. From the empty next slot, Next selects the first and Prev the last. Selection changes the preview, not your position |
 | `!cp undo` | Undo the last draft edit; up to 32 edits in this session |
 | `!cp replace` | Clear all areas in the selection while retaining this checkpoint's route position and requirements; Detect then Confirm applies the replacement |
 | `!cp delete area` | Remove only the currently selected/cycled area; Confirm applies it. Removing the last area leaves this checkpoint selected for replacement |
@@ -97,8 +118,8 @@ Additional commands:
 | `!cp height [units]` | Edit the volume's added height; no value enters interactive height editing |
 | `!cp postsert` / `!cp presert` | Begin a new checkpoint after / before the selection; Confirm inserts it |
 | `!cp discard` | Delete the selected confirmed checkpoint, or discard the new selection while appending |
-| `!cp save` | Explicitly save the current draft, including unfinished corner placement |
-| `!cp stop` | Save and leave the editor |
+| `!cpc save` | Explicitly save the current draft, including unfinished corner placement |
+| `!cpc stop` | Save and leave the editor |
 
 Drafts autosave after edits under the server's writable game directory:
 `checkpoints/drafts/<playerID>_<map>_<route>.a` and `.b`.
@@ -120,7 +141,7 @@ metadata, not identity. Shared section colors are stored in
 `checkpointSectionColors`. See [route identity](../database/route-identity.md)
 and [shared sections](shared-sections.md).
 
-Finalizing requires valid confirmed areas and at least one finish. Multiple finish checkpoints must follow all ordinary checkpoints; each is connected to the last ordinary checkpoint and can complete the route. `!cp publish` remains an alias for finalizing. Finalizing creates
+Finalizing requires valid confirmed areas and at least one finish. Multiple finish checkpoints must follow all ordinary checkpoints; each is connected to the last ordinary checkpoint and can complete the route. `!cpc publish` remains an alias for finalizing. Finalizing creates
 normal checkpoint IDs and connections plus `checkpointAreas` geometry. The
 editor and gameplay share the same convex-footprint and height test. The player's
 feet must be inside the perimeter, no lower than 2 units below its plane, and
@@ -154,7 +175,7 @@ Supported changes are one checkpoint's geometry/alternatives, or insertion/delet
 of up to three consecutive ordinary checkpoints. Reorders, multiple independent
 edits, changed requirements, and shared route connections are refused; the draft remains.
 
-Publication, rename, reset and `!cp list` wait for the database without stalling
+Publication, rename, reset and `!cpc list` wait for the database without stalling
 the server. Publication and rename each run as one transaction on a dedicated
 pool connection ([editor transactions](../database/sql-adapter.md#editor-transactions));
 only one runs at a time, and another editor's publication waits up to 5 seconds
@@ -169,7 +190,7 @@ Publication and gameplay refresh have separate outcomes. If publication commits
 but a database read fails or an alternative references an invalid group leader,
 the current playable graph stays active
 and the editor retains the draft. Its message confirms that publication succeeded;
-retry `!cp finalize` after database access or the invalid group link is repaired. Repeating an unchanged
+retry `!cpc finalize` after database access or the invalid group link is repaired. Repeating an unchanged
 publication retains the published checkpoint IDs. A successful refresh closes the
 editor and starts a fresh run.
 
@@ -223,7 +244,7 @@ the paced refresh of larger groups.
 
 ## Automatic numpad shortcuts
 
-Starting CPC (`!cp <route>`) applies the numpad bindings through the existing
+Starting CPC (`!cpc open <route>`) applies the numpad bindings through the existing
 OpenCJ client-command menu. No separate client cfg installation or manual exec
 is needed. These replace the listed numpad bindings and remain set after leaving
 CPC, just as with the old cfg. Normal save/load bindings are untouched.
@@ -246,7 +267,7 @@ CPC, just as with the old cfg. Normal save/load bindings are untouched.
 | * | Cycle the selected area |
 
 Use `!cp new` to prepare a new checkpoint. Publishing has no default shortcut;
-`!cp stop` leaves the editor. The bindings above come from
+`!cpc stop` leaves the editor. The bindings above come from
 [`checkpointcreation.gsc`](../../../server-gsc/opencj/checkpointcreation.gsc).
 
 ## Alternative landing areas
@@ -260,8 +281,9 @@ Double RPG and finish settings belong to the whole checkpoint.
 
 An alternative may also be added before confirming the first area, or after
 selecting an earlier checkpoint. Undo reverses the addition. Numpad `*`
-(`!cp area`) cycles existing areas for editing; detect replaces only the active
-area. Confirm applies the group edit. `!cp delete` deletes the entire step.
+(`!cp area`, also `!cp area next`) cycles existing areas forward for editing;
+`!cp area prev` or `!cp area previous` cycles backward. Both wrap around within
+the selected checkpoint; detect replaces only the active area. Confirm applies the group edit. `!cp delete` deletes the entire step.
 
 Publication uses the existing `checkpointBrothers` relationship. Each landing
 has its own geometry and physical location; records use the canonical checkpoint.
@@ -322,7 +344,7 @@ and returns to append mode. Do not use bare Delete to replace a middle checkpoin
 
 ## Reset a draft to the finalized route
 
-`!cpc reset hard` (also `!cp reset hard`) replaces your current-map Hard draft
+`!cpc reset hard` replaces your current-map Hard draft
 with the active finalized CPC route and opens it for editing. It restores all
 confirmed checkpoints, alternative areas, finish markers, requirements and route
 color. The previous draft snapshots are backed up beside the draft as
@@ -342,7 +364,7 @@ slot offers **Delete last**. The HUD labels these targets explicitly. Use
 
 ### Listing current-map checkpoint work
 
-Use `!cpc list` (or `!cp list`) without entering the editor. Red entries are your
+Use `!cpc list` without entering the editor. Red entries are your
 private drafts or unpublished changes; green entries are finalized playable
 routes. A finalized route with pending changes appears in both states. Retained
 drafts matching the published checkpoints are not listed as unfinished. Shared

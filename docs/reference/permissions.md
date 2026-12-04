@@ -28,7 +28,7 @@ its row says and nothing more.
 | --- | --- | --- |
 | 0 | `uber` | Everything below, plus the uber-only abilities. Set in the database only. |
 | 1 | `perms` | See other players' permissions; grant and revoke permissions you hold yourself. |
-| 2 | `cpedit` | Create and edit checkpoint routes (`!checkpoint`, `!cp`), and edit the practice jump on `mp_ocj_builder` (`!builder`). |
+| 2 | `cpedit` | Create and edit checkpoint routes (`!cpc`, `!cp`, `!checkpoint`), and edit the practice jump on `mp_ocj_builder` (`!builder`). |
 | 3 | `mute` | `!mute <player> [30m\|12h\|7d]`, `!unmute <player>`. |
 | 4 | `names` | `!frename`, `!resetprefname`. |
 | 5 | `maprestart` | `!maprestart`. |

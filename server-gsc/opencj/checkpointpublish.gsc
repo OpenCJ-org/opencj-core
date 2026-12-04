@@ -107,7 +107,7 @@ validationError(rows)
     }
     if (!hasFinish)
     {
-        return "Mark and confirm at least one Finish before !cp finalize";
+        return "Mark and confirm at least one Finish before !cpc finalize";
     }
     return "";
 }

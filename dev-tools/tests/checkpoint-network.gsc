@@ -239,7 +239,7 @@ publicationRead(query)
     return rows;
 }
 
-// Publication runs inside an editor operation, as it does for !cp finalize.
+// Publication runs inside an editor operation, as it does for !cpc finalize.
 publishDraft(editor)
 {
     if(!check(editor openCJ\checkpointOperation::begin(), "editor operation starts"))

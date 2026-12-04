@@ -146,6 +146,16 @@ def copy_scripts(options, mod):
 def install_observation_hooks(mod, fixture_name):
     """Observe selected side effects only in the isolated script copy."""
     hooks = {
+        "checkpoint-commands.gsc": (
+            "opencj/checkpointcreation.gsc",
+            (
+                (r"\bsendLocalChatMessage\s*\(", r"openCJ\platformTest::recordCommandMessage("),
+                (
+                    r"\bself\s+openRequestedRoute\s*\(",
+                    r"self openCJ\platformTest::recordOpenRoute(",
+                ),
+            ),
+        ),
         "checkpoint-publication.gsc": (
             "opencj/checkpointmigration.gsc",
             (
@@ -368,6 +378,13 @@ def install_observation_hooks(mod, fixture_name):
     if fixture_name not in hooks:
         return
     targets = [hooks[fixture_name]]
+    if fixture_name == "checkpoint-commands.gsc":
+        targets.append(
+            (
+                "opencj/commands_base.gsc",
+                ((r"\bsendLocalChatMessage\s*\(", r"openCJ\platformTest::recordCommandMessage("),),
+            )
+        )
     if fixture_name == "boards.gsc":
         targets.append(
             (

@@ -343,7 +343,7 @@ split(commandArguments)
 {
     if (!namesValid(commandArguments))
     {
-        return self fail("Use !cp split easy hard [more route names]");
+        return self fail("Use !cpc split easy hard [more route names]");
     }
     network = self load();
     if (isDefined(network) && self.cpc.selected < self.cpc.rows.size)
@@ -381,8 +381,8 @@ split(commandArguments)
     self openCJ\checkpointCreation::_close();
     self openCJ\checkpointCreation::_start(commandArguments[1]);
     self sendLocalChatMessage(
-        "Split saved. Editing " + commandArguments[1] + "; !cp start " + commandArguments[2] +
-        " opens the other approach. Detect the common landing, then !cp merge " +
+        "Split saved. Editing " + commandArguments[1] + "; !cpc open " + commandArguments[2] +
+        " opens the other approach. Detect the common landing, then !cpc merge " +
         labelCommand(commandArguments) + ".");
     return true;
 }
@@ -488,7 +488,7 @@ merge(commandArguments)
 {
     if (!namesValid(commandArguments))
     {
-        return self fail("Use !cp merge easy hard [more route names]");
+        return self fail("Use !cpc merge easy hard [more route names]");
     }
     network = self load();
     if (!isDefined(network))
@@ -509,7 +509,7 @@ merge(commandArguments)
        openCJ\checkpointMoving::valid(self.cpc.draft) != "")
     {
         return self fail(
-            "Detect the first common landing without confirming it, then !cp merge easy hard.");
+            "Detect the first common landing without confirming it, then !cpc merge easy hard.");
     }
     if (!self validateMergeApproaches(commandArguments, network))
     {
@@ -533,7 +533,7 @@ merge(commandArguments)
     self openCJ\checkpointCreation::_start(sharedSectionName);
     self sendLocalChatMessage(
         "Merged " + labelCommand(commandArguments) +
-        ". Confirm this common landing and continue once for all routes. Use !cp split " +
+        ". Confirm this common landing and continue once for all routes. Use !cpc split " +
         labelCommand(commandArguments) + " if they separate again.");
     return true;
 }
@@ -558,7 +558,7 @@ saveMerge(network)
     if (!self openCJ\checkpointCreation::_save())
     {
         return self fail(
-            "Merge failed; pending edit remains in memory. Retry !cp save; shared draft retained.");
+            "Merge failed; pending edit remains in memory. Retry !cpc save; shared draft retained.");
     }
     return self fail("Could not save merge; original paths and pending edit retained.");
 }
@@ -882,7 +882,7 @@ checkOverlap(quiet)
             {
                 self sendLocalChatMessage(
                     self.cpc.status +
-                    ". Use !cp merge <routes> at the first common landing; use !cp split <routes> where they separate again. Do not confirm duplicate platforms.",
+                    ". Use !cpc merge <routes> at the first common landing; use !cpc split <routes> where they separate again. Do not confirm duplicate platforms.",
                     true);
             }
             return;
@@ -1127,7 +1127,7 @@ mergeExisting(commandArguments, network, openingDraft)
     self selectAndTeleport(0);
     self sendLocalChatMessage(
         "Merged " + labelCommand(commandArguments) +
-        " here. Existing checkpoints and Finish are preserved. Select the last shared checkpoint and !cp split <keep existing route> <new branch route> if they separate later.");
+        " here. Existing checkpoints and Finish are preserved. Select the last shared checkpoint and !cpc split <keep existing route> <new branch route> if they separate later.");
     return true;
 }
 
@@ -1425,7 +1425,7 @@ splitExisting(commandArguments, network)
     self sendLocalChatMessage(
         "Split saved: " + retainedRouteName + " keeps its existing continuation. Editing " +
         commandArguments[2] +
-        " from the selected landing; other branches can rejoin using !cp merge.");
+        " from the selected landing; other branches can rejoin using !cpc merge.");
     return true;
 }
 
@@ -1467,7 +1467,7 @@ renameDraftAndRoute(previousName, newName)
        !openCJ\checkpointCreation::_validName(newName) || previousName == newName ||
        newName == "network")
     {
-        return self fail("Use !cp rename <currentName> <newName> with distinct route names.");
+        return self fail("Use !cpc rename <currentName> <newName> with distinct route names.");
     }
     if(!self openCJ\checkpointCreation::_save())
     {
@@ -1541,7 +1541,7 @@ renameDraftAndRoute(previousName, newName)
     if(!refreshed)
     {
         self sendLocalChatMessage(
-            "Rename saved, but gameplay refresh failed. Retry !cp finalize to refresh the routes.",
+            "Rename saved, but gameplay refresh failed. Retry !cpc finalize to refresh the routes.",
             true);
         return true;
     }
@@ -1717,7 +1717,7 @@ selectDetectedShared()
         self.cpc.draft = openCJ\checkpointCreation::_decode(self.cpc.rows[self.cpc.selected]);
         self.cpc.status = "Outside shared path: split from the last shared landing first";
         self sendLocalChatMessage(
-            "This landing is not in the shared section. Last shared checkpoint stays selected. Use !cp split <keep route> <new branch> (e.g. !cp split easy hard), then detect this landing again.",
+            "This landing is not in the shared section. Last shared checkpoint stays selected. Use !cpc split <keep route> <new branch> (e.g. !cpc split easy hard), then detect this landing again.",
             true);
     }
     return false;

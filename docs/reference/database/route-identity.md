@@ -5,7 +5,7 @@
 Routes have permanent numeric IDs. A map/name pair identifies the editable
 catalogue entry, but names no longer identify demos, winners or challenges.
 Completed runs continue to reference their preserved finish checkpoint, which
-now references the permanent route ID. Existing !cp rename commands move draft
+now references the permanent route ID. Existing !cpc rename commands move draft
 files, network manifests and authoring labels together and refresh runtime/menu
 names. Shared opening names remain separate from playable route names.
 

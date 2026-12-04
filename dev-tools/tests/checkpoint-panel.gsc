@@ -104,7 +104,7 @@ checkPanelStates(checkpoint)
     panelText = editor openCJ\checkpointCreation::actionPanelText(preview);
     check(preview.showRouteSummary && preview.checkpoint.finish && preview.checkpointNumber == 1,
           "empty slot after finish previews the completed route");
-    check(isSubStr(panelText, "!cp finalize"), "completed route offers publication");
+    check(isSubStr(panelText, "!cpc finalize"), "completed route offers publication");
 
     editor.cpc.insertAfter = -1;
     editor.cpc.draft = checkpoint;
@@ -130,7 +130,7 @@ checkPanelStates(checkpoint)
     editor.cpc.testNext = 0;
     preview = editor openCJ\checkpointCreation::previewSelection();
     panelText = editor openCJ\checkpointCreation::actionPanelText(preview);
-    check(isSubStr(panelText, "Follow the outline") && isSubStr(panelText, "Exit test: !cp test"),
+    check(isSubStr(panelText, "Follow the outline") && isSubStr(panelText, "Exit test: !cpc test"),
           "testing explains how to return to editing");
 
     editor.cpc.testing = false;
@@ -149,6 +149,6 @@ checkPanelStates(checkpoint)
     preview = editor openCJ\checkpointCreation::previewSelection();
     panelText = editor openCJ\checkpointCreation::actionPanelText(preview);
     check(preview.followingShared && isSubStr(panelText, "Follow shared landings") &&
-              isSubStr(panelText, "!cp split"),
+              isSubStr(panelText, "!cpc split"),
           "shared selection explains continuation and splitting");
 }
