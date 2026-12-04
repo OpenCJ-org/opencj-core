@@ -157,15 +157,19 @@ server-chosen turn, let the client turn: hold `+left` from the console (it
 stays held until `-left`), set `m_yaw 0` so the mouse cannot fight it, and set
 `cl_yawspeed` from the server (stock client: archived float without limits;
 negative turns right; both are ordinary archived dvars the client accepts from
-the server and the console). A reliable command waits for the next snapshot
-unless one is sent at once (`SV_SendClientSnapshotNow`): left waiting, a rate
-arrives 0-50 ms later depending on where in the server frame it was chosen,
-and earlier whenever something else (AutoFPS's frame rate change) sends a
-snapshot. At 400 degrees per second that varying delay overshot side switches
-by about 12 degrees (demo `mismatch`, 2026-12-04). Sent with its own snapshot
-while the command that caused it is processed, a rate shows in the client's
-commands about a ping after that command, varying only by network jitter and
-the client's frame. With the mouse's yaw off the view change between two
+the server and the console). The client acts on a `v` command only when its
+clock reaches the next snapshot time (cgame runs server commands as it moves
+to a snapshot), so a new `cl_yawspeed` takes effect every server frame (50 ms
+at `sv_fps` 20) at a fixed phase in the client's command clock, however early
+it arrived: in demos `mismatch` and `mismatch2` (2026-12-04) every change of
+rate fell within the same few milliseconds of the 50 ms cycle. Sending each
+rate with its own snapshot (`SV_SendClientSnapshotNow`) only makes it reach
+the client sooner, so it can make an earlier snapshot time. A controller that
+assumes a rate takes effect a fixed delay after it is sent overshoots side
+switches by 25-30 degrees and turns back; plan one rate per snapshot time
+instead, learning the phase and the lead a rate needs, and keep each step
+small enough (time constant two snapshot intervals) that a rate one snapshot
+late still stops short of the target. With the mouse's yaw off the view change between two
 commands is exactly the turn rate (to 0.0055 degrees, the angle resolution),
 so the server can tell which sent rate a command shows and learn the delay
 (tutorial autostrafe, [opencj-systems](opencj-systems.md)). Match the observed
