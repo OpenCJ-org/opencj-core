@@ -157,13 +157,24 @@ server-chosen turn, let the client turn: hold `+left` from the console (it
 stays held until `-left`), set `m_yaw 0` so the mouse cannot fight it, and set
 `cl_yawspeed` from the server (stock client: archived float without limits;
 negative turns right; both are ordinary archived dvars the client accepts from
-the server and the console). A rate the server sends shows in the client's
-commands about one snapshot later, shifted by the client's clock (tens of ms
-either way). With the mouse's yaw off the view change between two commands is
-exactly the turn rate, so the server can measure when its rate took effect and
-learn that delay (tutorial autostrafe, [opencj-systems](opencj-systems.md)).
-A key switch still reaches the server half a ping late, so a reaction to it
-starts about a ping plus a snapshot after the player pressed the key.
+the server and the console). A reliable command waits for the next snapshot
+unless one is sent at once (`SV_SendClientSnapshotNow`): left waiting, a rate
+arrives 0-50 ms later depending on where in the server frame it was chosen,
+and earlier whenever something else (AutoFPS's frame rate change) sends a
+snapshot. At 400 degrees per second that varying delay overshot side switches
+by about 12 degrees (demo `mismatch`, 2026-12-04). Sent with its own snapshot
+while the command that caused it is processed, a rate shows in the client's
+commands about a ping after that command, varying only by network jitter and
+the client's frame. With the mouse's yaw off the view change between two
+commands is exactly the turn rate (to 0.0055 degrees, the angle resolution),
+so the server can tell which sent rate a command shows and learn the delay
+(tutorial autostrafe, [opencj-systems](opencj-systems.md)). Match the observed
+rate to the sent rates by value, in the order sent, and allow a rate only from
+shortly before it can be due: assuming each rate shows at its expected time
+loses track under jitter, after which the learned delay drifts (to 15 ms for a
+true 110 ms in simulation) and the view swings wide. A key switch still
+reaches the server half a ping late, so a reaction to it starts about a ping
+after the player pressed the key.
 
 ## Not established
 
