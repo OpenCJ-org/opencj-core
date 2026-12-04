@@ -79,8 +79,9 @@ checkPanelStates(checkpoint)
     editor.cpc.rows[0] = openCJ\checkpointCreation::_encode(checkpoint);
     preview = editor openCJ\checkpointCreation::previewSelection();
     panelText = editor openCJ\checkpointCreation::actionPanelText(preview);
-    check(isSubStr(panelText, "Apply:") && isSubStr(panelText, "!cp new"),
-          "existing landing offers apply and explicit New");
+    check(isSubStr(panelText, "Apply:") && isSubStr(panelText, "!cp edit 1") &&
+          isSubStr(panelText, "Detect next:"),
+          "confirmed landing offers next detection and explicit Edit");
 
     editor.cpc.draft = openCJ\checkpointCreation::_empty();
     preview = editor openCJ\checkpointCreation::previewSelection();

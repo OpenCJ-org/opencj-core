@@ -39,7 +39,7 @@ commandHelp(commandName)
            "confirm | new | edit [number|last] | alternative | area [next|prev|previous] | " +
            "replace | delete [area] | undo | discard | corner | height [units] | " +
            "finish | double | ele | os | ground | " +
-           "allowsave | postsert | presert. Drafts: !cpc open <route>.";
+           "allowsave | insert | postsert | presert. Drafts: !cpc open <route>.";
 }
 
 // Command names are explicit: an unknown action can never become a route name.
@@ -798,6 +798,7 @@ restoreDraftSnapshots(routeName)
         self.cpc.draft = latestSnapshot.draft;
         self.cpc.selected = latestSnapshot.selected;
         self.cpc.insertAfter = latestSnapshot.insertAfter;
+        self.cpc.editExisting = latestSnapshot.editExisting;
         self.cpc.revision = latestSnapshot.revision;
         self sendLocalChatMessage("Restored " + routeName + " draft (" + latestSnapshot.rows.size +
                                   " confirmed checkpoints)");
@@ -1033,6 +1034,7 @@ _remember()
     undoSnapshot.draft = _encode(self.cpc.draft);
     undoSnapshot.selected = self.cpc.selected;
     undoSnapshot.insertAfter = self.cpc.insertAfter;
+    undoSnapshot.editExisting = self.cpc.editExisting;
     maxUndoSnapshots = 32;
     if (self.cpc.history.size == maxUndoSnapshots)
     {
@@ -1133,6 +1135,7 @@ _action(action, areaDirection)
         self.cpc.draft.double = !self.cpc.draft.double;
         break;
     case "new":
+        self.cpc.editExisting = undefined;
         self.cpc.selected = self.cpc.rows.size;
         self.cpc.draft = _empty();
         self.cpc.heightTarget = undefined;
@@ -1143,6 +1146,9 @@ _action(action, areaDirection)
         {
             self.cpc.selected = self requestedCheckpointIndex(action);
             self.cpc.draft = _decode(self.cpc.rows[self.cpc.selected]);
+            self.cpc.editExisting = undefined;
+            self.cpc.heightTarget = undefined;
+            self.cpc.status = "Selected checkpoint " + (self.cpc.selected + 1) + "; Detect starts next";
         }
         break;
     case "replace":
@@ -1275,10 +1281,19 @@ selectRequestedCheckpoint(commandArguments)
     self _remember();
     self.cpc.alternativeBlocked = undefined;
     self.cpc.overlap = undefined;
+    explicitEdit = toLower(commandArguments[0]) == "edit";
+    if (!explicitEdit || self.cpc.selected != checkpointIndex)
+    {
+        self.cpc.draft = _decode(self.cpc.rows[checkpointIndex]);
+    }
     self.cpc.selected = checkpointIndex;
-    self.cpc.draft = _decode(self.cpc.rows[checkpointIndex]);
-    self.cpc.status =
-        "Editing checkpoint " + (checkpointIndex + 1) + "; confirm/apply with Num Enter";
+    self.cpc.editExisting = explicitEdit;
+    self.cpc.heightTarget = undefined;
+    self.cpc.status = "Selected checkpoint " + (checkpointIndex + 1) + "; Detect starts next";
+    if (explicitEdit)
+    {
+        self.cpc.status = "Editing checkpoint " + (checkpointIndex + 1) + "; Detect replaces its selected area";
+    }
     self _save();
 }
 
@@ -1293,14 +1308,7 @@ handleEditorAction(action)
         self.cpc.status = "Confirm or discard the insertion first";
         return true;
     }
-    if (action == "insert")
-    {
-        self.cpc.status = "After: !cp postsert | Before: !cp presert";
-        self sendLocalChatMessage(
-            "To add after the selected checkpoint, use !cp postsert. To add before it, use !cp presert.");
-        return true;
-    }
-    if (action == "postsert" || action == "presert")
+    if (action == "insert" || action == "postsert" || action == "presert")
     {
         self beginInsertion(action == "presert");
         return true;
@@ -1345,6 +1353,14 @@ cycleAlternative(direction)
     {
         return;
     }
+    rotateCheckpointArea(checkpoint, direction);
+    self.cpc.status = "Selected another area of this checkpoint";
+}
+
+// Rotate only geometry; detection also uses this on a decoded confirmed row
+// so browsing alternatives never becomes permission to overwrite a checkpoint.
+rotateCheckpointArea(checkpoint, direction)
+{
     points = checkpoint.points;
     lastAlternative = checkpoint.alternatives.size - 1;
     if (isDefined(direction) && (direction == "previous" || direction == "prev"))
@@ -1365,7 +1381,30 @@ cycleAlternative(direction)
         }
         checkpoint.alternatives[lastAlternative] = points;
     }
-    self.cpc.status = "Selected another area of this checkpoint";
+}
+
+// A clean confirmed selection is for browsing. Explicit Edit, pending changes,
+// height editing and insertions keep Detect on the current checkpoint instead.
+detectionStartsNewCheckpoint()
+{
+    if (self.cpc.selected >= self.cpc.rows.size || isDefined(self.cpc.insertAfter) ||
+        isDefined(self.cpc.heightTarget) || (isDefined(self.cpc.editExisting) && self.cpc.editExisting))
+    {
+        return false;
+    }
+    confirmed = _decode(self.cpc.rows[self.cpc.selected]);
+    for (areaIndex = 0; areaIndex <= confirmed.alternatives.size; areaIndex++)
+    {
+        if (openCJ\checkpointNetwork::sameCheckpoint(self.cpc.draft, confirmed))
+        {
+            return true;
+        }
+        if (confirmed.alternatives.size > 0)
+        {
+            rotateCheckpointArea(confirmed, "next");
+        }
+    }
+    return false;
 }
 
 // Outlines yield between drawing batches. Sample input independently so a
@@ -1442,7 +1481,7 @@ selectAimedCheckpoint(action, eyePosition, aimAngles)
     }
     addingAlternative = action == "alternative";
     if (isDefined(detected.platformRef) &&
-        (addingAlternative || self.cpc.draft.alternatives.size > 0))
+        (addingAlternative || (!self detectionStartsNewCheckpoint() && self.cpc.draft.alternatives.size > 0)))
     {
         self.cpc.status = "Create a separate checkpoint for a whole moving platform";
         return;
@@ -1473,7 +1512,7 @@ detectCheckpoint()
             self.cpc.status = "Cannot identify this platform persistently; selection unchanged";
             return;
         }
-        if (self.cpc.draft.alternatives.size)
+        if (self.cpc.draft.alternatives.size && !self detectionStartsNewCheckpoint())
         {
             self.cpc.status = "Create a separate checkpoint for a whole moving platform";
             return;
@@ -1494,9 +1533,17 @@ detectCheckpoint()
     }
 }
 
-// Both detectors replace only the selected area; requirements and Confirm stay shared.
+// Move into a fresh append slot only after successful detection. An explicit
+// edit or pending change instead replaces its active area and keeps properties.
 selectDetectedGeometry(points, platformReference)
 {
+    if (self detectionStartsNewCheckpoint())
+    {
+        self.cpc.selected = self.cpc.rows.size;
+        self.cpc.draft = _empty();
+        self.cpc.editExisting = undefined;
+        self.cpc.heightTarget = undefined;
+    }
     self.cpc.draft.platformRef = platformReference;
     self.cpc.draft.points = points;
     self.cpc.status = "Platform detected";
@@ -1593,7 +1640,9 @@ confirmSelection()
         return true;
     }
     self.cpc.rows[self.cpc.selected] = _encode(self.cpc.draft);
-    self.cpc.status = "Confirmed checkpoint " + (self.cpc.selected + 1) + "; !cp new starts another";
+    self.cpc.editExisting = undefined;
+    self.cpc.status = "Confirmed checkpoint " + (self.cpc.selected + 1) + "; Detect starts next; !cp edit " +
+                      (self.cpc.selected + 1) + " edits this area";
     self.cpc.heightTarget = undefined;
     return true;
 }
@@ -1613,6 +1662,7 @@ restoreUndoSnapshot()
     self.cpc.draft = _decode(snapshot.draft);
     self.cpc.selected = snapshot.selected;
     self.cpc.insertAfter = snapshot.insertAfter;
+    self.cpc.editExisting = snapshot.editExisting;
     self.cpc.heightTarget = undefined;
     self.cpc.history[undoIndex] = undefined;
     self.cpc.status = "Undone";
@@ -1626,6 +1676,10 @@ prepareSelectionEdit(action)
        action != "next" && action != "area")
     {
         targetIndex = self.cpc.selected;
+        if (action == "detect" && self detectionStartsNewCheckpoint())
+        {
+            targetIndex = self.cpc.rows.size;
+        }
         if (action == "alternative" && targetIndex == self.cpc.rows.size &&
            self.cpc.draft.points.size == 0)
         {
@@ -1691,6 +1745,7 @@ beginInsertion(before)
     }
     self _remember();
     self.cpc.insertAfter = index - 1;
+    self.cpc.editExisting = undefined;
     self.cpc.selected = self.cpc.rows.size;
     self.cpc.draft = _empty();
     self.cpc.heightTarget = undefined;
@@ -1711,6 +1766,7 @@ confirmInsertion()
     }
     self.cpc.rows[index] = _encode(self.cpc.draft);
     self.cpc.selected = index;
+    self.cpc.editExisting = undefined;
     self.cpc.insertAfter = undefined;
     self.cpc.heightTarget = undefined;
     self.cpc.status =
@@ -1748,6 +1804,7 @@ removeSelectedArea(checkpoint)
 selectAfterDeletion(deletedIndex)
 {
     self.cpc.selected = int(max(0, deletedIndex - 1));
+    self.cpc.editExisting = undefined;
     self.cpc.draft = _empty();
     if (self.cpc.rows.size > 0)
     {
@@ -1858,6 +1915,11 @@ _save()
     }
     if (isDefined(self.cpc.insertAfter) &&
        !FS_WriteLine(fileHandle, "INSERT " + self.cpc.insertAfter))
+    {
+        writeSucceeded = false;
+    }
+    if (isDefined(self.cpc.editExisting) && self.cpc.editExisting &&
+        self.cpc.selected < self.cpc.rows.size && !FS_WriteLine(fileHandle, "EDIT 1"))
     {
         writeSucceeded = false;
     }
@@ -2000,6 +2062,15 @@ _readFile(fileHandle, routeName)
             return undefined;
         }
         draft.insertAfter = int(insertionIndexText);
+        trailer = FS_ReadLine(fileHandle);
+    }
+    if (isDefined(trailer) && trailer == "EDIT 1")
+    {
+        if (draft.selected >= confirmedCount || isDefined(draft.insertAfter))
+        {
+            return undefined;
+        }
+        draft.editExisting = true;
         trailer = FS_ReadLine(fileHandle);
     }
     if (isDefined(trailer) && getSubStr(trailer, 0, 7) == "TRAVEL ")
@@ -2485,7 +2556,12 @@ actionPanelText(preview)
         {
             panelText = "^3Apply:^7 Num Enter";
         }
-        panelText += "\n^2Detect:^7 Fire / Num 0\n" + discardLabel;
+        detectLabel = "Detect";
+        if (self detectionStartsNewCheckpoint())
+        {
+            detectLabel = "Detect next";
+        }
+        panelText += "\n^2" + detectLabel + ":^7 Fire / Num 0\n" + discardLabel;
         if (!preview.inserting)
         {
             panelText += "\n^5Alternative:^7 Aim / Num /";
@@ -2498,7 +2574,7 @@ actionPanelText(preview)
             }
             else
             {
-                panelText += "\n^3New:^7 !cp new";
+                panelText += "\n^3Edit:^7 !cp edit " + (self.cpc.selected + 1);
             }
         }
         if (preview.checkpoint.alternatives.size > 0)
