@@ -21,6 +21,44 @@ getRectangularPlatformOrgs()
     return points;
 }
 
+// Trace the visible collision surface, independent of the player's ground contact.
+// A static wall/underside does not identify a landing above it. Moving entities
+// retain the editor's existing whole-platform reference semantics.
+detectAimedLanding(eyePosition, aimAngles, ignoredPlayer)
+{
+    maximumTraceDistanceUnits = 100000;
+    minimumWalkableNormalZ = 0.7;
+    traceEnd = eyePosition + vectorScale(anglesToForward(aimAngles), maximumTraceDistanceUnits);
+    hit = bulletTrace(eyePosition, traceEnd, false, ignoredPlayer);
+    if (hit["fraction"] == 1)
+    {
+        return undefined;
+    }
+    detected = spawnStruct();
+    if (isDefined(hit["entity"]))
+    {
+        detected.platformRef = openCJ\checkpointMoving::reference(hit["entity"]);
+        if (!isDefined(detected.platformRef))
+        {
+            return undefined;
+        }
+        detected.points = openCJ\checkpointMoving::points(detected);
+    }
+    else
+    {
+        if (hit["normal"][2] < minimumWalkableNormalZ)
+        {
+            return undefined;
+        }
+        detected.points = platformBrushFace(hit["position"], hit["normal"], false, true);
+    }
+    if (!isDefined(detected.points) || openCJ\checkpointArea::validate(detected.points) != "")
+    {
+        return undefined;
+    }
+    return detected;
+}
+
 // Combine connected coplanar brush, terrain and static-model collision faces
 // only where their union supports the landing. Preserve gaps and wall boundaries.
 // CoD2 retains its trace-based fallback.

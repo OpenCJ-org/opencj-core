@@ -43,7 +43,13 @@ Checkpoint connections run from center to center.
 
 1. Spawn and enter `!cp easy` in chat. This reopens your saved draft when
    one exists for this account, map, and route.
-2. Stand on a platform and use `!cp detect`. Inspect the proposed boundary.
+2. Stand on a platform and use `!cp detect` (Num 0), or point at its top and
+   press Fire/left-click. Crosshair detection also works while flying in noclip/UFO.
+   Aim/right-click detects an alternative landing for the same checkpoint.
+   Inspect the proposed boundary before pressing Num Enter to confirm.
+   Crosshair detection uses the first collision surface: static walls and undersides
+   are rejected, so target the walkable top. Moving platforms retain their whole-platform
+   references. A miss leaves the selection unchanged. Hold does not repeat either action.
    Detection follows flat or sloped rectangular tops (including rotated slopes).
    Detection uses collision normals to orient the rectangle, accepts both drops
    and adjoining walls as boundaries, and checks corners and edge midpoints.
@@ -63,9 +69,12 @@ Checkpoint connections run from center to center.
 
 The panel sits lower on the left to leave room for chat. Status and actions are separate from compact checkpoint properties using the regular crisp font (Double RPG, Finish, and onGround). It identifies new versus confirmed
 checkpoints, and guides detection, review, and confirmation. Gameplay
-buttons and existing save/load binds retain their normal meaning during CPC.
-Use `!cp detect`, `!cp confirm`, etc. for editor actions; the editor does not
-intercept Melee, Use, Aim, or Fire. Its temporary travel saves carry no run IDs
+save/load binds retain their normal meaning during CPC, including Use + Fire.
+Fire additionally selects the aimed landing; Aim adds the aimed landing as an
+alternative. While Aim is held, Fire does not replace that alternative. These
+inputs never confirm a checkpoint, and all property controls still apply normally.
+Melee and Use remain travel controls. Crosshair selection is disabled while testing,
+spectating, suspended, publishing or lacking editor access. Its temporary travel saves carry no run IDs
 or scoring, and travel requests use the regular scheduled update rather than
 teleporting inside the client-command callback.
 
@@ -243,8 +252,9 @@ Use `!cp new` to prepare a new checkpoint. Publishing has no default shortcut;
 ## Alternative landing areas
 
 For a single-jump split that immediately merges, confirm the left landing,
-press Numpad `/` (`!cp alternative`), stand on the right landing, detect it,
-and confirm. Then create the shared next landing normally. The panel stays on
+point at the right landing's top and press Aim/right-click, then confirm with
+Num Enter. Alternatively, press Numpad `/` (`!cp alternative`), stand on the right
+landing, detect it, and confirm. Then create the shared next landing normally. The panel stays on
 the same checkpoint number while adding an alternative; either area counts.
 Double RPG and finish settings belong to the whole checkpoint.
 
