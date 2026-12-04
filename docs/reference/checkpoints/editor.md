@@ -101,6 +101,11 @@ save/load binds retain their normal meaning during CPC, including Use + Fire.
 Pistol Fire additionally selects the aimed landing; Aim adds the aimed landing as an
 alternative. While Aim is held, Fire does not replace that alternative. These
 inputs never confirm a checkpoint, and all property controls still apply normally.
+During noclip/UFO, hold Crouch for 10% of the configured speed or Sprint for 8x
+speed. Crouch takes priority when both are held. Releasing the modifier restores
+normal speed; Aim/right-click has no speed effect. These use the existing game
+inputs without rebinding keys. A toggle-crouch binding remains toggled; use the
+game's hold-crouch action for hold-to-slow behavior.
 Melee and Use remain travel controls. Crosshair selection is disabled while testing,
 spectating, suspended, publishing or lacking editor access. Its temporary travel saves carry no run IDs
 or scoring, and travel requests use the regular scheduled update rather than

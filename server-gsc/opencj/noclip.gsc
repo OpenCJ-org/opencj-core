@@ -2,8 +2,11 @@
 
 onInit()
 {
-    cmd = openCJ\commands_base::registerCommand("noclip", "Enables/disables noclip. Usage: !noclip [speed]", ::_onCmdNoclip, 0, 1);
-    cmd = openCJ\commands_base::registerCommand("ufo", "Enables/disables noclip with higher speed.", ::_onCmdUfo, 0, 1);
+    speedControls = " Hold Crouch for 10% speed or Sprint for 8x; Crouch takes priority. Aim does not change speed.";
+    openCJ\commands_base::registerCommand("noclip",
+        "Enables/disables noclip." + speedControls + " Usage: !noclip [speed]", ::_onCmdNoclip, 0, 1);
+    openCJ\commands_base::registerCommand("ufo",
+        "Enables/disables noclip with higher speed." + speedControls + " Usage: !ufo [speed]", ::_onCmdUfo, 0, 1);
 }
 
 onPlayerConnect()
@@ -166,13 +169,16 @@ whileAlive()
         dir -= (0, 0, 1);
     }
     scale = self.noclip_speed;
-    if(self issprinting())
+    // These methods read current input while linked; precision wins if both are held.
+    if(self isCrouching())
     {
-        scale *= 3;
+        precisionMultiplier = 0.1;
+        scale *= precisionMultiplier;
     }
-    else
+    else if(self sprintButtonPressed())
     {
-        scale *= (1 + 3 * self playerADS());
+        travelMultiplier = 8;
+        scale *= travelMultiplier;
     }
     self.noclip_linkto.origin += vectorScale(dir, scale);
 }

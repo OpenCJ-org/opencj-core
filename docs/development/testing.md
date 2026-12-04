@@ -98,6 +98,16 @@ to their listed harnesses, not standalone commands.
 | Discord bridge | `discord-socket` |
 | Website generator | `web-unit` |
 
+### Noclip speed controls
+
+The `noclip-controls.gsc` fixture in `movement-engine` uses real bot usercmd inputs
+and the production noclip update to measure linked-origin displacement. It checks
+10% Crouch speed, 8x Sprint speed, Crouch priority, immediate modifier release,
+Aim neutrality, forward/vertical travel, stopping, UFO base-speed scaling and the
+existing assisted-travel/start/restore guards. It uses the shared GSC harness on
+`mp_killhouse`, accepts `--binary` and `--scripts`, and needs no gameplay database.
+This does not validate a human client's key bindings, rendering or network feel.
+
 ### CPC crosshair selection
 
 The `checkpoint-shot.gsc` fixture in `checkpoint-engine` uses `mp_dark` for
