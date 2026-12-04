@@ -67,7 +67,7 @@ checkPanelStates(checkpoint)
 
     preview = editor openCJ\checkpointCreation::previewSelection();
     panelText = editor openCJ\checkpointCreation::actionPanelText(preview);
-    check(panelText == "^2Detect:^7 Num 0",
+    check(panelText == "^2Detect:^7 Fire / Num 0",
           "empty route offers detection without deletion or publication");
 
     editor.cpc.draft = checkpoint;
@@ -88,6 +88,15 @@ checkPanelStates(checkpoint)
     check(isSubStr(panelText, "Detect replacement:") && isSubStr(panelText, "Undo:"),
           "empty replacement retains undo guidance");
 
+    editor.cpc.draft = checkpoint;
+    editor.cpc.draft.alternatives[0] = checkpoint.points;
+    preview = editor openCJ\checkpointCreation::previewSelection();
+    panelText = editor openCJ\checkpointCreation::actionPanelText(preview);
+    check(panelText.size <= 240 && isSubStr(panelText, "Aim / Num /") &&
+          isSubStr(panelText, "Height:"), "full alternative action hints fit the HUD text limit");
+
+    editor.cpc.draft = openCJ\checkpointCreation::_empty();
+    checkpoint.alternatives = [];
     checkpoint.finish = true;
     editor.cpc.rows[0] = openCJ\checkpointCreation::_encode(checkpoint);
     editor.cpc.selected = 1;

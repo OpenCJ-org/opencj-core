@@ -98,6 +98,19 @@ to their listed harnesses, not standalone commands.
 | Discord bridge | `discord-socket` |
 | Website generator | `web-unit` |
 
+### CPC crosshair selection
+
+The `checkpoint-shot.gsc` fixture in `checkpoint-engine` uses `mp_dark` for
+static flat/sloped collision, airborne selection, alternatives, confirmation,
+properties, undo, draft reload, standing detection and unavailable-editor guards.
+`mp_qube` checks stable moving-platform references and alternative restrictions.
+Button edge cases use explicit held states and native bot usercmd inputs through
+the actual polling loop, including held inputs during database work, Use + Fire
+and cancellation on close. This does not establish physical mouse timing or
+human-client rendering.
+The shared GSC harness accepts `--binary` and `--scripts` for the exact release.
+Only isolated synthetic accounts and private fixture drafts are used.
+
 ### Engine protocol and upstream regressions
 
 Run `python3 -B dev-tools/tests/run-snapshot-recovery.py` in an initialized

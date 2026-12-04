@@ -75,6 +75,12 @@ coordinate or guessed flag.
 
 ## Author and verify
 
+CPC supports both standing detection (Num 0 / `!cp detect`) and crosshair
+selection while flying: Fire selects a platform top, Aim/right-click adds the
+aimed alternative, and Num Enter confirms. Static walls/undersides are rejected;
+moving platforms retain their whole-platform references. Inspect the outline and
+edit the usual properties before confirming. A miss does not change the selection.
+
 Use the existing editor/draft format and publisher. Do not insert checkpoint
 SQL directly, fabricate competitive runs, or impersonate a real player's editor
 session to publish through an untested path.

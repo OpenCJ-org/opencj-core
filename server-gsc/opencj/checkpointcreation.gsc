@@ -546,7 +546,7 @@ _addAlternative()
     if (openCJ\checkpointMoving::isMoving(checkpoint))
     {
         self.cpc.status = "This checkpoint already covers the whole moving platform";
-        return;
+        return false;
     }
     // Validate before reopening a confirmed area. A rejected add must never
     // turn the following Detect into an edit of the previous platform.
@@ -557,7 +557,7 @@ _addAlternative()
         self.cpc.alternativeBlocked = true;
         self.cpc.status =
             "Cannot add area: confirm a valid selection first; maximum 8 areas. Use Undo or New";
-        return;
+        return false;
     }
     self.cpc.alternativeBlocked = undefined;
     self.cpc.selected = selected;
@@ -566,6 +566,7 @@ _addAlternative()
     checkpoint.points = [];
     self.cpc.status =
         "Adding area " + (checkpoint.alternatives.size + 1) + " to checkpoint " + (selected + 1);
+    return true;
 }
 
 // Restore a private draft, prepare editor UI and suspend normal run scoring.
@@ -586,6 +587,7 @@ _start(routeName, routeHex)
     }
     self openCJ\historySave::cancelPendingPage();
     self notify("cpc_started");
+    self.cpcSelectionButtons = undefined;
     self.cpc = spawnStruct();
     // Spectators following this editor; refreshed before every redraw.
     self.cpc.viewers = [];
@@ -642,6 +644,7 @@ _start(routeName, routeHex)
         "bind KP_LEFTARROW say !cp previous; bind KP_RIGHTARROW say !cp next; " +
         "bind KP_DEL say !cp discard; bind KP_HOME say !cp height; bind KP_SLASH say !cp " +
         "alternative; bind KP_STAR say !cp area");
+    self thread _selectionLoop();
     self thread _loop();
 }
 
@@ -825,6 +828,7 @@ _resume()
         return;
     }
     self.cpc.suspended = undefined;
+    self.cpcSelectionButtons = undefined;
     // Normal spawning must not replay a pending draft-restoration teleport.
     self.cpc.restoreOrigin = undefined;
     self.cpc.restoreAngles = undefined;
@@ -1205,6 +1209,93 @@ cycleAlternative()
     }
 }
 
+// Outlines yield between drawing batches. Sample input independently so a
+// large checkpoint cannot delay selection; keep only the current button state.
+_selectionLoop()
+{
+    self endon("disconnect");
+    self endon("cpc_stopped");
+    inputIntervalSeconds = 0.05;
+    while (self isEditing())
+    {
+        // Consume presses while busy/testing too: never replay them after unlocking.
+        action = self selectionButtonAction(self attackButtonPressed(), self aimButtonPressed());
+        if (action != "" && !self useButtonPressed())
+        {
+            self selectAimedCheckpoint(action, self getEyePos(), self getPlayerAngles());
+        }
+        wait inputIntervalSeconds;
+    }
+}
+
+// One selection per press, including while flying. A held button on entry
+// must be released first; Aim wins a simultaneous press to avoid two edits.
+selectionButtonAction(fireHeld, aimHeld)
+{
+    fireMask = 1;
+    aimMask = 2;
+    buttons = int(fireHeld) * fireMask + int(aimHeld) * aimMask;
+    previousButtons = self.cpcSelectionButtons;
+    self.cpcSelectionButtons = buttons;
+    if (!isDefined(previousButtons))
+    {
+        return "";
+    }
+    if ((buttons & aimMask) && !(previousButtons & aimMask))
+    {
+        return "alternative";
+    }
+    if ((buttons & fireMask) && !(previousButtons & fireMask) && !aimHeld)
+    {
+        return "detect";
+    }
+    return "";
+}
+
+// Resolve the crosshair before changing the draft. A miss or unsupported face
+// must not reopen the previous checkpoint or leave an empty alternative behind.
+selectAimedCheckpoint(action, eyePosition, aimAngles)
+{
+    if (!self isEditing() || !self hasEditorAccess() ||
+        self openCJ\checkpointOperation::isBusy())
+    {
+        return;
+    }
+    if (self.sessionState != "playing" || isDefined(self.cpc.suspended) || self.cpc.testing)
+    {
+        return;
+    }
+    if (self handleEditorAction(action) || !self prepareSelectionEdit(action))
+    {
+        return;
+    }
+    detected = openCJ\checkpointPlatform::detectAimedLanding(eyePosition, aimAngles, self);
+    if (!isDefined(detected))
+    {
+        self.cpc.status = "Aim at a platform top; detection failed, selection unchanged";
+        return;
+    }
+    addingAlternative = action == "alternative";
+    if (isDefined(detected.platformRef) &&
+        (addingAlternative || self.cpc.draft.alternatives.size > 0))
+    {
+        self.cpc.status = "Create a separate checkpoint for a whole moving platform";
+        return;
+    }
+    self _remember();
+    // Num / may already have opened an empty alternative. Fill it directly.
+    if (addingAlternative &&
+        !(self.cpc.draft.points.size == 0 && self.cpc.draft.alternatives.size > 0))
+    {
+        if (!self _addAlternative())
+        {
+            return;
+        }
+    }
+    self selectDetectedGeometry(detected.points, detected.platformRef);
+    self _save();
+}
+
 // Select detected geometry and warn about existing checkpoints without publishing it.
 detectCheckpoint()
 {
@@ -1222,41 +1313,44 @@ detectCheckpoint()
             self.cpc.status = "Create a separate checkpoint for a whole moving platform";
             return;
         }
-        self.cpc.draft.platformRef = platformReference;
-        self.cpc.draft.points = openCJ\checkpointMoving::points(self.cpc.draft);
-        self.cpc.status = "Moving platform selected: the whole platform counts";
-        self.cpc.overlap = undefined;
-        self openCJ\checkpointNetwork::selectDetectedShared();
-        self openCJ\checkpointNetwork::checkOverlap();
-        warning = self detectedCheckpointWarning(self.cpc.draft.points);
-        if (warning != "")
-        {
-            self sendLocalChatMessage(warning, true);
-        }
+        detected = _empty();
+        detected.platformRef = platformReference;
+        self selectDetectedGeometry(openCJ\checkpointMoving::points(detected), platformReference);
         return;
     }
     points = self openCJ\checkpointPlatform::getRectangularPlatformOrgs();
     if (isDefined(points))
     {
-        self.cpc.draft.platformRef = undefined;
-        self.cpc.draft.points = points;
-        self.cpc.status = "Platform detected";
-        self openCJ\checkpointNetwork::selectDetectedShared();
-        self openCJ\checkpointNetwork::checkOverlap();
-        if (!isDefined(self.cpc.overlap))
-        {
-            warning = self detectedCheckpointWarning(points);
-            if (warning != "")
-            {
-                self.cpc.status = warning;
-                self.cpc.lastPanelStatus = warning;
-                self sendLocalChatMessage(warning, true);
-            }
-        }
+        self selectDetectedGeometry(points, undefined);
     }
     else
     {
         self.cpc.status = "Detection failed; selection unchanged";
+    }
+}
+
+// Both detectors replace only the selected area; requirements and Confirm stay shared.
+selectDetectedGeometry(points, platformReference)
+{
+    self.cpc.draft.platformRef = platformReference;
+    self.cpc.draft.points = points;
+    self.cpc.status = "Platform detected";
+    if (isDefined(platformReference))
+    {
+        self.cpc.status = "Moving platform selected: the whole platform counts";
+        self.cpc.overlap = undefined;
+    }
+    self openCJ\checkpointNetwork::selectDetectedShared();
+    self openCJ\checkpointNetwork::checkOverlap();
+    if (!isDefined(self.cpc.overlap))
+    {
+        warning = self detectedCheckpointWarning(points);
+        if (warning != "")
+        {
+            self.cpc.status = warning;
+            self.cpc.lastPanelStatus = warning;
+            self sendLocalChatMessage(warning, true);
+        }
     }
 }
 
@@ -2168,10 +2262,10 @@ actionPanelText(preview)
     }
     else if (preview.inserting)
     {
-        panelText = "Before checkpoint " + (self.cpc.insertAfter + 2) + "\n^2Detect:^7 Num 0";
+        panelText = "Before checkpoint " + (self.cpc.insertAfter + 2) + "\n^2Detect:^7 Fire / Num 0";
         if (self.cpc.insertAfter + 1 == self.cpc.rows.size)
         {
-            panelText = "After checkpoint " + (self.cpc.insertAfter + 1) + "\n^2Detect:^7 Num 0";
+            panelText = "After checkpoint " + (self.cpc.insertAfter + 1) + "\n^2Detect:^7 Fire / Num 0";
         }
         if (!preview.emptySelection)
         {
@@ -2181,7 +2275,7 @@ actionPanelText(preview)
     }
     else if (preview.followingShared)
     {
-        panelText = "Follow shared landings\n^2Detect:^7 Num 0\n^5Split:^7 !cp split <routes>";
+        panelText = "Follow shared landings\n^2Detect:^7 Fire / Num 0\n^5Split:^7 !cp split <routes>";
         if (preview.checkpoint.finish)
         {
             panelText += "\n^2Finalize:^7 !cp finalize";
@@ -2189,14 +2283,14 @@ actionPanelText(preview)
     }
     else if (preview.emptySelection && self.cpc.selected < self.cpc.rows.size)
     {
-        panelText = "^2Detect replacement:^7 Num 0\n^3Undo:^7 Num -";
+        panelText = "^2Detect replacement:^7 Fire / Num 0\n^3Undo:^7 Num -";
     }
     else if (preview.emptySelection || preview.showRouteSummary)
     {
-        panelText = "^2Detect:^7 Num 0";
+        panelText = "^2Detect:^7 Fire / Num 0";
         if (self.cpc.rows.size > 0)
         {
-            panelText += "\n^3Edit:^7 Num 4\n" + discardLabel + "\n^5Add alternative:^7 Num /";
+            panelText += "\n^3Edit:^7 Num 4\n" + discardLabel + "\n^5Alternative:^7 Aim / Num /";
         }
         if (preview.showRouteSummary)
         {
@@ -2205,11 +2299,11 @@ actionPanelText(preview)
     }
     else if (self.cpc.draft.points.size == 0)
     {
-        panelText = "^2Detect alternative:^7 Num 0\n" + discardLabel;
+        panelText = "^2Detect alternative:^7 Fire / Num 0\n" + discardLabel;
     }
     else if (preview.validationError != "")
     {
-        panelText = "^2Corner:^7 Num +\n^3Undo:^7 Num -\n^2Detect:^7 Num 0\n" + discardLabel;
+        panelText = "^2Corner:^7 Num +\n^3Undo:^7 Num -\n^2Detect:^7 Fire / Num 0\n" + discardLabel;
     }
     else
     {
@@ -2218,7 +2312,11 @@ actionPanelText(preview)
         {
             panelText = "^3Apply changes:^7 Num Enter";
         }
-        panelText += "\n^2Detect again:^7 Num 0\n" + discardLabel;
+        panelText += "\n^2Detect again:^7 Fire / Num 0\n" + discardLabel;
+        if (!preview.inserting)
+        {
+            panelText += "\n^5Alternative:^7 Aim / Num /";
+        }
         if (self.cpc.selected < self.cpc.rows.size)
         {
             panelText += "\n^3Replace:^7 !cp replace";
