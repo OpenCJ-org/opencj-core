@@ -67,6 +67,15 @@ The maintained set is:
 Skills follow the code: the coding guidelines require updating a skill in the
 same change as the behaviour it describes.
 
+Private repositories beside the core checkout can keep their own skills, with
+the same `.agents/skills` and `.claude/skills` layout, for work that does not
+belong in this repository. An installation lists those repositories, one
+absolute path per line (`#` starts a comment), in the untracked
+`git rev-parse --git-path info/opencj-skill-repositories` file.
+`agent_skills.py` validates and catalogues their skills with the core's own,
+rejecting a name used twice, and the Windows loaders read them from their own
+repository together with that repository's `AGENTS.md`.
+
 Moving a developing skill into main does not promote its pilots, merge prototype
 tools or establish gameplay acceptance. Resolve project-specific tools, coaching,
 progress and pending decisions from the current private project record. Preserve
@@ -125,7 +134,8 @@ python3 -B dev-tools/scripts/test.py portable agent-skills-unit
 ```
 
 These verify matching nonempty discovery sets, canonical names/descriptions,
-Claude symlink identity and local instruction imports. They do not prove a
+Claude symlink identity and local instruction imports, also for the listed
+private skill repositories. They do not prove a
 model obeys every rule. Review relative reference links and changed policy scope
 alongside these checks. The separate Windows loader check exercises a
 multi-skill catalogue, preservation, repeat installation, invalid input and

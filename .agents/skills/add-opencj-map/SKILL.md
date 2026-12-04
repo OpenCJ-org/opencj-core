@@ -108,7 +108,9 @@ with the scripts the target will run:
 
 Note anything that conflicts with competitive integrity (R14), such as forced
 movement dvars, FPS or RPG rules, and settle it with the user.
-A fixture pass is not a playthrough.
+The private map recovery export (`create-codjumper-map` skill) helps review
+out-of-map areas and unintended bounce faces when needed. A fixture pass is
+not a playthrough.
 
 ### 8. Install and fast downloads
 

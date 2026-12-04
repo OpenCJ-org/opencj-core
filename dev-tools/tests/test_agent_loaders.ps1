@@ -13,6 +13,7 @@ $testRoot = Join-Path ([IO.Path]::GetTempPath()) ('opencj-agent-loaders-' + [Gui
 $catalogue = @(
     @{name='example'; description='Synthetic workflow'; source='.agents/skills/example/SKILL.md'; openai_yaml=$null}
     @{name='second-example'; description='Second synthetic workflow'; source='.agents/skills/second-example/SKILL.md'; openai_yaml=$null}
+    @{name='private-example'; description='Private synthetic workflow'; source='/srv/private-tools/.agents/skills/private-example/SKILL.md'; openai_yaml=$null}
 )
 $catalogue = ConvertTo-Json -InputObject @($catalogue)
 $settings = @{
@@ -47,6 +48,11 @@ try {
         $secondLoader = Join-Path $testRoot ($agent + '/skills/second-example/SKILL.md')
         Assert-True (Test-Path -LiteralPath $secondLoader) "No loader for the second catalogue entry in $agent"
     }
+    $core = Get-Content -Raw $codex
+    Assert-True ($core.Contains('Read `/srv/opencj-core/.agents/skills/example/SKILL.md`.')) 'Core skill source not read from the checkout'
+    $private = Get-Content -Raw (Join-Path $testRoot '.claude/skills/private-example/SKILL.md')
+    Assert-True ($private.Contains('Read `/srv/private-tools/.agents/skills/private-example/SKILL.md`.')) 'Private skill not read from its repository'
+    Assert-True ($private.Contains('belongs to `/srv/private-tools`; read its `AGENTS.md` too.')) 'Private repository instructions not named'
     Assert-True (-not (Test-Path (Join-Path $testRoot '.codex/skills/example'))) 'Legacy duplicate remains'
     Assert-True ((Get-Content -Raw (Join-Path $unrelated 'SKILL.md')) -ceq 'Unrelated') 'Unrelated skill changed'
     $notes = @(Get-ChildItem (Join-Path $testRoot '.opencj-agent-backups') -Recurse -Filter 'private-note.txt')
@@ -65,6 +71,15 @@ try {
         $rejected = $true
     }
     Assert-True $rejected 'Traversal name was accepted'
+    $badSettings.CatalogueJson = '[{"name":"example","description":"Invalid","source":"/srv/../etc/.agents/skills/example/SKILL.md"}]'
+    $rejected = $false
+    try {
+        & $installer @badSettings
+    }
+    catch {
+        $rejected = $true
+    }
+    Assert-True $rejected 'Traversal source was accepted'
     Assert-True ((Get-FileHash $codex).Hash -ceq $before) 'Rejected input modified installed loader'
 
     # Inject one move failure after Codex replacement to exercise full rollback.
@@ -90,7 +105,7 @@ try {
     Assert-True ($rolledBack -and $script:failureInjected) 'Failure scenario did not run'
     Assert-True ((Get-FileHash $codex).Hash -ceq $before) 'Codex rollback failed'
     Assert-True ((Get-FileHash $claude).Hash -ceq $before) 'Claude rollback failed'
-    Write-Output 'PASS: discovery parity, every catalogue entry, preservation, repeat install, invalid input and rollback'
+    Write-Output 'PASS: discovery parity, every catalogue entry, private repository sources, preservation, repeat install, invalid input and rollback'
 }
 finally {
     $resolved = [IO.Path]::GetFullPath($testRoot)

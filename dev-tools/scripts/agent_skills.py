@@ -5,9 +5,14 @@ import argparse
 import json
 from pathlib import Path
 import re
+import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
+# Untracked list of private repositories whose skills are installed with the
+# core's: one absolute path per line, "#" starts a comment.
+SKILL_REPOSITORY_LIST = "info/opencj-skill-repositories"
+GIT_TIMEOUT_SECONDS = 30
 
 
 def skill_catalogue(root):
@@ -53,6 +58,47 @@ def skill_catalogue(root):
     return catalogue
 
 
+def skill_repositories(root):
+    """The private repositories the installation lists for their skills."""
+    try:
+        listing = subprocess.check_output(
+            ["git", "rev-parse", "--path-format=absolute", "--git-path", SKILL_REPOSITORY_LIST],
+            cwd=root,
+            text=True,
+            timeout=GIT_TIMEOUT_SECONDS,
+            stderr=subprocess.DEVNULL,
+        ).strip()
+    except (OSError, subprocess.SubprocessError):
+        return []
+    path = Path(listing)
+    if not path.is_file():
+        return []
+    repositories = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        entry = line.split("#", 1)[0].strip()
+        if not entry:
+            continue
+        repository = Path(entry)
+        if not repository.is_absolute() or ".." in repository.parts:
+            raise ValueError(f"List skill repositories by absolute path: {entry}")
+        repositories.append(repository)
+    return repositories
+
+
+def shared_catalogue(root, repositories):
+    """The core's skills, then those of each listed repository with absolute sources."""
+    catalogue = skill_catalogue(root)
+    names = {skill["name"] for skill in catalogue}
+    for repository in repositories:
+        for skill in skill_catalogue(repository):
+            if skill["name"] in names:
+                raise ValueError(f"Skill name used by two repositories: {skill['name']}")
+            names.add(skill["name"])
+            skill["source"] = (repository / skill["source"]).as_posix()
+            catalogue.append(skill)
+    return catalogue
+
+
 def check_instruction_imports(root):
     """Catch missing local Claude imports without treating Markdown links as imports."""
     for relative in ["CLAUDE.md", "client-mod/CLAUDE.md"]:
@@ -69,7 +115,7 @@ def main():
     parser.add_argument("--catalogue", action="store_true", help="Emit loader metadata as JSON")
     arguments = parser.parse_args()
     try:
-        catalogue = skill_catalogue(ROOT)
+        catalogue = shared_catalogue(ROOT, skill_repositories(ROOT))
         check_instruction_imports(ROOT)
     except (OSError, ValueError) as error:
         print(str(error), file=sys.stderr)

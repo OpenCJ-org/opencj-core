@@ -77,5 +77,8 @@ zone, are recorded with their before and after hashes.
   `--include-assets mapents,rawfile,material,localize -o <private dir>`, which
   writes `maps/mp/<map>.d3dbsp.ents`, the GSC and vision rawfiles, material
   JSON and localized strings.
+- The private map recovery export (`create-codjumper-map` skill,
+  `references/inspect-maps.md`) exports collision for a map installed on the
+  host. Outputs stay private under `dev-tools/local/`.
 - The fallback raw GSC layout for fastfiles is described in
   [script cleanup](script-cleanup.md#establish-the-source-and-behavior).

@@ -27,7 +27,10 @@ foreach ($skill in $skills) {
         throw 'Invalid or duplicate skill name in catalogue.'
     }
     $expectedSource = '.agents/skills/' + $skill.name + '/SKILL.md'
-    if ($skill.source -cne $expectedSource -or [string]::IsNullOrWhiteSpace($skill.description)) {
+    # A listed private repository's skill has an absolute source without dot segments.
+    $privateSource = '^/(?:[A-Za-z0-9_-][A-Za-z0-9_.-]*/)+\.agents/skills/' + $skill.name + '/SKILL\.md$'
+    $validSource = ($skill.source -ceq $expectedSource) -or ($skill.source -cmatch $privateSource)
+    if (-not $validSource -or [string]::IsNullOrWhiteSpace($skill.description)) {
         throw 'Invalid canonical skill path or description.'
     }
     if ($skill.description -match '[\r\n]' -or $skill.description.Contains(': ')) {
@@ -60,6 +63,16 @@ foreach ($relative in @('.agents', '.agents/skills', '.claude', '.claude/skills'
 [IO.Directory]::CreateDirectory($stageRoot) | Out-Null
 
 foreach ($skill in $skills) {
+    if ($skill.source.StartsWith('/')) {
+        $repository = $skill.source.Substring(0, $skill.source.Length - ('/.agents/skills/' + $skill.name + '/SKILL.md').Length)
+        $readLines = @(
+            ('Read `' + $skill.source + '`.'),
+            ('This skill belongs to `' + $repository + '`; read its `AGENTS.md` too.')
+        )
+    }
+    else {
+        $readLines = @(('Read `' + $Checkout.TrimEnd('/') + '/' + $skill.source + '`.'))
+    }
     $lines = @(
         '---',
         ('name: ' + $skill.name),
@@ -75,8 +88,10 @@ foreach ($skill in $skills) {
         '',
         ('Use Windows OpenSSH with BatchMode=yes, host `' + $SshHost + '`,'),
         ('user `' + $SshUser + '`, port `' + $SshPort + '`, and identity `' + $IdentityFile + '`.'),
-        ('Canonical checkout: `' + $Checkout + '`.'),
-        ('Read `' + $Checkout.TrimEnd('/') + '/' + $skill.source + '`.'),
+        ('Canonical checkout: `' + $Checkout + '`.')
+    )
+    $lines += $readLines
+    $lines += @(
         '',
         'Read the current core AGENTS.md and its required policies as well.',
         'Before environment, deployment or game-control work, read the private',

@@ -22,6 +22,11 @@ Before running, adding or changing tests, read the
 shows every group with its command, prerequisites and effects; the guide maps
 each kind of change to its groups.
 
+Map decompilation, recompilation and generation (recovering installed maps,
+rebuilding them with the Mod Tools, compiler research, generated maps) are not
+part of this repository. Do that work in the private repository the operator
+notes name, not here.
+
 Reusable skills have one maintained body in [.agents/skills](.agents/skills).
 Use relevant skills and read their current bodies before applying them; mandatory
 repository rules apply even when no skill is selected. See
