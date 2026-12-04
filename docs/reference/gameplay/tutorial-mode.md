@@ -1,7 +1,8 @@
 # Tutorial mode
 
 Tutorial mode is a separate run mode for new players. While a tutorial run is
-played, the server sets the player's `com_maxfps` during jumps. Tutorial runs
+played, the server sets the player's `com_maxfps` during jumps and strafes for
+W+A and W+D in the air. Tutorial runs
 never count for leaderboards, record notices, finish sounds or challenges, and
 are never recorded as demos or clips.
 
@@ -42,7 +43,8 @@ runs. A run's mode is fixed when the run is created:
   the save (save flag 512).
 
 While a tutorial run is being played (started, playing, not in a demo or the
-checkpoint editor), the server chooses the FPS. When that stops, the player's
+checkpoint editor), the server chooses the FPS and strafes for the player (see
+[Autostrafe](#autostrafe)). When that stops, the player's
 own `com_maxfps` from before is given back. The standard/hax FPS settings never
 load a tutorial run back, because the server changes the FPS on purpose.
 
@@ -125,6 +127,43 @@ straight approach. Prediction is bounded and cannot remove arbitrary network
 jitter or long latency. Synthetic controller and full-engine checks do not prove
 that a real client applies every switch at the intended moment.
 
+## Autostrafe
+
+Implemented in `server-ext/opencj_autostrafe.cpp`; always on while the server
+chooses the FPS, with no setting of its own.
+
+- Only W+A and W+D in free flight. W alone, A or D alone, S, no keys, the
+  ground, ladders and contacts keep the engine's own movement.
+- Every command takes the wish direction that gives the most horizontal speed
+  after the engine's per-axis velocity rounding, on the held side (W+A turns
+  left, W+D right). Candidates are scored with the engine's own acceleration
+  and rounding: one per interval where the rounded result cannot change, plus
+  samples where the speed limit shortens the step, including the angle that
+  adds nothing, so a command never loses speed. Many angles usually give the
+  same result; then the command uses the player's own view direction if that
+  is one of them, otherwise the one closest to the textbook angle
+  `acos((wishspeed - step) / speed)` with a quarter-degree margin from the
+  angles where the result changes.
+- The server turns the view with it: 45 degrees beside the chosen direction,
+  led by the velocity's turn in that command, through `delta_angles`. It
+  follows the strafe's smooth turn and corrects the rest with a 40 ms time
+  constant, at most 150 degrees per second, so switching sides turns the
+  camera over a few snapshots instead of one jump. The mouse still adds to the
+  view; autostrafe ignores where the view points.
+- AutoFPS predicts autostrafe's choice for W+A and W+D, so the FPS it picks
+  fits the strafe that actually happens.
+- A normal run turns autostrafe off at once, in the same call that sets the
+  run mode, not at the next 50 ms check. It never applies outside tutorial runs.
+
+Limits: the view reaches the client with each snapshot, so the camera moves in
+snapshot steps (under 10 degrees per snapshot in the tests). The client
+predicts its movement from its own view without autostrafe; with the view
+settled, that prediction matched the server for 100% of 333 FPS commands and
+91-98% at 250 and 125 in the engine test. The rest, and every command played
+before a snapshot delivers the new view, differ by a unit or so of speed and
+are corrected by the next snapshot. A playtest with a real client is still
+needed to judge how that feels.
+
 ## RPG push
 
 Firing a rocket launcher pushes the shooter against the aim direction. The
@@ -175,7 +214,17 @@ Independent full `Pmove` comparisons cover standard FPS across speed,
 world heading, wish angle and held or turning mouse input. These isolate air
 acceleration; they do not replay a player's jump or test collisions.
 
-The paired GSC fixture checks the save flag and script API. It measures the RPG
+The autostrafe suite (`run-tutorial-autofps.py --suite autostrafe`) runs full
+`Pmove` commands: every W+A/W+D command at least matches the best view found by
+sweeping the view in 0.05-degree steps, across speeds, headings and 333/250/200/125;
+other keys are unchanged. Held W+A then W+D strafes check that no command loses
+speed, the turn direction, the view rate, `delta_angles`, snapshot steps and
+the client's own prediction from the turned view. It also checks that AutoFPS
+predicts with autostrafe and the cost of both.
+
+The paired GSC fixture checks the save flag and script API, including
+autostrafe being off by default and stopping at once for a normal run, a new
+normal run, stopped auto-FPS and a new player in the slot. It measures the RPG
 push of a test client firing the real RPG (64 and 85 units/s), refused speeds,
 the reset on connect and the push following run mode changes. Test clients keep
 a level view, so this covers the horizontal push. Neither fixture observes a

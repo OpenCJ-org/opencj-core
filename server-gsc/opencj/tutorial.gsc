@@ -2,8 +2,9 @@
 
 // Tutorial mode: a separate run mode for new players. While a tutorial run is
 // played, the server sets the player's com_maxfps during jumps (native code:
-// server-ext/opencj_autofps.cpp) and firing the RPG pushes the player harder
-// (native setRPGPushSpeed). Finished tutorial runs are stored with
+// server-ext/opencj_autofps.cpp), strafes for W+A and W+D in the air and turns
+// the view with it (server-ext/opencj_autostrafe.cpp), and firing the RPG pushes
+// the player harder (native setRPGPushSpeed). Finished tutorial runs are stored with
 // playerRuns.tutorial = 1 and never count for leaderboards, record notices,
 // finish sounds or challenges.
 //
@@ -15,7 +16,8 @@ onInit()
 {
     level.tutorialSettingName = "tutorial";
     openCJ\settings::addSettingBool(level.tutorialSettingName, false,
-        "Tutorial mode: the server sets your FPS while you jump and your RPG pushes harder. " +
+        "Tutorial mode: the server sets your FPS while you jump, holding W+A or W+D in the air " +
+        "strafes for you and your RPG pushes harder. " +
         "Tutorial runs never count for " +
         "leaderboards or challenges. Switching saves your run and starts a new one. Usage: !tutorial [on/off]",
         ::_onSettingTutorial);
@@ -84,13 +86,17 @@ setTutorialRun(isTutorial)
 // get a stronger push, in units per second against the aim direction, so RPG
 // jumps are easier to learn; 64 is the engine's stock push. Every change of the
 // mode goes through here, so a normal run never fires with the tutorial push,
-// not even in the frame after a switch.
+// not even in the frame after a switch. For the same reason autostrafe is set
+// here at once instead of at the next check of _syncAutoFPSLoop: off for a
+// normal run, and for a tutorial run on only while that loop has auto-FPS on.
 _setRunMode(isTutorial)
 {
     stockRPGPushSpeed = 64;
     tutorialRPGPushSpeed = 85;
 
     self.tutorialRun = isTutorial;
+    autoFPSActive = isDefined(self.tutorialAutoFPSActive) && self.tutorialAutoFPSActive;
+    self setAutoStrafeEnabled(isTutorial && autoFPSActive);
     rpgPushSpeed = stockRPGPushSpeed;
     if (isTutorial)
     {
@@ -495,6 +501,7 @@ _startAutoFPS()
     // Remember the player's own FPS before the server starts changing it.
     self.tutorialRestoreFPS = intOrUndefined(self getUserInfo("com_maxfps"));
     self setAutoFPSEnabled(true);
+    self setAutoStrafeEnabled(true);
     self.tutorialAutoFPSActive = true;
 
     // More packets per second let the server see strafe switches sooner, so FPS
@@ -511,6 +518,7 @@ _startAutoFPS()
 _stopAutoFPS()
 {
     self setAutoFPSEnabled(false);
+    self setAutoStrafeEnabled(false);
     self.tutorialAutoFPSActive = false;
     if (isDefined(self.tutorialRestoreFPS))
     {

@@ -1,11 +1,13 @@
 #include openCJ\util;
 
-// Tutorial-mode fixture: the tutorial save flag, the native auto-FPS script API
-// and the RPG push on test clients. Needs an engine built with
-// server-ext/opencj_autofps.cpp and the per-player RPG push.
+// Tutorial-mode fixture: the tutorial save flag, the native auto-FPS and
+// autostrafe script API and the RPG push on test clients. Needs an engine built
+// with server-ext/opencj_autofps.cpp, server-ext/opencj_autostrafe.cpp and the
+// per-player RPG push.
 // Test clients never send movement commands through the engine hook, so this
-// cannot observe a chosen FPS; tutorial-autofps-engine.cpp tests the rule
-// itself. Neither proves that a real game client applies com_maxfps.
+// cannot observe a chosen FPS or strafe; tutorial-autofps-engine.cpp and
+// tutorial-autostrafe-engine.cpp test the rules themselves. Neither proves that
+// a real game client applies com_maxfps.
 main()
 {
     if (getCvarInt("opencj_isolated_demo_test") != 1)
@@ -62,7 +64,47 @@ checkAutoFPSOnTestClient()
     check(player notifyAutoFPSRPGFired(), "RPG shot notification accepted");
     check(player setAutoFPSEnabled(false), "disabling auto FPS succeeds");
     check(player getAutoFPS() == 0, "disabled auto FPS reports 0");
+
+    check(!player isAutoStrafeEnabled(), "autostrafe is off by default");
+    check(player setAutoStrafeEnabled(true), "enabling autostrafe succeeds");
+    check(player isAutoStrafeEnabled(), "enabled autostrafe reports on");
+    check(player setAutoStrafeEnabled(false), "disabling autostrafe succeeds");
+    check(!player isAutoStrafeEnabled(), "disabled autostrafe reports off");
     checkCheckpointProjection(player);
+    checkAutoStrafeFollowsRunMode(player);
+}
+
+// Autostrafe is on only while auto-FPS runs for a tutorial run, and a normal
+// run stops it at once (R14). The test client has no started run, so its
+// _syncAutoFPSLoop would stop a simulated auto-FPS within a frame; these checks
+// therefore run without waiting.
+checkAutoStrafeFollowsRunMode(player)
+{
+    player openCJ\tutorial::setTutorialRun(true);
+    player.tutorialAutoFPSActive = true;
+    player setAutoStrafeEnabled(true);
+    player openCJ\tutorial::setTutorialRun(false);
+    check(!player isAutoStrafeEnabled(), "a loaded normal run stops autostrafe at once");
+    player openCJ\tutorial::setTutorialRun(true);
+    check(player isAutoStrafeEnabled(), "a loaded tutorial run with auto-FPS on strafes again");
+
+    player.tutorialNextRunMode = false;
+    player openCJ\tutorial::onRunCreated();
+    check(!player isAutoStrafeEnabled(), "a new normal run stops autostrafe at once");
+    player.tutorialNextRunMode = true;
+    player openCJ\tutorial::onRunCreated();
+    check(player isAutoStrafeEnabled(), "a new tutorial run with auto-FPS on strafes");
+
+    player openCJ\tutorial::_stopAutoFPS();
+    check(!player isAutoStrafeEnabled(), "stopping auto-FPS stops autostrafe");
+    player openCJ\tutorial::setTutorialRun(true);
+    check(!player isAutoStrafeEnabled(), "a tutorial run alone does not start autostrafe");
+
+    player.tutorialAutoFPSActive = true;
+    player setAutoStrafeEnabled(true);
+    player player_onconnect();
+    check(!player isAutoStrafeEnabled(), "a player connecting to the slot has no autostrafe");
+    player openCJ\tutorial::setTutorialRun(false);
 }
 
 // Tutorial runs push harder when the RPG fires (64 units/s stock, 85 in tutorial
