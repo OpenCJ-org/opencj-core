@@ -4,7 +4,8 @@
 // admin code was entered in this connection. The login token alone is not enough:
 // it is stored in the player's game files and sent to every server that runs the
 // mod, so it can be copied. Read docs/reference/permissions.md before changing
-// who may do what here.
+// who may do what here. Explicit development allowlisting is the only CoD4
+// exception; it unlocks held permissions for a verified account/installation pair.
 //
 // A code is issued by an unlocked uber-admin with !admin setup <player>, or by the
 // database owner. It is random and belongs to one account on one game installation
@@ -72,6 +73,10 @@ onAccountPermissionsLoaded(storedMask)
         self openCJ\permissions::setPermissions(0);
         return;
     }
+    if(self _developmentUnlock())
+    {
+        return;
+    }
     if(unlockSurvived)
     {
         self.adminUnlocked = true;
@@ -80,6 +85,38 @@ onAccountPermissionsLoaded(storedMask)
     }
     self openCJ\permissions::setPermissions(0);
     self sendLocalChatMessage("Your admin permissions are locked. Type !admin to unlock them.");
+}
+
+// This opt-in belongs to the development launcher and private server config.
+// Match the complete account/installation pair; a copied account token alone
+// must never unlock permissions. Do not remember this as a code unlock: each
+// login/map must recheck the environment and allowlist independently.
+_developmentUnlock()
+{
+    if(getCvar("opencj_environment") != "development")
+    {
+        return false;
+    }
+    accountID = self openCJ\login::getPlayerID();
+    installationID = self getPlayerID();
+    if(!isDefined(accountID) || int(accountID) <= 0 || !isDefined(installationID) ||
+       installationID == "" || installationID == "0")
+    {
+        return false;
+    }
+    identity = accountID + ":" + installationID;
+    allowedIdentities = strTok(getCvar("opencj_dev_admins"), " ");
+    for(i = 0; i < allowedIdentities.size; i++)
+    {
+        if(allowedIdentities[i] == identity)
+        {
+            self.adminUnlocked = true;
+            self openCJ\permissions::setPermissions(self.adminStoredPermissions);
+            self sendLocalChatMessage("Your existing admin permissions are unlocked on this development server.");
+            return true;
+        }
+    }
+    return false;
 }
 
 // Called when another admin changed this online player's stored permissions.

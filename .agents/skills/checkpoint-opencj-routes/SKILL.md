@@ -88,8 +88,12 @@ Aim/right-click adds the aimed alternative, and Num Enter confirms. Static walls
 moving platforms retain their whole-platform references. Inspect the outline and
 edit the usual properties before confirming. A miss does not change the selection.
 Confirm keeps that checkpoint selected, including inserted checkpoints. Fire/Detect
-from an unchanged confirmed selection appends a new checkpoint; browsing alternatives
-also preserves this behavior. Explicit `!cp edit <number>`, `!cp replace`, or pending
+from an unchanged confirmed selection appends a new checkpoint for unassigned
+platforms; browsing alternatives also preserves this behavior. Pistol shots hitting
+a unique existing area in the open draft select its checkpoint and active alternative.
+Pending changes/insertions block that navigation, explicit Edit and clear-all keep
+replacement intent, and ambiguous overlaps require explicit selection. Shots never
+open another route. Explicit `!cp edit <number>`, `!cp replace`, or pending
 property/geometry changes instead keep detection on the edited checkpoint. Aim still
 adds an alternative to the selection. Deletion selects the predecessor, or the new
 first checkpoint when deleting the first. Deleting the only checkpoint leaves an empty slot.

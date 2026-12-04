@@ -99,7 +99,11 @@ replacement; pending edits do too. Confirm retains selection and ends explicit E
 - Check with `hasPermission("<name>")` or the command's `requiredPermission`.
   Permissions work only after the admin code was entered in this connection
   (`adminunlock.gsc`); a locked account is protected by what it holds but
-  cannot use it.
+  cannot use it. Development may explicitly opt into `opencj_environment development`
+  plus private `opencj_dev_admins` account:installation pairs. This only unlocks
+  held permissions at login/map load and never becomes a remembered code unlock.
+  Public servers still require the normal code. See the permissions reference
+  for revocation of this independent development access list.
 - Adding or changing a permission or group updates, in one change: the table
   in `docs/reference/permissions.md`, `loadCatalogue` in `permissions.gsc`
   (groups too), the commands and checks, SQL bit checks through a new

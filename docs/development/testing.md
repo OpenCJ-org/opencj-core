@@ -122,6 +122,9 @@ when the preview shares the editor's mutable alternative array.
 The `checkpoint-shot.gsc` fixture in `checkpoint-engine` uses `mp_dark` for
 static flat/sloped collision, airborne selection, alternatives, confirmation,
 properties, undo, draft reload, standing detection and unavailable-editor guards.
+The same fixture checks shot navigation to existing checkpoints/alternatives,
+Undo, pending properties/new geometry/insertions, clear-all replacement intent,
+ambiguous overlaps and vertically separated areas.
 `mp_qube` checks stable moving-platform references and alternative restrictions.
 Button edge cases use explicit held states and native bot usercmd inputs through
 the actual polling loop, including pistol-only Fire, RPG rejection, held Fire
@@ -606,6 +609,9 @@ with permissions are kept out of chat. The database, the CoD4x player ID and the
 address are replaced in the fixture's script copy; a reference value checks that
 the game hashes a code as the database does. It does not load the compiled menu,
 so the code window itself, pasting into it and a real map change are not exercised.
+It also tests explicit development opt-in, exact account/installation allowlisting,
+unchanged permission masks, production rejection, copied-token rejection, removal
+and revocation, and absence of remembered development unlocks.
 
 `admin-codes-sql` bootstraps a disposable database and, through the gameplay
 account, checks who may issue a code, its shape and stored hash, per-installation

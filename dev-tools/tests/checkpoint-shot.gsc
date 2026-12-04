@@ -30,6 +30,7 @@ main()
         else
         {
             checkSelection(editor);
+            checkExistingSelection(editor);
             checkUnavailableStates(editor);
             checkStandingDetection(editor);
             checkInputLoop(editor);
@@ -146,9 +147,10 @@ checkSelection(editor)
               "draft reload retains all aimed geometry and checkpoint properties");
     }
     editor openCJ\checkpointCreation::selectAimedCheckpoint("detect", firstLanding + (0, 0, 128), down);
-    check(editor.cpc.selected == 1 && editor.cpc.rows.size == 1 &&
-          editor.cpc.draft.alternatives.size == 0 && !editor.cpc.draft.double,
-          "Fire after confirmation starts a fresh checkpoint without inherited properties");
+    check(editor.cpc.selected == 0 && editor.cpc.rows.size == 1 &&
+          editor.cpc.draft.alternatives.size == 2 && editor.cpc.draft.double &&
+          openCJ\checkpointArea::contains(editor.cpc.draft.points, firstLanding, true),
+          "Fire on a confirmed area selects that alternative without creating a duplicate");
     editor openCJ\checkpointCreation::_action("undo");
     check(editor.cpc.selected == 0 && editor.cpc.draft.alternatives.size == 2,
           "Undo next detection restores the confirmed selection and alternatives");
@@ -184,7 +186,7 @@ checkSelection(editor)
     editor openCJ\checkpointCreation::_action("new");
     editor openCJ\checkpointCreation::selectAimedCheckpoint("detect", firstLanding + (0, 0, 128), down);
     check(editor.cpc.selected == 1 && editor.cpc.rows.size == 1 &&
-          editor.cpc.draft.alternatives.size == 0, "explicit New still starts the next checkpoint");
+          editor.cpc.draft.alternatives.size == 0, "an empty New slot detects an area no longer in the checkpoint");
     // The existing shared-opening guard must also protect the new input path.
     editor.cpc.selected = 0;
     editor.cpc.draft = restored;
@@ -195,14 +197,114 @@ checkSelection(editor)
           "aimed detection cannot replace a protected shared opening");
     editor.cpc.draft = openCJ\checkpointCreation::_decode(editor.cpc.rows[0]);
     editor openCJ\checkpointCreation::selectAimedCheckpoint("detect", thirdLanding + (0, 0, 128), down);
-    check(editor.cpc.selected == 1 && editor.cpc.rows.size == 1,
-          "Detect from a confirmed shared opening appends without editing the shared row");
+    check(editor.cpc.selected == 0 && editor.cpc.rows.size == 1,
+          "shot can browse a confirmed shared opening without editing its row");
     editor openCJ\checkpointCreation::command(strTok("edit 1", " "));
     revision = editor.cpc.revision;
     editor openCJ\checkpointCreation::selectAimedCheckpoint("detect", secondLanding + (0, 0, 128), down);
     check(editor.cpc.selected == 0 && editor.cpc.revision == revision,
           "explicit Edit cannot bypass shared-opening protection");
     editor.cpc.sharedCount = undefined;
+}
+
+// Select two real collision landings and an alternative by their hit positions.
+// All blocking cases assert that the pending draft and revision survive intact.
+checkExistingSelection(editor)
+{
+    prepare(editor);
+    first = (4392.528320, 4160.322266, -735.972107);
+    second = (-4947.176758, -987.563171, -535.875);
+    third = (-554.897949, -46.286156, -697.875);
+    down = (90, 0, 0);
+    firstHit = openCJ\checkpointPlatform::detectAimedLanding(first + (0, 0, 128), down, editor);
+    secondHit = openCJ\checkpointPlatform::detectAimedLanding(second + (0, 0, 128), down, editor);
+    thirdHit = openCJ\checkpointPlatform::detectAimedLanding(third + (0, 0, 128), down, editor);
+    firstCheckpoint = openCJ\checkpointCreation::_empty();
+    firstCheckpoint.points = firstHit.points;
+    firstCheckpoint.alternatives[0] = secondHit.points;
+    firstCheckpoint.double = true;
+    secondCheckpoint = openCJ\checkpointCreation::_empty();
+    secondCheckpoint.points = thirdHit.points;
+    editor.cpc.rows[0] = openCJ\checkpointCreation::_encode(firstCheckpoint);
+    editor.cpc.rows[1] = openCJ\checkpointCreation::_encode(secondCheckpoint);
+    editor.cpc.selected = 2;
+    editor openCJ\checkpointCreation::selectAimedCheckpoint("detect", third + (0, 0, 128), down);
+    check(editor.cpc.selected == 1 && editor.cpc.rows.size == 2,
+          "shot from an empty append slot selects the checkpoint hit");
+    editor openCJ\checkpointCreation::selectAimedCheckpoint("detect", second + (0, 0, 128), down);
+    check(editor.cpc.selected == 0 && editor.cpc.draft.double &&
+          sameArea(editor.cpc.draft.points, secondHit.points),
+          "shot switches checkpoint and activates the hit alternative with its properties");
+    check(editor openCJ\checkpointCreation::detectionStartsNewCheckpoint(),
+          "shot selection remains browsing rather than an armed edit");
+    editor openCJ\checkpointCreation::_action("undo");
+    check(editor.cpc.selected == 1 && sameArea(editor.cpc.draft.points, thirdHit.points),
+          "Undo restores the checkpoint selected before the shot");
+    editor openCJ\checkpointCreation::_action("double");
+    revision = editor.cpc.revision;
+    editor openCJ\checkpointCreation::selectAimedCheckpoint("detect", first + (0, 0, 128), down);
+    check(editor.cpc.revision == revision && editor.cpc.selected == 1 && editor.cpc.draft.double,
+          "shot to an existing checkpoint preserves a pending property change");
+    editor openCJ\checkpointCreation::_action("new");
+    editor.cpc.draft.points = thirdHit.points;
+    revision = editor.cpc.revision;
+    editor openCJ\checkpointCreation::selectAimedCheckpoint("detect", first + (0, 0, 128), down);
+    check(editor.cpc.revision == revision && editor.cpc.selected == 2 &&
+          sameArea(editor.cpc.draft.points, thirdHit.points),
+          "shot navigation cannot discard a pending new checkpoint");
+    editor openCJ\checkpointCreation::_action("new");
+    editor.cpc.draft.allowSave = false;
+    revision = editor.cpc.revision;
+    editor openCJ\checkpointCreation::selectAimedCheckpoint("detect", first + (0, 0, 128), down);
+    check(editor.cpc.revision == revision && !editor.cpc.draft.allowSave,
+          "an empty slot with changed properties is still pending work");
+    editor openCJ\checkpointCreation::command(strTok("select 2", " "));
+    editor openCJ\checkpointCreation::_action("presert");
+    revision = editor.cpc.revision;
+    editor openCJ\checkpointCreation::selectAimedCheckpoint("detect", first + (0, 0, 128), down);
+    check(editor.cpc.revision == revision && isDefined(editor.cpc.insertAfter) &&
+          editor.cpc.draft.points.size == 0, "shot selection cannot abandon a pending insertion");
+    editor openCJ\checkpointCreation::_action("undo");
+    editor openCJ\checkpointCreation::command(strTok("edit 2", " "));
+    editor openCJ\checkpointCreation::selectAimedCheckpoint("detect", first + (0, 0, 128), down);
+    check(editor.cpc.selected == 1 && sameArea(editor.cpc.draft.points, firstHit.points) &&
+          sameArea(openCJ\checkpointCreation::_decode(editor.cpc.rows[1]).points, thirdHit.points),
+          "explicit Edit replaces its area without switching or committing");
+    editor openCJ\checkpointCreation::command(strTok("select 2", " "));
+    editor openCJ\checkpointCreation::_action("deleteareas");
+    editor openCJ\checkpointCreation::selectAimedCheckpoint("detect", third + (0, 0, 128), down);
+    check(editor.cpc.selected == 1 && sameArea(editor.cpc.draft.points, thirdHit.points) &&
+          editor.cpc.editExisting, "clear all areas allows redetecting the original platform");
+    editor openCJ\checkpointCreation::_action("undo");
+    check(editor.cpc.draft.points.size == 0 && editor.cpc.editExisting,
+          "Undo replacement restores the cleared checkpoint");
+    editor openCJ\checkpointCreation::_action("undo");
+    check(sameArea(editor.cpc.draft.points, thirdHit.points) && !editor.cpc.editExisting,
+          "Undo clear restores its original areas and browsing intent");
+    editor.cpc.rows[2] = editor.cpc.rows[0];
+    revision = editor.cpc.revision;
+    editor openCJ\checkpointCreation::selectAimedCheckpoint("detect", first + (0, 0, 128), down);
+    check(editor.cpc.revision == revision && editor.cpc.selected == 1,
+          "overlapping checkpoints require explicit selection without mutation");
+    editor.cpc.rows = [];
+    editor.cpc.rows[0] = openCJ\checkpointCreation::_encode(firstCheckpoint);
+    editor.cpc.selected = 0;
+    editor.cpc.draft = openCJ\checkpointCreation::_decode(editor.cpc.rows[0]);
+    editor openCJ\checkpointCreation::selectAimedCheckpoint("detect", third + (0, 0, 128), down);
+    check(editor.cpc.selected == 1 && editor.cpc.rows.size == 1 &&
+          !editor.cpc.draft.double && editor.cpc.draft.alternatives.size == 0,
+          "a shot at an unassigned platform still starts a fresh next checkpoint");
+    editor openCJ\checkpointCreation::_action("undo");
+    check(editor.cpc.selected == 0 && editor.cpc.draft.double,
+          "Undo new detection restores the confirmed checkpoint");
+    elevated = openCJ\checkpointCreation::_empty();
+    elevated.points = [];
+    for (i = 0; i < firstHit.points.size; i++)
+    {
+        elevated.points[i] = firstHit.points[i] + (0, 0, 64);
+    }
+    check(!openCJ\checkpointCreation::aimedAreaMatches(elevated, firstHit),
+          "a different landing height cannot select a checkpoint above the shot");
 }
 
 checkUnavailableStates(editor)
@@ -381,6 +483,15 @@ checkMovingSelection(editor)
     check(editor.cpc.selected == 0 && editor.cpc.draft.platformRef == checkpoint.platformRef &&
           editor.cpc.draft.alternatives.size == 0,
           "rejected moving alternative preserves confirmed platform selection");
+    editor openCJ\checkpointCreation::_action("new");
+    editor openCJ\checkpointCreation::selectAimedCheckpoint("detect", center + (0, 0, 64), (90, 0, 0));
+    check(editor.cpc.selected == 0 && editor.cpc.rows.size == 1 &&
+          editor.cpc.draft.platformRef == checkpoint.platformRef,
+          "shot reselects an existing moving checkpoint by stable platform reference");
+    editor openCJ\checkpointCreation::_action("undo");
+    check(editor.cpc.selected == 1 && !isDefined(editor.cpc.draft.platformRef),
+          "Undo moving selection restores the empty append slot");
+    editor.cpc.selected = 0;
     staticCheckpoint = openCJ\checkpointCreation::_empty();
     staticCheckpoint.points = checkpoint.points;
     staticCheckpoint.alternatives[0] = checkpoint.points;

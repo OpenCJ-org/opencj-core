@@ -108,6 +108,25 @@ SELECT issueAdminCode(NULL, <id>);
 Only CoD4 has the code window and the player ID a code belongs to; on CoD2
 permissions take effect at login as before.
 
+### Development auto-unlock
+
+The development launcher explicitly sets server dvar `opencj_environment` to
+`development`. It does not infer this from a hostname, password, `developer`,
+mod directory or release label. Without that exact flag, the usual code rules apply.
+
+A private server config may set `opencj_dev_admins` to space-separated
+`<accountID>:<installationID>` pairs. At login or map load, an exact matching pair
+unlocks only the account's stored permissions; an empty list grants nothing.
+Use a verified installation from a successful code unlock. Keep real pairs in
+private configuration, never committed examples, client settings or chat commands.
+Development unlocks are not remembered as code unlocks across map changes.
+
+This explicit local access list is independent of admin codes. Revoking codes
+still locks an online player immediately, but the development list can unlock
+them on their next login. To remove development access, remove their pair and
+reconnect them, or revoke their stored permissions (effective immediately).
+Production servers must leave the development flag unset and still require codes.
+
 ## Permission groups
 
 A group is a named set of the permissions above. It is not stored: granting a group

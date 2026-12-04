@@ -1161,6 +1161,7 @@ _action(action, areaDirection)
         break;
     case "replace":
     case "deleteareas":
+        self.cpc.editExisting = true;
         // Keep the original confirmed row until Apply succeeds. Its index,
         // requirements, incoming link and outgoing link remain unchanged.
         self.cpc.draft.platformRef = undefined;
@@ -1482,10 +1483,20 @@ selectAimedCheckpoint(action, eyePosition, aimAngles)
     {
         return;
     }
-    detected = openCJ\checkpointPlatform::detectAimedLanding(eyePosition, aimAngles, self);
+    detected = openCJ\checkpointPlatform::traceAimedLanding(eyePosition, aimAngles, self);
     if (!isDefined(detected))
     {
         self.cpc.status = "Aim at a platform top; detection failed, selection unchanged";
+        return;
+    }
+    if (action == "detect" && self selectExistingAimedCheckpoint(detected))
+    {
+        return;
+    }
+    detected = openCJ\checkpointPlatform::detectAimedGeometry(detected);
+    if (!isDefined(detected))
+    {
+        self.cpc.status = "Could not detect the platform boundary; selection unchanged";
         return;
     }
     addingAlternative = action == "alternative";
@@ -1507,6 +1518,80 @@ selectAimedCheckpoint(action, eyePosition, aimAngles)
     }
     self selectDetectedGeometry(detected.points, detected.platformRef);
     self _save();
+}
+
+// A pistol shot may navigate only a clean selection. Explicit Edit and clearing
+// geometry are replacement intent; ordinary pending edits must not be discarded.
+// Return true when an existing hit was handled, including an ambiguity/conflict.
+selectExistingAimedCheckpoint(detected)
+{
+    replacing = isDefined(self.cpc.editExisting) && self.cpc.editExisting;
+    if (replacing || isDefined(self.cpc.heightTarget))
+    {
+        return false;
+    }
+    match = undefined;
+    for (checkpointIndex = 0; checkpointIndex < self.cpc.rows.size; checkpointIndex++)
+    {
+        checkpoint = _decode(self.cpc.rows[checkpointIndex]);
+        for (areaIndex = 0; areaIndex <= checkpoint.alternatives.size; areaIndex++)
+        {
+            if (aimedAreaMatches(checkpoint, detected))
+            {
+                if (isDefined(match))
+                {
+                    self.cpc.status = "Shot overlaps multiple checkpoint areas; select a checkpoint/area explicitly";
+                    return true;
+                }
+                match = spawnStruct();
+                match.checkpointIndex = checkpointIndex;
+                match.areaIndex = areaIndex;
+            }
+            if (checkpoint.alternatives.size > 0)
+            {
+                rotateCheckpointArea(checkpoint, "next");
+            }
+        }
+    }
+    if (!isDefined(match))
+    {
+        return false;
+    }
+    emptyAppend = self.cpc.selected == self.cpc.rows.size &&
+                  openCJ\checkpointNetwork::sameCheckpoint(self.cpc.draft, _empty());
+    if (isDefined(self.cpc.insertAfter) ||
+        (!emptyAppend && !self detectionStartsNewCheckpoint()))
+    {
+        self.cpc.status = "Shot hits an existing checkpoint; confirm or undo pending changes before selecting it";
+        return true;
+    }
+    self _remember();
+    self.cpc.selected = match.checkpointIndex;
+    self.cpc.draft = _decode(self.cpc.rows[match.checkpointIndex]);
+    for (areaIndex = 0; areaIndex < match.areaIndex; areaIndex++)
+    {
+        rotateCheckpointArea(self.cpc.draft, "next");
+    }
+    self.cpc.editExisting = undefined;
+    self.cpc.heightTarget = undefined;
+    self.cpc.overlap = undefined;
+    self.cpc.alternativeBlocked = undefined;
+    self.cpc.status = "Selected checkpoint " + (match.checkpointIndex + 1) +
+                      ", area " + (match.areaIndex + 1) + "; !cp edit " + (match.checkpointIndex + 1) + " to replace it";
+    self _save();
+    return true;
+}
+
+// Match the actual collision hit, not the detected platform's bounding box.
+// Static areas keep their contact-plane tolerance; moving areas use stable IDs.
+aimedAreaMatches(checkpoint, detected)
+{
+    if (isDefined(checkpoint.platformRef) || isDefined(detected.platformRef))
+    {
+        return isDefined(checkpoint.platformRef) && isDefined(detected.platformRef) &&
+               checkpoint.platformRef == detected.platformRef;
+    }
+    return openCJ\checkpointArea::contains(checkpoint.points, detected.hitPosition, true);
 }
 
 // Select detected geometry and warn about existing checkpoints without publishing it.

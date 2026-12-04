@@ -47,7 +47,65 @@ main()
     verifyIssuing(admin, moderator);
     verifyGrantedPermissions(moderator);
     verifyRevoking(admin, moderator);
+    verifyDevelopmentUnlock(admin);
     finish();
+}
+
+// No real identity or database is used. Development access never becomes a
+// remembered code unlock, and exact matching binds both account and installation.
+verifyDevelopmentUnlock(admin)
+{
+    kickFlag = openCJ\permissions::permissionNamed("kick").flag;
+    admin openCJ\adminUnlock::onPlayerDisconnect();
+    level.fakeInstallationID = "installation-a";
+    setCvar("opencj_dev_admins", "1:installation-a");
+    setCvar("opencj_environment", "");
+    admin openCJ\adminUnlock::onAccountPermissionsLoaded(kickFlag);
+    check(admin.permissions == 0, "allowlist alone cannot unlock an ordinary server");
+    setCvar("opencj_environment", "production");
+    admin openCJ\adminUnlock::onAccountPermissionsLoaded(kickFlag);
+    check(admin.permissions == 0, "production rejects the development allowlist");
+    setCvar("opencj_environment", "development");
+    setCvar("opencj_dev_admins", "");
+    admin openCJ\adminUnlock::onAccountPermissionsLoaded(kickFlag);
+    check(admin.permissions == 0, "development alone grants no access");
+    setCvar("opencj_dev_admins", "11:installation-a 1:installation-ab 2:installation-a");
+    admin openCJ\adminUnlock::onAccountPermissionsLoaded(kickFlag);
+    check(admin.permissions == 0, "account and installation prefixes cannot match");
+    setCvar("opencj_dev_admins", "2:installation-b 1:installation-a");
+    queriesBefore = level.unlockQueries;
+    admin openCJ\adminUnlock::onAccountPermissionsLoaded(kickFlag);
+    check(admin.permissions == kickFlag && admin openCJ\adminUnlock::isUnlocked(),
+          "approved development pair unlocks exactly the stored mask");
+    check(!admin openCJ\permissions::isUberAdmin(), "development access never grants uber");
+    check(level.unlockQueries == queriesBefore, "development unlock does not submit an admin code");
+    check(getCvar("opencj_admin_unlock_" + admin getEntityNumber()) == "",
+          "development access is not remembered as a code unlock");
+    admin openCJ\adminUnlock::onAccountPermissionsLoaded(kickFlag);
+    check(admin.permissions == kickFlag, "a map reload rechecks the approved development pair");
+    setCvar("opencj_environment", "production");
+    admin openCJ\adminUnlock::onAccountPermissionsLoaded(kickFlag);
+    check(admin.permissions == 0, "development access cannot survive into production");
+    setCvar("opencj_environment", "development");
+    level.fakeInstallationID = "installation-b";
+    admin openCJ\adminUnlock::onAccountPermissionsLoaded(kickFlag);
+    check(admin.permissions == 0, "a copied account token on another installation stays locked");
+    level.fakeInstallationID = "installation-a";
+    admin openCJ\adminUnlock::onAccountPermissionsLoaded(0);
+    check(admin.permissions == 0 && !admin openCJ\adminUnlock::isUnlocked(),
+          "allowlisting an account without permissions grants nothing");
+    admin openCJ\adminUnlock::onAccountPermissionsLoaded(kickFlag);
+    admin openCJ\adminUnlock::onPermissionsChanged(0);
+    check(admin.permissions == 0, "revoking held permissions takes effect immediately on development");
+    admin openCJ\adminUnlock::onAccountPermissionsLoaded(kickFlag);
+    admin openCJ\adminUnlock::_lockAgain();
+    check(admin.permissions == 0 && !admin openCJ\adminUnlock::isUnlocked(),
+          "code revocation still locks the current development connection");
+    setCvar("opencj_dev_admins", "");
+    admin openCJ\adminUnlock::onAccountPermissionsLoaded(kickFlag);
+    check(admin.permissions == 0, "removing the pair prevents the next development unlock");
+    setCvar("opencj_environment", "");
+    admin openCJ\adminUnlock::onPlayerDisconnect();
 }
 
 // The game and the database must hash a code the same way. The expected value is

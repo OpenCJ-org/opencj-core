@@ -26,6 +26,18 @@ getRectangularPlatformOrgs()
 // retain the editor's existing whole-platform reference semantics.
 detectAimedLanding(eyePosition, aimAngles, ignoredPlayer)
 {
+    detected = traceAimedLanding(eyePosition, aimAngles, ignoredPlayer);
+    if (!isDefined(detected))
+    {
+        return undefined;
+    }
+    return detectAimedGeometry(detected);
+}
+
+// Existing manually drawn checkpoint areas need only the collision hit. Their
+// selection must not depend on successfully extracting a complete platform face.
+traceAimedLanding(eyePosition, aimAngles, ignoredPlayer)
+{
     maximumTraceDistanceUnits = 100000;
     minimumWalkableNormalZ = 0.7;
     traceEnd = eyePosition + vectorScale(anglesToForward(aimAngles), maximumTraceDistanceUnits);
@@ -35,6 +47,8 @@ detectAimedLanding(eyePosition, aimAngles, ignoredPlayer)
         return undefined;
     }
     detected = spawnStruct();
+    detected.hitPosition = hit["position"];
+    detected.hitNormal = hit["normal"];
     if (isDefined(hit["entity"]))
     {
         detected.platformRef = openCJ\checkpointMoving::reference(hit["entity"]);
@@ -42,15 +56,23 @@ detectAimedLanding(eyePosition, aimAngles, ignoredPlayer)
         {
             return undefined;
         }
+    }
+    else if (detected.hitNormal[2] < minimumWalkableNormalZ)
+    {
+        return undefined;
+    }
+    return detected;
+}
+
+detectAimedGeometry(detected)
+{
+    if (isDefined(detected.platformRef))
+    {
         detected.points = openCJ\checkpointMoving::points(detected);
     }
     else
     {
-        if (hit["normal"][2] < minimumWalkableNormalZ)
-        {
-            return undefined;
-        }
-        detected.points = platformBrushFace(hit["position"], hit["normal"], false, true);
+        detected.points = platformBrushFace(detected.hitPosition, detected.hitNormal, false, true);
     }
     if (!isDefined(detected.points) || openCJ\checkpointArea::validate(detected.points) != "")
     {
