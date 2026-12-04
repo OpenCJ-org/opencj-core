@@ -63,6 +63,21 @@ checkAutoFPSOnTestClient()
     check(player setAutoFPSEnabled(false), "disabling auto FPS succeeds");
     check(player getAutoFPS() == 0, "disabled auto FPS reports 0");
     checkCheckpointProjection(player);
+    checkSkipLoadWaitsAFrame(player);
+}
+
+// A skipped checkpoint is found inside the engine's movement callback, where
+// loading a save crashes the engine; the load must wait for the next frame.
+checkSkipLoadWaitsAFrame(player)
+{
+    player openCJ\tutorial::setTutorialRun(true);
+    player.tutorialSkipLoadPending = false;
+    player openCJ\tutorial::onCheckpointSkipped();
+    check(player openCJ\tutorial::isSkipLoadPending(), "a skipped checkpoint does not load at once");
+    player openCJ\tutorial::setTutorialRun(false);
+    wait 0.1;
+    check(!player openCJ\tutorial::isSkipLoadPending(),
+          "a skip load ends without loading once the run is no longer a tutorial run");
 }
 
 // Tutorial runs push harder when the RPG fires (64 units/s stock, 85 in tutorial
