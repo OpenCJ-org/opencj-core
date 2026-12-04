@@ -205,24 +205,24 @@ plans no player can play; model human switches instead.
 Holding W+A (or W+D) from rest and turning the view with the strafe reaches
 about 350 u/s in 0.5 s; the best view stays only 0-10 degrees from the
 velocity, so the wish direction is 35-45 degrees to the side and the view
-turns about 105 degrees in that time (Yocairo's demo: -57 -> +47). The
+turns about 105 degrees in that time. The
 mirror (wish direction on the far side of the velocity, view turning away)
 gains as much but ends looking sideways. Running with W alone stops at the
 sprint speed, 285-290 u/s. A narrow platform limits the curve, so the start
 spot is part of the technique.
 
-How the mouse moves in that prestrafe (Yocairo, three tries in demo
-`mysticv3lol`, nearly identical): one way only, never back; the turn rate
-grows almost evenly from rest to about 330 deg/s over 0.4 s and then stays
-there until the jump. The view starts 35-40 degrees from the velocity and
-ends 5-10 degrees past it. A bot that picks the best angle every command
-instead wobbles back and forth at low speed, which looks robotic.
+How the mouse moves in that prestrafe (measured from a player's demo,
+three nearly identical tries): one way only, never back; the turn rate grows
+almost evenly from rest to about 330 deg/s over 0.4 s and then stays there
+until the jump. The view starts 35-40 degrees from the velocity and ends
+5-10 degrees past it. Picking the best angle every command instead wobbles
+back and forth at low speed, which looks robotic.
 
 The view pitch does not change movement: Pmove flattens the forward and
-side directions before using them. Players look down while jumping (Yocairo
-about 45 degrees down in the prestrafe, the bounce kept in the lower part of
-the view during the fall, then the landing); solver replays with that pitch
-stay exact.
+side directions before using them, so the same inputs with another pitch
+move exactly alike. Players look down while jumping (about 45 degrees down
+in the prestrafe, the bounce kept in the lower part of the view during the
+fall, then the landing).
 
 ## Strafe styles
 

@@ -151,126 +151,47 @@ jump line and so a higher cap. Limits:
 Community practice matches: 500 (or 142/166) while falling onto or sliding
 into the bounce, 333 for the rise. In OpenCJ these values make the run hax.
 
-### A long standard-FPS bounce (measured, mp_mystic_v3 hard route)
+### Long bounces at standard FPS (125, 250 and 333)
 
-Engine `Pmove` runs with the most-gaining aim each command, only 125, 250
-and 333, no RPG (`jump_slowdownEnable 0` on this map). From the 2000
-platform at (-2506, -34742) down about 715 units onto the 72.3 degree face
-that faces -y (contact at z 1285, the bottom of the face), then about 1640
-units east onto the 1880 platform (its west edge at x 0; the 1824 ledge
-below it is a separate, easier target). Players write such plans as keys
-plus FPS codes per strafe (1 = 125, 2 = 250, 3 = 333; "(3)" a brief 333
-at the end), for example `WA32 WD2 | bounce | WA32 WD21(3)`.
+General rules found while planning long bounces with only 125, 250 and 333
+(engine `Pmove`, human-like turning):
 
-- With the view snapping command by command (a jitter no player can do),
-  plans reached the 1880 platform with a W+D prestrafe of about 0.43 s,
-  then `WA32 WD32 WA2(3)` or `WA32 WD32 WA32(3)` through the 1.7 s fall
-  (690-700 u/s at contact); after the bounce one long 333 strafe of about
-  0.7 s for the rise, then 250 strafes and a 125 or short 333 ending
-  (`WD32 WA3 WD321`, `WA3 WD2(3)`). Best landing margins: 21 and 8 units.
-- With human turning (strafe switches swung at most 1500 deg/s and 30000
-  deg/s², the median player's switch, see [strafing](strafing.md)) plans
-  land too, and like Yocairo's own closest try (demo `mysticv3lol`,
-  2026-12-04) they share these traits:
-  - **Start spot**: about 70-90 units in from the platform's west end
-    (-2436..-2450, -34737..-34747), looking about 55 degrees right
-    (yaw -53..-57); a 333 W+A prestrafe of about 0.5 s turns the view
-    105 degrees left (view only 0-10 degrees from the velocity, see
-    [strafing](strafing.md)) and jumps at the platform's east edge with
-    347-351 u/s. Starting at the west end and jumping early lost about
-    100 units.
-  - **Reach the end of the face**: the bounce must hit the face's east end
-    (origin x -1598..-1605, the box overlapping the face up to x -1601),
-    not its middle. 675-680 u/s at contact is enough there; 700 u/s at
-    x -1640 still missed by 25. Where on the face matters more than speed.
-  - **Switch keys just before the bounce** to the first after-bounce
-    strafe (Yocairo 70 ms before, the solver 20 ms), so the rise strafe is
-    already turning when the bounce happens.
-  - **Few FPS changes**: the landing plans ran the whole approach at 333 and
-    `2321` after the bounce (`WA run, WD3 WA3 WD32 | bounce | WA3 WD321`:
-    WD 250 for about 1 s through the bounce, WA 333 0.54 s, WD 250 0.8 s
-    then 125). Yocairo played `WA32 WD32 (WA2) | bounce | WA3 WD32` with
-    the 333 carried over the last switch, landing 15 units short on the
-    1824 ledge. Best human-turning margins: 29 and 1 unit; under 0.5 degree
-    and 8 ms errors the best lands 7 times in 40.
-- The same search with every strafe at 333 (125 still allowed at the end)
-  reached only 550-560 u/s at contact and missed by about 570 units: above
-  216 u/s 333 cannot push along the axis already travelled and only grows
-  the other component (the [strafing](strafing.md) rounding rule), so the
-  long strafes at 500-950 u/s need 250, and 125 at the end.
-- After the bounce the vertical speed is at the cap (1076-1099 =
-  `sqrt(1600 x (2039 - 1285))`) and the horizontal speed is 660-690: the
-  speed along the face (+x, 570-600) plus about 345 u/s of the up-slope
-  direction in +y. Approach speed beyond what the cap needs only helps
-  through the part along the face.
-- The 333 strafe right after the bounce mostly grows the sideways (+y)
-  component (330 -> 520 u/s in 0.7 s, +x nearly flat); the later 250 and
-  125 strafes turn it into the travel direction (+x 594 -> 848). Peak about
-  2150; 333 through the whole rise would be about 40 units higher but gains
-  too little speed at this speed, and every good plan left it after 0.7 s.
-- The plan has almost no slack: run open loop (fixed phase lengths and aim
-  offsets), random errors of 0.5 degrees of aim and 8 ms per phase land
-  only 1 time in 40; in the search, changing the start yaw by a few degrees
-  or a fall phase by tens of milliseconds usually lost the face altogether.
-  Consistent landings therefore probably need corrections after the bounce
-  for the bounce actually reached, as players make, not a fixed plan.
-
-### A long drop onto a small face (solver, mp_mystic_v3 window jump)
-
-The jump from the ring platform (top -6568) drops about 2550 units onto a
-72.3 degree face (normal z 0.305) only 156 units wide and 100 tall (z -9143
-to -9044), rises through a window whose sill is 184 units above the ring,
-and lands about 3800 units further on. The private solver found a landing
-(margin 15.5) without technique advice on 2026-12-04; a player has not
-confirmed it yet.
-
-- **Speed into the face**: falling about 1900 u/s at contact, the redirect
-  needs roughly 600 u/s into the face (condition 4, 3.1x for 72.3 degrees).
-  The landing plan spent the 2.7 s fall on five strafes
-  (`WD3 WA32 WD2 WA2`) and met the face at 859 u/s horizontally, leaving
-  with (577, 632, 1976).
-- **Where on the face**: unprompted it hit the face's end toward the window
-  and landing (origin x 17101 on a face ending at x 17086), like the hard
-  route's bounce.
-- **Rise at 333**: after the bounce it held 333 for 1.7 s (the window is
-  only reachable with 333's higher peak, see Result above), then 250 for
-  1.1 s and 125 only at the very end (Yocairo: distance bounces use 125
-  only at the end), all one W+D strafe.
-- **Fragile as a fixed plan**: with 0.5 degree aim and 8 ms timing errors it
-  lands 0 times in 40; most errors lose the face itself after the long fall.
-  Players correct during the fall; a fixed input plan cannot.
-
-### A pit bounce between level platforms (solver, mp_mystic_v3 hard route)
-
-The hard route starts on a 2256 platform facing another 2256 platform across
-a pit about 730 units wide (floor 2064). Nothing in the gap can be stood on;
-the only bounceable surfaces are 72.3 degree slopes along the bottom of the
-pit's two side walls (normal (0, +-0.952, 0.305), z 2066-2114), parallel to
-the direction of travel. The jump drops into the pit diagonally, bounces off
-a side wall and rises back out onto the far platform. The private solver
-found it without technique advice on 2026-12-04 in about 80 s; a player has
-not confirmed the plan yet.
-
-- **Same-height landings are a question of distance only**: a capped bounce
-  (vertical speed `sqrt(1600 x room)`) rises back to the jump line, and at
-  333 another 20% of the room. Contact at 2087 (room 208) left with vertical
-  speed 578, exactly the cap, and peaked at 2338: 42 above the jump line,
-  82 above the far platform's top.
-- **A side wall turns sideways speed into height**: the speed into the wall
-  (here +y) is redirected upward, the speed along it (+x, toward the far
-  platform) is kept. So the approach heads diagonally at the wall:
-  (153, 252) at the jump, (383, 190, 578) after the bounce.
-- **Plan** (`WA run, WD2 | bounce | WA3 WD3 WA3`): start about 115 units from
-  the platform's edge, a 0.35 s W+A prestrafe (294 u/s at the jump), one W+D
-  strafe at 250 for the 1.08 s fall (468 u/s at contact), and three 333
-  strafes through the 1.37 s after the bounce.
-- **End of the face again**: the bounce hits the face's end toward the
-  landing (origin x -7850 on a face ending at -7856), as on the hard route's
-  long bounce and the window jump.
-- **Forgiving for a bounce**: with 0.5 degree aim and 8 ms timing errors the
-  fixed plan lands 30 times in 40. The fall is short and slow, so errors
-  have little time to grow, unlike the long drops above (1 and 0 in 40).
-- The two side walls mirror each other; either works.
+- **Strafe FPS on long strafes**: at 500-950 u/s an approach strafe needs
+  250 (above 216 u/s 333 cannot push along the axis already travelled and
+  only grows the other component, see [strafing](strafing.md)); 125 belongs
+  at the very end. Plans with every strafe at 333 arrive far slower.
+- **Where on the face matters more than speed**: a bounce at the face's end
+  toward the landing beats a faster bounce in its middle, because the
+  bounce keeps the position along the face.
+- **Switch keys just before the bounce** to the first after-bounce strafe,
+  so the rise strafe is already turning when the bounce happens.
+- **Speed into the face on long drops**: condition 4 above sets the
+  minimum; falling about 1900 u/s onto a 72.3 degree face needs roughly
+  600 u/s into it.
+- **After a capped bounce** the horizontal speed is the speed along the
+  face plus the up-slope share (about 30% of the speed on 72 degrees).
+  Approach speed beyond what the cap needs only helps through the part
+  along the face.
+- **Turning after the bounce**: a 333 strafe right after the bounce mostly
+  grows the component perpendicular to the travelled axis; later 250 and
+  125 strafes turn the speed into the travel direction. While the velocity
+  points well away from an axis, a strafe pushes that axis about every
+  frame: about +330 u/s per second at 333 and +250 at 250.
+- **Same-height landings**: a capped bounce rises back to the jump line,
+  and 333 during the rise adds 20% of the room, so a landing at takeoff
+  height is limited by distance, not height.
+- **Side walls**: on a steep face along the direction of travel (a pit's
+  side wall), the speed into the wall becomes height and the speed along it
+  is kept, so the approach heads diagonally at the wall.
+- **Landing up the slope**: a head-on bounce leaves with only the up-slope
+  share, about 300-340 u/s on 72 degrees after a capped bounce whatever the
+  approach speed. Meeting the face moving mostly along it keeps that speed,
+  and one strafe after the bounce turns it toward the landing (the axis
+  rule above), which carries much further.
+- **Fixed plans are fragile on long falls**: with 0.5 degree aim and 8 ms
+  timing errors, a plan run open loop rarely lands after a long fall (most
+  errors lose the face), while a short, slow fall onto the face tolerates
+  them. Players correct during the fall; a fixed input plan cannot.
 
 ### RPG on a bounce
 
