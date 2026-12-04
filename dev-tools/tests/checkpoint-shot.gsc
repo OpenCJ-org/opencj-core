@@ -22,7 +22,6 @@ main()
     if (isDefined(editor))
     {
         prepare(editor);
-        checkPresses(editor);
         if (getCvar("mapname") == "mp_qube")
         {
             checkMovingSelection(editor);
@@ -46,6 +45,8 @@ prepare(editor)
     editor spawn((0, 0, 700), (0, 0, 0));
     editor freezeControls(true);
     editor.login_playerID = 123456;
+    editor.settingsLoaded = true;
+    editor.eventQueue = [];
     openCJ\permissions::loadCatalogue();
     editor.permissions = level.permissionCatalogue["cpedit"].flag;
     editor.cpc = spawnStruct();
@@ -58,29 +59,6 @@ prepare(editor)
     editor.cpc.path = "shot_test";
     editor.cpc.routeHex = "#ff7777";
     editor.cpc.draft = openCJ\checkpointCreation::_empty();
-}
-
-checkPresses(editor)
-{
-    check(editor openCJ\checkpointCreation::selectionButtonAction(true, true) == "",
-          "buttons held on editor entry do not edit");
-    editor openCJ\checkpointCreation::selectionButtonAction(false, false);
-    check(editor openCJ\checkpointCreation::selectionButtonAction(true, false) == "detect",
-          "Fire press selects");
-    check(editor openCJ\checkpointCreation::selectionButtonAction(true, false) == "",
-          "held Fire does not repeat");
-    check(editor openCJ\checkpointCreation::selectionButtonAction(true, true) == "alternative",
-          "Aim press adds an alternative");
-    check(editor openCJ\checkpointCreation::selectionButtonAction(false, true) == "",
-          "held Aim does not repeat");
-    check(editor openCJ\checkpointCreation::selectionButtonAction(true, true) == "",
-          "firing while Aim is held does not replace the alternative");
-    editor openCJ\checkpointCreation::selectionButtonAction(false, false);
-    check(editor openCJ\checkpointCreation::selectionButtonAction(true, true) == "alternative",
-          "simultaneous press performs only alternative selection");
-    editor openCJ\checkpointCreation::selectionButtonAction(false, false);
-    editor openCJ\checkpointCreation::selectionButtonAction(
-        editor attackButtonPressed(), editor aimButtonPressed());
 }
 
 checkSelection(editor)
@@ -103,7 +81,7 @@ checkSelection(editor)
           "a missed alternative preserves geometry and properties");
     editor openCJ\checkpointCreation::selectAimedCheckpoint("alternative", secondLanding + (0, 0, 128), down);
     check(editor.cpc.draft.alternatives.size == 1 && editor.cpc.rows.size == 0,
-          "Aim adds an unconfirmed alternative to the pending checkpoint");
+          "Alternative input adds an unconfirmed alternative to the pending checkpoint");
     check(openCJ\checkpointArea::contains(editor.cpc.draft.points, secondLanding, true) &&
           openCJ\checkpointArea::contains(editor.cpc.draft.alternatives[0], firstLanding, true),
           "new and original landing remain separate areas");
@@ -119,7 +97,7 @@ checkSelection(editor)
           "miss after Confirm preserves the confirmed checkpoint selection");
     editor openCJ\checkpointCreation::selectAimedCheckpoint("alternative", secondLanding + (0, 0, 128), down);
     check(editor.cpc.selected == 0 && editor.cpc.draft.alternatives.size == 1 &&
-          editor.cpc.rows[0] == confirmed, "Aim edits the retained checkpoint without committing its alternative");
+          editor.cpc.rows[0] == confirmed, "Alternative input edits the retained checkpoint without committing its alternative");
     editor openCJ\checkpointCreation::_action("confirm");
     restored = openCJ\checkpointCreation::_decode(editor.cpc.rows[0]);
     check(editor.cpc.rows.size == 1 && restored.alternatives.size == 1,
@@ -127,7 +105,7 @@ checkSelection(editor)
     editor openCJ\checkpointCreation::_action("alternative");
     editor openCJ\checkpointCreation::selectAimedCheckpoint("alternative", thirdLanding + (0, 0, 128), down);
     check(editor.cpc.draft.alternatives.size == 2 && editor.cpc.draft.points.size >= 3,
-          "Aim fills an alternative already opened with Num slash");
+          "Alternative input fills an alternative already opened with Num slash");
     editor openCJ\checkpointCreation::_action("confirm");
     saved = editor openCJ\checkpointCreation::_read(editor.cpc.path + ".a", editor.cpc.route);
     if (editor.cpc.revision % 2)
@@ -150,7 +128,7 @@ checkSelection(editor)
     check(editor.cpc.selected == 0 && editor.cpc.rows.size == 1 &&
           editor.cpc.draft.alternatives.size == 2 && editor.cpc.draft.double &&
           openCJ\checkpointArea::contains(editor.cpc.draft.points, firstLanding, true),
-          "Fire on a confirmed area selects that alternative without creating a duplicate");
+          "Crosshair input on a confirmed area selects that alternative without creating a duplicate");
     editor openCJ\checkpointCreation::_action("undo");
     check(editor.cpc.selected == 0 && editor.cpc.draft.alternatives.size == 2,
           "Undo next detection restores the confirmed selection and alternatives");
@@ -367,20 +345,23 @@ checkStandingDetection(editor)
           "standing Detect after Confirm starts the next checkpoint");
 }
 
-// Drive native usercmd buttons through the actual polling thread; no mouse or
-// database is involved. Keep the bot airborne above a measured landing.
+// Bots bypass the network-move hook that emits button callbacks. Set their real
+// button state and invoke the retained production callback at each press; run
+// the actual timer/collision loop and observe queued travel without executing it.
 checkInputLoop(editor)
 {
     landing = (-4947.176758, -987.563171, -535.875);
+    editor.cpc.rows = [];
+    editor.cpc.selected = 0;
     editor.cpc.draft = openCJ\checkpointCreation::_empty();
-    editor.cpcSelectionButtons = undefined;
+    editor.cpc.editExisting = undefined;
+    editor openCJ\buttonPress::resetButtons();
     editor setOrigin(landing + (0, 0, 256));
     editor setVelocity((0, 0, 0));
     editor.health = 100;
     editor takeAllWeapons();
     editor giveWeapon("deserteagle_mp");
     editor giveWeapon("rpg_mp");
-    editor giveWeapon("usp_mp");
     editor setWeaponAmmoClip("rpg_mp", 0);
     editor setWeaponAmmoStock("rpg_mp", 0);
     editor setSpawnWeapon("rpg_mp");
@@ -388,76 +369,168 @@ checkInputLoop(editor)
     editor freezeControls(false);
     editor botLookAt(landing, .05);
     editor thread openCJ\checkpointCreation::_selectionLoop();
-    wait .15;
+    wait .2;
     revision = editor.cpc.revision;
-    check(editor getCurrentWeapon() == "rpg_mp", "native input starts with RPG selected");
-    editor botAction("+fire");
-    wait .15;
-    check(editor.cpc.revision == revision && editor.cpc.draft.points.size == 0,
-          "RPG Fire cannot select a platform");
+    check(editor isPlayerReady(), "gesture fixture has a ready playing account");
+    press(editor, "fire");
+    wait .6;
+    check(editor.cpc.revision == revision, "RPG fire never selects a platform");
+    editor botAction("-fire");
     editor setSpawnWeapon("deserteagle_mp");
     editor botWeapon("deserteagle_mp");
-    wait .15;
-    check(editor getCurrentWeapon() == "deserteagle_mp" && editor.cpc.revision == revision,
-          "switching to pistol while Fire is held does not replay the RPG press");
-    editor botAction("-fire");
     wait .1;
-    editor botAction("+fire");
-    wait .15;
-    check(editor.cpc.revision == revision + 1 && editor.cpc.draft.points.size >= 3,
-          "pistol Fire reaches the independent selection loop");
-    revision = editor.cpc.revision;
-    wait .15;
-    check(editor.cpc.revision == revision, "native held Fire does not repeat selection");
+    press(editor, "fire");
+    wait .6;
+    check(editor.cpc.revision == revision, "pistol fire no longer selects a platform");
     editor botAction("-fire");
-    wait .1;
-    // All shop pistol loadouts use the same equipped-pistol lookup.
-    level.weapons_loadouts["default"] = "usp_mp";
-    editor setSpawnWeapon("usp_mp");
-    editor botWeapon("usp_mp");
-    wait .15;
-    editor botAction("+fire");
-    wait .15;
-    check(editor getCurrentWeapon() == "usp_mp" && editor.cpc.revision == revision + 1,
-          "configured pistol loadout can select platforms");
-    revision = editor.cpc.revision;
-    editor botAction("-fire");
-    wait .1;
-    editor setSpawnWeapon("rpg_mp");
-    editor botWeapon("rpg_mp");
-    wait .15;
     editor botAction("+ads");
-    wait .15;
-    check(editor.cpc.draft.alternatives.size == 1 && editor.cpc.revision == revision + 1,
-          "Aim still selects one alternative while RPG is equipped");
-    revision = editor.cpc.revision;
-    wait .1;
-    check(editor.cpc.revision == revision, "native held Aim adds no further alternatives");
+    wait .6;
+    check(editor.cpc.revision == revision, "Aim no longer adds an alternative");
     editor botAction("-ads");
+    press(editor, "activate");
     wait .1;
-    editor setSpawnWeapon("usp_mp");
-    editor botWeapon("usp_mp");
-    wait .15;
-    editor.cpcOperation = spawnStruct();
-    editor botAction("+fire");
-    wait .15;
-    editor.cpcOperation = undefined;
-    wait .15;
-    check(editor.cpc.revision == revision, "input held across database work is not replayed");
-    editor botAction("-fire");
+    check(editor.cpc.selectionInputs.size == 1 && editor.cpc.revision == revision,
+          "Use queues one selection without acting inside the double-tap window");
+    editor botLookAt(editor.origin + (1000, 0, 1000), .05);
+    wait .5;
+    check(editor.cpc.revision == revision + 1 &&
+          openCJ\checkpointArea::contains(editor.cpc.draft.points, landing, true),
+          "single Use selects after the window using the original aim");
+    revision = editor.cpc.revision;
+    wait .6;
+    check(editor.cpc.revision == revision, "holding Use does not repeat selection");
+    editor botAction("-activate");
+    editor botLookAt(landing, .05);
     wait .1;
-    editor botAction("+activate");
-    editor botAction("+fire");
-    wait .15;
-    check(editor.cpc.revision == revision, "Use plus Fire remains a travel input");
+    press(editor, "frag");
+    wait .1;
+    check(editor.cpc.selectionInputs.size == 1 && editor.cpc.revision == revision,
+          "Frag waits for its double-tap window before adding an alternative");
+    wait .3;
+    check(editor.cpc.draft.alternatives.size == 1 && editor.cpc.revision == revision + 1,
+          "single Frag adds exactly one alternative after the window");
+    revision = editor.cpc.revision;
+    wait .4;
+    check(editor.cpc.revision == revision, "holding Frag does not add more alternatives");
+    editor botAction("-frag");
+    wait .1;
+    editor openCJ\buttonPress::resetButtons();
+    editor.eventQueue = [];
+    press(editor, "activate");
+    wait .1;
+    editor botAction("-activate");
+    wait .1;
+    press(editor, "activate");
+    wait .1;
+    editor botAction("-activate");
+    wait .6;
+    check(editor.cpc.revision == revision && isDefined(editor.eventQueue["load"]) &&
+          editor.eventQueue["load"] == 0 && editor.cpc.selectionInputs.size == 0,
+          "double Use loads normally and cancels platform selection");
+    editor openCJ\buttonPress::resetButtons();
+    editor.eventQueue = [];
+    press(editor, "frag");
+    wait .1;
+    editor botAction("-frag");
+    wait .1;
+    press(editor, "frag");
+    wait .1;
+    editor botAction("-frag");
+    wait .4;
+    check(editor.cpc.revision == revision && isDefined(editor.eventQueue["aimTeleport"]) &&
+          editor.cpc.selectionInputs.size == 0,
+          "double Frag queues the normal teleport and cancels alternative selection");
+    editor openCJ\buttonPress::resetButtons();
+    editor.eventQueue = [];
+    editor openCJ\checkpointCreation::queueSelectionInput("alternative", 300);
+    editor.cpc.selectionInputs[0].deadlineMs = getTime();
+    editor.buttons_lastFrag = getTime() - 300;
+    editor openCJ\checkpointCreation::processSelectionInputs();
+    check(editor.cpc.revision == revision && editor.cpc.selectionInputs.size == 1,
+          "the exact Frag double-tap boundary cannot fire the single tap early");
+    editor maps\mp\gametypes\_callbacksetup::CodeCallback_FragButton();
+    check(editor.cpc.selectionInputs.size == 0 && isDefined(editor.eventQueue["aimTeleport"]),
+          "a second Frag at the exact boundary wins and teleports");
+    editor openCJ\buttonPress::resetButtons();
+    editor.eventQueue = [];
+    editor openCJ\checkpointCreation::queueSelectionInput("detect", 500);
+    editor.buttons_lastUse = getTime() - 499;
+    editor maps\mp\gametypes\_callbacksetup::CodeCallback_UseButton();
+    check(editor.cpc.selectionInputs.size == 0 && isDefined(editor.eventQueue["load"]),
+          "a second Use just before the deadline wins and loads");
+    editor.eventQueue = [];
+    editor openCJ\checkpointCreation::queueSelectionInput("detect", 500);
+    editor openCJ\checkpointCreation::queueSelectionInput("alternative", 300);
+    editor.buttons_lastMelee = getTime();
+    editor maps\mp\gametypes\_callbacksetup::CodeCallback_MeleeButton();
+    check(editor.cpc.selectionInputs.size == 0 && isDefined(editor.eventQueue["save"]),
+          "double Melee save cancels both pending selection gestures");
+    editor openCJ\buttonPress::resetButtons();
+    editor.eventQueue = [];
+    press(editor, "activate");
+    wait .1;
+    press(editor, "fire");
+    wait .1;
     editor botAction("-activate");
     editor botAction("-fire");
-    editor notify("cpc_stopped");
+    wait .6;
+    check(editor.cpc.revision == revision && isDefined(editor.eventQueue["load"]) &&
+          editor.eventQueue["load"] == 1,
+          "Use plus Fire retains secondary load and cancels delayed selection");
+    editor openCJ\buttonPress::resetButtons();
+    editor.eventQueue = [];
+    editor.cpcOperation = spawnStruct();
+    press(editor, "activate");
     wait .1;
-    editor botAction("+fire");
-    wait .15;
-    check(editor.cpc.revision == revision, "closing CPC cancels its selection loop");
-    editor botAction("-fire");
+    editor botAction("-activate");
+    editor.cpcOperation = undefined;
+    wait .6;
+    check(editor.cpc.revision == revision, "a press during database work is not replayed later");
+    editor openCJ\buttonPress::resetButtons();
+    press(editor, "activate");
+    wait .1;
+    editor botAction("-activate");
+    editor.cpcOperation = spawnStruct();
+    wait .6;
+    editor.cpcOperation = undefined;
+    wait .1;
+    check(editor.cpc.revision == revision && editor.cpc.selectionInputs.size == 0,
+          "a delayed selection is consumed if database work starts before its deadline");
+    editor openCJ\buttonPress::resetButtons();
+    press(editor, "frag");
+    wait .1;
+    editor botAction("-frag");
+    editor.cpc.testing = true;
+    wait .4;
+    editor.cpc.testing = false;
+    check(editor.cpc.revision == revision && editor.cpc.selectionInputs.size == 0,
+          "entering test mode prevents a pending alternative from replaying");
+    editor openCJ\buttonPress::resetButtons();
+    press(editor, "activate");
+    wait .1;
+    editor botAction("-activate");
+    editor notify("cpc_stopped");
+    wait .6;
+    check(editor.cpc.revision == revision, "closing CPC cancels the gesture-processing loop");
+    editor openCJ\buttonPress::resetButtons();
+}
+
+press(editor, action)
+{
+    editor botAction("+" + action);
+    wait .05;
+    if (action == "activate")
+    {
+        editor maps\mp\gametypes\_callbacksetup::CodeCallback_UseButton();
+    }
+    else if (action == "frag")
+    {
+        editor maps\mp\gametypes\_callbacksetup::CodeCallback_FragButton();
+    }
+    else if (action == "fire")
+    {
+        editor maps\mp\gametypes\_callbacksetup::CodeCallback_AttackButton();
+    }
 }
 
 // The map's named brush is a real collision entity, not a synthetic box.

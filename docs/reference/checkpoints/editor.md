@@ -65,9 +65,12 @@ Checkpoint connections run from center to center.
 1. Spawn and enter `!cpc open easy` in chat. This reopens your saved draft when
    one exists for this account, map, and route.
 2. Stand on a platform and use `!cp detect` (Num 0), or point at its top and
-   press Fire/left-click with your pistol. RPG fire does not select platforms.
+   tap Use to select the aimed platform. Firing and Aim do not select areas.
    Crosshair detection also works while flying in noclip/UFO.
-   Aim/right-click detects an alternative landing for the same checkpoint.
+   Tap Frag to detect an alternative landing for the same checkpoint. Single taps
+   wait for the double-tap window: Use 500 ms, Frag 300 ms, then the next 50 ms
+   update. A second tap cancels selection and performs normal load/teleport.
+   Selection uses the eye position and aim captured at the first tap.
    Inspect the proposed boundary before pressing Num Enter to confirm.
    Crosshair detection uses the first collision surface: static walls and undersides
    are rejected, so target the walkable top. Moving platforms retain their whole-platform
@@ -82,18 +85,18 @@ Checkpoint connections run from center to center.
    point under your crosshair instead; select corners around the perimeter.
 3. Use `!cp confirm` (Num Enter) to keep the checkpoint. It stays selected for
    further property or geometry edits, including after `!cp insert` or `!cp presert`.
-   While browsing a confirmed checkpoint, Fire on an unassigned platform or standing
-   Detect starts the next checkpoint after the route's last confirmed one. A pistol
-   shot hitting a unique area already in this draft selects its checkpoint and
+   While browsing a confirmed checkpoint, Use on an unassigned platform or standing
+   Detect starts the next checkpoint after the route's last confirmed one. A Use
+   trace hitting a unique area already in this draft selects its checkpoint and
    alternative, including from an empty new slot. It does not create a duplicate.
    Use `!cp edit <number>` or `!cp replace`
    to edit an existing area; Detect then changes that checkpoint instead. Unapplied
    property/geometry edits also keep Detect on the current checkpoint. Cycling
-   alternatives only browses them. Right-click still adds an alternative to the
+   alternatives only browses them. Frag still adds an alternative to the
    selected checkpoint. A missed detection never changes the selection.
-   Pending changes or insertions block automatic shot navigation; confirm or undo
-   them first. Explicit Edit and clearing all areas keep shooting in replacement
-   mode. Overlapping areas require explicit selection. Shooting never opens
+   Pending changes or insertions block automatic crosshair navigation; confirm or undo
+   them first. Explicit Edit and clearing all areas keep crosshair detection in replacement
+   mode. Overlapping areas require explicit selection. Crosshair selection never opens
    another route; existing overlap warnings remain available.
 4. At the last landing, use `!cp finish` **before** confirming it.
 5. Use `!cpc test` to follow the confirmed route. It reports each landing and
@@ -105,15 +108,18 @@ Checkpoint connections run from center to center.
 The panel sits lower on the left to leave room for chat. Status and actions are separate from compact checkpoint properties using the regular crisp font (Double RPG, Finish, and onGround). It identifies new versus confirmed
 checkpoints, and guides detection, review, and confirmation. Gameplay
 save/load binds retain their normal meaning during CPC, including Use + Fire.
-Pistol Fire additionally selects the aimed landing; Aim adds the aimed landing as an
-alternative. While Aim is held, Fire does not replace that alternative. These
-inputs never confirm a checkpoint, and all property controls still apply normally.
+Single Use selects the aimed landing; single Frag adds the aimed landing as an
+alternative after their double-tap windows expire. Double Use loads, double Frag
+teleports, double Melee saves, and Use + Fire loads the secondary position; these
+deliberate travel/save gestures cancel pending selections. Holding a key does not
+repeat selection. These inputs never confirm a checkpoint, and all property
+controls still apply normally.
 During noclip/UFO, hold Crouch for 10% of the configured speed or Sprint for 8x
 speed. Crouch takes priority when both are held. Releasing the modifier restores
 normal speed; Aim/right-click has no speed effect. These use the existing game
 inputs without rebinding keys. A toggle-crouch binding remains toggled; use the
 game's hold-crouch action for hold-to-slow behavior.
-Melee and Use remain travel controls. Crosshair selection is disabled while testing,
+Double-tap travel controls remain available. Crosshair selection is disabled while testing,
 spectating, suspended, publishing or lacking editor access. Its temporary travel saves carry no run IDs
 or scoring, and travel requests use the regular scheduled update rather than
 teleporting inside the client-command callback.
@@ -122,8 +128,8 @@ Additional commands:
 
 | Command | Behavior |
 | --- | --- |
-| `!cp select 3` | Select checkpoint 3 for browsing and properties; Standing Detect or a shot at an unassigned platform starts a new checkpoint while it is unchanged. Shooting an existing area selects it. A nonexistent checkpoint reports an error without changing the selection |
-| `!cp edit 3` | Explicitly edit checkpoint 3; Fire/Detect replaces its selected area. Confirm applies the edit and returns to browsing. Editing the already selected checkpoint keeps its active alternative |
+| `!cp select 3` | Select checkpoint 3 for browsing and properties; Standing Detect or Use on an unassigned platform starts a new checkpoint while it is unchanged. Use on an existing area selects it. A nonexistent checkpoint reports an error without changing the selection |
+| `!cp edit 3` | Explicitly edit checkpoint 3; Use/Detect replaces its selected area. Confirm applies the edit and returns to browsing. Editing the already selected checkpoint keeps its active alternative |
 | `!cp new` | Start a new checkpoint after the last confirmed one |
 | `!cp select next` / `!cp select prev` | Cycle forward/backward through confirmed checkpoints; `previous` also works. From the empty next slot, Next selects the first and Prev the last. Selection changes the preview, not your position |
 | `!cp undo` | Undo the last draft edit; up to 32 edits in this session |
@@ -146,6 +152,13 @@ Drafts autosave after edits under the server's writable game directory:
 `checkpoints/drafts/<playerID>_<map>_<route>.a` and `.b`.
 In this Compose setup that is
 `dev-tools/local/runtime/mods/opencj/checkpoints/drafts/`.
+
+Reopening restores unconfirmed edits from earlier sessions as well as confirmed
+checkpoints. CPC announces any recovered pending selection and seeds one Undo:
+Num Enter applies it; Num - restores the last confirmed selection (or cancels a
+pending new checkpoint/insertion). Merely cycling confirmed alternatives is not
+an unapplied edit. Opening never silently applies or discards recovered changes.
+
 Two alternating snapshots retain the previous complete save if a write is
 interrupted. Reopening validates the map, route, format and confirmed geometry.
 CPC4 snapshots store the route color and alternative areas, and still read existing CPC2/CPC3 drafts.
@@ -296,7 +309,7 @@ Use `!cp new` to prepare a new checkpoint. Publishing has no default shortcut;
 ## Alternative landing areas
 
 For a single-jump split that immediately merges, confirm the left landing,
-point at the right landing's top and press Aim/right-click, then confirm with
+point at the right landing's top and tap Frag, then confirm with
 Num Enter. Alternatively, press Numpad `/` (`!cp alternative`), stand on the right
 landing, detect it, and confirm. Then create the shared next landing normally. The panel stays on
 the same checkpoint number while adding an alternative; either area counts.

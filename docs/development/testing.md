@@ -126,11 +126,12 @@ The same fixture checks shot navigation to existing checkpoints/alternatives,
 Undo, pending properties/new geometry/insertions, clear-all replacement intent,
 ambiguous overlaps and vertically separated areas.
 `mp_qube` checks stable moving-platform references and alternative restrictions.
-Button edge cases use explicit held states and native bot usercmd inputs through
-the actual polling loop, including pistol-only Fire, RPG rejection, held Fire
-across weapon switching, configured pistol loadouts, Aim while holding an RPG,
-held inputs during database work, Use + Fire and cancellation on close. This does not establish physical mouse timing or
-human-client rendering.
+The fixture sets real bot button states and invokes retained production button
+callbacks explicitly: bots bypass the engine's network-move callback hook. It runs
+the actual timer and collision code, checks single Use/Frag delays and first-tap aim,
+held inputs, double-tap load/teleport cancellation, secondary load, busy/test-state
+cancellation and close. Fire and Aim cannot select. It does not establish physical
+client key timing or rendering.
 The shared GSC harness accepts `--binary` and `--scripts` for the exact release.
 Only isolated synthetic accounts and private fixture drafts are used.
 The insertion and replacement fixtures also check retained selection after
@@ -140,6 +141,11 @@ checks that a retained finish still offers editing and finalization within the
 HUD text limit. Crosshair and command fixtures distinguish confirmed browsing
 (including rotated alternatives) from explicit/pending edits, check automatic
 append versus area replacement, and retain explicit Edit through save/reload and Undo.
+
+Reopening tests preserve prior-session pending area deletions and confirmed rows,
+announce the recovered work, and allow one Undo to the confirmed selection. They
+also cover clean rotated alternatives, unchanged explicit Edit, pending append
+properties and an unfinished insertion.
 
 The `checkpoint-commands.gsc` fixture in `checkpoint-engine` executes the real
 command registry, checkpoint selection, forward/backward alternative cycling,
