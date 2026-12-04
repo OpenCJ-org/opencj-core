@@ -70,6 +70,17 @@ Implemented in `server-ext/opencj_autofps.cpp`:
   angle relative to velocity. A stationary mouse is distinguished from a mouse
   following the turning velocity. Near-ties use a 0.5 units/s advantage threshold;
   without movement keys the choice is 250.
+- With a next checkpoint more than 32 units away, each candidate's speed is
+  measured toward its nearest point instead of in any direction. While the
+  flight still reaches that point's height, the candidates compare the ground
+  they cover before falling back to it: the speed after 48 ms held for the
+  flight, plus the best candidate's gain kept up for it. 333's weaker gravity
+  lengthens the flight, so it can win where 250 or 125 gains a little more speed
+  in 48 ms, most often early in a long rise. Measured with an engine-exact
+  movement search on the mp_mystic_v3 bounce (2026-12-04): with AutoFPS
+  choosing every rate, the plain 48 ms comparison left 333 at strafe starts and in the rise after the bounce,
+  and the best search missed by 82 units; with this comparison it landed
+  (margin 24; with the search's own rates, 29).
 - A turn can initially reduce horizontal speed while redirecting movement.
   When all three candidates push along the same world axis, 333 can supply the
   strongest steering. That steering advantage can request 333 during the turn
@@ -122,7 +133,8 @@ is on, `cl_maxpackets` is raised to 100 for clients that report their value,
 then restored afterwards.
 
 Limits: this predicts free flight with recent input, not future key changes,
-collision contacts or bounce timing. Checkpoint arrival still approximates a
+collision contacts or bounce timing. Before a bounce the checkpoint's height is
+usually out of reach, so the comparison there is speed toward the checkpoint. Checkpoint arrival still approximates a
 straight approach. Prediction is bounded and cannot remove arbitrary network
 jitter or long latency. Synthetic controller and full-engine checks do not prove
 that a real client applies every switch at the intended moment.
