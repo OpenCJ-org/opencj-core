@@ -96,7 +96,10 @@ static const float MAX_FOLLOWED_TARGET_TURN_DEGREES_PER_SECOND = 90.0f;
 
 // Client turning. A rate leaves with a snapshot sent while the command that
 // caused it is processed, and the client turns at it from some later command
-// on. Times are in the client's command clock; the delay from a command to the
+// on: the first at or after the client's clock reaches the next snapshot time,
+// since a client acts on server commands when it moves to a new snapshot (in
+// demos "mismatch" and "mismatch2" every change of rate fell within the same
+// few milliseconds of the 50 ms snapshot cycle). Times are in the client's command clock; the delay from a command to the
 // one that shows its rate is about the client's ping, which it starts from, and
 // is then learned from the commands. A rate left waiting for the next regular
 // snapshot would arrive 0-50 ms later depending on where in the server frame
@@ -111,22 +114,30 @@ static const float APPLY_DELAY_LEARNING_SHARE = 0.25f;
 // the view change over one command interval may be off by this much over the
 // interval.
 static const float RATE_READ_TOLERANCE_DEGREES = 0.012f;
-// A change of rate dates the moment it applied only when the two rates differ
-// by this much over one command interval.
-static const float MIN_VISIBLE_RATE_CHANGE_DEGREES = 0.1f;
 // How much earlier than expected a rate may show; network delivery varies by
-// tens of milliseconds.
+// tens of milliseconds. A rate planned for a slot start shows there, or a
+// slot earlier or later while the lead it needs is learned.
 static const float APPLY_DELAY_SPREAD_MS = 50.0f;
+// Rates take effect only at the client's snapshot times (slot starts). Their
+// phase is learned from each change seen; the lead a rate needs to make a slot
+// start is raised past every slot it missed, plus this margin, lowered when a
+// rate made an earlier slot, and eased down by SLOT_LEAD_EASING_MS for every
+// rate sent. A lead too large by most of a slot makes rates arrive a slot
+// early; too small, a slot late; easing keeps misses to about one in 80.
+static const float SLOT_PHASE_LEARNING_SHARE = 0.25f;
+static const float SLOT_LEAD_MARGIN_MS = 8.0f;
+static const float SLOT_LEAD_EASING_MS = 0.1f;
+static const int DEFAULT_COMMAND_INTERVAL_MS = 8;
 static const int MAX_OBSERVED_COMMAND_INTERVAL_MS = 20;
 // A rate not seen this long after it was due means the client does not turn.
 static const int UNRESPONSIVE_AFTER_MS = 500;
 // The remaining difference is turned away with this time constant on top of
 // the target's own turn rate. The controller accounts for every rate still on
-// its way, so the delay does not make it overshoot; 70 ms settles a side switch
-// within about a quarter second of the new rate arriving without jerking the
-// view, and keeps the turn slow enough near the target that a rate arriving
-// 20 ms later than expected overshoots by under 2 degrees (engine simulation).
-static const float CLIENT_TURN_TIME_CONSTANT_SECONDS = 0.07f;
+// its way, so the delay does not make it overshoot. With 50 ms slots, 100 ms
+// closes half the remaining difference per slot, so a rate that takes effect
+// a slot later than planned still stops short of the target instead of
+// turning past it and back.
+static const float CLIENT_TURN_TIME_CONSTANT_SECONDS = 0.10f;
 // A switch from W+A to W+D moves the target by 20-50 degrees; at most this
 // rate takes about a tenth of a second for it.
 static const float MAX_CLIENT_TURN_DEGREES_PER_SECOND = 400.0f;
@@ -135,9 +146,10 @@ static const float MAX_CLIENT_TURN_DEGREES_PER_SECOND = 400.0f;
 // the correction handles instead.
 static const float MAX_TRACKED_TARGET_RATE_DEGREES_PER_SECOND = 150.0f;
 static const float TARGET_RATE_SMOOTHING_MS = 50.0f;
-// One rate (and snapshot) per 25 ms at most, so a swing is slowed in finer
-// steps, and none for differences too small to see.
-static const int MIN_TURN_RATE_SEND_INTERVAL_MS = 25;
+// Until the client's snapshot phase is known, one rate (and snapshot) per
+// 50 ms at most, so that each change can be seen on its own; none for
+// differences too small to see.
+static const int MIN_TURN_RATE_SEND_INTERVAL_MS = 50;
 static const float MIN_TURN_RATE_CHANGE_DEGREES_PER_SECOND = 1.0f;
 
 static const float DEGREES_PER_RADIAN = float(180.0 / M_PI);
@@ -557,20 +569,28 @@ static void steerClientTurn(AutoStrafeClient &state, int clientNum, bool hasTarg
 {
     if (state.turnControllerPending)
     {
-        // A client's apply delay barely changes between jumps, so a delay
-        // learned in an earlier jump is kept; the first jump starts from the ping.
-        float learnedDelayMs = state.turnController.applyDelayMs;
-        int learnedSamples = state.turnController.applyDelaySamples;
+        // A client's delays and snapshot phase barely change between jumps,
+        // so those learned in an earlier jump are kept (and keep being
+        // learned); the first jump starts from the ping.
+        AutoStrafeTurnController learned = state.turnController;
         // The client mod's start menu set cl_yawspeed to 0.
         opencj_autoStrafeStartTurnRate(&state.turnController, 0, commandTime);
-        if (learnedSamples > 0)
+        state.turnController.slotMs = sv.frameusec >= 1000 ? sv.frameusec / 1000 : 50;
+        if (learned.applyDelaySamples > 0)
         {
-            state.turnController.applyDelayMs = learnedDelayMs;
-            state.turnController.applyDelaySamples = learnedSamples;
+            state.turnController.applyDelayMs = learned.applyDelayMs;
+            state.turnController.applyDelaySamples = learned.applyDelaySamples;
+        }
+        if (learned.hasSlotPhase && learned.slotMs == state.turnController.slotMs)
+        {
+            state.turnController.hasSlotPhase = true;
+            state.turnController.slotPhaseMs = learned.slotPhaseMs;
+            state.turnController.slotLeadMs = learned.slotLeadMs;
         }
         else if (svs.clients[clientNum].ping > 0)
         {
             state.turnController.applyDelayMs = float(svs.clients[clientNum].ping);
+            state.turnController.slotLeadMs = float(svs.clients[clientNum].ping) + SLOT_LEAD_MARGIN_MS;
         }
         state.turnControllerPending = false;
     }
@@ -593,7 +613,82 @@ static void steerClientTurn(AutoStrafeClient &state, int clientNum, bool hasTarg
 
 static float expectedApplyTime(const AutoStrafeTurnController *controller, int index)
 {
+    if (controller->sentOnSlot[index])
+    {
+        return float(controller->sentSlotStarts[index]);
+    }
     return controller->sentSendTimes[index] + controller->applyDelayMs;
+}
+
+// The first slot start at or after time (command clock). Times are kept in
+// double: command times exceed float's whole-millisecond range after hours.
+static int slotStartAtOrAfter(const AutoStrafeTurnController *controller, double time)
+{
+    // A time within a thousandth of a millisecond of a slot start is on it.
+    double slots = ceil((time - controller->slotPhaseMs) / controller->slotMs - 1e-6);
+    return int(llround(controller->slotPhaseMs + slots * controller->slotMs));
+}
+
+// Whether sent rate index differs, over one command interval, by three times
+// the reading tolerance from every other rate that could show now: only then
+// does seeing it date its own arrival. Rates in a steady turn often differ by
+// a degree per second or two, which one command cannot tell apart.
+static bool isDistinctRate(const AutoStrafeTurnController *controller, int index, int dueCount,
+                           float intervalSeconds)
+{
+    for (int other = 0; other < dueCount; ++other)
+    {
+        if (other != index &&
+            fabsf(controller->sentRates[other] - controller->sentRates[index]) * intervalSeconds <
+                3 * RATE_READ_TOLERANCE_DEGREES)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+// A change to sent rate index was seen to take effect at appliedTime.
+static void learnSlot(AutoStrafeTurnController *controller, int index, double appliedTime)
+{
+    double slotMs = controller->slotMs;
+    double phase = appliedTime - floor(appliedTime / slotMs) * slotMs;
+    if (!controller->hasSlotPhase)
+    {
+        // The rate made this slot start, so this lead is enough; a lead too
+        // large is lowered when a rate makes an earlier slot start.
+        controller->slotPhaseMs = float(phase);
+        controller->hasSlotPhase = true;
+        controller->slotLeadMs =
+            float(appliedTime - controller->sentSendTimes[index]);
+        return;
+    }
+    else
+    {
+        double difference = phase - controller->slotPhaseMs;
+        difference -= slotMs * floor(difference / slotMs + 0.5);
+        double learned = controller->slotPhaseMs + difference * SLOT_PHASE_LEARNING_SHARE;
+        controller->slotPhaseMs = float(learned - floor(learned / slotMs) * slotMs);
+    }
+    if (!controller->sentOnSlot[index])
+    {
+        return;
+    }
+    float plannedLeadMs = float(controller->sentSlotStarts[index] - controller->sentSendTimes[index]);
+    if (appliedTime > controller->sentSlotStarts[index] + 0.5 * slotMs)
+    {
+        // Missed its slot: a rate needs more than that lead.
+        controller->slotLeadMs = fmaxf(controller->slotLeadMs, plannedLeadMs + SLOT_LEAD_MARGIN_MS);
+    }
+    else if (appliedTime < controller->sentSlotStarts[index] - 0.5 * slotMs)
+    {
+        // Made an earlier slot start: the lead was larger than needed, and a
+        // rate sent with it can take effect a slot before it was planned for.
+        // By at most half a slot at a time.
+        float madeLeadMs = float(appliedTime - controller->sentSendTimes[index]);
+        controller->slotLeadMs = fmaxf(controller->slotLeadMs - 0.5f * float(slotMs),
+                                       fminf(controller->slotLeadMs, madeLeadMs));
+    }
 }
 
 // The client's view turn from fromTime to toTime under the rates sent; a rate
@@ -623,12 +718,17 @@ static void dropFirstRate(AutoStrafeTurnController *controller)
             controller->sentCount * sizeof(controller->sentSendTimes[0]));
     memmove(controller->sentRates, controller->sentRates + 1,
             controller->sentCount * sizeof(controller->sentRates[0]));
+    memmove(controller->sentOnSlot, controller->sentOnSlot + 1,
+            controller->sentCount * sizeof(controller->sentOnSlot[0]));
+    memmove(controller->sentSlotStarts, controller->sentSlotStarts + 1,
+            controller->sentCount * sizeof(controller->sentSlotStarts[0]));
 }
 
 // Whether sent rate index can show in a command made at commandTime.
 static bool canShow(const AutoStrafeTurnController *controller, int index, int commandTime)
 {
-    return commandTime >= expectedApplyTime(controller, index) - APPLY_DELAY_SPREAD_MS;
+    float spreadMs = controller->sentOnSlot[index] ? 1.25f * controller->slotMs : APPLY_DELAY_SPREAD_MS;
+    return commandTime >= expectedApplyTime(controller, index) - spreadMs;
 }
 
 static void learnApplyDelay(AutoStrafeTurnController *controller, float delayMs)
@@ -677,6 +777,7 @@ static void observeClientTurn(AutoStrafeTurnController *controller, float viewYa
         // Several rates may have shown in a long interval; the next one tells.
         return;
     }
+    controller->commandIntervalMs = intervalMs;
     float intervalSeconds = intervalMs * 0.001f;
     float observedRate = viewTurnDegrees / intervalSeconds;
     float tolerance = RATE_READ_TOLERANCE_DEGREES / intervalSeconds;
@@ -689,53 +790,71 @@ static void observeClientTurn(AutoStrafeTurnController *controller, float viewYa
         dropFirstRate(controller);
     }
 
-    // In the order sent, the first rate the interval was turned at wholly, or
-    // the first change from one rate to the next it was turned at partway. A
-    // rate on its way is considered only once it can be due, so that a rate
-    // that merely lies between two others is not taken for one that cannot
-    // have arrived yet.
-    for (int index = 0; index < controller->sentCount; ++index)
+    // Still the current rate.
+    if (fabsf(observedRate - controller->sentRates[0]) <= tolerance)
     {
-        if (index >= 1 && !canShow(controller, index, commandTime))
+        controller->showedCurrentRate = true;
+        if (controller->sentCount > 1 &&
+            commandTime - expectedApplyTime(controller, 1) > UNRESPONSIVE_AFTER_MS)
         {
-            return;
+            controller->unresponsive = true;
         }
-        float rate = controller->sentRates[index];
-        if (fabsf(observedRate - rate) <= tolerance)
-        {
-            if (index == 1 && showedCurrentRate)
-            {
-                // The new rate applied from the previous command on.
-                learnApplyDelay(controller,
-                                commandTime - intervalMs - controller->sentSendTimes[1]);
-            }
-            dropRatesBefore(controller, index);
-            controller->showedCurrentRate = true;
-            if (index == 0 && controller->sentCount > 1 &&
-                commandTime - expectedApplyTime(controller, 1) > UNRESPONSIVE_AFTER_MS)
-            {
-                controller->unresponsive = true;
-            }
-            return;
-        }
-        if (index + 1 >= controller->sentCount || !canShow(controller, index + 1, commandTime))
-        {
-            return;
-        }
-        float nextRate = controller->sentRates[index + 1];
-        if (observedRate < fminf(rate, nextRate) - tolerance ||
-            observedRate > fmaxf(rate, nextRate) + tolerance)
+        return;
+    }
+    // Rates on their way are considered in the order sent and only once they
+    // can be due, so that a turn that merely lies between two rates is not
+    // taken for one that cannot have arrived yet. Several rates can take
+    // effect at the same snapshot, the last one winning, so a rate may be
+    // skipped. First a whole interval at one of them.
+    int dueCount = 1;
+    while (dueCount < controller->sentCount && canShow(controller, dueCount, commandTime))
+    {
+        ++dueCount;
+    }
+    for (int index = 1; index < dueCount; ++index)
+    {
+        if (fabsf(observedRate - controller->sentRates[index]) > tolerance)
         {
             continue;
         }
-        if (index == 0 && showedCurrentRate &&
-            fabsf(nextRate - rate) * intervalSeconds >= MIN_VISIBLE_RATE_CHANGE_DEGREES)
+        if (showedCurrentRate && isDistinctRate(controller, index, dueCount, intervalSeconds))
         {
-            float newShare = (observedRate - rate) / (nextRate - rate);
-            float appliedTime = commandTime - fmaxf(0.0f, fminf(1.0f, newShare)) * intervalMs;
-            learnApplyDelay(controller, appliedTime - controller->sentSendTimes[1]);
+            // The new rate applied from the previous command on.
+            double appliedTime = commandTime - intervalMs;
+            learnApplyDelay(controller, float(appliedTime - controller->sentSendTimes[index]));
+            learnSlot(controller, index, appliedTime);
         }
-        dropRatesBefore(controller, index + 1);
+        dropRatesBefore(controller, index);
+        controller->showedCurrentRate = true;
+        return;
+    }
+    // Then a change partway through the interval, from the rate the previous
+    // interval showed wholly (a client frame turns at one rate, so this is
+    // rare: a command that spans frames). Turns that could be either rate
+    // are left to the next interval.
+    if (!showedCurrentRate ||
+        fabsf(observedRate - controller->sentRates[0]) <= 2 * tolerance)
+    {
+        return;
+    }
+    float currentRate = controller->sentRates[0];
+    for (int index = 1; index < dueCount; ++index)
+    {
+        float newRate = controller->sentRates[index];
+        if (observedRate < fminf(currentRate, newRate) - tolerance ||
+            observedRate > fmaxf(currentRate, newRate) + tolerance ||
+            fabsf(observedRate - newRate) <= 2 * tolerance)
+        {
+            continue;
+        }
+        if (isDistinctRate(controller, index, dueCount, intervalSeconds))
+        {
+            float newShare = (observedRate - currentRate) / (newRate - currentRate);
+            double appliedTime = commandTime - fmaxf(0.0f, fminf(1.0f, newShare)) * intervalMs;
+            learnApplyDelay(controller, float(appliedTime - controller->sentSendTimes[index]));
+            learnSlot(controller, index, appliedTime);
+        }
+        dropRatesBefore(controller, index);
         return;
     }
 }
@@ -748,6 +867,9 @@ extern "C" void opencj_autoStrafeStartTurnRate(AutoStrafeTurnController *control
     controller->sentSendTimes[0] = nowMs;
     controller->sentRates[0] = rate;
     controller->applyDelayMs = INITIAL_APPLY_DELAY_MS;
+    controller->slotMs = 50;
+    controller->slotLeadMs = INITIAL_APPLY_DELAY_MS;
+    controller->commandIntervalMs = DEFAULT_COMMAND_INTERVAL_MS;
     // The first new rate may go at once: the start menu was an earlier
     // reliable command, which a later one cannot overtake.
     controller->lastSendTime = nowMs - MIN_TURN_RATE_SEND_INTERVAL_MS;
@@ -796,6 +918,11 @@ extern "C" bool opencj_autoStrafeUpdateTurnRate(AutoStrafeTurnController *contro
 
         // Where view and target will be when a rate sent now takes effect.
         float arrivalTime = nowMs + controller->applyDelayMs;
+        if (controller->hasSlotPhase)
+        {
+            arrivalTime = float(slotStartAtOrAfter(controller, double(commandTime) +
+                                                               controller->slotLeadMs));
+        }
         float leadMs = fmaxf(0.0f, arrivalTime - commandTime);
         float viewAtArrival = viewYawDegrees + sentTurnDegrees(controller, float(commandTime),
                                                                commandTime + leadMs);
@@ -821,9 +948,37 @@ extern "C" bool opencj_autoStrafeUpdateTurnRate(AutoStrafeTurnController *contro
     {
         return false;
     }
-    if (nowMs - controller->lastSendTime < MIN_TURN_RATE_SEND_INTERVAL_MS)
+    if (controller->hasSlotPhase)
     {
-        return false;
+        // One rate per slot, sent with the last command that still reaches
+        // the slot start, so it uses the latest view and target.
+        int slotStart = slotStartAtOrAfter(controller, double(commandTime) + controller->slotLeadMs);
+        if (controller->hasLastSlotStart && slotStart <= controller->lastSlotStart)
+        {
+            return false;
+        }
+        int nextCommandTime = commandTime + controller->commandIntervalMs;
+        if (slotStartAtOrAfter(controller, double(nextCommandTime) + controller->slotLeadMs) == slotStart)
+        {
+            return false;
+        }
+        controller->hasPlannedSlot = true;
+        controller->plannedSlotStart = slotStart;
+    }
+    else
+    {
+        // Until the slots are known, a rate waits until the one before it has
+        // shown, so that each change is seen on its own and dates itself; a
+        // rate too close to the current one to be seen is not waited for.
+        float pendingChange = fabsf(controller->sentRates[controller->sentCount - 1] -
+                                    controller->sentRates[0]);
+        bool pendingVisible = pendingChange * controller->commandIntervalMs * 0.001f >=
+                              3 * RATE_READ_TOLERANCE_DEGREES;
+        if ((controller->sentCount > 1 && pendingVisible) ||
+            nowMs - controller->lastSendTime < MIN_TURN_RATE_SEND_INTERVAL_MS)
+        {
+            return false;
+        }
     }
     *rateToSend = desiredRate;
     return true;
@@ -839,6 +994,15 @@ extern "C" void opencj_autoStrafeMarkTurnRateSent(AutoStrafeTurnController *cont
     }
     controller->sentSendTimes[controller->sentCount] = nowMs;
     controller->sentRates[controller->sentCount] = rate;
+    controller->sentOnSlot[controller->sentCount] = controller->hasPlannedSlot;
+    controller->sentSlotStarts[controller->sentCount] = controller->plannedSlotStart;
+    if (controller->hasPlannedSlot)
+    {
+        controller->hasLastSlotStart = true;
+        controller->lastSlotStart = controller->plannedSlotStart;
+        controller->slotLeadMs = fmaxf(0.0f, controller->slotLeadMs - SLOT_LEAD_EASING_MS);
+    }
+    controller->hasPlannedSlot = false;
     ++controller->sentCount;
     controller->lastSendTime = nowMs;
 }
