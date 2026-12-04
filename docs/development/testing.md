@@ -108,6 +108,15 @@ existing assisted-travel/start/restore guards. It uses the shared GSC harness on
 `mp_killhouse`, accepts `--binary` and `--scripts`, and needs no gameplay database.
 This does not validate a human client's key bindings, rendering or network feel.
 
+### CPC outline concurrency
+
+`checkpoint-outline.gsc` in `checkpoint-engine` deletes areas while the real
+outline renderer is suspended between command batches. It checks independent
+preview geometry, completion after one or seven deletions, preservation of
+confirmed rows and Undo. The shared GSC harness runs it on `mp_killhouse`; no
+human client or gameplay database is used. It reproduces a server script error
+when the preview shares the editor's mutable alternative array.
+
 ### CPC crosshair selection
 
 The `checkpoint-shot.gsc` fixture in `checkpoint-engine` uses `mp_dark` for

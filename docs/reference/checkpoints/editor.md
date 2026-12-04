@@ -122,6 +122,7 @@ Additional commands:
 | `!cp undo` | Undo the last draft edit; up to 32 edits in this session |
 | `!cp replace` | Clear all areas in the selection while retaining this checkpoint's route position and requirements; Detect then Confirm applies the replacement |
 | `!cp delete area` | Remove only the currently selected/cycled area; Confirm applies it. Removing the last area leaves this checkpoint selected for replacement |
+| `!cp delete areas` | Clear every area while keeping the checkpoint selected and preserving its properties and route position. Detect replacement geometry, then Confirm; Undo restores all cleared areas |
 | `!cp delete` | Delete the selected checkpoint and select its predecessor; deleting the first selects the new first, and deleting the only checkpoint leaves an empty first slot. Later checkpoints reconnect sequentially |
 | `!cp double` | Toggle double-RPG permission **while approaching this checkpoint**; Confirm applies it |
 | `!cp ele` | Toggle elevator permission for the checkpoint |

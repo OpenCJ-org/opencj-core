@@ -93,6 +93,10 @@ also preserves this behavior. Explicit `!cp edit <number>`, `!cp replace`, or pe
 property/geometry changes instead keep detection on the edited checkpoint. Aim still
 adds an alternative to the selection. Deletion selects the predecessor, or the new
 first checkpoint when deleting the first. Deleting the only checkpoint leaves an empty slot.
+`!cp delete area` removes the active area; `!cp delete areas` clears all geometry
+while keeping this checkpoint and its properties ready for replacement detection.
+Both retain Undo and leave confirmed geometry intact until Apply. Preview drawing
+must use independent geometry because its line batches yield to these edits.
 
 Use the existing editor/draft format and publisher. Do not insert checkpoint
 SQL directly, fabricate competitive runs, or impersonate a real player's editor
