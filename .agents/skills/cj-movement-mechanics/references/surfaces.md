@@ -240,6 +240,38 @@ confirmed it yet.
   lands 0 times in 40; most errors lose the face itself after the long fall.
   Players correct during the fall; a fixed input plan cannot.
 
+### A pit bounce between level platforms (solver, mp_mystic_v3 hard route)
+
+The hard route starts on a 2256 platform facing another 2256 platform across
+a pit about 730 units wide (floor 2064). Nothing in the gap can be stood on;
+the only bounceable surfaces are 72.3 degree slopes along the bottom of the
+pit's two side walls (normal (0, +-0.952, 0.305), z 2066-2114), parallel to
+the direction of travel. The jump drops into the pit diagonally, bounces off
+a side wall and rises back out onto the far platform. The private solver
+found it without technique advice on 2026-12-04 in about 80 s; a player has
+not confirmed the plan yet.
+
+- **Same-height landings are a question of distance only**: a capped bounce
+  (vertical speed `sqrt(1600 x room)`) rises back to the jump line, and at
+  333 another 20% of the room. Contact at 2087 (room 208) left with vertical
+  speed 578, exactly the cap, and peaked at 2338: 42 above the jump line,
+  82 above the far platform's top.
+- **A side wall turns sideways speed into height**: the speed into the wall
+  (here +y) is redirected upward, the speed along it (+x, toward the far
+  platform) is kept. So the approach heads diagonally at the wall:
+  (153, 252) at the jump, (383, 190, 578) after the bounce.
+- **Plan** (`WA run, WD2 | bounce | WA3 WD3 WA3`): start about 115 units from
+  the platform's edge, a 0.35 s W+A prestrafe (294 u/s at the jump), one W+D
+  strafe at 250 for the 1.08 s fall (468 u/s at contact), and three 333
+  strafes through the 1.37 s after the bounce.
+- **End of the face again**: the bounce hits the face's end toward the
+  landing (origin x -7850 on a face ending at -7856), as on the hard route's
+  long bounce and the window jump.
+- **Forgiving for a bounce**: with 0.5 degree aim and 8 ms timing errors the
+  fixed plan lands 30 times in 40. The fall is short and slow, so errors
+  have little time to grow, unlike the long drops above (1 and 0 in 40).
+- The two side walls mirror each other; either works.
+
 ### RPG on a bounce
 
 The RPG push is added after the movement of the command that fires, so in
