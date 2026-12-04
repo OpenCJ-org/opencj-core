@@ -19,22 +19,104 @@ query()
             "SELECT 1 FROM checkpoints e " +
             "WHERE e.mapID = r.mapID AND e.retired = 0 AND e.finishRouteID = r.routeID" +
         ") " +
-        "ORDER BY m.mapname, " +
-            "CASE LOWER(r.routeName) " +
-                "WHEN 'normal' THEN 0 " +
-                "WHEN 'basic' THEN 1 " +
-                "WHEN 'easy' THEN 2 " +
-                "WHEN 'inter' THEN 3 " +
-                "WHEN 'inter+' THEN 4 " +
-                "WHEN 'hard' THEN 5 " +
-                "WHEN 'hard+' THEN 6 " +
-                "WHEN 'adv' THEN 7 " +
-                "WHEN 'advanced' THEN 7 " +
-                "WHEN 'adv+' THEN 8 " +
-                "WHEN 'advanced+' THEN 8 " +
-                "ELSE 9 " +
-            "END, " +
+        "ORDER BY m.mapname, " + difficultyRankSql("r.routeName") + ", " +
             "LOWER(r.routeName), r.colorRGB IS NULL, r.routeID";
+}
+
+// Route names in difficulty order, easiest first; names in one entry share a rank.
+// The map browser and the HUD's route choices both sort by this list. Other names
+// follow these, alphabetically.
+difficultyOrder()
+{
+    order = [];
+    order[order.size] = "normal";
+    order[order.size] = "basic";
+    order[order.size] = "easy";
+    order[order.size] = "inter";
+    order[order.size] = "inter+";
+    order[order.size] = "hard";
+    order[order.size] = "hard+";
+    order[order.size] = "adv,advanced";
+    order[order.size] = "adv+,advanced+";
+    return order;
+}
+
+difficultyRank(routeName)
+{
+    order = difficultyOrder();
+    lowerName = toLower(routeName);
+    for (rank = 0; rank < order.size; rank++)
+    {
+        names = strTok(order[rank], ",");
+        for (i = 0; i < names.size; i++)
+        {
+            if (names[i] == lowerName)
+            {
+                return rank;
+            }
+        }
+    }
+    return order.size;
+}
+
+// The same ranking as difficultyRank, as an SQL expression over a route name column.
+difficultyRankSql(routeNameColumn)
+{
+    order = difficultyOrder();
+    expression = "CASE LOWER(" + routeNameColumn + ") ";
+    for (rank = 0; rank < order.size; rank++)
+    {
+        names = strTok(order[rank], ",");
+        for (i = 0; i < names.size; i++)
+        {
+            expression += "WHEN '" + names[i] + "' THEN " + rank + " ";
+        }
+    }
+    return expression + "ELSE " + order.size + " END";
+}
+
+// Order route choices easiest first, then alphabetically; equal names keep their order.
+sortByDifficulty(routes)
+{
+    sorted = [];
+    for (i = 0; i < routes.size; i++)
+    {
+        route = routes[i];
+        insertAt = sorted.size;
+        while (insertAt > 0 && routePrecedes(route, sorted[insertAt - 1]))
+        {
+            sorted[insertAt] = sorted[insertAt - 1];
+            insertAt--;
+        }
+        sorted[insertAt] = route;
+    }
+    return sorted;
+}
+
+routePrecedes(route, otherRoute)
+{
+    rank = difficultyRank(route.name);
+    otherRank = difficultyRank(otherRoute.name);
+    if (rank != otherRank)
+    {
+        return rank < otherRank;
+    }
+    return isBefore(toLower(route.name), toLower(otherRoute.name));
+}
+
+// GSC has no string comparison operator; compare character codes.
+isBefore(text, otherText)
+{
+    for (i = 0; i < text.size && i < otherText.size; i++)
+    {
+        code = getAscii(text[i]);
+        otherCode = getAscii(otherText[i]);
+        if (code != otherCode)
+        {
+            return code < otherCode;
+        }
+    }
+    return text.size < otherText.size;
 }
 
 // A later refresh owns publication even if an older database reply arrives last.

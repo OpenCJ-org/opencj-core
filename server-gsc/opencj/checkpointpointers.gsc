@@ -322,7 +322,7 @@ nextRouteChoices()
     {
         return [];
     }
-    return choices;
+    return openCJ\mapRoutes::sortByDifficulty(choices);
 }
 
 _getShaderHud(color)

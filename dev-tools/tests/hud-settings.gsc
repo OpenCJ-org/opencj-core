@@ -281,7 +281,7 @@ checkRouteChoices(player)
     player.checkpoints_checkpoint = opening;
 
     choices = player openCJ\checkpointPointers::nextRouteChoices();
-    check(choiceNames(choices) == "easy,hard", "a split lists both routes in marker order");
+    check(choiceNames(choices) == "easy,hard", "a split lists both routes");
     lines = openCJ\statistics::routeChoiceLines(choices);
     check(lines.size == 1 && visibleText(lines[0]) == "Route: Easy / Hard",
           "two short routes fit on the route line");
@@ -295,6 +295,27 @@ checkRouteChoices(player)
     check(player.route == "easy" && !player.anyPct,
           "guidance does not select a route or change competitive classification");
     player.route = undefined;
+
+    // Markers in any order list easiest first; unknown names follow, alphabetically.
+    challenge = routeCheckpoint(player.origin + (300, 0, 40), 3, "Challenge");
+    inter = routeCheckpoint(player.origin + (400, 0, 40), 4, "inter");
+    advanced = routeCheckpoint(player.origin + (500, 0, 40), 5, "Advanced");
+    beta = routeCheckpoint(player.origin + (600, 0, 40), 6, "Beta");
+    opening.childs = [];
+    opening.childs[0] = challenge;
+    opening.childs[1] = hard;
+    opening.childs[2] = beta;
+    opening.childs[3] = advanced;
+    opening.childs[4] = easy;
+    opening.childs[5] = inter;
+    choices = player openCJ\checkpointPointers::nextRouteChoices();
+    check(choiceNames(choices) == "easy,inter,hard,Advanced,Beta,Challenge",
+          "route choices run from easiest to hardest, then other names alphabetically");
+    check(openCJ\mapRoutes::difficultyRank("ADV") == openCJ\mapRoutes::difficultyRank("advanced"),
+          "a difficulty abbreviation ranks with its full name");
+    opening.childs = [];
+    opening.childs[0] = easy;
+    opening.childs[1] = hard;
 
     // Several incoming branches meet at a single legacy checkpoint.
     parentA = spawnStruct();
