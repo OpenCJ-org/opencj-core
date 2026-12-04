@@ -148,10 +148,28 @@ connection. The server sees every command's time, so odd frame times are
 visible to it (the fast-frame FPS rules in [opencj-systems](opencj-systems.md)
 tolerate isolated nudged frames).
 
+## 7. Turning a player's view from the server
+
+A view change the server makes (`delta_angles`) reaches the client only with
+a snapshot, so at `sv_fps` 20 it moves in 50 ms steps, and the client keeps
+playing the old view for half a ping plus up to a snapshot. For a smooth,
+server-chosen turn, let the client turn: hold `+left` from the console (it
+stays held until `-left`), set `m_yaw 0` so the mouse cannot fight it, and set
+`cl_yawspeed` from the server (stock client: archived float without limits;
+negative turns right; both are ordinary archived dvars the client accepts from
+the server and the console). A rate the server sends shows in the client's
+commands about one snapshot later, shifted by the client's clock (tens of ms
+either way). With the mouse's yaw off the view change between two commands is
+exactly the turn rate, so the server can measure when its rate took effect and
+learn that delay (tutorial autostrafe, [opencj-systems](opencj-systems.md)).
+A key switch still reaches the server half a ping late, so a reaction to it
+starts about a ping plus a snapshot after the player pressed the key.
+
 ## Not established
 
 The reported advantage of `sv_fps` 19 was not reproduced: in these tests it
 behaves like 20 (slightly worse). A real client playing on servers with
 other settings was not measured directly; the client clock rule comes from
 the decoded client and the simulator was validated only against `sv_fps` 20
-recordings.
+recordings. Whether `+left` from the console and a script menu opened in the air
+behave in the real client as decoded has not been checked in game yet.
