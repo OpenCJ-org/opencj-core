@@ -52,6 +52,9 @@ struct AutoStrafeTurnController
     float targetYawDegrees;
     int targetCommandTime;
     float targetRateDegreesPerSecond;
+    // How much measured turn (ms) the target's rate stands for, up to the
+    // smoothing time: a fresh rate is the plain average of what was measured.
+    float targetRateWeightMs;
     // A client acts on a new rate only when its clock reaches the next
     // snapshot's time, so rates take effect at slot starts: every slotMs (one
     // server frame) at slotPhaseMs, learned from the commands. Once the phase
@@ -104,6 +107,15 @@ extern "C"
                                               float wishSpeed, int side,
                                               const float *viewWishDirection,
                                               float *wishDirection, float *steeringDirection);
+
+    // The textbook angle's offset from the velocity towards the held side, in
+    // radians: acos((wishspeed - step) / speed), the direction that adds the
+    // whole step with the least loss of angle, plus the quarter-degree rounding
+    // margin. Unlike the steering choice it changes smoothly with speed and
+    // frame time; the client-turned view follows it. Returns false under the
+    // same conditions as opencj_autoStrafeChooseWishDirection (side aside).
+    bool opencj_autoStrafeTextbookOffset(playerState_t *playerState, const pml_t *movementFrame,
+                                         float wishSpeed, float *offsetRadians);
 
     // Called from the PM_AirMove acceleration hook for a free-flight frame.
     // Applies the chosen acceleration and returns true when autostrafe is

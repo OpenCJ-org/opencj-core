@@ -156,16 +156,28 @@ chooses the FPS, with no setting of its own.
   is one of them, otherwise the one closest to the textbook angle
   `acos((wishspeed - step) / speed)` with a quarter-degree margin from the
   angles where the result changes.
-- The view turns with it: 45 degrees beside the chosen direction, led by the
-  velocity's turn in that command.
+- The server-turned view turns with it: 45 degrees beside the chosen
+  direction, led by the velocity's turn in that command. The client-turned
+  view instead follows the textbook angle from the velocity after the
+  command, which changes smoothly; the chosen direction can lie a degree or
+  more to either side and moves from command to command. Speed does not
+  depend on which: the server accelerates along its own choice whenever the
+  view's direction is not among the fastest.
 - From takeoff to landing the client turns its own view (client turning).
   `tutorial.gsc` runs console commands through the client command menu: they
   save the player's `m_yaw` and `cl_yawspeed` in archived dvars, set `m_yaw 0`
   (the mouse no longer turns left or right; looking up and down still works)
   and hold `+left`. The server then sets `cl_yawspeed` to the target's own
-  turn rate plus a correction with a 100 ms time constant (at most 400
-  degrees per second), aimed at where the target will be when the change
-  takes effect. A client acts on a new `cl_yawspeed` only when its clock
+  turn rate plus a correction, aimed at where the target will be when the
+  change takes effect. The target's rate is measured from the target,
+  averaged over up to 150 ms because the rounded velocity moves it by about
+  0.1 degrees per command; a new side starts from the last side's rate,
+  mirrored, and a side with nothing to start from sends its first rate only
+  after 24 ms of measured turn. Within one strafe a
+  difference under half a degree is left alone, a larger one is turned away
+  with a 300 ms time constant, and from about two degrees on with 100 ms (at
+  most 400 degrees per second); the view never turns back against the held
+  keys: a view ahead waits for the target. A client acts on a new `cl_yawspeed` only when its clock
   reaches the next snapshot time, so rates take effect every 50 ms at a fixed
   phase (every change in the demos `mismatch` and `mismatch2` did). The
   server learns that phase and how long before a snapshot time a rate must be
@@ -198,14 +210,25 @@ ping plus up to 50 ms before it swings. Until 2026-12-04 the server assumed a
 rate took effect a fixed delay after it was sent; since it really takes effect
 only at the client's next snapshot time, the view overshot side switches,
 stopped and turned back (demos `mismatch` and `mismatch2`, `mp_mystic_v3`;
-25-30 degrees in the simulation of that controller). The
-server's own choice never turns the view against the held keys (engine test).
-In the engine simulation (rates taking effect at 50 ms snapshot times, pings
-up to 150 ms, clients acting on a rate 40 ms early to 60 ms late) a side
-switch does not overshoot, and the view is within about 5 degrees of the
-target 300 ms after a change and closes in from there; with each rate delayed
-by up to 20 ms more at random (network jitter) a switch overshoots by up to
-about 4 degrees, at 40 ms by up to about 15. The handover at takeoff (the
+25-30 degrees in the simulation of that controller). After that fix the view
+still turned unevenly within a strafe, stopped and went back (`mismatch2`:
+the velocity turned smoothly at 15-22 degrees per second while the view
+turned at 15-38): it chased the steering choice, whose turn rate changes by
+tens of degrees per second from one snapshot to the next (engine test), with
+a correction strong enough to swing the rate up and down by about 55 degrees
+per second whenever a rate landed a snapshot early or late (55 degrees per
+second in the simulation of that controller). The server's own
+choice never turns the view against the held keys (engine test). In the
+engine simulation (rates taking effect at 50 ms snapshot times, pings up to
+150 ms, clients acting on a rate 40 ms early to 60 ms late, the target moved
+up to 0.1 degrees per command by rounding) the view never turns back within a
+strafe; with up to 20 ms of network jitter every run settles within 7
+degrees of the target, a switch does not overshoot, and the rate changes by
+under 10 degrees per second beyond easing towards the target's. The very
+first strafe after joining also learns the client's delays and can be up to
+about 11 degrees off. At 40 ms of jitter, close to a whole snapshot interval,
+3 in 4 runs do as well; the worst overshoots a switch by about 11 degrees
+and settles 28 off. The handover at takeoff (the
 server turns the view through `delta_angles` until the client reports
 `opencj_turn` 2, about 100-200 ms) still shows snapshot steps and a short
 pause. Client turning
