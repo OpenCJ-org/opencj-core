@@ -15,6 +15,7 @@
 #include "opencj_autofps.hpp"
 #ifdef COD4
 
+#include "opencj_autostrafe.hpp"
 #include "opencj_strafe_logic.hpp"
 #include <math.h>
 #include <string.h>
@@ -161,21 +162,43 @@ static int frameDurationMs(int frameRate)
     return 8;
 }
 
+// The wish direction of one predicted frame: autostrafe's choice for its keys,
+// otherwise the keys relative to the given view yaw. False without movement keys.
+static bool predictedWishDirection(playerState_t &candidate, const pml_t &frame,
+                                   float yawRadians, int forwardMove, int rightMove,
+                                   float wishSpeed, AutoFpsSteering steering,
+                                   float *wishDirection)
+{
+    if (forwardMove == 0 && rightMove == 0)
+    {
+        return false;
+    }
+    wishDirection[0] = forwardMove * cosf(yawRadians) + rightMove * sinf(yawRadians);
+    wishDirection[1] = forwardMove * sinf(yawRadians) - rightMove * cosf(yawRadians);
+    wishDirection[2] = 0;
+    float wishLength = hypotf(wishDirection[0], wishDirection[1]);
+    wishDirection[0] /= wishLength;
+    wishDirection[1] /= wishLength;
+    if (steering == AUTO_FPS_STEERING_AUTOSTRAFE)
+    {
+        float viewWishDirection[3] = {wishDirection[0], wishDirection[1], 0};
+        int side = opencj_autoStrafeSide(forwardMove, rightMove);
+        opencj_autoStrafeChooseWishDirection(&candidate, &frame, wishSpeed, side,
+                                             viewWishDirection, wishDirection, NULL);
+    }
+    return true;
+}
+
 // Apply the same acceleration and inertia update used by the comparison and
 // delivery prediction. The caller integrates position, if needed, before snapping.
 static void accelerateAirFrame(playerState_t &candidate, const pml_t &frame, float yawRadians,
-                                int forwardMove, int rightMove, float wishSpeed)
+                                int forwardMove, int rightMove, float wishSpeed,
+                                AutoFpsSteering steering)
 {
-    if (forwardMove != 0 || rightMove != 0)
+    float wishDirection[3];
+    if (predictedWishDirection(candidate, frame, yawRadians, forwardMove, rightMove, wishSpeed,
+                               steering, wishDirection))
     {
-        float wishDirection[3] = {
-            forwardMove * cosf(yawRadians) + rightMove * sinf(yawRadians),
-            forwardMove * sinf(yawRadians) - rightMove * cosf(yawRadians),
-            0,
-        };
-        float wishLength = hypotf(wishDirection[0], wishDirection[1]);
-        wishDirection[0] /= wishLength;
-        wishDirection[1] /= wishLength;
         OpenCJ_PM_Accelerate(&candidate, &frame, wishDirection, wishSpeed, 1);
     }
     for (int axis = 0; axis < 2; ++axis)
@@ -190,7 +213,8 @@ static void accelerateAirFrame(playerState_t &candidate, const pml_t &frame, flo
 // fallback. With history, do not invent a different mouse turn for each FPS.
 static double horizontalSpeedAfterHorizon(const playerState_t *playerState, float yawRadians,
                                           int forwardMove, int rightMove, float wishSpeed,
-                                          int frameRate, const float *measuredTurnRate = NULL,
+                                          int frameRate, AutoFpsSteering steering,
+                                          const float *measuredTurnRate = NULL,
                                           float *velocityChange = NULL)
 {
     playerState_t candidate = *playerState;
@@ -207,7 +231,8 @@ static double horizontalSpeedAfterHorizon(const playerState_t *playerState, floa
         {
             frameYawRadians = yawRadians + *measuredTurnRate * (elapsedMs + frame.msec);
         }
-        accelerateAirFrame(candidate, frame, frameYawRadians, forwardMove, rightMove, wishSpeed);
+        accelerateAirFrame(candidate, frame, frameYawRadians, forwardMove, rightMove, wishSpeed,
+                           steering);
         Sys_SnapVector(candidate.velocity);
     }
     if (velocityChange)
@@ -254,6 +279,7 @@ struct SpeedComparison
 
 static SpeedComparison compareFrameRates(const playerState_t *playerState,
                                           const usercmd_t *movementCommand,
+                                          AutoFpsSteering steering,
                                           const float *measuredTurnRate = NULL)
 {
     SpeedComparison comparison = {};
@@ -274,13 +300,13 @@ static SpeedComparison compareFrameRates(const playerState_t *playerState,
     float changeAt125[2];
     comparison.speedAt250 = horizontalSpeedAfterHorizon(
         playerState, yawRadians, movementCommand->forwardmove, movementCommand->rightmove,
-        wishSpeed, AUTO_FPS_250, measuredTurnRate, changeAt250);
+        wishSpeed, AUTO_FPS_250, steering, measuredTurnRate, changeAt250);
     comparison.speedAt125 = horizontalSpeedAfterHorizon(
         playerState, yawRadians, movementCommand->forwardmove, movementCommand->rightmove,
-        wishSpeed, AUTO_FPS_125, measuredTurnRate, changeAt125);
+        wishSpeed, AUTO_FPS_125, steering, measuredTurnRate, changeAt125);
     comparison.speedAt333 = horizontalSpeedAfterHorizon(
         playerState, yawRadians, movementCommand->forwardmove, movementCommand->rightmove,
-        wishSpeed, AUTO_FPS_333, measuredTurnRate, changeAt333);
+        wishSpeed, AUTO_FPS_333, steering, measuredTurnRate, changeAt333);
     comparison.steeringAdvantageAt333 = sameAxisSteeringAdvantage(
         changeAt333, changeAt250, changeAt125);
     return comparison;
@@ -318,7 +344,8 @@ static int fastestFrameRate(const SpeedComparison &comparison)
 
 static int chooseSpeedFrameRate(const playerState_t *playerState, const usercmd_t *movementCommand)
 {
-    return fastestFrameRate(compareFrameRates(playerState, movementCommand));
+    return fastestFrameRate(compareFrameRates(playerState, movementCommand,
+                                              AUTO_FPS_STEERING_VIEW));
 }
 
 static float horizontalAcceleration(const playerState_t *playerState,
@@ -674,7 +701,7 @@ static void rememberMovement(AutoFpsController &controller, const playerState_t 
 // control during a jump recovers its current arc from engine jump metadata,
 // without a time-since-takeoff window. Walking off a ledge has no jump flag.
 static void observeOpeningPhase(AutoFpsController &controller, const playerState_t *playerState,
-                                  const usercmd_t *movementCommand)
+                                  const usercmd_t *movementCommand, bool viewSteers)
 {
     AutoFpsOpeningPhase &opening = controller.opening;
     bool hasJumpArc = (playerState->pm_flags & PM_FLAG_JUMPING) &&
@@ -719,6 +746,14 @@ static void observeOpeningPhase(AutoFpsController &controller, const playerState
     if (rightDirection)
     {
         opening.rightDirection = rightDirection;
+    }
+    if (!viewSteers)
+    {
+        // Autostrafe turns this view; measure mouse reversals from where it
+        // leaves the view, not across its turn.
+        opening.turnDirection = 0;
+        opening.turnExtremeYawRadians = yawRadians;
+        return;
     }
     float turnFromExtreme = remainderf(yawRadians - opening.turnExtremeYawRadians,
                                        float(2 * M_PI));
@@ -770,7 +805,7 @@ static int constrainOpeningChoice(AutoFpsOpeningPhase &opening, const SpeedCompa
 // Returns true for a new phase, where old turn prediction and 333 confirmation
 // cannot describe the player's new input. The supplied time is simulated time.
 static bool updateMovementHistory(AutoFpsController &controller, const playerState_t *playerState,
-                                   const usercmd_t *movementCommand)
+                                   const usercmd_t *movementCommand, bool viewSteers)
 {
     float yawRadians = playerState->viewangles[1] * float(M_PI / 180.0);
     long long elapsedMs = static_cast<long long>(playerState->commandTime) -
@@ -807,6 +842,13 @@ static bool updateMovementHistory(AutoFpsController &controller, const playerSta
         controller.yawRateRadiansPerMs = 0;
         controller.turnHistoryMs = 0;
         controller.pending333 = false;
+    }
+    else if (!viewSteers)
+    {
+        // Autostrafe turns this view: its turn is neither the player's steering
+        // nor a prediction input, so no mouse history is kept.
+        controller.yawRateRadiansPerMs = 0;
+        controller.turnHistoryMs = 0;
     }
     else
     {
@@ -858,7 +900,8 @@ static float boundedTurnRate(const AutoFpsController &controller, int durationMs
 // incoming commands. No collision queries or shared movement state are changed.
 static playerState_t predictAtDelivery(const AutoFpsController &controller,
                                        const playerState_t *playerState,
-                                       const usercmd_t *movementCommand, int switchLeadMs)
+                                       const usercmd_t *movementCommand, int switchLeadMs,
+                                       AutoFpsSteering steering)
 {
     playerState_t predicted = *playerState;
     int predictionMs = switchLeadMs;
@@ -897,7 +940,7 @@ static playerState_t predictAtDelivery(const AutoFpsController &controller,
         }
         predicted.viewangles[1] = yawRadians * float(180.0 / M_PI);
         accelerateAirFrame(predicted, frame, yawRadians, movementCommand->forwardmove,
-                           movementCommand->rightmove, float(predicted.speed));
+                           movementCommand->rightmove, float(predicted.speed), steering);
         predicted.origin[0] += predicted.velocity[0] * frame.frametime;
         predicted.origin[1] += predicted.velocity[1] * frame.frametime;
         float gravityStep = predicted.gravity * frame.frametime;
@@ -1019,7 +1062,8 @@ static int applyHeightRequirement(AutoFpsController &controller, const playerSta
 extern "C" int opencj_autoFpsUpdateController(AutoFpsController *controller,
                                               const playerState_t *playerState,
                                               const usercmd_t *movementCommand,
-                                              int switchLeadMs, const float *target)
+                                              int switchLeadMs, const float *target,
+                                              AutoFpsSteering steering)
 {
     if (playerState->groundEntityNum != GROUND_ENTITY_NONE)
     {
@@ -1030,16 +1074,23 @@ extern "C" int opencj_autoFpsUpdateController(AutoFpsController *controller,
         return AUTO_FPS_333;
     }
 
-    observeOpeningPhase(*controller, playerState, movementCommand);
-    bool changedPhase = updateMovementHistory(*controller, playerState, movementCommand);
-    playerState_t predicted = predictAtDelivery(*controller, playerState, movementCommand, switchLeadMs);
+    bool autoStrafeSteers =
+        steering == AUTO_FPS_STEERING_AUTOSTRAFE &&
+        opencj_autoStrafeSide(movementCommand->forwardmove, movementCommand->rightmove) !=
+            AUTOSTRAFE_NONE;
+    observeOpeningPhase(*controller, playerState, movementCommand, !autoStrafeSteers);
+    bool changedPhase = updateMovementHistory(*controller, playerState, movementCommand,
+                                              !autoStrafeSteers);
+    playerState_t predicted = predictAtDelivery(*controller, playerState, movementCommand,
+                                                switchLeadMs, steering);
     float turnRate = boundedTurnRate(*controller, SPEED_COMPARISON_HORIZON_MS);
     const float *measuredTurnRate = NULL;
     if (controller->turnHistoryMs >= TURN_RATE_WINDOW_MS)
     {
         measuredTurnRate = &turnRate;
     }
-    SpeedComparison comparison = compareFrameRates(&predicted, movementCommand, measuredTurnRate);
+    SpeedComparison comparison = compareFrameRates(&predicted, movementCommand, steering,
+                                                   measuredTurnRate);
     int frameRate = stableSpeedChoice(*controller, comparison, playerState->commandTime, changedPhase);
     frameRate = constrainOpeningChoice(controller->opening, comparison, frameRate,
                                        predicted.velocity[2]);
@@ -1086,9 +1137,14 @@ extern "C" void opencj_autoFpsObserve(const playerState_t *playerState,
     {
         target = state.target;
     }
+    AutoFpsSteering steering = AUTO_FPS_STEERING_VIEW;
+    if (opencj_autoStrafeIsEnabled(playerState->clientNum))
+    {
+        steering = AUTO_FPS_STEERING_AUTOSTRAFE;
+    }
     const int frameRate = opencj_autoFpsUpdateController(
         &state.controller, playerState, movementCommand,
-        clientSwitchLeadMs(playerState->clientNum), target);
+        clientSwitchLeadMs(playerState->clientNum), target, steering);
     if (frameRate == state.sentFrameRate)
     {
         return;

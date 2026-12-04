@@ -2,6 +2,7 @@
 #ifdef COD4
 #include "opencj_strafe_logic.hpp"
 #include "opencj_autofps.hpp"
+#include "opencj_autostrafe.hpp"
 static CJ_StrafeState strafeByClient[MAX_CLIENTS];
 static bool correctionEnabledByClient[MAX_CLIENTS];
 static unsigned correctionCountByClient[MAX_CLIENTS];
@@ -22,6 +23,7 @@ extern "C" void opencj_resetMovement(int clientNum)
         return;
     }
     CJ_ResetStrafe(strafeByClient[clientNum]);
+    opencj_autoStrafeResetView(clientNum);
 }
 
 // Start a new player session with correction disabled and empty statistics.
@@ -33,6 +35,7 @@ extern "C" void opencj_initMovement(int clientNum)
     opencj_resetMovement(clientNum);
     correctionEnabledByClient[clientNum] = false;
     opencj_autoFpsInitClient(clientNum);
+    opencj_autoStrafeInitClient(clientNum);
     correctionCountByClient[clientNum] = 0;
     removedSpeedByClient[clientNum] = 0;
 }
@@ -43,7 +46,9 @@ extern "C" void opencj_observeMovement(playerState_t *playerState, const usercmd
         playerState->clientNum >= MAX_CLIENTS) {
         return;
     }
-    // Runs after this command moved the player, so the state is current.
+    // Runs after this command moved the player, so the state is current. The
+    // autostrafe view turn applies to the commands that follow this one.
+    opencj_autoStrafeTurnView(playerState, command);
     opencj_autoFpsObserve(playerState, command);
     CJ_UpdateStrafe(strafeByClient[playerState->clientNum], command->forwardmove,
                     command->rightmove,
@@ -78,6 +83,12 @@ opencj_airAccelerate(pmove_t *movementContext, pml_t *movementFrame, const float
                           !movementFrame->groundPlane && !movementFrame->walking;
     const bool boundedFrame =
         movementFrame->frametime > 0 && movementFrame->frametime <= MAX_CORRECTION_FRAME_SECONDS;
+    // Tutorial autostrafe chooses the W+A and W+D wish direction in free flight.
+    // The halfbeat cap below only concerns single-key phases, which it never takes.
+    if (airborne && boundedFrame &&
+        opencj_autoStrafeAccelerate(movementContext, movementFrame, wishDirection, wishSpeed)) {
+        return;
+    }
     const bool singleKeyPhase =
         forward && movementContext->cmd.forwardmove == 0 && movementContext->cmd.rightmove != 0;
     const bool eligible =
