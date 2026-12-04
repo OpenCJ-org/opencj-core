@@ -1,0 +1,12 @@
+// Menus the game itself opens (stock list). OpenCJ replaces connect.menu,
+// the map loading screen; the error popup stays stock.
+{
+    loadMenu
+    {
+        "ui/error.menu"
+    }
+    loadMenu
+    {
+        "ui_mp/connect.menu"
+    }
+}

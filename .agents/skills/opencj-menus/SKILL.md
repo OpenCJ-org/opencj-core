@@ -47,6 +47,9 @@ It covers scene construction, character animation, motion review and packing.
   `opencj_common.inc` (OPENCJ_CLOSE_BUTTON, FIXED_RECT*, BUTTON_RECT*) and
   `opencj_board_filters.inc`. HUD menus: `client-mod/cod4/ui_mp/hud.menu`,
   `opencj_scoreboard.menu`. Menu lists: `ui_mp/ingame.txt`, `ui_mp/hud.txt`.
+  Menus the game opens itself replace stock ones through their stock list
+  name: the front end through `ui_mp/menus.txt`, the map loading screen
+  (`connect`) through `ui_mp/code.txt`.
 - Registration: `client-mod/cod4/mod.csv` (`menufile,` lines) and
   `precacheMenu` calls in `server-gsc/opencj` (count them before adding one).
 - Server handlers: `server-gsc/opencj/menus/*.gsc`, `menus.gsc`, `util.gsc`
