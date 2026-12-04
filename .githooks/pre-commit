@@ -1,4 +1,6 @@
 #!/bin/sh
-# Refuse a commit that would publish a personal path or a private identifier.
+# Refuse a commit that would publish a personal path, a private identifier or
+# material that belongs in the private tools repository.
 # Enable once per checkout: git config core.hooksPath .githooks
-exec python3 -B dev-tools/tests/check_private_paths.py
+python3 -B dev-tools/tests/check_private_paths.py || exit 1
+exec python3 -B dev-tools/tests/check_private_topics.py --staged

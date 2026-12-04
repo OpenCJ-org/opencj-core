@@ -13,14 +13,15 @@ server-ext build relationship.
 - `docs/operations/`: reusable backup and deployment procedures.
 - `docs/decisions/`: accepted technical decisions and their reasons.
 - `docs/proposals/`: designs that are not implemented.
-- `docs/research/`: exploratory findings, explicitly separate from decisions.
 - `.github/`: Copilot instructions and GitHub workflow configuration.
 - `dev-tools/agent-guidelines/`: the active shared coding policy; unapproved proposals stay in `drafts/`.
 
 Use one maintained page for each procedure or behavior. Component READMEs should
 point to it; avoid separate manuals that must be edited in parallel. See the
 [documentation index](../README.md#which-pages-describe-current-behavior) for
-current-reference versus decision/proposal/research status.
+current-reference versus decision/proposal status. Research and tools outside
+core belong in the private tools repository (see the
+[file placement rule](../../.github/instructions/repository-content.instructions.md)).
 
 Personal host instructions, deployment records, backup inventories, raw test
 outputs and recovery archives are private operating material, not project

@@ -140,6 +140,30 @@
       "mode": "script"
     },
     {
+      "id": "private-topics",
+      "category": "portable",
+      "description": "No docs/research files and no locally listed private-topic paths or phrases in tracked files.",
+      "requires": "Git; optional untracked info/private-topics list in the Git directory.",
+      "effects": "Read-only; reports file, line and rule number without repeating the matched text.",
+      "files": [
+        "dev-tools/tests/check_private_topics.py"
+      ],
+      "commands": [],
+      "mode": "script"
+    },
+    {
+      "id": "private-topics-unit",
+      "category": "portable",
+      "description": "Private-topics check: staged and pushed research, listed paths and phrases, allowed files and push ranges.",
+      "requires": "Python 3 standard library and Git.",
+      "effects": "Temporary synthetic repositories; no services or network.",
+      "files": [
+        "dev-tools/tests/test_private_topics.py"
+      ],
+      "commands": [],
+      "mode": "unit"
+    },
+    {
       "id": "demo-menu-source",
       "category": "portable",
       "description": "Demo menu source registration, response protocol and toolbar geometry; tolerates ordinary whitespace changes.",

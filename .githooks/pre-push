@@ -1,0 +1,4 @@
+#!/bin/sh
+# Refuse a push whose commits add material that belongs in the private tools
+# repository. Git passes the remote name as $1 and the updated refs on stdin.
+exec python3 -B dev-tools/tests/check_private_topics.py --push "$1"

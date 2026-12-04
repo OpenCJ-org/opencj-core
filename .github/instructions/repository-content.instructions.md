@@ -22,10 +22,11 @@ just as carefully as new files.
 - Put installation guides in `docs/setup/`, build and testing methods in
   `docs/development/`, current behavior in `docs/reference/`, and reusable
   operating procedures in `docs/operations/`.
-- Put accepted technical decisions in `docs/decisions/`, proposed designs in
-  `docs/proposals/`, and reusable research findings in `docs/research/`.
-  State whether a design is accepted, proposed or superseded. Keep personal
-  investigation diaries and session records private.
+- Put accepted technical decisions in `docs/decisions/` and proposed designs
+  for core features in `docs/proposals/`. State whether a design is accepted,
+  proposed or superseded. Describe findings about implemented behavior in
+  `docs/reference/`. Keep personal investigation diaries and session records
+  private.
 - Put reusable development scripts in `dev-tools/scripts/`, tests and
   reviewed synthetic fixtures in `dev-tools/tests/`, and component code or
   assets in the relevant component. Follow an existing narrower folder when
@@ -38,6 +39,24 @@ just as carefully as new files.
 The documentation folders above are at the core repository root. Do not
 recreate their old locations under `dev-tools/docs/`. Update the relevant
 index and links when adding or moving public documentation.
+
+## Keep other work in the private tools repository
+
+Core holds what builds, runs or documents OpenCJ servers, the mod, the website
+and the Discord bridge. Research, exploratory findings, designs and tools that
+are not part of that belong in the private tools repository named in the
+private operator notes: for example map decompilation and generation, movement
+bots and solvers, offline demo analysis, and anti-cheat research or detection
+plans, which stay private even as proposals. Put such research in the folder
+for that feature or tool, under its `docs/research/`; create the folder when
+none exists yet. Core has no `docs/research/` folder.
+
+The `private-topics` check enforces this in the `.githooks/pre-commit` and
+`.githooks/pre-push` hooks. It refuses `docs/research/` and the paths and
+phrases listed in the untracked `info/private-topics` file of the Git
+directory. When it refuses a change, move the material to the private tools
+repository. Do not bypass the hooks or weaken the list without the
+maintainer's approval.
 
 ## Decide what may be public
 

@@ -28,8 +28,8 @@ Component READMEs link here instead of maintaining a second full manual.
 Technical source links identify the implementation behind a claim; they do not
 turn a previous test run into validation of a new change.
 
-Decisions record accepted choices and their reasons. Proposals and research
-carry explicit status and limitations; they are not deployment instructions or
+Decisions record accepted choices and their reasons. Proposals carry explicit
+status and limitations; they are not deployment instructions or
 authorization to implement their recommendations. When an accepted design changes,
 update its status and link the replacement rather than leaving contradictory
 instructions in the normal reading path.
