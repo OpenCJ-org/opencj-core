@@ -314,6 +314,9 @@ struct StrafeRun
     int settledCommands;
     int settledMatches;
     float largestSnapshotViewStep;
+    // View turn against the held side, and when it last happened.
+    float wrongWayDegrees;
+    int lastWrongWayMs;
 };
 
 // Holds one key pair for durationMs with a still mouse, running each command
@@ -366,6 +369,12 @@ static void holdKeys(playerState_t &state, usercmd_t &previous, int side, int fr
         float deltaBefore = state.delta_angles[1];
         opencj_observeMovement(&state, &previous);
         float viewStep = wrapDegrees(state.viewangles[1] - viewAfterCommand);
+        float wholeStep = wrapDegrees(state.viewangles[1] - beforeCommand.viewangles[1]);
+        if (wholeStep * side < 0)
+        {
+            run.wrongWayDegrees += -wholeStep * side;
+            run.lastWrongWayMs = elapsedMs + frameMs;
+        }
         float deltaStep = wrapDegrees(state.delta_angles[1] - deltaBefore);
         float allowedStep = MAX_VIEW_DEGREES_PER_SECOND * frameMs * 0.001f + 0.001f;
         if (fabsf(viewStep) > allowedStep)
@@ -410,6 +419,10 @@ static void checkHeldStrafes()
         holdKeys(state, previous, AUTOSTRAFE_RIGHT, frameMs, 1000, right);
         right.endSpeed = horizontalSpeed(state);
 
+        Plugin_Printf("TUTORIAL AUTOSTRAFE switch frame=%d right_wrong_way=%.2f until=%d "
+                      "left_wrong_way=%.2f until=%d\n",
+                      frameMs, right.wrongWayDegrees, right.lastWrongWayMs, left.wrongWayDegrees,
+                      left.lastWrongWayMs);
         Plugin_Printf("TUTORIAL AUTOSTRAFE held frame=%d left %.0f->%.0f turn=%.1f snapshot_step=%.2f "
                       "client_match=%d/%d; right %.0f->%.0f turn=%.1f snapshot_step=%.2f "
                       "client_match=%d/%d\n",
@@ -437,6 +450,9 @@ static void checkHeldStrafes()
         float largestSnapshotStep = fmaxf(left.largestSnapshotViewStep, right.largestSnapshotViewStep);
         check(largestSnapshotStep < 10.0f, "no snapshot moves the view 10 degrees or more",
               largestSnapshotStep);
+        // Switching W+A to W+D must never turn the view further towards W+A.
+        float wrongWay = fmaxf(left.wrongWayDegrees, right.wrongWayDegrees);
+        check(wrongWay < 0.5f, "the view never turns against the held keys", wrongWay);
         int settled = left.settledCommands + right.settledCommands;
         int matches = left.settledMatches + right.settledMatches;
         check(matches * 10 >= settled * 9,
@@ -444,6 +460,235 @@ static void checkHeldStrafes()
               settled > 0 ? double(matches) / settled : 0);
     }
     opencj_initMovement(TEST_CLIENT_NUM);
+}
+
+// With client turning the server never changes delta_angles: the client turns
+// its own view, which arrives in the command angles.
+static void checkClientTurnKeepsDeltaAngles()
+{
+    opencj_initMovement(TEST_CLIENT_NUM);
+    opencj_autoStrafeSetEnabled(TEST_CLIENT_NUM, true);
+    opencj_autoStrafeSetClientTurn(TEST_CLIENT_NUM, true);
+    check(opencj_autoStrafeIsClientTurn(TEST_CLIENT_NUM), "client turning can be switched on", 0);
+    playerState_t state = makeFlyingState(400, 20, 20);
+    usercmd_t previous = makeCommand(FULL_KEY_INPUT, -FULL_KEY_INPUT);
+    previous.serverTime = state.commandTime;
+    float largestDeltaChange = 0;
+    int speedLosses = 0;
+    float startSpeed = horizontalSpeed(state);
+    for (int command = 0; command < 100; ++command)
+    {
+        float speedBefore = horizontalSpeed(state);
+        float deltaBefore = state.delta_angles[1];
+        runCommand(state, previous, FULL_KEY_INPUT, -FULL_KEY_INPUT, 4, 20);
+        opencj_observeMovement(&state, &previous);
+        largestDeltaChange = fmaxf(largestDeltaChange, fabsf(state.delta_angles[1] - deltaBefore));
+        speedLosses += horizontalSpeed(state) < speedBefore;
+    }
+    check(largestDeltaChange == 0, "client turning leaves delta_angles alone", largestDeltaChange);
+    check(speedLosses == 0 && horizontalSpeed(state) > startSpeed,
+          "client turning keeps the server's best acceleration", horizontalSpeed(state) - startSpeed);
+    opencj_autoStrafeSetEnabled(TEST_CLIENT_NUM, false);
+    check(!opencj_autoStrafeIsClientTurn(TEST_CLIENT_NUM), "disabling autostrafe ends client turning",
+          0);
+    opencj_initMovement(TEST_CLIENT_NUM);
+}
+
+struct TurnSimulation
+{
+    // Before the switch the controller still learns the client's delay.
+    float firstSettledError;
+    float settledError;
+    int settledErrorTime;
+    float overshoot;
+    float largestRate;
+    int sends;
+    bool unresponsive;
+    float applyDelayMs;
+};
+
+// A held W+A turning 50 degrees per second, then W+D from 40 degrees lower
+// turning back at 40 per second.
+static float simulatedTarget(int timeMs, int *side)
+{
+    if (timeMs < 1000)
+    {
+        *side = AUTOSTRAFE_LEFT;
+        return 30.0f + 0.05f * timeMs;
+    }
+    *side = AUTOSTRAFE_RIGHT;
+    return 40.0f - 0.04f * (timeMs - 1000);
+}
+
+// A client that turns its view by cl_yawspeed every millisecond, in the clock
+// of its command times. A command reaches the server a whole ping later (the
+// client's clock runs half a ping behind the server's, and the trip takes the
+// other half). A rate the server sends leaves with the next 50 ms snapshot and
+// applies when the client's clock reaches that snapshot's time, or
+// lateApplyMs later for a client whose clock runs behind.
+static TurnSimulation simulateClientTurn(int pingMs, int frameMs, int lateApplyMs)
+{
+    const int durationMs = 2000;
+    const int maxDeliveries = 256;
+    const int maxCommands = 1024;
+    AutoStrafeTurnController controller;
+    opencj_autoStrafeStartTurnRate(&controller, 0, pingMs / SNAPSHOT_MS * SNAPSHOT_MS);
+    int deliveryTimes[maxDeliveries];
+    float deliveryRates[maxDeliveries];
+    int deliveryCount = 0;
+    int nextDelivery = 0;
+    int commandTimes[maxCommands];
+    float commandViews[maxCommands];
+    int commandCount = 0;
+    int nextCommand = 0;
+    float clientRate = 0;
+    float view = 30.0f;
+    TurnSimulation result = {};
+    for (int timeMs = 1; timeMs < durationMs + pingMs + 2 * SNAPSHOT_MS; ++timeMs)
+    {
+        while (nextDelivery < deliveryCount && deliveryTimes[nextDelivery] <= timeMs)
+        {
+            clientRate = deliveryRates[nextDelivery++];
+        }
+        view += clientRate * 0.001f;
+        if (timeMs < durationMs && timeMs % frameMs == 0 && commandCount < maxCommands)
+        {
+            commandTimes[commandCount] = timeMs;
+            commandViews[commandCount] = view;
+            ++commandCount;
+        }
+        // The server reads a command when its own clock is a ping past the
+        // command's time, which is half a ping past the client's clock.
+        while (nextCommand < commandCount && commandTimes[nextCommand] + pingMs / 2 <= timeMs)
+        {
+            int commandTime = commandTimes[nextCommand];
+            int side = 0;
+            float target = simulatedTarget(commandTime, &side);
+            int serverFrameMs = (commandTime + pingMs) / SNAPSHOT_MS * SNAPSHOT_MS;
+            float rate = 0;
+            if (opencj_autoStrafeUpdateTurnRate(&controller, true, side, target,
+                                                commandViews[nextCommand], commandTime,
+                                                serverFrameMs, &rate) &&
+                deliveryCount < maxDeliveries)
+            {
+                deliveryTimes[deliveryCount] = serverFrameMs + SNAPSHOT_MS + lateApplyMs;
+                deliveryRates[deliveryCount] = rate;
+                ++deliveryCount;
+                opencj_autoStrafeMarkTurnRateSent(&controller, rate, serverFrameMs);
+                result.largestRate = fmaxf(result.largestRate, fabsf(rate));
+                ++result.sends;
+            }
+            ++nextCommand;
+        }
+        if (timeMs >= durationMs)
+        {
+            continue;
+        }
+        int side = 0;
+        float error = wrapDegrees(view - simulatedTarget(timeMs, &side));
+        // No turn can start before a change has gone to the server and back.
+        int settleMs = pingMs + (lateApplyMs > 0 ? lateApplyMs : 0) + 300;
+        bool settled = (timeMs >= settleMs && timeMs < 1000) || timeMs >= 1000 + settleMs;
+        if (settled && timeMs < 1000)
+        {
+            result.firstSettledError = fmaxf(result.firstSettledError, fabsf(error));
+        }
+        else if (settled && fabsf(error) > result.settledError)
+        {
+            result.settledError = fabsf(error);
+            result.settledErrorTime = timeMs;
+        }
+        if (timeMs >= 1000 && timeMs < 1000 + settleMs)
+        {
+            // After the switch the view turns down towards the target; going
+            // below it is overshoot.
+            result.overshoot = fmaxf(result.overshoot, -error);
+        }
+    }
+    result.unresponsive = controller.unresponsive;
+    result.applyDelayMs = controller.applyDelayMs;
+    return result;
+}
+
+// A client without the client mod never turns: the controller must notice
+// within a second, so the server turns the view instead.
+static void checkUnresponsiveClient()
+{
+    AutoStrafeTurnController controller;
+    opencj_autoStrafeStartTurnRate(&controller, 0, 0);
+    int sends = 0;
+    int noticedAt = -1;
+    for (int commandTime = 1; commandTime < 2000; commandTime += 4)
+    {
+        float rate = 0;
+        int serverFrameMs = commandTime / SNAPSHOT_MS * SNAPSHOT_MS;
+        if (opencj_autoStrafeUpdateTurnRate(&controller, true, AUTOSTRAFE_LEFT, 30.0f, 0.0f,
+                                            commandTime, serverFrameMs, &rate))
+        {
+            opencj_autoStrafeMarkTurnRateSent(&controller, rate, serverFrameMs);
+            ++sends;
+        }
+        if (controller.unresponsive && noticedAt < 0)
+        {
+            noticedAt = commandTime;
+        }
+    }
+    check(sends > 0 && noticedAt > 0 && noticedAt < 1000,
+          "a client that does not turn is noticed within a second", noticedAt);
+}
+
+// The client turns smoothly at the rate the server sets; the view must settle
+// on a turning target and swing to the other side without overshooting, for
+// pings up to 150 ms. A switch reaches the server a ping late and the new rate
+// the client a snapshot after that, so settling is measured from a ping plus
+// 300 ms after each change.
+static void checkClientTurnTracking()
+{
+    const int pings[] = {0, 50, 100, 150};
+    const int frameDurations[] = {3, 8};
+    // The client's clock trails the server's by its interpolation time, and
+    // it may act on a rate when the snapshot arrives or when it reaches it.
+    const int lateApplications[] = {-40, -10, 0, 20, 60};
+    float largestSettledError = 0;
+    float largestFirstError = 0;
+    float largestOvershoot = 0;
+    float largestRate = 0;
+    int mostSends = 0;
+    bool anyUnresponsive = false;
+    for (int pingMs : pings)
+    {
+        for (int frameMs : frameDurations)
+        {
+            for (int lateApplyMs : lateApplications)
+            {
+                TurnSimulation run = simulateClientTurn(pingMs, frameMs, lateApplyMs);
+                Plugin_Printf("TUTORIAL AUTOSTRAFE client turn ping=%d frame=%d late=%d "
+                              "first_error=%.2f settled_error=%.2f at=%d overshoot=%.2f "
+                              "largest_rate=%.0f sends=%d delay=%.1f\n",
+                              pingMs, frameMs, lateApplyMs, run.firstSettledError, run.settledError,
+                              run.settledErrorTime,
+                              run.overshoot, run.largestRate, run.sends, run.applyDelayMs);
+                anyUnresponsive = anyUnresponsive || run.unresponsive;
+                largestSettledError = fmaxf(largestSettledError, run.settledError);
+                largestFirstError = fmaxf(largestFirstError, run.firstSettledError);
+                largestOvershoot = fmaxf(largestOvershoot, run.overshoot);
+                largestRate = fmaxf(largestRate, run.largestRate);
+                mostSends = mostSends > run.sends ? mostSends : run.sends;
+            }
+        }
+    }
+    check(largestSettledError < 1.0f,
+          "a client-turned view is within a degree of the target from a ping plus 300 ms after a change",
+          largestSettledError);
+    check(largestFirstError < 6.0f,
+          "while still learning a client's delay the view is within 6 degrees of the target",
+          largestFirstError);
+    check(largestOvershoot < 3.0f, "a side switch overshoots the target by under 3 degrees",
+          largestOvershoot);
+    check(largestRate <= 400.0f, "client turning never asks for more than 400 degrees per second",
+          largestRate);
+    check(mostSends <= 2 * 20 + 2, "client turning sends at most one rate per snapshot", mostSends);
+    check(!anyUnresponsive, "a turning client is never taken for one that does not turn", 0);
 }
 
 static float fullMovementSpeed(const playerState_t &start, int side, int frameRate,
@@ -593,6 +838,9 @@ static void runTests()
         checkBestAngleAgainstFullMovement();
         checkHeldStrafes();
         checkAutoFpsUsesAutostrafe();
+        checkClientTurnKeepsDeltaAngles();
+        checkClientTurnTracking();
+        checkUnresponsiveClient();
         checkCost();
     }
     opencj_initMovement(TEST_CLIENT_NUM);
