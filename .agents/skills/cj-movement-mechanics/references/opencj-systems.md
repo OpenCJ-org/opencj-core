@@ -72,9 +72,15 @@ moves up. The server learns FPS from the reported `com_maxfps`, from the
 hook (`opencj_airAccelerate`) in tutorial runs only, picks the W+A/W+D wish
 direction with the most rounded horizontal speed in each air command (see
 [strafing](strafing.md#rounding-aware-best-angle)) and turns the view after the
-command (`opencj_observeMovement`) through `delta_angles`. Script API:
-`setAutoStrafeEnabled(bool)`, `isAutoStrafeEnabled()`; `tutorial.gsc` turns it
-on and off with auto FPS and off at once in `_setRunMode` for a normal run.
+command (`opencj_observeMovement`). During a jump the client turns its own view:
+`tutorial.gsc` `_syncClientTurn` runs console commands (save `m_yaw` and
+`cl_yawspeed`, `m_yaw 0`, `+left`) and the native side steers `cl_yawspeed`
+(negative turns right), learning from the commands when a sent rate takes
+effect. Otherwise it turns the view through `delta_angles`, which reaches the
+client only in 50 ms snapshot steps. Script API: `setAutoStrafeEnabled(bool)`,
+`isAutoStrafeEnabled()`, `setAutoStrafeClientTurn(bool)`; `tutorial.gsc` turns
+autostrafe on and off with auto FPS and off at once in `_setRunMode` for a
+normal run.
 AutoFPS predictions use the same choice (`AUTO_FPS_STEERING_AUTOSTRAFE`).
 Behavior and limits: [tutorial mode reference](../../../../docs/reference/gameplay/tutorial-mode.md#autostrafe).
 

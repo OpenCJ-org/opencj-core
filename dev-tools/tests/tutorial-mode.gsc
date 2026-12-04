@@ -16,8 +16,15 @@ main()
     }
     level.tutorialChecks = 0;
     level.tutorialFailures = 0;
-    // Weapons can only be precached before the first wait.
+    // Weapons and menus can only be precached before the first wait.
     precacheItem("rpg_mp");
+    // Client turning sends its commands through the client command menu.
+    if (!isDefined(level.menu))
+    {
+        level.menu = [];
+    }
+    level.menu["clientcmd"] = "openCJ_clientcmd";
+    precacheMenu(level.menu["clientcmd"]);
 
     checkSaveFlag();
     wait 1;
@@ -73,6 +80,7 @@ checkAutoFPSOnTestClient()
     checkCheckpointProjection(player);
     checkAutoStrafeFollowsRunMode(player);
     checkSkipLoadWaitsAFrame(player);
+    checkClientTurnRequests(player);
 }
 
 // Autostrafe is on only while auto-FPS runs for a tutorial run, and a normal
@@ -120,6 +128,35 @@ checkSkipLoadWaitsAFrame(player)
     wait 0.1;
     check(!player openCJ\tutorial::isSkipLoadPending(),
           "a skip load ends without loading once the run is no longer a tutorial run");
+}
+
+// Client turning asks the client to turn during a tutorial jump. A test client
+// never runs the commands, so it never reports turning: it gets a few start
+// requests and then keeps the server-turned view.
+checkClientTurnRequests(player)
+{
+    // Test clients skip the connect callbacks.
+    player openCJ\tutorial::onPlayerConnect();
+    player openCJ\tutorial::setTutorialRun(true);
+    player.tutorialAutoFPSActive = true;
+    player setAutoStrafeEnabled(true);
+    player setOrigin((0, 0, 2000));
+    wait 0.1;
+    check(!player isOnGround(), "the test client is in the air");
+    player openCJ\tutorial::_syncClientTurn();
+    check(player.tutorialClientTurnPrepared, "the first check prepares the client's commands");
+    maxUnansweredStarts = 5;
+    for (i = 0; i < maxUnansweredStarts + 3; i++)
+    {
+        // Skip the wait between retries.
+        player.tutorialClientTurnRequestTime = -1000000;
+        player openCJ\tutorial::_syncClientTurn();
+    }
+    check(player.tutorialClientTurnUnansweredStarts == maxUnansweredStarts,
+          "a client that never answers gets five start requests");
+    check(!player.tutorialClientTurnNative, "without an answer the server keeps turning the view");
+    player openCJ\tutorial::_stopAutoFPS();
+    player openCJ\tutorial::setTutorialRun(false);
 }
 
 // Tutorial runs push harder when the RPG fires (64 units/s stock, 85 in tutorial

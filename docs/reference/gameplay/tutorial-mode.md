@@ -144,25 +144,47 @@ chooses the FPS, with no setting of its own.
   is one of them, otherwise the one closest to the textbook angle
   `acos((wishspeed - step) / speed)` with a quarter-degree margin from the
   angles where the result changes.
-- The server turns the view with it: 45 degrees beside the chosen direction,
-  led by the velocity's turn in that command, through `delta_angles`. It
-  follows the strafe's smooth turn and corrects the rest with a 40 ms time
-  constant, at most 150 degrees per second, so switching sides turns the
-  camera over a few snapshots instead of one jump. The mouse still adds to the
-  view; autostrafe ignores where the view points.
+- The view turns with it: 45 degrees beside the chosen direction, led by the
+  velocity's turn in that command.
+- From takeoff to landing the client turns its own view (client turning).
+  `tutorial.gsc` runs console commands through the client command menu: they
+  save the player's `m_yaw` and `cl_yawspeed` in archived dvars, set `m_yaw 0`
+  (the mouse no longer turns left or right; looking up and down still works)
+  and hold `+left`. The server then sets `cl_yawspeed` to the target's own
+  turn rate plus a correction with a 60 ms time constant (at most 400 degrees
+  per second, at most one change per snapshot), aimed at where the target will
+  be when the change takes effect. When that is depends on the client's clock;
+  the server learns it from the commands, where the view's change between two
+  commands is the client's turn rate, and keeps it for later jumps. On landing
+  the server sends `cl_yawspeed 0` and the stop commands give the player's own
+  values back. Every connection runs the restore once, which repairs a game
+  closed in the air. The client reports its state in userinfo `opencj_turn`
+  (2 turning, 1 not); requests are repeated until the report matches.
+- Without client turning (a client that never answers five start requests, or
+  whose view does not follow the rates for half a second), the server turns
+  the view through `delta_angles`: it follows the strafe's smooth turn and
+  corrects the rest with a 40 ms time constant, at most 150 degrees per
+  second, so switching sides turns the camera over a few snapshots. There the
+  mouse still adds to the view.
 - AutoFPS predicts autostrafe's choice for W+A and W+D, so the FPS it picks
   fits the strafe that actually happens.
 - A normal run turns autostrafe off at once, in the same call that sets the
   run mode, not at the next 50 ms check. It never applies outside tutorial runs.
 
-Limits: the view reaches the client with each snapshot, so the camera moves in
-snapshot steps (under 10 degrees per snapshot in the tests). The client
-predicts its movement from its own view without autostrafe; with the view
-settled, that prediction matched the server for 100% of 333 FPS commands and
-91-98% at 250 and 125 in the engine test. The rest, and every command played
-before a snapshot delivers the new view, differ by a unit or so of speed and
-are corrected by the next snapshot. A playtest with a real client is still
-needed to judge how that feels.
+Limits: the server learns of a key switch half a ping late, and a new turn rate
+reaches the client a snapshot and half a ping after that, so after W+A to W+D
+the view keeps its old turn for about a ping plus 50 ms before it swings. The
+server's own choice never turns the view against the held keys (engine test).
+In the engine simulation, with pings up to 150 ms and clients acting on a rate
+40 ms early to 60 ms late, a learned client stays within 0.5 degrees of the
+target once a change has settled, and a client's first jump within 6 degrees
+while the delay is learned; a side switch does not overshoot. Client turning
+also lets the client's own prediction see the server's view. Opening the
+client command menu in the air and `+left` from the console are not yet
+checked with a real client. The server-turned fallback moves the camera in
+snapshot steps (under 10 degrees per snapshot in the tests); its client
+prediction matched the server for 100% of 333 FPS commands and 91-98% at 250
+and 125 in the engine test.
 
 ## RPG push
 
