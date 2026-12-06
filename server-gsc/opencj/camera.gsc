@@ -24,6 +24,10 @@ onInit()
         "thirdpersonangle", 0, maximumOrbitDegrees, 0,
         "Camera orbit angle: 0 behind, 180 in front. Usage: !thirdpersonangle <0-359>", ::_onAngle);
     openCJ\commands_base::addAlias(settingCommand, "3pangle");
+    // A client vid_restart resets these cheat-protected camera dvars.
+    openCJ\settings::restoreAfterVidRestart("thirdperson");
+    openCJ\settings::restoreAfterVidRestart("thirdpersondistance");
+    openCJ\settings::restoreAfterVidRestart("thirdpersonangle");
 }
 
 onPlayerConnected()

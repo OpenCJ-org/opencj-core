@@ -68,6 +68,11 @@ CodeCallback_UserInfoChanged(entNum) //entnum not required, legacy.
 	self openCJ\events\userInfoChanged::main();
 }
 
+CodeCallback_VidRestart()
+{
+	self thread openCJ\events\vidRestart::main();
+}
+
 CodeCallback_StartJump(time)
 {
 	self openCJ\buttonPress::onJump(time);
