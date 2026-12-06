@@ -81,6 +81,17 @@ onInit()
                                    unsetPreference, "Graphics menu: distance", ::_gfx_distance);
     openCJ\settings::addSettingInt("gfx_lod", unsetPreference, lowestModelDetail, unsetPreference,
                                    "Graphics menu: model detail", ::_gfx_lod);
+
+    // A client vid_restart resets cheat-protected dvars such as bg_bobMax,
+    // r_fullbright and r_zfar. These settings only send client dvars.
+    clientGraphicsSettings = strTok("fov fullbright viewbob fx gfx_specular gfx_shadows "
+                                    + "gfx_glow gfx_dof gfx_decals gfx_fog gfx_sun gfx_water "
+                                    + "gfx_normal gfx_detail gfx_blur gfx_entities "
+                                    + "gfx_distance gfx_lod", " ");
+    for(i = 0; i < clientGraphicsSettings.size; i++)
+    {
+        openCJ\settings::restoreAfterVidRestart(clientGraphicsSettings[i]);
+    }
 }
 
 onPlayerConnected()

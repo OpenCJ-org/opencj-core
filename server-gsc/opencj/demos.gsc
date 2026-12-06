@@ -970,7 +970,7 @@ startDemo(demoID)
         }
         self closeInGameMenu();
         self closeMenu();
-        self setClientCvar("g_scriptMainMenu", menu);
+        self openCJ\menus::setScriptMainMenu(menu);
         self.demoStatusText = undefined;
         self.demoMenuPaused = undefined;
         self.demoClipCursor = undefined;
@@ -1254,7 +1254,7 @@ stopDemo(loadClipSave, isSwitchingDemo)
     {
         self closeInGameMenu();
         self closeMenu();
-        self setClientCvar("g_scriptMainMenu", level.menu["ingame"]);
+        self openCJ\menus::setScriptMainMenu(level.menu["ingame"]);
     }
     self.demoMenuOpened = false;
     self demoDisplayStop();

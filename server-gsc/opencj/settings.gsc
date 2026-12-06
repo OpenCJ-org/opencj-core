@@ -85,6 +85,35 @@ applySettingValues()
     }
 }
 
+// Mark a setting whose update function only sends client dvars that a client
+// vid_restart resets. It runs again after every restart with the same value, so
+// it must not change server state or print anything.
+restoreAfterVidRestart(name)
+{
+    level.settings[name].restoreAfterVidRestart = true;
+}
+
+// Send the marked settings again after a client vid_restart. Before the settings
+// are loaded there is nothing to restore: loading applies every setting anyway.
+applyVidRestartSettings()
+{
+    if(!self.settingsLoaded)
+    {
+        return;
+    }
+
+    keys = getArrayKeys(self.settingValues);
+    for (i = 0; i < keys.size; i++)
+    {
+        name = keys[i];
+        setting = level.settings[name];
+        if(isDefined(setting.restoreAfterVidRestart) && isDefined(setting.updateFunc))
+        {
+            self [[setting.updateFunc]](self.settingValues[name]);
+        }
+    }
+}
+
 onNewAccount()
 {
     // A new account has no stored settings, so only the defaults apply.

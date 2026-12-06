@@ -521,6 +521,18 @@ visibility choices and graphics callback values. A forwarding hook records
 client cvar writes; all fixture settings are session-only. This checks server
 handling and requested values, not the client's rendered graphics.
 
+### Client video restart
+
+`run-vid-restart.py` builds `vid-restart-engine.cpp` as a plugin and loads it
+into an isolated server with one synthetic client. On request from the fixture
+script, the plugin passes `vdr` commands to the engine's client command handler,
+as a real client's command arrives after `vid_restart`. The fixture checks that
+nothing is sent before login, that the Esc menu and the marked client-dvar
+settings are sent again with their current values, that settings which change
+server state are not run again, and that repeated restarts are combined. It
+observes requested client values, not what the client then shows, and it does
+not send network packets. An engine without the callback fails the fixture.
+
 ### Specular replication across maps
 
 The specular runner accepts a matching engine through --binary and starts its

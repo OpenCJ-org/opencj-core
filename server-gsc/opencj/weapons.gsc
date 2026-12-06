@@ -18,6 +18,8 @@ onInit()
         openCJ\commands_base::addAlias(underlyingCmd, "rpgswitch");
         underlyingCmd = openCJ\settings::addSettingBool("rpgsustain", false, "Enable/disable rpg sustain on fire. Usage: !rpgsustain [on/off]");
         underlyingCmd = openCJ\settings::addSettingBool("slowreload", false, "Enable/disable slow reload animations. Usage: !slowreload [on/off]", ::_onSettingSlowReload);
+        // perk_weapReloadMultiplier is cheat-protected; a client vid_restart resets it.
+        openCJ\settings::restoreAfterVidRestart("slowreload");
         underlyingCmd = openCJ\settings::addSettingBool("smallcrosshair", false, "Enable/disable smaller crosshair. Usage: !smallcrosshair [on/off]", ::_onSettingSmallCrosshair);
 
         _registerLoadout("default", "deserteagle_mp");

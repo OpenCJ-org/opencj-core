@@ -818,7 +818,7 @@ play(clipID, preview)
             self openCJ\demos::demoMovementHudInMenu(false);
             self closeInGameMenu();
             self closeMenu();
-            self setClientCvar("g_scriptMainMenu", "opencj_demo");
+            self openCJ\menus::setScriptMainMenu("opencj_demo");
             self openMenu("opencj_demo");
             return;
         }

@@ -323,6 +323,15 @@ def install_observation_hooks(mod, fixture_name):
                 ),
             ),
         ),
+        "vid-restart.gsc": (
+            "opencj/menus.gsc",
+            (
+                (
+                    r"\bself\s+setClientCvar\s*\(",
+                    r"self openCJ\platformTest::recordClientCvar(",
+                ),
+            ),
+        ),
         "client-startup.gsc": (
             "opencj/camera.gsc",
             (
@@ -404,6 +413,33 @@ def install_observation_hooks(mod, fixture_name):
                 ),
             )
         )
+    if fixture_name == "demo-viewing-24.gsc":
+        # Demo playback sets the Esc menu through the shared menu helper.
+        targets.append(
+            (
+                "opencj/menus.gsc",
+                (
+                    (
+                        r"\bself\s+setClientCvar\s*\(",
+                        r"self openCJ\platformTest::recordDemoCvar(",
+                    ),
+                ),
+            )
+        )
+    if fixture_name == "vid-restart.gsc":
+        # The restart sends the Esc menu and settings owned by these files.
+        for relative_path in ("opencj/graphics.gsc", "opencj/camera.gsc"):
+            targets.append(
+                (
+                    relative_path,
+                    (
+                        (
+                            r"\bself\s+setClientCvar\s*\(",
+                            r"self openCJ\platformTest::recordClientCvar(",
+                        ),
+                    ),
+                )
+            )
     if fixture_name == "admin-unlock.gsc":
         # The unlock fixture also watches what chat would send.
         targets.append(hooks["chat-limits.gsc"])

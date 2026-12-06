@@ -28,7 +28,23 @@ openLoginmenu()
 
 onPlayerLogin()
 {
-    self setClientCvar("g_scriptMainMenu", level.menu["ingame"]);
+    self setScriptMainMenu(level.menu["ingame"]);
+}
+
+// Set the menu that Esc opens. The client keeps it in its client game module,
+// which a vid_restart reloads, so remember it to send again.
+setScriptMainMenu(menuName)
+{
+    self.scriptMainMenu = menuName;
+    self setClientCvar("g_scriptMainMenu", menuName);
+}
+
+restoreScriptMainMenu()
+{
+    if(isDefined(self.scriptMainMenu))
+    {
+        self setClientCvar("g_scriptMainMenu", self.scriptMainMenu);
+    }
 }
 
 openFPSUserinfoMenu()
