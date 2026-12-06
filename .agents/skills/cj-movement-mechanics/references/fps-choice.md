@@ -70,6 +70,15 @@ the run hax ([opencj-systems](opencj-systems.md)).
 | Face just steeper than walkable | 1000 (hax) | slide does not start |
 | Any air acceleration needed | never 500/1000 | no gain at all |
 
+Speed against air time: over a long flight 333's weaker gravity is worth more
+than a small speed lead of 250 or 125. Compare the ground covered before falling
+to the landing's height, not the speed after a few frames. Solved bounce
+jumps (engine-exact search, mp_mystic_v3, 2026-12-04) play 333 for about
+420-540 ms after each strafe start and about 690 ms into the rise after the bounce, 250 after that and
+125 only late in the fall. Replacing those 333 stretches with 250 after the
+bounce cost 50-180 units of landing distance, before the bounce it lost the
+bounce; 125 instead of 250 cost 50-100.
+
 Strafe gains per heading and speed: [strafing](strafing.md). On a normal
 server the chosen frame time is not exact: once per snapshot (about 20 times
 a second) one command runs 1 ms longer or shorter, which keeps most jumps

@@ -66,6 +66,37 @@ Consequences, all visible in the measurements below:
   per-axis rounding) reproduces 453 of the 456 engine cells below to within
   1 u/s per second. Nothing else in the engine affects air acceleration.
 
+## Rounding-aware best angle
+
+Within one command the rounded result is constant between the wish angles
+where a component crosses a rounding boundary: with a full step `a`, where
+`component + a cos(yaw) = m + 0.5` (x) or `component + a sin(yaw) = m + 0.5`
+(y). Between the no-gain angle `acos(wishspeed / speed)` and `theta*` the
+`velocity . wishdir <= wishspeed` limit shortens the step, so the result there
+depends on the step length as well; that band is under a degree wide at
+strafing speeds and a few samples cover it. Scoring one angle per full-step
+interval plus those samples with the engine's own `PM_Accelerate` and
+`Sys_SnapVector` finds the best rounded speed of the command exactly, in about
+2 microseconds (tutorial autostrafe, `server-ext/opencj_autostrafe.cpp`).
+Measured with full `Pmove` over 400 cells (speeds 250-900, ten headings,
+333/250/200/125, both sides): never below the best view found by a 0.05-degree
+sweep, above it in 9 cells whose winning window is narrower than the sweep.
+
+- The textbook `theta*` is the lower edge of the full-step range, not a safe
+  aim: just below it the step is shortened and rounds differently after a
+  tiny turn. Many angles above it usually tie. Prefer a point a margin (a
+  quarter degree) above the edge: a zero-width sample just below `theta*`
+  otherwise wins a closest-to-`theta*` tie-break, and the next command, made
+  from a view that turned with it, falls into the shortened band.
+- The angle that adds nothing is a valid candidate: when every real step
+  rounds to a loss, no step is best.
+- The velocity turns by about 0.17 degrees per command at 250 and 320 u/s, so
+  a view that should give the next command the same angle relative to the
+  velocity must lead the choice by that turn.
+- Held W+A from 320 u/s along an axis for 1 s, best angle every command:
+  463 u/s at 333, 428 at 125 and 406 at 250 (250 starts above its 288 u/s
+  axis limit, so only the perpendicular axis steps at first).
+
 ## Measured gain by FPS, speed and heading
 
 Engine `Pmove`, 60 ms horizon, best constant view offset, view turning with

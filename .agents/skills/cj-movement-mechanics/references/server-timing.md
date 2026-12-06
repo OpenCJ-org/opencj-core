@@ -148,10 +148,67 @@ connection. The server sees every command's time, so odd frame times are
 visible to it (the fast-frame FPS rules in [opencj-systems](opencj-systems.md)
 tolerate isolated nudged frames).
 
+## 7. Turning a player's view from the server
+
+A view change the server makes (`delta_angles`) reaches the client only with
+a snapshot, so at `sv_fps` 20 it moves in 50 ms steps, and the client keeps
+playing the old view for half a ping plus up to a snapshot. For a smooth,
+server-chosen turn, let the client turn: hold `+left` from the console (it
+stays held until `-left`), set `m_yaw 0` so the mouse cannot fight it, and set
+`cl_yawspeed` from the server (stock client: archived float without limits;
+negative turns right; both are ordinary archived dvars the client accepts from
+the server and the console). The client acts on a `v` command only when its
+clock reaches the next snapshot time (cgame runs server commands as it moves
+to a snapshot), so a new `cl_yawspeed` takes effect every server frame (50 ms
+at `sv_fps` 20) at a fixed phase in the client's command clock, however early
+it arrived: in demos `mismatch` and `mismatch2` (2026-12-04) every change of
+rate fell within the same few milliseconds of the 50 ms cycle. Sending each
+rate with its own snapshot (`SV_SendClientSnapshotNow`) only makes it reach
+the client sooner, so it can make an earlier snapshot time. A controller that
+assumes a rate takes effect a fixed delay after it is sent overshoots side
+switches by 25-30 degrees and turns back; plan one rate per snapshot time
+instead, learning the phase and the lead a rate needs, and keep each step
+small enough (time constant two snapshot intervals) that a rate one snapshot
+late still stops short of the target. The view can only turn as evenly as the
+target it follows: the fastest rounded wish direction (the steering choice)
+moves from command to command, so its turn rate changes by tens of degrees
+per second between snapshots, while the textbook angle
+`acos((wishspeed - step) / speed)` from the velocity changes smoothly (engine
+test, held strafe: its turn rate changes by 2 degrees per second from one
+snapshot to the next at 333 FPS and 9 at 125, the choice's by 36 and 234). Its own turn rate is not the velocity's: rounding at 333 FPS turns
+the velocity far slower than `step * sin(angle) / (speed * frametime)`, so
+measure the turn instead. A frame-rate change alters that turn at once (at
+250 FPS rounding can turn the velocity several times slower than at 333), so
+a rate averaged over 150 ms lags every FPS change and the view runs ahead;
+re-measure from the last few commands after a frame-time change, and let a
+view that is ahead slow down rather than stop, since a stop and restart reads
+as a jerk.
+A side switch should swing like a hand on a mouse (turn rate and its change
+both limited): with rates that
+change only at snapshot times, plan the swing in whole slots, the rate
+growing by a fixed step per slot and slowing down in time to arrive, with
+part of a slot in reserve for a late rate. Easing into the target with a
+time constant leaves a long tail; a player's 60 degree switch takes about
+150 ms, peaking at 550-710 degrees per second (demo).
+A client-turned view should follow the textbook angle (the server still
+accelerates along the fastest direction when the view's is not among them),
+leave differences under half a degree alone and correct small ones slowly,
+so a rate landing a snapshot early or late does not swing the turn. With the mouse's yaw off the view change between two
+commands is exactly the turn rate (to 0.0055 degrees, the angle resolution),
+so the server can tell which sent rate a command shows and learn the delay
+(tutorial autostrafe, [opencj-systems](opencj-systems.md)). Match the observed
+rate to the sent rates by value, in the order sent, and allow a rate only from
+shortly before it can be due: assuming each rate shows at its expected time
+loses track under jitter, after which the learned delay drifts (to 15 ms for a
+true 110 ms in simulation) and the view swings wide. A key switch still
+reaches the server half a ping late, so a reaction to it starts about a ping
+after the player pressed the key.
+
 ## Not established
 
 The reported advantage of `sv_fps` 19 was not reproduced: in these tests it
 behaves like 20 (slightly worse). A real client playing on servers with
 other settings was not measured directly; the client clock rule comes from
 the decoded client and the simulator was validated only against `sv_fps` 20
-recordings.
+recordings. Whether `+left` from the console and a script menu opened in the air
+behave in the real client as decoded has not been checked in game yet.

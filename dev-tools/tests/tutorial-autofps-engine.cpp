@@ -266,7 +266,8 @@ static int updateController(AutoFpsController &controller, playerState_t &state,
 {
     state.commandTime = commandTime;
     command.serverTime = commandTime;
-    return opencj_autoFpsUpdateController(&controller, &state, &command, deliveryLeadMs, target);
+    return opencj_autoFpsUpdateController(&controller, &state, &command, deliveryLeadMs, target,
+                                          AUTO_FPS_STEERING_VIEW);
 }
 
 static void checkDirectionalChoices()
@@ -288,6 +289,52 @@ static void checkDirectionalChoices()
         int chosen = updateController(controller, state, command, 1000, 0);
         check(chosen == expectedFrameRates[index], labels[index], chosen);
     }
+}
+
+// A checkpoint straight ahead along a state's horizontal velocity, distance
+// units away and height units above it.
+static void targetAhead(const playerState_t &state, float distance, float height, float *target)
+{
+    float speed = hypotf(state.velocity[0], state.velocity[1]);
+    target[0] = state.origin[0] + state.velocity[0] / speed * distance;
+    target[1] = state.origin[1] + state.velocity[1] / speed * distance;
+    target[2] = state.origin[2] + height;
+}
+
+static void checkFlightDistanceChoices()
+{
+    // 320 u/s at a 62 degree heading, W+A: 250 gains a little more speed than
+    // 333 in 48 ms. Rising at 900 u/s toward a checkpoint 3000 units ahead at
+    // the same height, the flight lasts about 2.4 s, and 333's weaker gravity
+    // covers more ground in it than 250's speed lead.
+    usercmd_t command = makeMovementCommand(127, -127);
+    AutoFpsController controller = {};
+    playerState_t rising = makeStrafeState(320, 62, 55);
+    rising.velocity[2] = BOUNCE_CLIMB_SPEED;
+    int chosen = updateController(controller, rising, command, 1000, 0);
+    check(chosen == 250, "without a checkpoint the 48 ms speed lead of 250 decides", chosen);
+
+    float target[3];
+    targetAhead(rising, 1500, 0, target);
+    controller = AutoFpsController();
+    chosen = updateController(controller, rising, command, 1000, 0, target);
+    check(chosen == 333, "a long flight to the checkpoint's height prefers 333's air time", chosen);
+
+    // 3000 units away the 2.4 s flight cannot get there even strafing at 400
+    // units/s per second: only a bounce or another surface can, and speed
+    // toward the checkpoint is no goal (it fed speed into the bounce face
+    // before the jump into mp_mystic_v3's hard route, demo tutorialmysticv3).
+    targetAhead(rising, 3000, 0, target);
+    controller = AutoFpsController();
+    chosen = updateController(controller, rising, command, 1000, 0, target);
+    check(chosen == 250, "a checkpoint out of reach in free flight leaves the speed choice", chosen);
+
+    // A checkpoint above even 333's peak gives no flight to compare: the
+    // speed lead decides, as before a bounce whose landing is out of reach.
+    targetAhead(rising, 3000, 1000, target);
+    controller = AutoFpsController();
+    chosen = updateController(controller, rising, command, 1000, 0, target);
+    check(chosen == 250, "an unreachable checkpoint height leaves the speed choice", chosen);
 }
 
 static void checkImmediateTakeoffExit()
@@ -606,7 +653,8 @@ static void checkSameKeyBrakingTurns()
             {
                 collisionFree = stepOraclePlayer(turning, previous, 3, turnedYaw, false,
                                                    rightMove) && collisionFree;
-                chosen = opencj_autoFpsUpdateController(&controller, &turning, &previous, 0, NULL);
+                chosen = opencj_autoFpsUpdateController(&controller, &turning, &previous, 0, NULL,
+                                                        AUTO_FPS_STEERING_VIEW);
                 kept333 = kept333 && chosen == 333;
             }
             check(kept333, "held steering stays on 333 while crossing the velocity axis", int(kept333));
@@ -1372,6 +1420,7 @@ static void runTests()
     checkBounceHeight();
     checkAcceleratedArrival();
     checkDirectionalChoices();
+    checkFlightDistanceChoices();
     checkImmediateTakeoffExit();
     checkComposedHeightChoices();
     checkWeak333Return();
