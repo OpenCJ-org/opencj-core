@@ -150,13 +150,26 @@ static const int UNRESPONSIVE_AFTER_MS = 500;
 // a slot later than planned still stops short of the target instead of
 // turning past it and back.
 static const float CLIENT_TURN_TIME_CONSTANT_SECONDS = 0.10f;
-// A switch from W+A to W+D moves the target by 20-60 degrees. The time
-// constant above sets how fast it swings (half the rest per snapshot); this
-// cap only limits the first snapshot of a large swing. At 400 degrees per
-// second a switch took about a quarter second, which felt slow (2026-12-06);
-// players' own switches reach 1500. At 800 a client whose rates arrive up to
-// 40 ms late at random overshot a switch by 28 degrees in the simulation.
-static const float MAX_CLIENT_TURN_DEGREES_PER_SECOND = 600.0f;
+// A switch from W+A to W+D moves the target by 20-60 degrees. Beyond
+// SWING_START_DEGREES (until within SWING_END_DEGREES; smaller differences
+// within a strafe keep the gentle correction, so a late rate does not make
+// the turn wobble) the view swings like a hand on a mouse: the turn rate
+// grows by at most SWING_ACCELERATION and
+// slows down in time to arrive, without the long easing-in tail of the time
+// constant above (with it a 60 degree switch took 240-400 ms against a
+// player's 145-190 ms at 550-710 degrees per second, demos tutorialmysticv3
+// and mysticv3nontut, 2026-12-06). Rates change only at snapshot times, so
+// the swing is planned in whole slots, and only once the client's slots are
+// known. Its slowing down keeps SWING_LATE_SLOT_SHARE of a slot in reserve:
+// planned to the degree, a slowing rate that took effect a slot late (the
+// learned delay 20 ms off) overshot a switch by 13 degrees in the simulation.
+// At 50 ms slots a 60 degree switch turns at about 400, 520 and 230 degrees
+// per second, 150 ms in all.
+static const float MAX_CLIENT_TURN_DEGREES_PER_SECOND = 750.0f;
+static const float SWING_ACCELERATION_DEGREES_PER_SECOND_SQUARED = 8000.0f;
+static const float SWING_START_DEGREES = 6.0f;
+static const float SWING_END_DEGREES = 3.0f;
+static const float SWING_LATE_SLOT_SHARE = 0.3f;
 // The target's turn rate is the smoothed change between commands; a faster
 // change is a jump (a side switch or a wall), which the correction handles
 // instead. The velocity's direction is rounded with it every command, which
@@ -814,6 +827,26 @@ static void learnSlot(AutoStrafeTurnController *controller, int index, double ap
 
 // The client's view turn from fromTime to toTime under the rates sent; a rate
 // overdue at fromTime is taken to apply from then on.
+// The fastest turn rate, relative to the target, for the next slot of
+// slotSeconds from which the view can still stop within distanceDegrees when
+// each later slot's rate is stepDegreesPerSecond lower, even if it is kept
+// SWING_LATE_SLOT_SHARE of a slot longer.
+static float swingStoppingRate(float distanceDegrees, float stepDegreesPerSecond, float slotSeconds)
+{
+    float slotsDistance = distanceDegrees / slotSeconds;
+    for (int slots = 1; slots < 64; ++slots)
+    {
+        // Covering the distance in this many slots, the last at a positive rate.
+        float rate = (slotsDistance + stepDegreesPerSecond * slots * (slots - 1) * 0.5f) /
+                     (slots + SWING_LATE_SLOT_SHARE);
+        if (rate < stepDegreesPerSecond * slots)
+        {
+            return rate;
+        }
+    }
+    return slotsDistance;
+}
+
 static float sentTurnDegrees(const AutoStrafeTurnController *controller, float fromTime,
                              float toTime)
 {
@@ -1089,6 +1122,24 @@ extern "C" bool opencj_autoStrafeUpdateTurnRate(AutoStrafeTurnController *contro
             float fastRate = (beyondDeadBand - CLIENT_TURN_GENTLE_RANGE_DEGREES) /
                              CLIENT_TURN_TIME_CONSTANT_SECONDS;
             correctionRate = copysignf(fmaxf(gentleRate, fastRate), remainingDegrees);
+        }
+        if (fabsf(remainingDegrees) > SWING_START_DEGREES)
+        {
+            controller->swinging = true;
+        }
+        else if (fabsf(remainingDegrees) < SWING_END_DEGREES)
+        {
+            controller->swinging = false;
+        }
+        if (controller->hasSlotPhase && controller->swinging)
+        {
+            float slotSeconds = controller->slotMs * 0.001f;
+            float step = SWING_ACCELERATION_DEGREES_PER_SECOND_SQUARED * slotSeconds;
+            float direction = copysignf(1.0f, remainingDegrees);
+            float previousRate = (sentRate - controller->targetRateDegreesPerSecond) * direction;
+            float swingRate = fminf(fmaxf(previousRate, 0.0f) + step,
+                                    swingStoppingRate(fabsf(remainingDegrees), step, slotSeconds));
+            correctionRate = direction * swingRate;
         }
         desiredRate = controller->targetRateDegreesPerSecond + correctionRate;
         desiredRate = fmaxf(-MAX_CLIENT_TURN_DEGREES_PER_SECOND,

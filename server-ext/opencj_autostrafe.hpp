@@ -62,6 +62,8 @@ struct AutoStrafeTurnController
     bool handover;
     // Whether the view has come close to this side's target yet.
     bool tracked;
+    // Whether a large difference (a switch) is being swung away.
+    bool swinging;
     // A client acts on a new rate only when its clock reaches the next
     // snapshot's time, so rates take effect at slot starts: every slotMs (one
     // server frame) at slotPhaseMs, learned from the commands. Once the phase
