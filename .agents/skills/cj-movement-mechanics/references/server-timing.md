@@ -183,6 +183,13 @@ a rate averaged over 150 ms lags every FPS change and the view runs ahead;
 re-measure from the last few commands after a frame-time change, and let a
 view that is ahead slow down rather than stop, since a stop and restart reads
 as a jerk.
+A side switch should swing like a hand on a mouse (turn rate and its change
+both limited): with rates that
+change only at snapshot times, plan the swing in whole slots, the rate
+growing by a fixed step per slot and slowing down in time to arrive, with
+part of a slot in reserve for a late rate. Easing into the target with a
+time constant leaves a long tail; a player's 60 degree switch takes about
+150 ms, peaking at 550-710 degrees per second (demo).
 A client-turned view should follow the textbook angle (the server still
 accelerates along the fastest direction when the view's is not among them),
 leave differences under half a degree alone and correct small ones slowly,
