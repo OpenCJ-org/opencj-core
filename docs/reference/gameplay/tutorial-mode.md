@@ -187,7 +187,15 @@ chooses the FPS, with no setting of its own.
   counts only the last 24 ms of history. Within one strafe a
   difference under half a degree is left alone, a larger one is turned away
   with a 300 ms time constant, and from about two degrees on with 100 ms (at
-  most 600 degrees per second, so a switch takes about 0.15 s); the view
+  most 750 degrees per second). A difference over 6 degrees (a side switch)
+  instead swings like a hand on a mouse: the rate grows by at most 400
+  degrees per second per 50 ms snapshot and slows down in time to arrive
+  within 3 degrees, keeping 0.3 of a
+  snapshot in reserve for a rate that lands late, so a 60 degree switch
+  turns at about 400, 520 and 230 degrees per second (150 ms). Before it
+  the view eased into a switch with the 100 ms time constant, which took
+  240-400 ms against a player's 145-190 ms at 550-710 degrees per second
+  (demos `tutorialmysticv3` and `mysticv3nontut`, 2026-12-06). The view
   never turns back against the held keys. Once a strafe's view has come
   within 5 degrees of the target, a view ahead slows down to 30% of the
   target's rate instead of stopping, since a stop and restart reads as a
@@ -247,8 +255,9 @@ degrees of the target, a switch does not overshoot, and the rate changes by
 under 10 degrees per second beyond easing towards the target's. The very
 first strafe after joining also learns the client's delays and can be up to
 about 11 degrees off. At 40 ms of jitter, close to a whole snapshot interval,
-3 in 4 runs do as well; the worst overshoots a switch by about 25 degrees (a
-600 degrees per second rate landing a snapshot late) and settles 26 off. The handover at takeoff (the
+2 in 3 runs do as well; 6 in 40 overshoot a switch by over 12 degrees (a
+fast swing rate landing a snapshot late), the worst by 29, and the worst
+settles 28 off. The handover at takeoff (the
 server turns the view through `delta_angles` until the client reports
 `opencj_turn` 2, about 100-200 ms) still shows snapshot steps. Before
 2026-12-06 that handover turned the view back to the target, a visible jerk
