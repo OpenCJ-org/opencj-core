@@ -1,9 +1,10 @@
-"""Run the tutorial auto-FPS rule test inside an isolated CoD4 server.
+"""Run a tutorial movement test plugin inside an isolated CoD4 server.
 
-Builds dev-tools/tests/tutorial-autofps-engine.cpp as a plugin, starts a
-throwaway server (no published ports, database or players) with the given
-engine binary, and waits for the test's completion line. The binary must be
-built from a checkout that includes server-ext/opencj_autofps.cpp.
+Builds the selected suite's test (default: dev-tools/tests/tutorial-autofps-engine.cpp;
+--suite autostrafe: tutorial-autostrafe-engine.cpp) as a plugin, starts a throwaway
+server (no published ports, database or players) with the given engine binary,
+and waits for the test's completion line. The binary must be built from a
+checkout that includes server-ext/opencj_autofps.cpp and opencj_autostrafe.cpp.
 Output stays in ignored dev-tools/local/.
 """
 
@@ -14,15 +15,25 @@ import subprocess
 import sys
 import time
 import uuid
+from collections import namedtuple
 from pathlib import Path
 
 from compose_environment import workspace_path
 
 ROOT = Path(__file__).resolve().parents[2]
 CONTAINER_ROOT = "/workspace"
-TEST_SOURCE = "dev-tools/tests/tutorial-autofps-engine.cpp"
-PLUGIN_NAME = "tutorial_autofps_test"
-COMPLETION_MARKER = "TUTORIAL AUTOFPS COMPLETE"
+# log_prefix starts every line the plugin prints; "<log_prefix> COMPLETE" ends a run.
+Suite = namedtuple("Suite", ["source", "plugin_name", "log_prefix"])
+SUITES = {
+    "autofps": Suite(
+        "dev-tools/tests/tutorial-autofps-engine.cpp", "tutorial_autofps_test", "TUTORIAL AUTOFPS"
+    ),
+    "autostrafe": Suite(
+        "dev-tools/tests/tutorial-autostrafe-engine.cpp",
+        "tutorial_autostrafe_test",
+        "TUTORIAL AUTOSTRAFE",
+    ),
+}
 MAX_WAIT_SECONDS = 120
 
 
@@ -30,9 +41,9 @@ def container_path(path):
     return CONTAINER_ROOT + "/" + path.relative_to(ROOT).as_posix()
 
 
-def build_plugin(output_dir):
+def build_plugin(output_dir, suite):
     """Compile the test plugin in the build container; exit on failure."""
-    plugin_path = output_dir / f"{PLUGIN_NAME}.so"
+    plugin_path = output_dir / f"{suite.plugin_name}.so"
     build = subprocess.run(
         [
             "docker",
@@ -49,7 +60,7 @@ def build_plugin(output_dir):
             "-fPIC",
             "-shared",
             "-DCOD4",
-            f"{CONTAINER_ROOT}/{TEST_SOURCE}",
+            f"{CONTAINER_ROOT}/{suite.source}",
             "-o",
             container_path(plugin_path),
         ],
@@ -84,7 +95,7 @@ def empty_script_callbacks(callback_path):
     callback_path.write_text(source)
 
 
-def prepare_home(home, plugin_path):
+def prepare_home(home, plugin_path, suite):
     """Create an isolated fs_homepath with a copy of the current scripts."""
     mod = home / "mods/opencj"
     mod.mkdir(parents=True)
@@ -95,7 +106,7 @@ def prepare_home(home, plugin_path):
     (home / "usermaps").symlink_to("/game/usermaps")
     (home / "steamclient.so").symlink_to("/game/steamclient.so")
     (home / "plugins").mkdir()
-    (home / f"plugins/{PLUGIN_NAME}.so").symlink_to(container_path(plugin_path))
+    (home / f"plugins/{suite.plugin_name}.so").symlink_to(container_path(plugin_path))
 
     init_path = mod / "opencj/events/init.gsc"
     # A return at the top still precaches every referenced gameplay function.
@@ -104,7 +115,7 @@ def prepare_home(home, plugin_path):
     empty_script_callbacks(mod / "maps/mp/gametypes/_callbacksetup.gsc")
 
 
-def run_server(home, map_name, binary):
+def run_server(home, map_name, binary, suite):
     """Start the throwaway server, wait for the test, remove it, return its log."""
     container_name = "opencj-" + home.name
     arguments = [
@@ -133,7 +144,7 @@ def run_server(home, map_name, binary):
     ]
     for name, value in settings:
         arguments += ["+set", name, value]
-    arguments += ["+loadplugin", PLUGIN_NAME, "+map", map_name]
+    arguments += ["+loadplugin", suite.plugin_name, "+map", map_name]
 
     log = ""
     try:
@@ -153,7 +164,7 @@ def run_server(home, map_name, binary):
                     "max_precache_entries exceeded",
                 )
             )
-            if COMPLETION_MARKER in log or failed:
+            if suite.log_prefix + " COMPLETE" in log or failed:
                 break
     finally:
         subprocess.run(["docker", "rm", "-f", container_name], capture_output=True)
@@ -167,7 +178,9 @@ def main():
         help="Engine inside this checkout; host paths and /workspace/... paths are accepted",
     )
     parser.add_argument("--map", default="mp_killhouse")
+    parser.add_argument("--suite", choices=sorted(SUITES), default="autofps")
     options = parser.parse_args()
+    suite = SUITES[options.suite]
     binary_path = options.binary
     if binary_path.startswith(CONTAINER_ROOT + "/"):
         binary_path = ROOT / binary_path.removeprefix(CONTAINER_ROOT + "/")
@@ -176,22 +189,22 @@ def main():
     except ValueError as error:
         parser.error(str(error))
 
-    home = ROOT / "dev-tools/local" / ("tutorial-autofps-" + uuid.uuid4().hex[:8])
+    home = ROOT / "dev-tools/local" / f"tutorial-{options.suite}-{uuid.uuid4().hex[:8]}"
     home.mkdir(parents=True)
-    plugin_path = build_plugin(home)
-    prepare_home(home, plugin_path)
-    log = run_server(home, options.map, binary)
+    plugin_path = build_plugin(home, suite)
+    prepare_home(home, plugin_path, suite)
+    log = run_server(home, options.map, binary, suite)
     (home / "console.log").write_text(log)
 
     for line in log.splitlines():
-        if "TUTORIAL AUTOFPS" in line:
+        if suite.log_prefix in line:
             print(line)
     print("Log: " + str(home / "console.log"))
     has_script_error = any(
         marker in log.lower()
         for marker in ("script compile error", "script runtime error")
     )
-    if f"{COMPLETION_MARKER} failures=0" not in log or has_script_error:
+    if f"{suite.log_prefix} COMPLETE failures=0" not in log or has_script_error:
         sys.exit(1)
 
 

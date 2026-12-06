@@ -1,0 +1,177 @@
+#ifndef OPENCJ_AUTOSTRAFE_HPP
+#define OPENCJ_AUTOSTRAFE_HPP
+#ifdef COD4
+#include "shared.hpp"
+
+// Tutorial autostrafe. While enabled for a client, an airborne W+A or W+D
+// command accelerates along the wish direction on the held side that leaves the
+// most horizontal speed after the engine's per-axis velocity rounding, whatever
+// the view. The view is then turned towards the angle a player would hold for
+// that wish direction: by the client itself while client turning is on (the
+// client mod holds +left and the server sets cl_yawspeed), otherwise by the
+// server through delta_angles at a bounded rate. Disabled by default;
+// tutorial.gsc enables it only while a tutorial run is played.
+
+// Which side an autostrafe command turns to, seen from above.
+enum AutoStrafeSide
+{
+    AUTOSTRAFE_NONE = 0,
+    AUTOSTRAFE_LEFT = 1,   // W+A: counterclockwise, increasing yaw
+    AUTOSTRAFE_RIGHT = -1, // W+D: clockwise, decreasing yaw
+};
+
+// Client turning: the client turns its own view every frame at cl_yawspeed
+// degrees per second (negative turns right) while the client mod holds +left.
+// A rate leaves at once with its own snapshot, sent while the command that
+// caused it is processed; it shows in the client's commands some time later,
+// about a ping, which is learned from the commands themselves: with the
+// mouse's yaw off, the view change between two commands is the client's turn
+// rate. All times are command times (the client's clock).
+static const int AUTOSTRAFE_TURN_HISTORY = 16;
+struct AutoStrafeTurnController
+{
+    // Rates in the order sent. The first is the one the client's commands show
+    // now; the others are still on their way.
+    int sentCount;
+    int sentSendTimes[AUTOSTRAFE_TURN_HISTORY];
+    float sentRates[AUTOSTRAFE_TURN_HISTORY];
+    int lastSendTime;
+    // From the command time a rate was sent at to the command time from which
+    // the client turns at it.
+    float applyDelayMs;
+    int applyDelaySamples;
+    // A sent rate never showed in the commands: the client does not turn.
+    bool unresponsive;
+    bool hasLastCommand;
+    int lastCommandTime;
+    float lastViewYawDegrees;
+    // The interval up to the last command was turned wholly at sentRates[0].
+    bool showedCurrentRate;
+    bool hasTarget;
+    int targetSide;
+    float targetYawDegrees;
+    int targetCommandTime;
+    float targetRateDegreesPerSecond;
+    // How much measured turn (ms) the target's rate stands for, up to the
+    // smoothing time: a fresh rate is the plain average of what was measured.
+    float targetRateWeightMs;
+    // The interval between the last two commands: the client's frame time.
+    int targetIntervalMs;
+    // From the first target of a side with no earlier one (takeoff) until the
+    // view first comes close to it.
+    bool handover;
+    // Whether the view has come close to this side's target yet.
+    bool tracked;
+    // Whether a large difference (a switch) is being swung away.
+    bool swinging;
+    // A client acts on a new rate only when its clock reaches the next
+    // snapshot's time, so rates take effect at slot starts: every slotMs (one
+    // server frame) at slotPhaseMs, learned from the commands. Once the phase
+    // is known, each rate is planned for one slot start (sentSlotStarts) and
+    // sent with the last command made at least slotLeadMs before it.
+    int slotMs;
+    bool hasSlotPhase;
+    float slotPhaseMs;
+    float slotLeadMs;
+    bool sentOnSlot[AUTOSTRAFE_TURN_HISTORY];
+    int sentSlotStarts[AUTOSTRAFE_TURN_HISTORY];
+    bool hasPlannedSlot;
+    int plannedSlotStart;
+    bool hasLastSlotStart;
+    int lastSlotStart;
+    int commandIntervalMs;
+};
+
+extern "C"
+{
+    // Clears a client slot: disabled, no view turning in progress.
+    void opencj_autoStrafeInitClient(int clientNum);
+
+    void opencj_autoStrafeSetEnabled(int clientNum, bool enabled);
+    bool opencj_autoStrafeIsEnabled(int clientNum);
+
+    // Forgets the view smoothing, for example after a load moved the player.
+    void opencj_autoStrafeResetView(int clientNum);
+
+    // W+A gives AUTOSTRAFE_LEFT, W+D AUTOSTRAFE_RIGHT; every other key
+    // combination, including A or D without W, gives AUTOSTRAFE_NONE.
+    int opencj_autoStrafeSide(int forwardMove, int rightMove);
+
+    // Chooses the horizontal unit wish direction on the given side of the
+    // velocity that gains the most horizontal speed in this air frame, rounding
+    // included. Among directions with that rounded result, steeringDirection
+    // (may be NULL) gets the one closest to the textbook angle
+    // acos((wishspeed - step) / speed), a quarter degree away from any direction
+    // that rounds differently where possible; the view is steered towards it.
+    // wishDirection, the direction to accelerate along, is viewWishDirection
+    // (the direction the engine computed from the view and keys) unchanged when
+    // that has the same rounded result, so the client's own prediction agrees,
+    // and steeringDirection otherwise. viewWishDirection may be NULL and must
+    // not alias wishDirection.
+    // Candidates are scored with the engine's own PM_Accelerate on playerState,
+    // whose velocity is restored before returning. Returns false, leaving wishDirection
+    // unchanged, when the side is AUTOSTRAFE_NONE, the horizontal speed is
+    // under 1 unit/s or the frame adds nothing.
+    bool opencj_autoStrafeChooseWishDirection(playerState_t *playerState, const pml_t *movementFrame,
+                                              float wishSpeed, int side,
+                                              const float *viewWishDirection,
+                                              float *wishDirection, float *steeringDirection);
+
+    // The textbook angle's offset from the velocity towards the held side, in
+    // radians: acos((wishspeed - step) / speed), the direction that adds the
+    // whole step with the least loss of angle, plus the quarter-degree rounding
+    // margin. Unlike the steering choice it changes smoothly with speed and
+    // frame time; the client-turned view follows it. Returns false under the
+    // same conditions as opencj_autoStrafeChooseWishDirection (side aside).
+    bool opencj_autoStrafeTextbookOffset(playerState_t *playerState, const pml_t *movementFrame,
+                                         float wishSpeed, float *offsetRadians);
+
+    // Called from the PM_AirMove acceleration hook for a free-flight frame.
+    // Applies the chosen acceleration and returns true when autostrafe is
+    // enabled for this client and the command is W+A or W+D; otherwise changes
+    // nothing and returns false, so the caller accelerates normally.
+    bool opencj_autoStrafeAccelerate(pmove_t *movementContext, pml_t *movementFrame,
+                                     const float *viewWishDirection, float wishSpeed);
+
+    // Called after a command has moved the player. When autostrafe chose this
+    // command's wish direction, turns the view towards the angle that gives
+    // that wish direction for the held keys: with client turning by steering
+    // cl_yawspeed, otherwise through delta_angles and viewangles.
+    void opencj_autoStrafeTurnView(playerState_t *playerState, const usercmd_t *movementCommand);
+
+    // Client turning is on while the client mod holds +left with cl_yawspeed 0
+    // (tutorial.gsc opens its start menu first). The server then never changes
+    // delta_angles. Turning it off sends nothing; the stop menu restores the
+    // player's own settings. A client whose view does not follow the rates sent
+    // falls back to the server-turned view, and IsClientTurn reports false.
+    void opencj_autoStrafeSetClientTurn(int clientNum, bool clientTurns);
+    bool opencj_autoStrafeIsClientTurn(int clientNum);
+
+    // Starts a controller for a client whose cl_yawspeed is rate, at command time
+    // nowMs, with 50 ms slots. The first new rate may be sent at once. The caller
+    // may then set slotMs to its server frame and slotLeadMs and applyDelayMs
+    // from what it knows of the client.
+    void opencj_autoStrafeStartTurnRate(AutoStrafeTurnController *controller, float rate, int nowMs);
+
+    // The cl_yawspeed for the view to follow the target. hasTarget false asks
+    // for no turning. viewYawDegrees is the view of the command made at
+    // commandTime. Returns true with *rateToSend when a
+    // new rate should be sent; after sending it, call
+    // opencj_autoStrafeMarkTurnRateSent. Sets controller->unresponsive when the
+    // client's view does not follow. nowMs is the command time the rate would
+    // be sent at (each rate leaves with its own snapshot). Pure apart from
+    // *controller.
+    bool opencj_autoStrafeUpdateTurnRate(AutoStrafeTurnController *controller, bool hasTarget,
+                                         int side, float targetYawDegrees, float viewYawDegrees,
+                                         int commandTime, int nowMs, float *rateToSend);
+    void opencj_autoStrafeMarkTurnRateSent(AutoStrafeTurnController *controller, float rate,
+                                           int nowMs);
+
+    // GSC: self setAutoStrafeEnabled(enabled), self isAutoStrafeEnabled().
+    void Gsc_AutoStrafe_SetEnabled(int clientNum);
+    void Gsc_AutoStrafe_SetClientTurn(int clientNum);
+    void Gsc_AutoStrafe_IsEnabled(int clientNum);
+}
+
+#endif
+#endif

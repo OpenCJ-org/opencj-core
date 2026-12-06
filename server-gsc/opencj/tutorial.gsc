@@ -2,8 +2,10 @@
 
 // Tutorial mode: a separate run mode for new players. While a tutorial run is
 // played, the server sets the player's com_maxfps during jumps (native code:
-// server-ext/opencj_autofps.cpp) and firing the RPG pushes the player harder
-// (native setRPGPushSpeed). Finished tutorial runs are stored with
+// server-ext/opencj_autofps.cpp), strafes for W+A and W+D in the air and turns
+// the view with it (server-ext/opencj_autostrafe.cpp; the client turns its own
+// view, see _syncClientTurn), and firing the RPG pushes
+// the player harder (native setRPGPushSpeed). Finished tutorial runs are stored with
 // playerRuns.tutorial = 1 and never count for leaderboards, record notices,
 // finish sounds or challenges.
 //
@@ -15,7 +17,8 @@ onInit()
 {
     level.tutorialSettingName = "tutorial";
     openCJ\settings::addSettingBool(level.tutorialSettingName, false,
-        "Tutorial mode: the server sets your FPS while you jump and your RPG pushes harder. " +
+        "Tutorial mode: the server sets your FPS while you jump, holding W+A or W+D in the air " +
+        "strafes for you and your RPG pushes harder. " +
         "Tutorial runs never count for " +
         "leaderboards or challenges. Switching saves your run and starts a new one. Usage: !tutorial [on/off]",
         ::_onSettingTutorial);
@@ -44,6 +47,11 @@ onPlayerConnect()
     self.tutorialAutoFPSActive = false;
     self.tutorialRestoreFPS = undefined;
     self.tutorialRestoreMaxPackets = undefined;
+    self.tutorialClientTurnPrepared = false;
+    self.tutorialClientTurnNative = false;
+    self.tutorialClientTurnRequested = undefined;
+    self.tutorialClientTurnRequestTime = 0;
+    self.tutorialClientTurnUnansweredStarts = 0;
 }
 
 onPlayerConnected()
@@ -84,13 +92,17 @@ setTutorialRun(isTutorial)
 // get a stronger push, in units per second against the aim direction, so RPG
 // jumps are easier to learn; 64 is the engine's stock push. Every change of the
 // mode goes through here, so a normal run never fires with the tutorial push,
-// not even in the frame after a switch.
+// not even in the frame after a switch. For the same reason autostrafe is set
+// here at once instead of at the next check of _syncAutoFPSLoop: off for a
+// normal run, and for a tutorial run on only while that loop has auto-FPS on.
 _setRunMode(isTutorial)
 {
     stockRPGPushSpeed = 64;
     tutorialRPGPushSpeed = 85;
 
     self.tutorialRun = isTutorial;
+    autoFPSActive = isDefined(self.tutorialAutoFPSActive) && self.tutorialAutoFPSActive;
+    self setAutoStrafeEnabled(isTutorial && autoFPSActive);
     rpgPushSpeed = stockRPGPushSpeed;
     if (isTutorial)
     {
@@ -385,6 +397,7 @@ _syncAutoFPSLoop()
         {
             self _updateTargetHeight();
         }
+        self _syncClientTurn();
         wait 0.05;
     }
 }
@@ -500,11 +513,122 @@ _nearestPointOnCheckpointEdge(position, edgeStart, edgeEnd)
     return edgeStart + vectorScale(edgeEnd - edgeStart, interpolationFactor);
 }
 
+// Client turning (_syncClientTurn) runs these console commands on the client,
+// stored in its opencj_turn_* dvars at connect. Start saves the player's own
+// m_yaw and cl_yawspeed in archived dvars, turns the mouse's yaw off and holds
+// +left, and arms opencj_turn_restore with the stop commands; stop gives the
+// values back and disarms it. Start runs opencj_turn_restore first, so a
+// repeated start never saves the turning values as the player's own, and every
+// connection runs it once, which repairs a game closed in the air. Userinfo
+// opencj_turn tells the server the state: 2 turning, 1 not.
+_clientTurnIdleCommand()
+{
+    return "setu opencj_turn 1";
+}
+
+_clientTurnStopCommand()
+{
+    return "-left; " +
+        "setfromdvar m_yaw opencj_turn_saved_m_yaw; " +
+        "setfromdvar cl_yawspeed opencj_turn_saved_cl_yawspeed; " +
+        "setfromdvar opencj_turn_restore opencj_turn_idle; " +
+        "setu opencj_turn 1";
+}
+
+_clientTurnStartCommand()
+{
+    return "vstr opencj_turn_restore; " +
+        "seta opencj_turn_saved_m_yaw 0; " +
+        "setfromdvar opencj_turn_saved_m_yaw m_yaw; " +
+        "seta opencj_turn_saved_cl_yawspeed 0; " +
+        "setfromdvar opencj_turn_saved_cl_yawspeed cl_yawspeed; " +
+        "seta opencj_turn_restore 0; " +
+        "setfromdvar opencj_turn_restore opencj_turn_stop; " +
+        "set m_yaw 0; " +
+        "set cl_yawspeed 0; " +
+        "+left; " +
+        "setu opencj_turn 2";
+}
+
+// Client turning: from takeoff to landing in a tutorial run the client turns
+// its own view, holding +left at the cl_yawspeed the native side sets, with the
+// mouse's yaw off (see the commands above). The view then turns smoothly
+// instead of in snapshot steps, and the mouse cannot fight it. The commands go
+// through the client command menu; an openMenu can be replaced by another one in
+// the same frame or wait behind an open menu, so a request is sent again until
+// userinfo opencj_turn reports the state. A client that never answers a start
+// keeps the server-turned view.
+_syncClientTurn()
+{
+    if (isDefined(self.clientInitPending) && self.clientInitPending)
+    {
+        return;
+    }
+    if (!self.tutorialClientTurnPrepared)
+    {
+        self setClientCvar("opencj_turn_idle", _clientTurnIdleCommand());
+        self setClientCvar("opencj_turn_stop", _clientTurnStopCommand());
+        self setClientCvar("opencj_turn_start", _clientTurnStartCommand());
+        self execClientCmd("vstr opencj_turn_restore");
+        self.tutorialClientTurnPrepared = true;
+        return;
+    }
+    reported = self getUserInfo("opencj_turn");
+    turning = isDefined(reported) && reported == "2";
+    wanted = self.tutorialAutoFPSActive && self isAutoStrafeEnabled() &&
+             self.sessionState == "playing" && !self isOnGround();
+    if (turning)
+    {
+        self.tutorialClientTurnUnansweredStarts = 0;
+    }
+    if (wanted && turning && !self.tutorialClientTurnNative)
+    {
+        // The start commands have set cl_yawspeed 0 and hold +left.
+        self setAutoStrafeClientTurn(true);
+        self.tutorialClientTurnNative = true;
+    }
+    if (!wanted && self.tutorialClientTurnNative)
+    {
+        self setAutoStrafeClientTurn(false);
+        self.tutorialClientTurnNative = false;
+        // Stops the turn at once; the stop commands then give the player's value back.
+        self setClientCvar("cl_yawspeed", 0);
+    }
+    if (wanted == turning)
+    {
+        self.tutorialClientTurnRequested = undefined;
+        return;
+    }
+    maxUnansweredStarts = 5;
+    if (wanted && self.tutorialClientTurnUnansweredStarts >= maxUnansweredStarts)
+    {
+        return;
+    }
+    retryMs = 300;
+    if (isDefined(self.tutorialClientTurnRequested) && self.tutorialClientTurnRequested == wanted &&
+        getTime() - self.tutorialClientTurnRequestTime < retryMs)
+    {
+        return;
+    }
+    self.tutorialClientTurnRequested = wanted;
+    self.tutorialClientTurnRequestTime = getTime();
+    if (wanted)
+    {
+        self.tutorialClientTurnUnansweredStarts++;
+        self execClientCmd("vstr opencj_turn_start");
+    }
+    else
+    {
+        self execClientCmd("vstr opencj_turn_restore");
+    }
+}
+
 _startAutoFPS()
 {
     // Remember the player's own FPS before the server starts changing it.
     self.tutorialRestoreFPS = intOrUndefined(self getUserInfo("com_maxfps"));
     self setAutoFPSEnabled(true);
+    self setAutoStrafeEnabled(true);
     self.tutorialAutoFPSActive = true;
 
     // More packets per second let the server see strafe switches sooner, so FPS
@@ -521,6 +645,7 @@ _startAutoFPS()
 _stopAutoFPS()
 {
     self setAutoFPSEnabled(false);
+    self setAutoStrafeEnabled(false);
     self.tutorialAutoFPSActive = false;
     if (isDefined(self.tutorialRestoreFPS))
     {
