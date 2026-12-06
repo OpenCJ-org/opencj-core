@@ -61,7 +61,14 @@ bounce" research shows that patching out this clear allows it).
   plus the FPS bonus; 333 during the rise after a capped bounce adds the most.
   Higher requires something after the clamp, such as the RPG push.
 - Oblique approaches: only the horizontal speed into the face feeds the new
-  vertical speed; speed along the face is scaled with the rest. Moving almost
+  vertical speed; speed along the face is scaled with the rest, by
+  `|v| / |(vx, vy, newZ)|`. On a steep face `newZ` grows several times faster
+  than the speed into the face, so extra speed into it shrinks the speed
+  along it, while the vertical gain it buys is cut by the height cap. When
+  speed along the face carries the route on, keep the speed into it low at
+  contact and turn the strafe along the face at or after contact (engine
+  replay, a 72-degree face: 550 units/s along the face against 420 after
+  holding 333 toward a checkpoint beyond it). Moving almost
   parallel to the face turns the redirect into a horizontal boost: sliding,
   below.
 

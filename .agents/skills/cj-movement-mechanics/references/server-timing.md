@@ -177,7 +177,12 @@ per second between snapshots, while the textbook angle
 test, held strafe: its turn rate changes by 2 degrees per second from one
 snapshot to the next at 333 FPS and 9 at 125, the choice's by 36 and 234). Its own turn rate is not the velocity's: rounding at 333 FPS turns
 the velocity far slower than `step * sin(angle) / (speed * frametime)`, so
-measure the turn instead.
+measure the turn instead. A frame-rate change alters that turn at once (at
+250 FPS rounding can turn the velocity several times slower than at 333), so
+a rate averaged over 150 ms lags every FPS change and the view runs ahead;
+re-measure from the last few commands after a frame-time change, and let a
+view that is ahead slow down rather than stop, since a stop and restart reads
+as a jerk.
 A client-turned view should follow the textbook angle (the server still
 accelerates along the fastest direction when the view's is not among them),
 leave differences under half a degree alone and correct small ones slowly,
