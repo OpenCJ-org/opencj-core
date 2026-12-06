@@ -315,10 +315,19 @@ static void checkFlightDistanceChoices()
     check(chosen == 250, "without a checkpoint the 48 ms speed lead of 250 decides", chosen);
 
     float target[3];
-    targetAhead(rising, 3000, 0, target);
+    targetAhead(rising, 1500, 0, target);
     controller = AutoFpsController();
     chosen = updateController(controller, rising, command, 1000, 0, target);
     check(chosen == 333, "a long flight to the checkpoint's height prefers 333's air time", chosen);
+
+    // 3000 units away the 2.4 s flight cannot get there even strafing at 400
+    // units/s per second: only a bounce or another surface can, and speed
+    // toward the checkpoint is no goal (it fed speed into the bounce face
+    // before the jump into mp_mystic_v3's hard route, demo tutorialmysticv3).
+    targetAhead(rising, 3000, 0, target);
+    controller = AutoFpsController();
+    chosen = updateController(controller, rising, command, 1000, 0, target);
+    check(chosen == 250, "a checkpoint out of reach in free flight leaves the speed choice", chosen);
 
     // A checkpoint above even 333's peak gives no flight to compare: the
     // speed lead decides, as before a bounce whose landing is out of reach.

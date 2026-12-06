@@ -70,8 +70,15 @@ Implemented in `server-ext/opencj_autofps.cpp`:
   angle relative to velocity. A stationary mouse is distinguished from a mouse
   following the turning velocity. Near-ties use a 0.5 units/s advantage threshold;
   without movement keys the choice is 250.
-- With a next checkpoint more than 32 units away, each candidate's speed is
-  measured toward its nearest point instead of in any direction. While the
+- With a next checkpoint more than 32 units away that free flight could reach
+  (the 333 flight to its height, gaining speed at up to 400 units/s per
+  second, covers the horizontal distance), each candidate's speed is
+  measured toward its nearest point instead of in any direction. A checkpoint
+  only a bounce or another surface reaches leaves the plain speed comparison:
+  before the bounce into `mp_mystic_v3`'s hard route, comparing speed toward
+  it held 333 for 1.2 s, which added speed into the bounce face that the
+  height cap discards and left the bounce with about 420 units/s along the
+  face instead of 550 (engine replay of demo `tutorialmysticv3`, 2026-12-06). While the
   flight still reaches that point's height, the candidates compare the ground
   they cover before falling back to it: the speed after 48 ms held for the
   flight, plus the best candidate's gain kept up for it. 333's weaker gravity
@@ -133,8 +140,9 @@ is on, `cl_maxpackets` is raised to 100 for clients that report their value,
 then restored afterwards.
 
 Limits: this predicts free flight with recent input, not future key changes,
-collision contacts or bounce timing. Before a bounce the checkpoint's height is
-usually out of reach, so the comparison there is speed toward the checkpoint. Checkpoint arrival still approximates a
+collision contacts or bounce timing. Before a bounce it does not know where the
+bounce face is, so it compares plain speed there and cannot favour speed along
+the face over speed into it. Checkpoint arrival still approximates a
 straight approach. Prediction is bounded and cannot remove arbitrary network
 jitter or long latency. Synthetic controller and full-engine checks do not prove
 that a real client applies every switch at the intended moment.
@@ -173,11 +181,20 @@ chooses the FPS, with no setting of its own.
   averaged over up to 150 ms because the rounded velocity moves it by about
   0.1 degrees per command; a new side starts from the last side's rate,
   mirrored, and a side with nothing to start from sends its first rate only
-  after 24 ms of measured turn. Within one strafe a
+  after 24 ms of measured turn. When the client's frame time changes (an
+  AutoFPS change), the velocity's turn rate changes at once, by several
+  times between 333 and 250 through rounding, so the measured rate then
+  counts only the last 24 ms of history. Within one strafe a
   difference under half a degree is left alone, a larger one is turned away
   with a 300 ms time constant, and from about two degrees on with 100 ms (at
-  most 400 degrees per second); the view never turns back against the held
-  keys: a view ahead waits for the target. A client acts on a new `cl_yawspeed` only when its clock
+  most 600 degrees per second, so a switch takes about 0.15 s); the view
+  never turns back against the held keys. Once a strafe's view has come
+  within 5 degrees of the target, a view ahead slows down to 30% of the
+  target's rate instead of stopping, since a stop and restart reads as a
+  jerk; before that (a switch that overshot) it stops until the target
+  catches up. At takeoff the mouse keeps turning the view until client
+  turning starts: a view up to 15 degrees ahead waits for the target there,
+  and one further ahead turns back at most 60 degrees per second. A client acts on a new `cl_yawspeed` only when its clock
   reaches the next snapshot time, so rates take effect every 50 ms at a fixed
   phase (every change in the demos `mismatch` and `mismatch2` did). The
   server learns that phase and how long before a snapshot time a rate must be
@@ -196,7 +213,10 @@ chooses the FPS, with no setting of its own.
   whose view does not follow the rates for half a second), the server turns
   the view through `delta_angles`: it follows the strafe's smooth turn and
   corrects the rest with a 40 ms time constant, at most 150 degrees per
-  second, so switching sides turns the camera over a few snapshots. There the
+  second, so switching sides turns the camera over a few snapshots. It
+  corrects leads of up to 2 degrees both ways, which keeps the client's
+  prediction in step; a view further ahead in the held direction waits as
+  above, and beyond 15 degrees turns back at most 60 degrees per second. There the
   mouse still adds to the view.
 - AutoFPS predicts autostrafe's choice for W+A and W+D, so the FPS it picks
   fits the strafe that actually happens.
@@ -227,11 +247,13 @@ degrees of the target, a switch does not overshoot, and the rate changes by
 under 10 degrees per second beyond easing towards the target's. The very
 first strafe after joining also learns the client's delays and can be up to
 about 11 degrees off. At 40 ms of jitter, close to a whole snapshot interval,
-3 in 4 runs do as well; the worst overshoots a switch by about 11 degrees
-and settles 28 off. The handover at takeoff (the
+3 in 4 runs do as well; the worst overshoots a switch by about 25 degrees (a
+600 degrees per second rate landing a snapshot late) and settles 26 off. The handover at takeoff (the
 server turns the view through `delta_angles` until the client reports
-`opencj_turn` 2, about 100-200 ms) still shows snapshot steps and a short
-pause. Client turning
+`opencj_turn` 2, about 100-200 ms) still shows snapshot steps. Before
+2026-12-06 that handover turned the view back to the target, a visible jerk
+at every takeoff, and the view stopped mid-strafe after each AutoFPS change
+while the 150 ms rate average caught up (demo `tutorialmysticv3`). Client turning
 also lets the client's own prediction see the server's view. Opening the
 client command menu in the air and `+left` from the console are not yet
 checked with a real client. The server-turned fallback moves the camera in

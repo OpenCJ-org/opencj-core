@@ -55,6 +55,13 @@ struct AutoStrafeTurnController
     // How much measured turn (ms) the target's rate stands for, up to the
     // smoothing time: a fresh rate is the plain average of what was measured.
     float targetRateWeightMs;
+    // The interval between the last two commands: the client's frame time.
+    int targetIntervalMs;
+    // From the first target of a side with no earlier one (takeoff) until the
+    // view first comes close to it.
+    bool handover;
+    // Whether the view has come close to this side's target yet.
+    bool tracked;
     // A client acts on a new rate only when its clock reaches the next
     // snapshot's time, so rates take effect at slot starts: every slotMs (one
     // server frame) at slotPhaseMs, learned from the commands. Once the phase
