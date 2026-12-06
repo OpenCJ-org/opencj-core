@@ -315,6 +315,33 @@ static double flightTimeToTargetHeight(const playerState_t *playerState, const f
     return horizon + remaining;
 }
 
+// Horizontal acceleration a strafe can plausibly keep up (333 gains up to about
+// 330 units/s per second), for the reachability bound below.
+static const double MAX_STRAFE_ACCELERATION = 400.0;
+
+// True when the player could reach the target horizontally before falling
+// below its height, flying the longer 333 flight and gaining speed as fast as
+// strafing can. Otherwise only a bounce or another surface gets there, and
+// speed toward the target is the wrong goal: before the bounce into
+// mp_mystic_v3's hard route it held 333 for 1.2 s, adding speed into the
+// bounce face that the height cap discards, and left the bounce with 420
+// units/s along the face where comparing plain speed left 550 (engine
+// replay of demo tutorialmysticv3, 2026-12-06).
+static bool canReachTargetInFlight(const playerState_t *playerState, const float *target,
+                                   double flightTimeAt333)
+{
+    double distance = hypot(double(target[0] - playerState->origin[0]),
+                            double(target[1] - playerState->origin[1]));
+    if (distance < TARGET_REACHED_DISTANCE_UNITS)
+    {
+        return true;
+    }
+    double speed = hypot(double(playerState->velocity[0]), double(playerState->velocity[1]));
+    double reach = speed * flightTimeAt333 +
+                   0.5 * MAX_STRAFE_ACCELERATION * flightTimeAt333 * flightTimeAt333;
+    return reach >= distance;
+}
+
 static SpeedComparison compareFrameRates(const playerState_t *playerState,
                                           const usercmd_t *movementCommand,
                                           AutoFpsSteering steering,
@@ -328,6 +355,12 @@ static SpeedComparison compareFrameRates(const playerState_t *playerState,
             fmax(0.0, flightTimeToTargetHeight(playerState, target, EFFECTIVE_GRAVITY_AT_333));
         comparison.flightTimeAt250 =
             fmax(0.0, flightTimeToTargetHeight(playerState, target, EFFECTIVE_GRAVITY_AT_250));
+        if (!canReachTargetInFlight(playerState, target, comparison.flightTimeAt333))
+        {
+            target = NULL;
+            comparison.flightTimeAt333 = 0;
+            comparison.flightTimeAt250 = 0;
+        }
     }
     comparison.hasMovement = movementCommand->forwardmove != 0 || movementCommand->rightmove != 0;
     bool validState = isfinite(playerState->velocity[0]) &&

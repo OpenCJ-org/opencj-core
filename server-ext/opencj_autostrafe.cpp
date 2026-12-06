@@ -94,6 +94,18 @@ static const float MAX_VIEW_CORRECTION_DEGREES_PER_SECOND = 150.0f;
 // through the limited correction instead.
 static const float MAX_FOLLOWED_TARGET_TURN_DEGREES_PER_SECOND = 90.0f;
 
+// A view ahead of the target in the held direction (the mouse kept turning
+// after takeoff until client turning locked it) waits for the target instead
+// of turning back, when it is at most this far ahead. Turning it back made a
+// visible jerk at every takeoff (demo tutorialmysticv3, 2026-12-06). Further
+// ahead, it turns back at most this fast. The server-turned view still
+// corrects leads up to MAX_CORRECTED_LEAD_DEGREES both ways: the steering
+// choice moves by a degree or so from command to command, and following it
+// keeps the client's own prediction in step with the server.
+static const float MAX_WAITED_LEAD_DEGREES = 15.0f;
+static const float MAX_CORRECTED_LEAD_DEGREES = 2.0f;
+static const float MAX_BACK_TURN_DEGREES_PER_SECOND = 60.0f;
+
 // Client turning. A rate leaves with a snapshot sent while the command that
 // caused it is processed, and the client turns at it from some later command
 // on: the first at or after the client's clock reaches the next snapshot time,
@@ -138,9 +150,13 @@ static const int UNRESPONSIVE_AFTER_MS = 500;
 // a slot later than planned still stops short of the target instead of
 // turning past it and back.
 static const float CLIENT_TURN_TIME_CONSTANT_SECONDS = 0.10f;
-// A switch from W+A to W+D moves the target by 20-50 degrees; at most this
-// rate takes about a tenth of a second for it.
-static const float MAX_CLIENT_TURN_DEGREES_PER_SECOND = 400.0f;
+// A switch from W+A to W+D moves the target by 20-60 degrees. The time
+// constant above sets how fast it swings (half the rest per snapshot); this
+// cap only limits the first snapshot of a large swing. At 400 degrees per
+// second a switch took about a quarter second, which felt slow (2026-12-06);
+// players' own switches reach 1500. At 800 a client whose rates arrive up to
+// 40 ms late at random overshot a switch by 28 degrees in the simulation.
+static const float MAX_CLIENT_TURN_DEGREES_PER_SECOND = 600.0f;
 // The target's turn rate is the smoothed change between commands; a faster
 // change is a jump (a side switch or a wall), which the correction handles
 // instead. The velocity's direction is rounded with it every command, which
@@ -166,6 +182,23 @@ static const float MIN_MEASURED_TARGET_RATE_MS = 24.0f;
 static const float CLIENT_TURN_DEAD_BAND_DEGREES = 0.5f;
 static const float CLIENT_TURN_GENTLE_RANGE_DEGREES = 1.0f;
 static const float CLIENT_TURN_GENTLE_TIME_CONSTANT_SECONDS = 0.30f;
+// The velocity's own turn rate changes at once when the frame rate does
+// (rounding: at 250 FPS it can turn several times slower than at 333). The
+// target's measured rate then counts only this much of its history, so it
+// follows within a few commands instead of over the whole smoothing time;
+// averaged over 150 ms, the view ran several degrees ahead after each AutoFPS
+// change and stopped until the target caught up (demo tutorialmysticv3).
+static const float FRAME_CHANGE_TARGET_RATE_WEIGHT_MS = 24.0f;
+// Once a strafe's view has come within TRACKED_DEGREES of the target, a view
+// ahead of it slows down to this share of the target's turn rate but does not
+// stop: a stop and restart read as a jerk. Before that (a switch that
+// overshot) it stops until the target catches up, so the lead does not grow:
+// slowing down there let a switch overshoot 25 degrees with rates arriving up
+// to 40 ms late at random (simulation).
+static const float MIN_AHEAD_TURN_RATE_SHARE = 0.3f;
+static const float TRACKED_DEGREES = 5.0f;
+// The takeoff handover ends once the view is this close to the target.
+static const float HANDOVER_DONE_DEGREES = 2.0f;
 // Until the client's snapshot phase is known, one rate (and snapshot) per
 // 50 ms at most, so that each change can be seen on its own; none for
 // differences too small to see.
@@ -588,7 +621,16 @@ static float viewTurnDegrees(const AutoStrafeClient &state, int side, float targ
     float correctionDegrees = remainingDegrees * correctionShare;
     float maxCorrectionDegrees = MAX_VIEW_CORRECTION_DEGREES_PER_SECOND * frameMs * 0.001f;
     correctionDegrees = fmaxf(-maxCorrectionDegrees, fminf(maxCorrectionDegrees, correctionDegrees));
-    return followedDegrees + correctionDegrees;
+    float turnDegrees = followedDegrees + correctionDegrees;
+    float leadDegrees = -wrapDegrees(targetYawDegrees - viewYawDegrees) * side;
+    if (turnDegrees * side < 0 && leadDegrees > MAX_CORRECTED_LEAD_DEGREES)
+    {
+        float maxBackDegrees = leadDegrees > MAX_WAITED_LEAD_DEGREES
+                                   ? MAX_BACK_TURN_DEGREES_PER_SECOND * frameMs * 0.001f
+                                   : 0.0f;
+        turnDegrees = copysignf(fminf(fabsf(turnDegrees), maxBackDegrees), turnDegrees);
+    }
+    return turnDegrees;
 }
 
 // The view yaw for the keys to point along the steering choice, after the
@@ -977,7 +1019,17 @@ extern "C" bool opencj_autoStrafeUpdateTurnRate(AutoStrafeTurnController *contro
                          commandTime > controller->targetCommandTime;
         if (continues)
         {
-            float elapsedMs = float(commandTime - controller->targetCommandTime);
+            int intervalMs = commandTime - controller->targetCommandTime;
+            if (controller->targetIntervalMs > 0 && intervalMs != controller->targetIntervalMs &&
+                intervalMs <= MAX_OBSERVED_COMMAND_INTERVAL_MS &&
+                controller->targetIntervalMs <= MAX_OBSERVED_COMMAND_INTERVAL_MS)
+            {
+                // A new frame rate: the target's turn rate changes with it.
+                controller->targetRateWeightMs =
+                    fminf(controller->targetRateWeightMs, FRAME_CHANGE_TARGET_RATE_WEIGHT_MS);
+            }
+            controller->targetIntervalMs = intervalMs;
+            float elapsedMs = float(intervalMs);
             float targetRate = wrapDegrees(targetYawDegrees - controller->targetYawDegrees) /
                                (elapsedMs * 0.001f);
             if (fabsf(targetRate) <= MAX_TRACKED_TARGET_RATE_DEGREES_PER_SECOND)
@@ -998,11 +1050,17 @@ extern "C" bool opencj_autoStrafeUpdateTurnRate(AutoStrafeTurnController *contro
             controller->targetRateDegreesPerSecond =
                 side * fabsf(controller->targetRateDegreesPerSecond);
             controller->targetRateWeightMs = MIRRORED_TARGET_RATE_WEIGHT_MS;
+            controller->targetIntervalMs = 0;
+            controller->handover = false;
+            controller->tracked = false;
         }
         else
         {
             controller->targetRateDegreesPerSecond = 0;
             controller->targetRateWeightMs = 0;
+            controller->targetIntervalMs = 0;
+            controller->handover = true;
+            controller->tracked = false;
         }
         measuringTarget = controller->targetRateWeightMs < MIN_MEASURED_TARGET_RATE_MS;
         controller->hasTarget = true;
@@ -1035,11 +1093,33 @@ extern "C" bool opencj_autoStrafeUpdateTurnRate(AutoStrafeTurnController *contro
         desiredRate = controller->targetRateDegreesPerSecond + correctionRate;
         desiredRate = fmaxf(-MAX_CLIENT_TURN_DEGREES_PER_SECOND,
                             fminf(MAX_CLIENT_TURN_DEGREES_PER_SECOND, desiredRate));
-        if (continues && desiredRate * side < 0)
+        if (continues)
         {
-            // A held strafe turns one way: a view ahead waits for the target
-            // instead of turning back.
-            desiredRate = 0;
+            // A held strafe turns one way: a view ahead slows down for the
+            // target instead of stopping or turning back.
+            float leadDegrees = -remainingDegrees * side;
+            float slowestRate = MIN_AHEAD_TURN_RATE_SHARE * controller->targetRateDegreesPerSecond;
+            if (slowestRate * side < 0 || !controller->tracked)
+            {
+                slowestRate = 0;
+            }
+            if (desiredRate * side < slowestRate * side)
+            {
+                desiredRate = slowestRate;
+            }
+            if (controller->handover && leadDegrees > MAX_WAITED_LEAD_DEGREES)
+            {
+                // Far ahead at takeoff: turn back, gently.
+                desiredRate = -side * MAX_BACK_TURN_DEGREES_PER_SECOND;
+            }
+            if (fabsf(remainingDegrees) < HANDOVER_DONE_DEGREES)
+            {
+                controller->handover = false;
+            }
+            if (fabsf(remainingDegrees) < TRACKED_DEGREES)
+            {
+                controller->tracked = true;
+            }
         }
     }
     else

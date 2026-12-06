@@ -595,7 +595,18 @@ struct TurnSimulation
     int sends;
     bool unresponsive;
     float applyDelayMs;
+    // In the first strafe: frames turned against the held side, the fastest
+    // such turn, and frames without turning once the view had started to turn.
+    int firstReversedFrames;
+    float largestBackRate;
+    int firstStoppedFrames;
+    float errorBeforeSwitch;
 };
+
+// A first strafe whose turn slows from 80 to 15 degrees per second when the
+// frame rate changes (rounding at 250 FPS turns the velocity slower than at
+// 333), as an AutoFPS change does; 0 keeps the plain 50 degrees per second.
+static int s_targetRateDropMs = 0;
 
 // A held W+A turning 50 degrees per second, then W+D from 40 degrees lower
 // turning back at 40 per second.
@@ -604,6 +615,11 @@ static float simulatedTarget(int timeMs, int *side)
     if (timeMs < 1000)
     {
         *side = AUTOSTRAFE_LEFT;
+        if (s_targetRateDropMs > 0)
+        {
+            float before = 0.08f * fminf(float(timeMs), float(s_targetRateDropMs));
+            return 30.0f + before + 0.015f * fmaxf(0.0f, float(timeMs - s_targetRateDropMs));
+        }
         return 30.0f + 0.05f * timeMs;
     }
     *side = AUTOSTRAFE_RIGHT;
@@ -627,9 +643,16 @@ static float targetRoundingNoise(int commandTime)
 // varying from rate to rate, as network jitter does. The client acts on it
 // only when its clock reaches the next snapshot time, every 50 ms at a fixed
 // phase (demos "mismatch" and "mismatch2").
+// startViewOffset starts the view that far from the target (positive: ahead
+// in the held direction, as when the mouse kept turning after takeoff).
+// frameChangeMs switches the client's frame time (3 <-> 4 ms) then, together
+// with the target's slower turn (s_targetRateDropMs).
 static TurnSimulation simulateClientTurn(int pingMs, int frameMs, int lateApplyMs,
-                                         int jitterMs = 0)
+                                         int jitterMs = 0, float startViewOffset = 0,
+                                         int frameChangeMs = 0)
 {
+    s_targetRateDropMs = frameChangeMs;
+    int changedFrameMs = frameMs == 3 ? 4 : 3;
     const int durationMs = 2000;
     const int maxDeliveries = 256;
     const int maxCommands = 1024;
@@ -650,7 +673,10 @@ static TurnSimulation simulateClientTurn(int pingMs, int frameMs, int lateApplyM
     int commandCount = 0;
     int nextCommand = 0;
     float clientRate = 0;
-    float view = 30.0f;
+    float view = 30.0f + startViewOffset;
+    int frameStart = 0;
+    int frameEnd = frameMs;
+    bool firstTurnStarted = false;
     bool hasSettledRate = false;
     float firstSettledRate = 0;
     float lastSettledRate = 0;
@@ -659,18 +685,24 @@ static TurnSimulation simulateClientTurn(int pingMs, int frameMs, int lateApplyM
     for (int timeMs = 1; timeMs < durationMs + pingMs + 2 * SNAPSHOT_MS; ++timeMs)
     {
         // A client frame turns at the rate set when it starts; each command is one frame.
-        bool frameStarts = (timeMs - 1) % frameMs == 0;
+        bool frameStarts = timeMs - 1 == frameStart;
         while (frameStarts && nextDelivery < deliveryCount && deliveryTimes[nextDelivery] <= timeMs)
         {
             clientRate = deliveryRates[nextDelivery++];
         }
         view += clientRate * 0.001f;
-        if (timeMs < durationMs && timeMs % frameMs == 0 && commandCount < maxCommands)
+        if (timeMs == frameEnd)
         {
-            commandTimes[commandCount] = timeMs;
-            // Commands carry angles in 65536ths of a turn.
-            commandViews[commandCount] = roundf(view * 65536.0f / 360.0f) * 360.0f / 65536.0f;
-            ++commandCount;
+            if (timeMs < durationMs && commandCount < maxCommands)
+            {
+                commandTimes[commandCount] = timeMs;
+                // Commands carry angles in 65536ths of a turn.
+                commandViews[commandCount] = roundf(view * 65536.0f / 360.0f) * 360.0f / 65536.0f;
+                ++commandCount;
+            }
+            frameStart = timeMs;
+            frameEnd = timeMs + (frameChangeMs > 0 && timeMs >= frameChangeMs ? changedFrameMs
+                                                                              : frameMs);
         }
         // The server reads a command when its own clock is a ping past the
         // command's time, which is half a ping past the client's clock.
@@ -713,6 +745,17 @@ static TurnSimulation simulateClientTurn(int pingMs, int frameMs, int lateApplyM
         }
         int side = 0;
         float error = wrapDegrees(view - simulatedTarget(timeMs, &side));
+        if (timeMs < 1000)
+        {
+            if (clientRate * side < 0)
+            {
+                ++result.firstReversedFrames;
+                result.largestBackRate = fmaxf(result.largestBackRate, fabsf(clientRate));
+            }
+            firstTurnStarted = firstTurnStarted || clientRate * side > 0;
+            result.firstStoppedFrames += firstTurnStarted && clientRate == 0;
+            result.errorBeforeSwitch = fabsf(error);
+        }
         // No turn can start before a change has gone to the server and back.
         int settleMs = pingMs + (lateApplyMs > 0 ? lateApplyMs : 0) + 300;
         bool settled = (timeMs >= settleMs && timeMs < 1000) || timeMs >= 1000 + settleMs;
@@ -747,6 +790,7 @@ static TurnSimulation simulateClientTurn(int pingMs, int frameMs, int lateApplyM
     }
     result.unresponsive = controller.unresponsive;
     result.applyDelayMs = controller.applyDelayMs;
+    s_targetRateDropMs = 0;
     return result;
 }
 
@@ -855,14 +899,67 @@ static void checkClientTurnTracking()
           fmaxf(fmaxf(largestSettledError[1], largestFirstError[1]), largestOvershoot[1]));
     // At 40 ms of jitter, close to a whole snapshot interval, a rate often
     // lands a snapshot off; one run in 40 settles 28 degrees off (2026-12-04).
-    check(largestOvershoot[2] < 16.0f && largestSettledError[2] < 30.0f,
+    // A switch rate landing a whole snapshot late turns up to 600 degrees per
+    // second for 50 ms too long: one run in 40 overshoots by 25 (2026-12-06,
+    // after switches were made faster on request).
+    check(largestOvershoot[2] < 30.0f && largestSettledError[2] < 30.0f,
           "with 40 ms of jitter a client-turned view stays in reach of the target",
           fmaxf(largestSettledError[2], largestOvershoot[2]));
     check(reversedFrames == 0, "within a strafe the client view never turns back", reversedFrames);
-    check(largestRate <= 400.0f, "client turning never asks for more than 400 degrees per second",
+    check(largestRate <= 600.0f, "client turning never asks for more than 600 degrees per second",
           largestRate);
     check(mostSends <= 2 * 40 + 2, "client turning sends at most one rate per 25 ms", mostSends);
     check(!anyUnresponsive, "a turning client is never taken for one that does not turn", 0);
+}
+
+// The user's complaints (demo tutorialmysticv3, 2026-12-06): the view jerked
+// at takeoff and stopped for a moment after AutoFPS changes. At takeoff the
+// mouse has often turned the view past the target before client turning
+// locks it; within a strafe the target's turn rate drops when the frame rate
+// changes.
+static void checkClientTurnTransitions()
+{
+    const int pings[] = {0, 50, 100, 150};
+    const int lateApplications[] = {-40, 0, 60};
+    const int jitters[] = {0, 20};
+    int stoppedFrames = 0;
+    int smallLeadReversals = 0;
+    float largestBackRate = 0;
+    float largestLeadError = 0;
+    int runs = 0;
+    for (int pingMs : pings)
+    {
+        for (int lateApplyMs : lateApplications)
+        {
+            for (int jitterMs : jitters)
+            {
+                TurnSimulation change = simulateClientTurn(pingMs, 3, lateApplyMs, jitterMs, 0, 500);
+                TurnSimulation ahead = simulateClientTurn(pingMs, 3, lateApplyMs, jitterMs, 8);
+                TurnSimulation farAhead = simulateClientTurn(pingMs, 3, lateApplyMs, jitterMs, 25);
+                Plugin_Printf("TUTORIAL AUTOSTRAFE transition ping=%d late=%d jitter=%d "
+                              "frame_change_stops=%d ahead8_back=%d ahead25_back_rate=%.0f "
+                              "ahead25_error=%.1f change_error=%.1f\n",
+                              pingMs, lateApplyMs, jitterMs, change.firstStoppedFrames,
+                              ahead.firstReversedFrames, farAhead.largestBackRate,
+                              farAhead.errorBeforeSwitch, change.errorBeforeSwitch);
+                stoppedFrames += change.firstStoppedFrames;
+                smallLeadReversals += ahead.firstReversedFrames;
+                largestBackRate = fmaxf(largestBackRate, farAhead.largestBackRate);
+                largestLeadError = fmaxf(largestLeadError, farAhead.errorBeforeSwitch);
+                ++runs;
+            }
+        }
+    }
+    check(stoppedFrames == 0,
+          "after a frame-rate change slows the target, the view slows down without stopping",
+          stoppedFrames);
+    check(smallLeadReversals == 0,
+          "a view up to 15 degrees ahead at takeoff waits for the target instead of turning back",
+          smallLeadReversals);
+    check(largestBackRate <= 60.0f && largestLeadError < 5.0f,
+          "a view 25 degrees ahead at takeoff turns back at most 60 degrees per second and "
+          "reaches the target within the strafe",
+          fmaxf(largestBackRate, largestLeadError));
 }
 
 static float fullMovementSpeed(const playerState_t &start, int side, int frameRate,
@@ -1015,6 +1112,7 @@ static void runTests()
         checkClientTurnKeepsDeltaAngles();
         checkClientTurnTargetIsSmooth();
         checkClientTurnTracking();
+        checkClientTurnTransitions();
         checkUnresponsiveClient();
         checkCost();
     }
