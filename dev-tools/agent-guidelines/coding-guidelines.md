@@ -453,6 +453,60 @@ not authorize redefining those rules or adding a blanket anti-cheat system.
 Keep the review proportionate to the feature and its realistic interactions,
 rather than expanding every edit into an unlimited search for exploits.
 
+### R15. Change player state only inside the game frame
+
+Client commands (chat `!commands`, menu responses, `spawn`, `spectate` and
+other `ClientCommand` callbacks) run while the engine handles a packet,
+between game frames. There the shared animation globals (`bgs`) are unset:
+`G_RunFrame` sets them before script threads run, and every `ClientThink`
+clears them again. Anything in that context that runs the player's movement
+code dereferences them and crashes the server. That includes
+`setOriginAndAngles`, `stopDemo` (which teleports the player back), spawning
+and other teleports. It crashes only for real clients, whose last command
+trails the server's time; test clients usually skip the path (R16).
+
+- A command callback that moves, spawns, teleports, starts or stops a demo, or
+  otherwise changes a player's movement state must not do it directly. Queue
+  the work and run it from a script thread inside a later server frame
+  (`wait 0.05`), as core does for `spawn` and `spectate`
+  (`events/playercommand.gsc`). Do not assume `waittillframeend` leaves the
+  command's context unless that has been verified.
+- When one player can send several such commands quickly, run them in the
+  order received, one per frame, so a later command sees the result of the
+  earlier one. Do not start a parallel thread per command.
+- Native code that runs player movement or animation outside `ClientThink`
+  must set `bgs` itself and restore it afterwards (as the demo pose code in
+  `server-ext/opencj_demo.cpp` does), and must not assume a caller did.
+- Say in a comment near the deferral why it is there; it looks redundant and
+  will otherwise be removed.
+
+### R16. Make test clients behave like the real clients they stand for
+
+A test client (`addTestClient`) is not a player. The server makes its commands
+at the current server time, it has no network delay, no account and no
+running client game. A test that passes with one can still miss the real
+failure.
+
+- Drive the behaviour through the real client's entry path and engine state.
+  Send chat and client commands through the engine's client-command path,
+  outside the game frame, not by calling the script handler from a level
+  thread. Where the difference matters, give the test client a real client's
+  state, such as a last command time that trails the server's time. Name each
+  such adjustment and the real behaviour it copies in a comment.
+- Before trusting a passing test for a reported failure, run it once against
+  the broken code and confirm it reproduces that failure. A test that cannot
+  fail on the reported bug proves nothing about the fix.
+- Wait for a real completion signal of the setup the test depends on, not an
+  intermediate state that happens to look finished. For example, a connecting
+  client is a spectator before OpenCJ has finished setting it up.
+- Run script tests with `developer_script 1`, so a runtime error fails the
+  test instead of silently ending a thread.
+- Do not let test clients create real data, such as accounts in a shared
+  database. Give them the readiness they need without rows, and remove any
+  they created.
+- Report what the test client could not reproduce (rendering, the player's
+  own view, network conditions), so a pass is not read as covering it.
+
 ## What "self-explanatory" would mean in review
 
 For each changed logical unit, a reviewer familiar with the project should be
