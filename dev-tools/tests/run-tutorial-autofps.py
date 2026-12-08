@@ -1,11 +1,17 @@
 """Run a tutorial movement test plugin inside an isolated CoD4 server.
 
 Builds the selected suite's test (default: dev-tools/tests/tutorial-autofps-engine.cpp;
---suite autostrafe: tutorial-autostrafe-engine.cpp) as a plugin, starts a throwaway
-server (no published ports, database or players) with the given engine binary,
-and waits for the test's completion line. The binary must be built from a
-checkout that includes server-ext/opencj_autofps.cpp and opencj_autostrafe.cpp.
+--suite autostrafe: tutorial-autostrafe-engine.cpp; --suite bounce:
+tutorial-bounce-engine.cpp) as a plugin, starts a throwaway server (no published
+ports, database or players) with the given engine binary, and waits for the
+test's completion line. The binary must be built from a checkout that includes
+server-ext/opencj_autofps.cpp, opencj_autostrafe.cpp and opencj_bounce.cpp.
 Output stays in ignored dev-tools/local/.
+
+The bounce suite needs a map with bounce faces (default mp_bouncer_training).
+With --stock-binary it also runs on an engine without the bounce assists and
+requires both to print the same stock trajectory hash: with the assists off,
+movement must be identical to that engine's.
 """
 
 import argparse
@@ -23,17 +29,28 @@ from compose_environment import workspace_path
 ROOT = Path(__file__).resolve().parents[2]
 CONTAINER_ROOT = "/workspace"
 # log_prefix starts every line the plugin prints; "<log_prefix> COMPLETE" ends a run.
-Suite = namedtuple("Suite", ["source", "plugin_name", "log_prefix"])
+Suite = namedtuple("Suite", ["source", "plugin_name", "log_prefix", "default_map"])
 SUITES = {
     "autofps": Suite(
-        "dev-tools/tests/tutorial-autofps-engine.cpp", "tutorial_autofps_test", "TUTORIAL AUTOFPS"
+        "dev-tools/tests/tutorial-autofps-engine.cpp",
+        "tutorial_autofps_test",
+        "TUTORIAL AUTOFPS",
+        "mp_killhouse",
     ),
     "autostrafe": Suite(
         "dev-tools/tests/tutorial-autostrafe-engine.cpp",
         "tutorial_autostrafe_test",
         "TUTORIAL AUTOSTRAFE",
+        "mp_killhouse",
+    ),
+    "bounce": Suite(
+        "dev-tools/tests/tutorial-bounce-engine.cpp",
+        "tutorial_bounce_test",
+        "TUTORIAL BOUNCE",
+        "mp_bouncer_training",
     ),
 }
+STOCK_HASH_PATTERN = re.compile(r"TUTORIAL BOUNCE STOCK HASH (\w+) ")
 MAX_WAIT_SECONDS = 120
 
 
@@ -63,6 +80,7 @@ def build_plugin(output_dir, suite):
             f"{CONTAINER_ROOT}/{suite.source}",
             "-o",
             container_path(plugin_path),
+            "-ldl",
         ],
         cwd=ROOT / "dev-tools",
         capture_output=True,
@@ -171,41 +189,76 @@ def run_server(home, map_name, binary, suite):
     return log
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "binary",
-        help="Engine inside this checkout; host paths and /workspace/... paths are accepted",
-    )
-    parser.add_argument("--map", default="mp_killhouse")
-    parser.add_argument("--suite", choices=sorted(SUITES), default="autofps")
-    options = parser.parse_args()
-    suite = SUITES[options.suite]
-    binary_path = options.binary
+def engine_path(parser, binary_path):
+    """The engine as the server container sees it; exits through parser on a bad path."""
     if binary_path.startswith(CONTAINER_ROOT + "/"):
         binary_path = ROOT / binary_path.removeprefix(CONTAINER_ROOT + "/")
     try:
-        binary = workspace_path(binary_path)
+        return workspace_path(binary_path)
     except ValueError as error:
         parser.error(str(error))
 
-    home = ROOT / "dev-tools/local" / f"tutorial-{options.suite}-{uuid.uuid4().hex[:8]}"
+
+def run_suite(suite, map_name, binary, label):
+    """Build and run the suite on one engine; print its lines and return the log."""
+    home = ROOT / "dev-tools/local" / f"tutorial-{label}-{uuid.uuid4().hex[:8]}"
     home.mkdir(parents=True)
     plugin_path = build_plugin(home, suite)
     prepare_home(home, plugin_path, suite)
-    log = run_server(home, options.map, binary, suite)
+    log = run_server(home, map_name, binary, suite)
     (home / "console.log").write_text(log)
 
     for line in log.splitlines():
         if suite.log_prefix in line:
             print(line)
     print("Log: " + str(home / "console.log"))
+    return log
+
+
+def passed(log, suite):
     has_script_error = any(
         marker in log.lower()
         for marker in ("script compile error", "script runtime error")
     )
-    if f"{suite.log_prefix} COMPLETE failures=0" not in log or has_script_error:
+    return f"{suite.log_prefix} COMPLETE failures=0" in log and not has_script_error
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "binary",
+        help="Engine inside this checkout; host paths and /workspace/... paths are accepted",
+    )
+    parser.add_argument("--map", help="Map to load (default: the suite's map)")
+    parser.add_argument("--suite", choices=sorted(SUITES), default="autofps")
+    parser.add_argument(
+        "--stock-binary",
+        help="Bounce suite only: an engine without the bounce assists to compare stock movement with",
+    )
+    options = parser.parse_args()
+    suite = SUITES[options.suite]
+    map_name = options.map or suite.default_map
+    if options.stock_binary and options.suite != "bounce":
+        parser.error("--stock-binary needs --suite bounce")
+    binary = engine_path(parser, options.binary)
+
+    log = run_suite(suite, map_name, binary, options.suite)
+    if not passed(log, suite):
         sys.exit(1)
+    if not options.stock_binary:
+        return
+
+    stock_log = run_suite(suite, map_name, engine_path(parser, options.stock_binary),
+                          options.suite + "-stock")
+    hashes = [STOCK_HASH_PATTERN.search(text) for text in (log, stock_log)]
+    if not passed(stock_log, suite) or not all(hashes):
+        print("TUTORIAL BOUNCE stock comparison FAIL: the stock engine run did not finish")
+        sys.exit(1)
+    if hashes[0].group(1) != hashes[1].group(1):
+        print("TUTORIAL BOUNCE stock comparison FAIL: hash %s differs from the stock engine's %s"
+              % (hashes[0].group(1), hashes[1].group(1)))
+        sys.exit(1)
+    print("TUTORIAL BOUNCE stock comparison PASS: hash %s on both engines" % hashes[0].group(1))
 
 
 if __name__ == "__main__":

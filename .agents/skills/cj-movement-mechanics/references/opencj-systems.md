@@ -18,7 +18,9 @@ clock nudges a second, see [server-timing](server-timing.md).
 | Script call | Engine effect | Used by |
 | --- | --- | --- |
 | `setJumpHeight(h)` | jump takeoff speed and the jump line (step-ups, bounce cap) | old school, 64 ([old school](../../../../docs/reference/gameplay/old-school.md)) |
-| `setRPGPushSpeed(s)` | RPG push, 0-1000, stock 64 | tutorial runs, 85 ([tutorial mode](../../../../docs/reference/gameplay/tutorial-mode.md)) |
+| `setRPGPushSpeed(s)` | RPG push, 0-1000, stock 64 | tutorial runs with RPG boost, 85 ([tutorial mode](../../../../docs/reference/gameplay/tutorial-mode.md)) |
+| `setBounceBoost(s)` | velocity factor after a stock bounce, 1-2, stock 1 | tutorial runs with bounce boost, 1.15 ([bounce assists](../../../../docs/reference/gameplay/tutorial-mode.md#bounce-assists)) |
+| `setEasierBounce(b)` | bounce where stock gives a weak hop or no redirect | tutorial runs with easier bounce |
 | `setg_speed(s)` | `moveSpeedScaleMultiplier = s / g_speed` | `!speedmode` (marks the run as cheating on CoD4) |
 | `allowElevate(b)` | whether the all-solid correction runs | elevator allowance |
 | `setHalfbeatCorrection(b)` | air acceleration cap | halfbeat policy |

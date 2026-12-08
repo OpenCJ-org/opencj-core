@@ -1,27 +1,42 @@
 #include openCJ\util;
 
-// Tutorial mode: a separate run mode for new players. While a tutorial run is
-// played, the server sets the player's com_maxfps during jumps (native code:
-// server-ext/opencj_autofps.cpp), strafes for W+A and W+D in the air and turns
-// the view with it (server-ext/opencj_autostrafe.cpp; the client turns its own
-// view, see _syncClientTurn), and firing the RPG pushes
-// the player harder (native setRPGPushSpeed). Finished tutorial runs are stored with
-// playerRuns.tutorial = 1 and never count for leaderboards, record notices,
-// finish sounds or challenges.
+// Tutorial mode: a separate run mode for new players with five assists that the
+// player switches one by one (!tutorial opens their menu):
+// - autofps: the server sets the player's com_maxfps during jumps (native code:
+//   server-ext/opencj_autofps.cpp);
+// - autostrafe: W+A and W+D in the air strafe for the player and turn the view
+//   with it (server-ext/opencj_autostrafe.cpp; the client turns its own view, see
+//   _syncClientTurn);
+// - rpgboost: firing the RPG pushes the player harder (native setRPGPushSpeed);
+// - bounceboost: a bounce leaves a little faster (server-ext/opencj_bounce.cpp);
+// - easierbounce: a bounce also works where the stock movement would let the
+//   jump slide off the face (server-ext/opencj_bounce.cpp).
+// Finished tutorial runs are stored with playerRuns.tutorial = 1 and never count
+// for leaderboards, record notices, finish sounds or challenges.
 //
-// The "tutorial" setting is the player's choice for new runs. A run's mode is
-// fixed when the run is created: switching saves the current run (if it has
-// started) and starts a new run in the chosen mode.
+// The assist settings are the player's choice. A run is a tutorial run when any
+// assist was on when it was created. A run's mode is fixed when the run is
+// created: turning an assist on during a normal run saves the current run (if it
+// has started) and starts a new tutorial run; turning every assist off during a
+// tutorial run makes the next run a normal one. In a tutorial run each assist
+// works while its setting is on.
 
 onInit()
 {
-    level.tutorialSettingName = "tutorial";
-    openCJ\settings::addSettingBool(level.tutorialSettingName, false,
-        "Tutorial mode: the server sets your FPS while you jump, holding W+A or W+D in the air " +
-        "strafes for you and your RPG pushes harder. " +
-        "Tutorial runs never count for " +
-        "leaderboards or challenges. Switching saves your run and starts a new one. Usage: !tutorial [on/off]",
-        ::_onSettingTutorial);
+    level.tutorialAssistNames = [];
+    _addAssist("autofps", "the server sets your FPS while you jump.", ::_onSettingAutoFPS);
+    _addAssist("autostrafe", "holding W+A or W+D in the air strafes and turns your view for you.",
+               ::_onSettingAutoStrafe);
+    _addAssist("rpgboost", "your RPG pushes you harder.", ::_onSettingRPGBoost);
+    _addAssist("bounceboost", "bounces send you off a little faster and higher.",
+               ::_onSettingBounceBoost);
+    _addAssist("easierbounce", "a bounce still works when you hit the face too fast or at a " +
+               "bad moment.", ::_onSettingEasierBounce);
+
+    openCJ\commands_base::registerCommand("tutorial",
+        "Opens the tutorial mode menu, where you switch each assist. !tutorial on or off " +
+        "switches every assist. Tutorial runs never count for leaderboards or challenges. " +
+        "Usage: !tutorial [on/off]", ::_onCommandTutorial, 0, 1);
 
     // New accounts get this switched on; answering the introduction switches it off.
     level.tutorialIntroSettingName = "tutorialintro";
@@ -30,17 +45,35 @@ onInit()
         "Usage: !tutorialintro [on/off]", ::_onSettingTutorialIntro);
     level.tutorialIntroMenu = "opencj_tutorial_intro";
     level.tutorialOfferMenu = "opencj_tutorial_offer";
+    level.tutorialAssistsMenu = "opencj_tutorial";
     precacheMenu(level.tutorialIntroMenu);
     precacheMenu(level.tutorialOfferMenu);
+    precacheMenu(level.tutorialAssistsMenu);
 
     // cl_maxpackets during auto-FPS (players' usual competitive setting).
     level.tutorialMaxPackets = 100;
+}
+
+// Registers one assist setting; its description is completed with what every
+// assist has in common.
+_addAssist(name, description, updateFunc)
+{
+    level.tutorialAssistNames[level.tutorialAssistNames.size] = name;
+    openCJ\settings::addSettingBool(name, false,
+        "Tutorial mode assist: " + description + " With any assist on, your runs are " +
+        "tutorial runs, which never count for leaderboards or challenges. " +
+        "Usage: !" + name + " [on/off]", updateFunc);
 }
 
 onPlayerConnect()
 {
     self.tutorialSkipLoadPending = false;
     self.tutorialIntroShownThisConnection = false;
+    self.tutorialAssisting = false;
+    self.tutorialChangingAssist = undefined;
+    self.tutorialChangingAssistValue = undefined;
+    self.tutorialQuietAssistChange = false;
+    self.tutorialAllOffNoticePending = false;
     self _setRunMode(false);
     self.tutorialSwitching = false;
     self.tutorialNextRunMode = undefined;
@@ -56,7 +89,8 @@ onPlayerConnect()
 
 onPlayerConnected()
 {
-    self thread _syncAutoFPSLoop();
+    self thread _syncAssistsLoop();
+    self thread _assistsMenuResponses();
 }
 
 isTutorialRun()
@@ -64,7 +98,36 @@ isTutorialRun()
     return isDefined(self.tutorialRun) && self.tutorialRun;
 }
 
-// A new run uses the mode requested by a switch, otherwise the player's setting.
+// Whether the player's setting for this assist is on. While a setting changes,
+// its update function runs before the settings store the new value, so the
+// value being set is used for that setting.
+_isAssistOn(name)
+{
+    if (isDefined(self.tutorialChangingAssist) && self.tutorialChangingAssist == name)
+    {
+        return self.tutorialChangingAssistValue;
+    }
+    if (!isDefined(self.settingValues) || !isDefined(self.settingValues[name]))
+    {
+        return false;
+    }
+    return self.settingValues[name];
+}
+
+// New runs are tutorial runs while any assist is on.
+_wantsTutorialRuns()
+{
+    for (i = 0; i < level.tutorialAssistNames.size; i++)
+    {
+        if (self _isAssistOn(level.tutorialAssistNames[i]))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+// A new run uses the mode requested by a switch, otherwise the player's assists.
 onRunCreated()
 {
     if (isDefined(self.tutorialNextRunMode))
@@ -77,7 +140,7 @@ onRunCreated()
     useTutorial = false;
     if (self openCJ\settings::areSettingsLoaded())
     {
-        useTutorial = self openCJ\settings::getSetting(level.tutorialSettingName);
+        useTutorial = self _wantsTutorialRuns();
     }
     self _setRunMode(useTutorial);
 }
@@ -88,27 +151,46 @@ setTutorialRun(isTutorial)
     self _setRunMode(isTutorial);
 }
 
-// Sets the current run's mode and the RPG push that belongs to it. Tutorial runs
-// get a stronger push, in units per second against the aim direction, so RPG
-// jumps are easier to learn; 64 is the engine's stock push. Every change of the
-// mode goes through here, so a normal run never fires with the tutorial push,
-// not even in the frame after a switch. For the same reason autostrafe is set
-// here at once instead of at the next check of _syncAutoFPSLoop: off for a
-// normal run, and for a tutorial run on only while that loop has auto-FPS on.
+// Every change of the run mode goes through here and applies the assists at
+// once, so a normal run never fires with the tutorial push or bounces with an
+// assist, not even in the frame after a switch.
 _setRunMode(isTutorial)
 {
+    self.tutorialRun = isTutorial;
+    self _applyAssists();
+}
+
+// Sets the native assists from the run mode and the player's settings. Autostrafe
+// also needs _syncAssistsLoop's check that the run is being played; auto-FPS is
+// started and stopped by that loop.
+_applyAssists()
+{
+    // Units per second against the aim direction; 64 is the engine's stock push.
     stockRPGPushSpeed = 64;
     tutorialRPGPushSpeed = 85;
+    // Velocity factor after a bounce; 1 is stock. Agreed with the maintainer:
+    // noticeable help for tutorial runs without skipping parts of a route.
+    stockBounceBoost = 1;
+    tutorialBounceBoost = 1.15;
 
-    self.tutorialRun = isTutorial;
-    autoFPSActive = isDefined(self.tutorialAutoFPSActive) && self.tutorialAutoFPSActive;
-    self setAutoStrafeEnabled(isTutorial && autoFPSActive);
+    isTutorial = self isTutorialRun();
     rpgPushSpeed = stockRPGPushSpeed;
-    if (isTutorial)
+    if (isTutorial && self _isAssistOn("rpgboost"))
     {
         rpgPushSpeed = tutorialRPGPushSpeed;
     }
     self setRPGPushSpeed(rpgPushSpeed);
+
+    bounceBoost = stockBounceBoost;
+    if (isTutorial && self _isAssistOn("bounceboost"))
+    {
+        bounceBoost = tutorialBounceBoost;
+    }
+    self setBounceBoost(bounceBoost);
+    self setEasierBounce(isTutorial && self _isAssistOn("easierbounce"));
+
+    assisting = isDefined(self.tutorialAssisting) && self.tutorialAssisting;
+    self setAutoStrafeEnabled(isTutorial && assisting && self _isAssistOn("autostrafe"));
 }
 
 // Marks a run as a tutorial run in the database before it is finished, so the
@@ -123,15 +205,68 @@ markRunAsTutorial(runID)
     return isDefined(stored);
 }
 
-_onSettingTutorial(requestedTutorialMode)
+_onSettingAutoFPS(enabled)
 {
-    // While settings load at login there is no run yet; the value only applies
-    // to runs created later.
+    self _onAssistSetting("autofps", enabled);
+}
+
+_onSettingAutoStrafe(enabled)
+{
+    self _onAssistSetting("autostrafe", enabled);
+}
+
+_onSettingRPGBoost(enabled)
+{
+    self _onAssistSetting("rpgboost", enabled);
+}
+
+_onSettingBounceBoost(enabled)
+{
+    self _onAssistSetting("bounceboost", enabled);
+}
+
+_onSettingEasierBounce(enabled)
+{
+    self _onAssistSetting("easierbounce", enabled);
+}
+
+_onAssistSetting(name, enabled)
+{
+    self.tutorialChangingAssist = name;
+    self.tutorialChangingAssistValue = enabled;
+    self _onAssistsChanged();
+    self.tutorialChangingAssist = undefined;
+    self.tutorialChangingAssistValue = undefined;
+}
+
+// Applies a changed assist to the current run. While settings load at login
+// there is no run yet; the assists only apply to runs created later.
+_onAssistsChanged()
+{
     if (!self openCJ\playerRuns::hasRunID() || self.tutorialSwitching)
     {
         return;
     }
-    if (requestedTutorialMode == self isTutorialRun())
+    wantsTutorial = self _wantsTutorialRuns();
+    if (self isTutorialRun())
+    {
+        self _applyAssists();
+        if (wantsTutorial)
+        {
+            return;
+        }
+        // The menu and !tutorial off tell the player once, when they are done.
+        if (self.tutorialQuietAssistChange)
+        {
+            self.tutorialAllOffNoticePending = true;
+        }
+        else
+        {
+            self _sendAllOffNotice();
+        }
+        return;
+    }
+    if (!wantsTutorial)
     {
         return;
     }
@@ -139,12 +274,12 @@ _onSettingTutorial(requestedTutorialMode)
     // An untouched run has nothing worth keeping, so it changes mode in place.
     if (!self openCJ\playerRuns::hasRunStarted())
     {
-        self _setRunMode(requestedTutorialMode);
+        self _setRunMode(true);
         self _announceMode();
         return;
     }
 
-    self thread _switchRunMode(requestedTutorialMode);
+    self thread _switchRunMode(true);
 }
 
 // Saves the current run and starts a new run in the requested mode.
@@ -175,8 +310,9 @@ _switchRunMode(useTutorial)
     if (self openCJ\playerRuns::hasRunID())
     {
         self sendLocalChatMessage("Your run could not be saved, so it stays as it is. " +
-                                  "Your tutorial setting applies to your next run.", true);
+                                  "Your tutorial assists apply to your next run.", true);
         self.tutorialSwitching = false;
+        self _publishAssists();
         return;
     }
 
@@ -191,13 +327,172 @@ _announceMode()
 {
     if (self isTutorialRun())
     {
-        self iprintlnbold("Tutorial mode: your FPS is set for you and your RPG pushes harder");
-        self sendLocalChatMessage("Tutorial runs do not count for leaderboards or challenges. Use !tutorial to leave.");
+        self iprintlnbold("Tutorial mode");
+        self sendLocalChatMessage("Tutorial runs do not count for leaderboards or challenges. " +
+                                  "Use !tutorial to choose your assists.");
     }
     else
     {
         self iprintlnbold("Normal mode");
     }
+    self _publishAssists();
+}
+
+_sendAllOffNotice()
+{
+    self sendLocalChatMessage("All tutorial assists are off: your next run is a normal run. " +
+                              "Use !reset to start it.");
+}
+
+// The menu sends "close" when the player closes it. Toggling the last assist
+// off and on again must not repeat the notice, so it is sent here, once, and
+// only if every assist is still off in a tutorial run.
+_sendPendingAllOffNotice()
+{
+    if (!self.tutorialAllOffNoticePending)
+    {
+        return;
+    }
+    self.tutorialAllOffNoticePending = false;
+    if (self isTutorialRun() && !self _wantsTutorialRuns())
+    {
+        self _sendAllOffNotice();
+    }
+}
+
+// Changes a setting without the all-off notice; the caller decides when to send it.
+_setAssistQuietly(name, enabled)
+{
+    self.tutorialQuietAssistChange = true;
+    self openCJ\settings::setSettingByScript(name, enabled);
+    self.tutorialQuietAssistChange = false;
+}
+
+// !tutorial opens the assists menu; !tutorial on/off switches every assist.
+_onCommandTutorial(arguments)
+{
+    if (arguments.size == 0)
+    {
+        self openMenu(level.tutorialAssistsMenu);
+        return;
+    }
+    if (!isValidBool(arguments[0]))
+    {
+        self sendLocalChatMessage("Usage: !tutorial [on/off]", true);
+        return;
+    }
+    enabled = strToBool(arguments[0]);
+    self _setAllAssists(enabled);
+    if (enabled)
+    {
+        self sendLocalChatMessage("All tutorial assists are on. Use !tutorial to choose them.");
+        return;
+    }
+    if (self.tutorialAllOffNoticePending)
+    {
+        self _sendPendingAllOffNotice();
+        return;
+    }
+    self sendLocalChatMessage("All tutorial assists are off.");
+}
+
+// Each changed setting goes through its update function, which switches the run
+// when needed; a switch waits a frame, so it sees every assist already stored.
+_setAllAssists(enabled)
+{
+    for (i = 0; i < level.tutorialAssistNames.size; i++)
+    {
+        name = level.tutorialAssistNames[i];
+        if (self _isAssistOn(name) != enabled)
+        {
+            self _setAssistQuietly(name, enabled);
+        }
+    }
+}
+
+// Handles the assists menu. Responses: "begin" when it opens, "<assist>:0" and
+// "<assist>:1" from its rows, "close" when it closes. Anything else is ignored.
+_assistsMenuResponses()
+{
+    self endon("disconnect");
+    while (true)
+    {
+        self waittill("menuresponse", menu, response);
+        if (toLower(menu) == level.tutorialAssistsMenu)
+        {
+            self _onAssistsMenuResponse(response);
+        }
+    }
+}
+
+_onAssistsMenuResponse(response)
+{
+    if (!self openCJ\settings::areSettingsLoaded())
+    {
+        return;
+    }
+    if (response == "begin")
+    {
+        self.tutorialAllOffNoticePending = false;
+        self _publishAssists();
+        return;
+    }
+    if (response == "close")
+    {
+        self _sendPendingAllOffNotice();
+        return;
+    }
+    responseParts = strTok(response, ":");
+    if (responseParts.size != 2 || response != responseParts[0] + ":" + responseParts[1] ||
+        !isInArray(responseParts[0], level.tutorialAssistNames))
+    {
+        return;
+    }
+    if (responseParts[1] != "0" && responseParts[1] != "1")
+    {
+        return;
+    }
+    name = responseParts[0];
+    enabled = responseParts[1] == "1";
+    if (self _isAssistOn(name) != enabled)
+    {
+        self _setAssistQuietly(name, enabled);
+    }
+    self _publishAssists();
+}
+
+// Sends the menu each assist's state and a line about the current and next run.
+_publishAssists()
+{
+    if (!self openCJ\settings::areSettingsLoaded())
+    {
+        return;
+    }
+    for (i = 0; i < level.tutorialAssistNames.size; i++)
+    {
+        name = level.tutorialAssistNames[i];
+        self setClientCvar("opencj_tutorial_" + name, self _isAssistOn(name));
+    }
+    self setClientCvar("opencj_tutorial_status", self _assistsStatusText());
+    self setClientCvar("opencj_tutorial_ready", 1);
+}
+
+_assistsStatusText()
+{
+    wantsTutorial = self _wantsTutorialRuns();
+    if (self isTutorialRun())
+    {
+        if (wantsTutorial)
+        {
+            return "You are in a tutorial run. Changes apply immediately.";
+        }
+        return "All assists are off: your next run is a normal run (!reset).";
+    }
+    if (wantsTutorial)
+    {
+        return "Your next run is a tutorial run.";
+    }
+    return "You are in a normal run. Turning an assist on saves it and starts a tutorial run.";
 }
 
 // Tutorial runs must follow a route, because auto-FPS aims at the next
@@ -335,13 +630,15 @@ _runIntroduction()
     }
 }
 
+// "Yes" switches every assist on (which starts a tutorial run) and opens the
+// assists menu, so the player sees what each one does and can switch some off.
 _finishIntroduction(useTutorial)
 {
     self openCJ\settings::setSettingByScript(level.tutorialIntroSettingName, false);
     if (useTutorial)
     {
-        // Goes through the normal setting change, which switches the current run.
-        self openCJ\settings::setSettingByScript(level.tutorialSettingName, true);
+        self _setAllAssists(true);
+        self openMenu(level.tutorialAssistsMenu);
     }
 }
 
@@ -355,8 +652,9 @@ onRPGFired()
     }
 }
 
-// Auto-FPS runs only while a tutorial run is actually being played.
-_shouldAutoSetFPS()
+// The assists that steer movement (auto-FPS and autostrafe) work only while a
+// tutorial run is actually being played.
+_canAssist()
 {
     if (!self isTutorialRun() || self.sessionState != "playing")
     {
@@ -373,15 +671,22 @@ _shouldAutoSetFPS()
     return true;
 }
 
-// Checks every server frame (50 ms) whether auto-FPS should be on, and switches
-// the native selection on or off. When it switches off, the player's own
-// com_maxfps from before tutorial mode is given back.
-_syncAutoFPSLoop()
+// Checks every server frame (50 ms) whether the steering assists may work,
+// switches autostrafe with it, and switches the native auto-FPS selection on or
+// off. When auto-FPS switches off, the player's own com_maxfps from before is
+// given back.
+_syncAssistsLoop()
 {
     self endon("disconnect");
     while (true)
     {
-        shouldAutoSetFPS = self _shouldAutoSetFPS();
+        assisting = self _canAssist();
+        if (assisting != self.tutorialAssisting)
+        {
+            self.tutorialAssisting = assisting;
+            self _applyAssists();
+        }
+        shouldAutoSetFPS = assisting && self _isAssistOn("autofps");
         if (shouldAutoSetFPS != self.tutorialAutoFPSActive)
         {
             if (shouldAutoSetFPS)
@@ -575,8 +880,8 @@ _syncClientTurn()
     }
     reported = self getUserInfo("opencj_turn");
     turning = isDefined(reported) && reported == "2";
-    wanted = self.tutorialAutoFPSActive && self isAutoStrafeEnabled() &&
-             self.sessionState == "playing" && !self isOnGround();
+    wanted = self isAutoStrafeEnabled() && self.sessionState == "playing" &&
+             !self isOnGround();
     if (turning)
     {
         self.tutorialClientTurnUnansweredStarts = 0;
@@ -628,7 +933,6 @@ _startAutoFPS()
     // Remember the player's own FPS before the server starts changing it.
     self.tutorialRestoreFPS = intOrUndefined(self getUserInfo("com_maxfps"));
     self setAutoFPSEnabled(true);
-    self setAutoStrafeEnabled(true);
     self.tutorialAutoFPSActive = true;
 
     // More packets per second let the server see strafe switches sooner, so FPS
@@ -645,7 +949,6 @@ _startAutoFPS()
 _stopAutoFPS()
 {
     self setAutoFPSEnabled(false);
-    self setAutoStrafeEnabled(false);
     self.tutorialAutoFPSActive = false;
     if (isDefined(self.tutorialRestoreFPS))
     {

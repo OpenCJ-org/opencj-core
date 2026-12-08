@@ -2,7 +2,8 @@
 #include "ui_mp/scriptmenus/opencj_common.inc"
 
 // Tutorial mode offer, shown after a new player answers "No" in opencj_tutorial_intro.
-// Answers go to server-gsc/opencj/tutorial.gsc: "yes" starts tutorial mode, "no"
+// Answers go to server-gsc/opencj/tutorial.gsc: "yes" switches every assist on
+// (starting tutorial mode) and opens the assists menu, "no"
 // keeps normal mode, "later" asks again on the next connection.
 {
     menuDef
@@ -63,21 +64,21 @@
             158, 224, 324, 18
         )
         FIXED_RECT_TXT(
-            1, "The server sets your FPS while you jump. Tutorial runs",
+            1, "Assists set your FPS, strafe for you and ease bounces.",
             UI_FONT_NORMAL, ITEM_TEXTSTYLE_NORMAL,
             .20, ITEM_ALIGN_MIDDLE_CENTER, 0, 0,
             NO_COLOR, LIGHTGREY_COLOR,
             158, 250, 324, 16
         )
         FIXED_RECT_TXT(
-            1, "do not count for leaderboards or challenges.",
+            1, "Tutorial runs never count for leaderboards or challenges.",
             UI_FONT_NORMAL, ITEM_TEXTSTYLE_NORMAL,
             .20, ITEM_ALIGN_MIDDLE_CENTER, 0, 0,
             NO_COLOR, LIGHTGREY_COLOR,
             158, 266, 324, 16
         )
         FIXED_RECT_TXT(
-            1, "Switch any time with !tutorial.",
+            1, "Choose your assists any time with !tutorial.",
             UI_FONT_NORMAL, ITEM_TEXTSTYLE_NORMAL,
             .20, ITEM_ALIGN_MIDDLE_CENTER, 0, 0,
             NO_COLOR, LIGHTGREY_COLOR,

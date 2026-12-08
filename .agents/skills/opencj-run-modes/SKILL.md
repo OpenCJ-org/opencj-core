@@ -29,7 +29,7 @@ the client build reference.
 | Halfbeat | `hb`; save flag 128; demo bit 4 | `!allowhalfbeat` setting; correction otherwise | Easier |
 | Hard TAS | `hardTAS`; save flag 256; demo bit 8 | `!hardtas`, marks the run until an earlier save is loaded | Assisted (never on Discord) |
 | Old school | `oldschool`; save flag 1024; demo bit 16 | `!oldschool`/`!os`; temporary where the next checkpoint allows it, otherwise marks the run | Easier |
-| Tutorial | `tutorial`; save flag 512 | `!tutorial` setting, fixed when a run is created; server-chosen FPS, W+A/W+D autostrafe, stronger RPG push | Never ranks, no demos, no challenges |
+| Tutorial | `tutorial`; save flag 512 | Any of five assist settings on (`!tutorial` menu: autofps, autostrafe, rpgboost, bounceboost, easierbounce), fixed when a run is created; each assist works in tutorial runs while its setting is on | Never ranks, no demos, no challenges |
 | Cheating / paused | save flags 1, 2, 4 | noclip, speed mode, teleport, paused run, blocking platforms | Not a category: such play cannot finish |
 
 The reference pages are `docs/reference/gameplay/fps-modes.md`,

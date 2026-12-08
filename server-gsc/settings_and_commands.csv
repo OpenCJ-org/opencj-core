@@ -45,6 +45,12 @@ speedmode,-,N/A,N/A,[value|true/false yes/no on/off],Enable speedmode. This will
 org,-,N/A,N/A,N/A,Show your current position,-,0,,,,,,,,,
 hardtas,-,N/A,N/A,[true/false yes/no on/off],Mark your current run as using hard TAS. Save position for this to take effect.,-,0,,,,,,,,,
 oldschool,os,N/A,N/A,[true/false yes/no on/off],"Jump as high as in old school mode (64). Temporary where the next checkpoint allows it; otherwise it marks your run, which only loading an earlier save removes.",cod4,0,,,,,,,,,
+tutorial,-,N/A,N/A,[on/off],"Opens the tutorial mode menu, where you switch each assist; on or off switches every assist. Tutorial runs never count for leaderboards or challenges.",cod4,0,,,,,,,,,
+autofps,-,bool,false,[true/false yes/no on/off],"Tutorial mode assist: the server sets your FPS while you jump. With any assist on, new runs are tutorial runs.",cod4,0,,,,,,,,,
+autostrafe,-,bool,false,[true/false yes/no on/off],"Tutorial mode assist: holding W+A or W+D in the air strafes and turns your view for you. With any assist on, new runs are tutorial runs.",cod4,0,,,,,,,,,
+rpgboost,-,bool,false,[true/false yes/no on/off],"Tutorial mode assist: your RPG pushes you harder (85 instead of 64). With any assist on, new runs are tutorial runs.",cod4,0,,,,,,,,,
+bounceboost,-,bool,false,[true/false yes/no on/off],"Tutorial mode assist: bounces leave 15% faster. With any assist on, new runs are tutorial runs.",cod4,0,,,,,,,,,
+easierbounce,-,bool,false,[true/false yes/no on/off],"Tutorial mode assist: a bounce still works when you hit the face too fast or at a bad moment. With any assist on, new runs are tutorial runs.",cod4,0,,,,,,,,,
 vote,v,N/A,N/A,<map mapName|extend|end|yes|no>,"Vote to change maps, extend time, end the map or cast a ballot. Use an exact installed map name or a unique partial name.",-,0,,,,,,,,,
 mute,-,N/A,N/A,<playerName> [time in m/h/d],"Mute a player for a specific time period or the end of their session.
 This also hides the player from everyone.",-,mute,,,,,,,,,

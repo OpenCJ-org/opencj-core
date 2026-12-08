@@ -389,6 +389,10 @@
         IG_NAV_BUTTON(btn_settings, "Game options", ACTION_COMMON;
         open main_options, BTN_BACKCOLOR,
             BTN_FORECOLOR, BTN_FONT, BTN_FONTSIZE, BTN_LEAVE_ORG_X, BTN_LB_ORG_Y, BTN_SIZE_X, BTN_SIZE_Y)
+        // Tutorial mode has its own group below the settings buttons, level with Clips.
+        IG_NAV_BUTTON(btn_tutorial, "Tutorial", ACTION_COMMON;
+        open opencj_tutorial, BTN_BACKCOLOR,
+            BTN_FORECOLOR, BTN_FONT, BTN_FONTSIZE, BTN_LEAVE_ORG_X, BTN_CLIPS_ORG_Y, BTN_SIZE_X, BTN_SIZE_Y)
         IG_NAV_BUTTON(btn_servers, "Servers", ACTION_SERVERS, BTN_BACKCOLOR,
             BTN_FORECOLOR, BTN_FONT, BTN_FONTSIZE, BTN_LEAVE_ORG_X,
             (BTN_LEAVE_ORG_Y - BTN_SIZE_Y - BTN_SPACING), BTN_SIZE_X, BTN_SIZE_Y)

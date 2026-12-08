@@ -57,6 +57,10 @@
 {"setAutoStrafeEnabled", Gsc_AutoStrafe_SetEnabled, 0},
 {"isAutoStrafeEnabled", Gsc_AutoStrafe_IsEnabled, 0},
 {"setAutoStrafeClientTurn", Gsc_AutoStrafe_SetClientTurn, 0},
+{"setBounceBoost", Gsc_Bounce_SetBoost, 0},
+{"getBounceBoost", Gsc_Bounce_GetBoost, 0},
+{"setEasierBounce", Gsc_Bounce_SetEasier, 0},
+{"isEasierBounce", Gsc_Bounce_IsEasier, 0},
 #endif
 {"clearfpsfilter", Gsc_Player_ClearFPSFilter, 0},
 {"resetfastframereports", Gsc_Player_ResetFastFrameReports, 0},

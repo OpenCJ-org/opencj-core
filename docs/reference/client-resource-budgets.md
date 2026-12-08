@@ -139,12 +139,13 @@ The client [gamestate structure](https://github.com/callofduty4x/CoD4x_Client_pu
 has **2,442 configstring slots and 131,072 bytes of text storage**.
 The dedicated server's 4,883-slot table is not the Windows client capacity.
 
-Current direct first-party CoD4 startup contributions are **24 menu names,
+Current direct first-party CoD4 startup contributions are **25 menu names,
 44 shaders, 7 models (six player models and the clip hologram), 4 weapons and
 11 explicitly precached localized strings**. These are not complete totals: stock scripts, map scripts, automatic
 registrations and dynamic text add entries. For example, the tracked Phoenix
-map adds one distinct `musicmenu`, making the known menu contribution 25/31
-(80.6%, at most six slots left before other reservations).
+map adds one distinct `musicmenu`, making the known menu contribution 26/31
+(83.9%, at most five slots left before other reservations). The tutorial
+assists menu (`opencj_tutorial`, 2026-12-08) is the 25th first-party name.
 
 Recount through [initialization](../../server-gsc/opencj/events/init.gsc),
 [menus](../../server-gsc/opencj/menus.gsc),

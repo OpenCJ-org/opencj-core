@@ -39,7 +39,7 @@ and prerequisites. Engine-related groups:
 | Movement command time limit | `usercmd-time-limit` (builds a probe plugin) |
 | SQL pool, saves, demo and clip transfer | `sql-adapter`, `demo-storage` |
 | Demo playback, camera | `demo-engine`, `camera-engine` |
-| Tutorial auto-FPS, RPG push | `tutorial-mode` |
+| Tutorial auto-FPS, autostrafe, RPG push, bounce assists | `tutorial-mode` (bounce suite: `--stock-binary` compares stock movement with an engine without the assists) |
 | Per-player jump height | `old-school` |
 | Bots | `bot-weapon-selection` |
 | Memory | `native-memory` |
