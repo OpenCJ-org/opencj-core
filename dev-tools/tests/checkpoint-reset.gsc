@@ -29,11 +29,11 @@ main()
     editor.cpc.revision = 0;
     editor.cpc.routeHex = "#ff7777";
     check(editor openCJ\checkpointCreation::_save(), "fixture saved");
-    backupPath = openCJ\checkpointReset::backupDraft("reset_fixture", 1);
+    backupPath = openCJ\checkpointReset::backupDraft("reset_fixture", "before-reset-1");
     restored = openCJ\checkpointCreation::_read(backupPath + ".b", "hard");
     check(isDefined(restored) && restored.rows.size == 78 && restored.rows[77] == rows[77],
           "backup preserves complete snapshot");
-    secondBackupPath = openCJ\checkpointReset::backupDraft("reset_fixture", 1);
+    secondBackupPath = openCJ\checkpointReset::backupDraft("reset_fixture", "before-reset-1");
     check(secondBackupPath != backupPath, "repeated reset cannot overwrite backup");
     editor.cpc.rows = [];
     editor.cpc.rows[0] = rows[0];

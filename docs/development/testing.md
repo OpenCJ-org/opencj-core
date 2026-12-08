@@ -150,7 +150,8 @@ properties and an unfinished insertion.
 The `checkpoint-commands.gsc` fixture in `checkpoint-engine` executes the real
 command registry, checkpoint selection, forward/backward alternative cycling,
 Undo, confirmation and isolated draft save/reload. It checks explicit `!cpc open`
-routing, help, wrong-prefix and unknown-action rejection, argument counts,
+routing, `!cpc discard <route>` removal with its backup and shared-draft refusal,
+help, wrong-prefix and unknown-action rejection, argument counts,
 permission/workshop/operation locks, test mode and insertion restrictions.
 Fixture-only boundaries observe chat replies and the route-opening handoff;
 actual player startup, database publication and physical key binds are not exercised.

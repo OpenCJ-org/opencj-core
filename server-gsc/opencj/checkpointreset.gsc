@@ -79,7 +79,7 @@ resetFromPublished(routeName)
     {
         previousRevision = latestSnapshot.revision;
     }
-    backupPath = backupDraft(draftPath, previousRevision);
+    backupPath = backupDraft(draftPath, "before-reset-" + previousRevision);
     if(!isDefined(backupPath))
     {
         return self fail("Could not back up the draft; reset cancelled.");
@@ -208,14 +208,15 @@ draftFromActive(checkpoint)
     return group;
 }
 
-// Keep both alternating snapshots without overwriting any earlier reset backup.
-backupDraft(draftPath, draftRevision)
+// Keep both alternating snapshots without overwriting any earlier backup.
+// backupLabel names the reason and revision, for example before-reset-3.
+backupDraft(draftPath, backupLabel)
 {
     maximumBackupNames = 10000;
     backupPath = "";
     for(candidateIndex = 0; candidateIndex < maximumBackupNames; candidateIndex++)
     {
-        backupPath = draftPath + ".before-reset-" + draftRevision + "-" + candidateIndex;
+        backupPath = draftPath + "." + backupLabel + "-" + candidateIndex;
         if(!FS_TestFile(backupPath + ".a") && !FS_TestFile(backupPath + ".b"))
         {
             break;
