@@ -375,8 +375,8 @@ checkLifecycle(editor)
 }
 
 // !cpc discard <route> removes a closed draft's files after backing them up, leaves
-// the open draft of another route alone and refuses a draft that a branch shares
-// or whose backup name would be too long for the engine.
+// the open draft of another route alone, refuses a draft that a branch shares and
+// handles draft paths longer than the engine's former 63-character limit.
 checkDiscardDraft(editor)
 {
     editor prepareDraft();
@@ -413,17 +413,36 @@ checkDiscardDraft(editor)
     removeFixtureFiles(openingPath);
     removeFixtureFiles(editor openCJ\checkpointNetwork::basePath() + "discard_branch");
 
-    // The engine cuts script paths to 63 characters; a backup name that could be
-    // cut must be refused rather than let the two snapshot copies collide.
+    // Older engines cut script file paths to 63 characters, so the .a and .b
+    // snapshots of a long name, and their backups, landed in one file on disk.
     longRouteName = "discard_long_route1";
     longPath = editor openCJ\checkpointNetwork::basePath() + longRouteName;
     writeFixtureDraft(editor, longRouteName, undefined);
+    longSnapshotA = openCJ\checkpointCreation::_read(longPath + ".a", longRouteName);
+    longSnapshotB = openCJ\checkpointCreation::_read(longPath + ".b", longRouteName);
+    check((longPath + ".bak-0.a").size > 63 && isDefined(longSnapshotA) &&
+          isDefined(longSnapshotB) && longSnapshotA.revision == 2 &&
+          longSnapshotB.revision == 1,
+          "a long route name keeps two separate draft snapshots");
     editor.messages = [];
     editor execute("!cpc discard " + longRouteName);
-    check(FS_TestFile(longPath + ".a") && FS_TestFile(longPath + ".b") &&
-          editor.messages.size == 1 && isSubStr(editor.messages[0], "too long"),
-          "a draft whose backup name the engine would cut is refused and kept");
-    removeFixtureFiles(longPath);
+    longBackupA = openCJ\checkpointCreation::_read(longPath + ".bak-0.a", longRouteName);
+    longBackupB = openCJ\checkpointCreation::_read(longPath + ".bak-0.b", longRouteName);
+    check(!FS_TestFile(longPath + ".a") && !FS_TestFile(longPath + ".b") &&
+          isDefined(longBackupA) && isDefined(longBackupB) &&
+          longBackupA.revision == 2 && longBackupB.revision == 1,
+          "a long draft is discarded with both snapshots backed up separately");
+    removeFixtureFiles(longPath + ".bak-0");
+
+    // A path longer than the engine's 256-character OS path fails to open
+    // instead of stopping the server.
+    overlongPath = "checkpoints/drafts/";
+    while (overlongPath.size < 300)
+    {
+        overlongPath += "overlong_";
+    }
+    check(!FS_FOpen(overlongPath, "write") && !FS_TestFile(overlongPath),
+          "an overlong script path fails without a fatal error");
 
     editor rejectWithoutEdit("!cpc discard", "!cpc discard <route>");
     editor rejectWithoutEdit("!cpc discard hard extra", "!cpc discard <route>");

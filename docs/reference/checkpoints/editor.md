@@ -398,9 +398,8 @@ the draft as `.bak-<number>.a/.b`, so an operator can recover it. Published
 checkpoints, records and your other drafts are not changed. Only your own
 account's drafts on the current map can be discarded. Drafts that are part of
 a shared network, or that a legacy branch draft uses as its shared opening,
-are refused, and so are drafts whose backup file name would exceed the
-engine's 63-character script path limit. `!cp discard` (Num Del) is different: it
-only removes checkpoint geometry inside the open draft.
+are refused. `!cp discard` (Num Del) is different: it only removes checkpoint
+geometry inside the open draft.
 
 ### Num Del follows the selection
 

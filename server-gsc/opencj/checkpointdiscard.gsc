@@ -18,15 +18,6 @@ discard(routeName)
     {
         return self fail("No " + routeName + " draft on this map; nothing discarded.");
     }
-    // The engine cuts script file paths to 63 characters (MAX_QPATH 64 with its
-    // terminator). A cut backup name would let the .a and .b copies, or a later
-    // backup, overwrite each other. backupDraft numbers backups up to 9999.
-    maximumScriptPathLength = 63;
-    longestBackupSuffix = ".bak-9999.b";
-    if ((draftPath + longestBackupSuffix).size > maximumScriptPathLength)
-    {
-        return self fail("The draft's file name is too long to back up safely; nothing discarded.");
-    }
     refusal = self sharedDraftRefusal(routeName);
     if (refusal != "")
     {
