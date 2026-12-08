@@ -204,11 +204,19 @@ static const float CLIENT_TURN_GENTLE_TIME_CONSTANT_SECONDS = 0.30f;
 static const float FRAME_CHANGE_TARGET_RATE_WEIGHT_MS = 24.0f;
 // Once a strafe's view has come within TRACKED_DEGREES of the target, a view
 // ahead of it slows down to this share of the target's turn rate but does not
-// stop: a stop and restart read as a jerk. Before that (a switch that
-// overshot) it stops until the target catches up, so the lead does not grow:
-// slowing down there let a switch overshoot 25 degrees with rates arriving up
-// to 40 ms late at random (simulation).
+// stop: a stop and restart read as a jerk. Before that it stops, so the lead
+// does not grow: slowing down there let a switch overshoot 25 degrees with
+// rates arriving up to 40 ms late at random (simulation). A switch that
+// overshot by more than SWING_START_DEGREES (a slowing rate that took effect a
+// snapshot late) swings back instead: waiting left the view up to 30 degrees
+// off for seconds when the target turned slowly at high speed (demo
+// autostrafepls, 2026-12-08). Smaller leads and the takeoff handover still
+// wait, so the view never turns back for an offset hardly anyone can see.
+// The turn back is limited like the server-turned view's correction: at full
+// swing speed a late rate overshot again and the view swung to and fro at
+// high ping with network jitter (simulation).
 static const float MIN_AHEAD_TURN_RATE_SHARE = 0.3f;
+static const float MAX_OVERSHOOT_BACK_TURN_DEGREES_PER_SECOND = 150.0f;
 static const float TRACKED_DEGREES = 5.0f;
 // The takeoff handover ends once the view is this close to the target.
 static const float HANDOVER_DONE_DEGREES = 2.0f;
@@ -1131,7 +1139,11 @@ extern "C" bool opencj_autoStrafeUpdateTurnRate(AutoStrafeTurnController *contro
         {
             controller->swinging = false;
         }
-        if (controller->hasSlotPhase && controller->swinging)
+        // Only the first approach after a side switch swings; once the view
+        // has reached the target, a later difference (an overshoot turned
+        // back too far) is closed by the correction above, or the swing went
+        // to and fro at high ping with network jitter (simulation).
+        if (controller->hasSlotPhase && controller->swinging && !controller->tracked)
         {
             float slotSeconds = controller->slotMs * 0.001f;
             float step = SWING_ACCELERATION_DEGREES_PER_SECOND_SQUARED * slotSeconds;
@@ -1154,7 +1166,14 @@ extern "C" bool opencj_autoStrafeUpdateTurnRate(AutoStrafeTurnController *contro
             {
                 slowestRate = 0;
             }
-            if (desiredRate * side < slowestRate * side)
+            bool overshotSwitch = !controller->handover && leadDegrees > SWING_START_DEGREES;
+            if (overshotSwitch)
+            {
+                float backRate = fminf(MAX_OVERSHOOT_BACK_TURN_DEGREES_PER_SECOND,
+                                       leadDegrees / CLIENT_TURN_TIME_CONSTANT_SECONDS);
+                desiredRate = controller->targetRateDegreesPerSecond - side * backRate;
+            }
+            else if (desiredRate * side < slowestRate * side)
             {
                 desiredRate = slowestRate;
             }

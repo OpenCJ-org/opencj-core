@@ -585,6 +585,9 @@ struct TurnSimulation
     float settledError;
     int settledErrorTime;
     float overshoot;
+    // How far the view is from the target at the end, about a second after
+    // the switch.
+    float finalError;
     // From the switch until the view first comes within 3 degrees of the
     // target, the delay before it starts included (-1: never).
     int switchMs;
@@ -684,6 +687,10 @@ static TurnSimulation simulateClientTurn(int pingMs, int frameMs, int lateApplyM
     float firstSettledRate = 0;
     float lastSettledRate = 0;
     float rateVariation = 0;
+    // A view that overshot a switch by more than 6 degrees turns back; that
+    // turn, until the client stops turning back (about a ping after the server
+    // stopped it), is not a reversal within a strafe.
+    bool turningBack = false;
     TurnSimulation result = {};
     result.switchMs = -1;
     for (int timeMs = 1; timeMs < durationMs + pingMs + 2 * SNAPSHOT_MS; ++timeMs)
@@ -778,7 +785,17 @@ static TurnSimulation simulateClientTurn(int pingMs, int frameMs, int lateApplyM
             rateVariation += fabsf(clientRate - lastSettledRate);
             lastSettledRate = clientRate;
             result.rateWobble = rateVariation - fabsf(lastSettledRate - firstSettledRate);
-            result.reversedFrames += clientRate * side < 0;
+            const float overshootTurnedBackDegrees = 6.0f;
+            float leadDegrees = error * side;
+            if (leadDegrees > overshootTurnedBackDegrees)
+            {
+                turningBack = true;
+            }
+            else if (clientRate * side >= 0)
+            {
+                turningBack = false;
+            }
+            result.reversedFrames += clientRate * side < 0 && !turningBack;
         }
         if (settled && timeMs < 1000)
         {
@@ -799,6 +816,7 @@ static TurnSimulation simulateClientTurn(int pingMs, int frameMs, int lateApplyM
         {
             result.switchMs = timeMs - 1000;
         }
+        result.finalError = fabsf(error);
     }
     result.unresponsive = controller.unresponsive;
     result.applyDelayMs = controller.applyDelayMs;
@@ -852,6 +870,7 @@ static void checkClientTurnTracking()
     float largestSettledError[jitterCount] = {};
     float largestFirstError[jitterCount] = {};
     float largestOvershoot[jitterCount] = {};
+    float largestFinalError = 0;
     // Runs that settle closely, without overshoot or wobble; a run can miss
     // this when its first rates leave the lead a snapshot too long until the
     // first side switch corrects it.
@@ -871,13 +890,15 @@ static void checkClientTurnTracking()
                 int jitterMs = jitters[jitterIndex];
                 TurnSimulation run = simulateClientTurn(pingMs, frameMs, lateApplyMs, jitterMs);
                 Plugin_Printf("TUTORIAL AUTOSTRAFE client turn ping=%d frame=%d late=%d jitter=%d "
-                              "first_error=%.2f settled_error=%.2f at=%d overshoot=%.2f switch_ms=%d "
+                              "first_error=%.2f settled_error=%.2f at=%d overshoot=%.2f final=%.2f "
+                              "switch_ms=%d "
                               "largest_rate=%.0f rate_wobble=%.1f reversed=%d sends=%d "
                               "delay=%.1f\n",
                               pingMs, frameMs, lateApplyMs, jitterMs, run.firstSettledError,
                               run.settledError,
                               run.settledErrorTime,
-                              run.overshoot, run.switchMs, run.largestRate, run.rateWobble,
+                              run.overshoot, run.finalError, run.switchMs, run.largestRate,
+                              run.rateWobble,
                               run.reversedFrames, run.sends, run.applyDelayMs);
                 anyUnresponsive = anyUnresponsive || run.unresponsive;
                 largestSettledError[jitterIndex] =
@@ -885,6 +906,7 @@ static void checkClientTurnTracking()
                 largestFirstError[jitterIndex] =
                     fmaxf(largestFirstError[jitterIndex], run.firstSettledError);
                 largestOvershoot[jitterIndex] = fmaxf(largestOvershoot[jitterIndex], run.overshoot);
+                largestFinalError = fmaxf(largestFinalError, run.finalError);
                 reversedFrames += run.reversedFrames;
                 ++runs[jitterIndex];
                 closeRuns[jitterIndex] += run.settledError < 7.0f && run.overshoot < 3.0f &&
@@ -917,7 +939,16 @@ static void checkClientTurnTracking()
     check(largestOvershoot[2] < 30.0f && largestSettledError[2] < 30.0f,
           "with 40 ms of jitter a client-turned view stays in reach of the target",
           fmaxf(largestSettledError[2], largestOvershoot[2]));
-    check(reversedFrames == 0, "within a strafe the client view never turns back", reversedFrames);
+    // The user's complaint (demo autostrafepls, 2026-12-08): a switch overshot
+    // by about 30 degrees and the view then waited for a slowly turning target
+    // for seconds. A view that overshoots turns back, so whatever the jitter
+    // every view is back within 7 degrees about a second after the switch.
+    check(largestFinalError < 7.0f,
+          "after any switch, every client-turned view is back within 7 degrees a second later",
+          largestFinalError);
+    check(reversedFrames == 0,
+          "within a strafe the client view only turns back from an overshot switch",
+          reversedFrames);
     check(largestRate <= 750.0f, "client turning never asks for more than 750 degrees per second",
           largestRate);
     check(mostSends <= 2 * 40 + 2, "client turning sends at most one rate per 25 ms", mostSends);

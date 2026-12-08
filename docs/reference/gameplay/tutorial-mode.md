@@ -278,8 +278,11 @@ under 10 degrees per second beyond easing towards the target's. The very
 first strafe after joining also learns the client's delays and can be up to
 about 11 degrees off. At 40 ms of jitter, close to a whole snapshot interval,
 2 in 3 runs do as well; 6 in 40 overshoot a switch by over 12 degrees (a
-fast swing rate landing a snapshot late), the worst by 29, and the worst
-settles 28 off. The handover at takeoff (the
+fast swing rate landing a snapshot late), the worst by 29. Until 2026-12-08
+such a view then waited for the target, which at high speed turns slowly, and
+stayed up to 28 degrees off for seconds (demo `autostrafepls`); now a switch
+that overshoots by more than 6 degrees turns back at up to 150 degrees per
+second, and every run is back within 2 degrees a second after the switch. The handover at takeoff (the
 server turns the view through `delta_angles` until the client reports
 `opencj_turn` 2, about 100-200 ms) still shows snapshot steps. Before
 2026-12-06 that handover turned the view back to the target, a visible jerk
