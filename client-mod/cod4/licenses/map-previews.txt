@@ -11,6 +11,40 @@ Original map loading images (map — mapper):
 - mp_to_the_moon — =.VaRtaZiaN.=
 - mp_galaxy — ZeeZ
 - mp_mystic_v3 — Wez
+- mp_qube_v3 — Calum
+- mp_race — Noob
+- mp_palm_v3 — Funk, db, Furi & Sycotic
+- mp_empyreal — Enter1337
+- mp_lucid — Enter1337
+- mp_breeze_v2 — Enter1337
+- mp_glados — Rextrus
+- mp_qube — Calum
+- mp_palm_v2 — Furi
+- mp_phoenix — Furi
+- mp_unbelievable — Ultimate
+- mp_dream — Rextrus
+- mp_rift — kLeiN
+- mp_skypia_v1 — -=JuMp=-Cyg X-1
+- mp_on_the_sky — Skazy
+- mp_splinter — hawkslayer
+- mp_chance — ata
+- mp_qube_v2 — Calum & Jac/<
+- mp_the_extreme_v2 — Arkani
+- mp_ruins — Arkani
+- mp_il_jump — Vanille & NoobAim
+- mp_pfx_evacuate — pfx.Chusteen
+- mp_legacy — Jewel (the loading image reads "by Nicki")
+- mp_brony — NoobAim
+- mp_12 — Wilhelm
+- mp_mosaic — hawkslayer
+- mp_descent_v3 — Viruz
+- mp_spirits — Boat & Moug
+- mp_mody_v2 — HaMoDy
+- mp_spectrum — Enter1337
+- mp_mody_v4 — HaMoDy & Funk
+- mp_minecraft — lethalbeast
+- mp_descent — =.VaRtaZiaN.=
+- mp_sierra — Funk (the loading image also names Stagox and Skorpik)
 
 OpenCJ game captures of starting areas (map — original mapper):
 - mp_bouncer_training — [TB]Mike (MiKeY-B0Y / pMod.MiKeY-B0Y)
@@ -20,13 +54,14 @@ Map credits identify the mappers. Separate loading-screen artist credits
 were not found in the recorded sources.
 
 Public source records:
+- CoDJumper maplist spreadsheet (credits of the added previews): https://codjumper-database.github.io/
 - CoDJumper map catalogue: https://www.codjumper.com/maps/index2.php?game=cod4
 - Galaxy release: https://board.3xp-clan.com/thread/2785-mp-galaxy-release/?postID=24393
 - Mystic v3 release walkthrough: https://www.youtube.com/watch?v=Nt6eL095Wqc
 
 The source checkout contains detailed provenance and conversion records in
 client-mod/source/map_previews.json and docs/reference/maps/catalogue.md.
-The eight original loading-image pixels are reused unchanged; matching menu
+The 42 original loading-image pixels are reused unchanged; matching menu
 materials were added. The two game captures were converted for the menu;
 the manifest records their source hashes and any crop or encoding details.
 
