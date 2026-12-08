@@ -3,6 +3,16 @@ set -euo pipefail
 runtime=/workspace/dev-tools/local/runtime
 mod="$runtime/mods/opencj"
 mkdir -p "$mod"
+# Keep administrative files and deployment pins in the established runtime
+# directory while clients use a separate namespace from public servers.
+client_mod="$runtime/mods/opencj_dev"
+if [[ ! -e "$client_mod" && ! -L "$client_mod" ]]; then
+    ln -s opencj "$client_mod"
+fi
+[[ "$client_mod" -ef "$mod" ]] || {
+    echo 'Development mod must resolve to the existing runtime mod directory.' >&2
+    exit 1
+}
 # Windows keeps Linux symlinks in a Docker volume, with config edited on the host.
 if [[ -n "${OPENCJ_DEV_CONFIG:-}" ]]; then
     cp "$OPENCJ_DEV_CONFIG" "$mod/opencj-dev.cfg"
@@ -40,7 +50,7 @@ fi
 exec /workspace/cod4x-server/bin/cod4x18_dedrun \
     +set fs_basepath /game \
     +set fs_homepath "$runtime" \
-    +set fs_game mods/opencj \
+    +set fs_game mods/opencj_dev \
     +set dedicated 2 \
     +set net_ip 0.0.0.0 \
     +set net_port 28960 \

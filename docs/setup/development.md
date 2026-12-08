@@ -5,6 +5,49 @@ engine in Docker and prepares a private local database. OpenCJ has no host
 service, scheduled task or automatic restart policy; you control it with
 `dev.py`. For an operational server, use the [server installer](server.md).
 
+## Client mod and existing profiles
+
+Development advertises `mods/opencj_dev` to game clients. Install the development
+`mod.ff` and IWD files in that client folder so public servers using
+`mods/opencj` can retain their own release. The development launcher keeps
+administrative files and script release pins under `runtime/mods/opencj` and
+creates `runtime/mods/opencj_dev` as a relative link to it. This preserves existing
+configuration, saves, checkpoint drafts and local deployment tools.
+
+Migrate an existing player's profile before their first development connection.
+CoD4 OpenCJ's `loginhelper.gsx` stores its account token in mod-specific stats
+3232–3235. An empty profile creates a different account and triggers onboarding;
+it does not erase the existing database account. Server-side preferences and
+permissions follow that authenticated account in the selected database.
+
+A byte-for-byte `mpdata` copy between differently named mods is insufficient:
+CoD4x validates the embedded mod directory as well as the stats checksum.
+For the unencrypted `ice0` format:
+
+1. Unload the destination mod before reading or replacing its profile, and keep
+   it unloaded until the replacement is ready. A loaded client can overwrite an
+   on-disk repair with its in-memory stats. The game itself can remain running.
+2. Locate the active CoD4x profile and preserve the original source. Back up any
+   existing destination. Do not assume the profile lives beside the game files.
+3. Validate the 8,476-byte size, `ice0` magic, source directory, stats version
+   and checksum before changing a copy. The little-endian checksum at byte 284
+   is CRC32 of bytes 288 through the end; the stats version is byte 587.
+4. Replace only the 260-byte, NUL-terminated directory field at byte 24 with the
+   destination's `fs_game` value, such as `mods/opencj_dev`. Preserve the stats,
+   identity and checksum byte-for-byte. Reject other formats, including
+   encrypted `iwm0`, rather than treating them as this layout.
+5. Verify the prepared file, replace the destination with a retained backup,
+   and confirm the source remains unchanged. Reconnect and verify the original
+   account, saved settings and permissions. Normal admin unlocking still
+   applies after reconnecting.
+
+The layout and validation are defined by CoD4x's
+[`saveStatData_t`](https://github.com/callofduty4x/CoD4x_Client_pub/blob/17182c7bf04b859dea5c0db4acdb0b83c28d6dd2/src/client.h#L42),
+[stats loader](https://github.com/callofduty4x/CoD4x_Client_pub/blob/17182c7bf04b859dea5c0db4acdb0b83c28d6dd2/src/cl_main.c#L5115)
+and checksum routine in `src/common.c`. A synthetic fresh-client login does
+not validate migration of an existing player's identity.
+
+
 ## Guided setup
 
 From the core root, run:
