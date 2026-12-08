@@ -4,7 +4,7 @@ The menu requests `loadscreen_<mapname>` materials. Original map archives
 usually provide loading images without the UI materials needed to browse other
 maps. The mod supplies matching preview materials and a missing-image fallback.
 
-Eight previews reuse original map-package imagery. Bouncer Training and Futile
+Forty-two previews reuse original map-package imagery. Bouncer Training and Futile
 use actual game captures of their starting areas. The source catalogue records
 image provenance, hashes and conversion details.
 
