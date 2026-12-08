@@ -76,9 +76,10 @@ Every skin costs resident models, materials and images on every map: check budge
    installation-only assets from the private manifest before replacing an IWD. Do not
    silently drop them or invent a canonical stock source.
 4. Build a matching script/asset release and retain rollback copies. Use authoritative
-   console status for the maintenance player check, capture the active map and
-   apply the operator's restart rule. Restore that map afterward. Public UDP status
-   alone does not prove the server is empty.
+   console status to capture and restore the active map. Only rented servers
+   require the maintenance player check and occupancy-based restart restriction;
+   development servers do not. For a required rented-server check, public UDP
+   status alone does not prove the server is empty.
 5. Verify actual runtime links, hashes, shop catalogue and startup diagnostics.
    Coordinate shared runtime resources when necessary; do not assume a source
    checkout is the deployed script tree.

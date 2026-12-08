@@ -90,8 +90,9 @@ COMMIT;
 Installing a map or changing the pool needs no restart. A changed client mod
 (preview) or a replaced loading fastfile does: follow
 `docs/operations/client-assets.md` and the operator's restart rules. Capture the
-active map and connected players, respect the connected-player rule and restore
-the captured map.
+active map and restore it afterward. Check connected players and apply the
+connected-player restriction only on rented servers; development servers may
+restart without that check.
 
 ## Rollback
 

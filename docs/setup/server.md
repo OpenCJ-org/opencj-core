@@ -1247,8 +1247,9 @@ sudo docker compose -f /srv/opencj/main-eu/compose.json up -d --wait
 
 Services restart after process/container exits and host reboots (`unless-stopped`);
 the watchdog restarts hung game servers. Docker logs rotate at 10 MiB with three files
-per service. Before deliberate restarts, check players and restore the previous map
-according to the operator's maintenance policy.
+per service. Before deliberate restarts on rented servers, check players under
+the operator's maintenance policy. Development servers have no player-check or
+occupancy gate. Capture and restore the previous map in either case.
 
 Failed setup retains its owned data and private diagnostic files. A subsequent
 run without `--config` resumes unfinished stages using the original identities.

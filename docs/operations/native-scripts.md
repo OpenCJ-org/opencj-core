@@ -22,9 +22,10 @@ version. Do not switch it to an unfinished working tree.
 
 ## Apply and verify
 
-Capture the current map and connected players. Follow the operator's maintenance
-policy before stopping the OpenCJ service. Apply the tested executable, script
-release and associated assets together; preserve credentials and unrelated
+Capture the current map. Only rented servers require a connected-player check
+and the operator's player-based maintenance restriction. Development servers
+may restart without checking players, regardless of occupancy. Apply the tested
+executable, script release and associated assets together; preserve credentials and unrelated
 configuration. Restart only the intended service, restore its captured map,
 and inspect startup and a representative feature.
 

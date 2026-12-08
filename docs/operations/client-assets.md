@@ -96,9 +96,10 @@ changes. Matching files alone therefore may not prevent a client download.
 When changing a loaded fastfile, fully restart the game server process and
 verify the advertised package information before asking clients to reconnect.
 
-Capture the active map and connected players before a restart. Follow the
-operator's maintenance policy, preserve other services, and restore the
-captured map after restart. Source checkout paths are not deployment targets.
+Capture the active map before a restart and restore it afterward. The
+connected-player check and restart restriction apply only to rented servers,
+using the operator's permitted-player policy. Development servers may restart
+without a player check, regardless of occupancy. Preserve other services. Source checkout paths are not deployment targets.
 
 Do not terminate the user's game process to deploy assets. Coordinate reconnect
 or mod reload with the player. Verify the intended visual result in game and

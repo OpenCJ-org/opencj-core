@@ -46,9 +46,10 @@ together), `docs/reference/native/` (helpers, memory, download cvars),
   every header dependency; `dev-tools/scripts/build.sh` runs `make clean_all`
   then `make DEBUG=true`.
 - **Building can stop the game.** `python dev.py build` stops the development
-  game server before its clean build. Follow the restart rules in the
-  workspace instructions (capture map and players, nobody but the owner
-  online, restore the map) or build a separate candidate instead.
+  game server before its clean build. Capture and restore the active map.
+  Development servers have no connected-player check or occupancy gate;
+  the operator's player-based restart restriction applies only to rented
+  servers. Build a separate candidate when preserving a running build matters.
 - **Natives and scripts ship together.** GSC that calls a new native must
   never run against an older binary; a map rotation that loads edited scripts
   against the old engine breaks the server.

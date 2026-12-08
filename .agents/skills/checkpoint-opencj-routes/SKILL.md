@@ -143,8 +143,9 @@ uncertainty remains. If publication requires a capability that is unavailable,
 stage the validated draft and explain the exact remaining step.
 
 Apply runtime changes through the installation's existing workflow. For a
-required restart, capture current map and players, defer while anyone except
-the permitted owner is connected, and restore the captured map afterwards.
+required restart, capture and restore the current map. Check connected players
+and defer for anyone except the permitted owner only on rented servers.
+Development servers may restart without a player check, regardless of occupancy.
 A documentation-only skill update needs no restart.
 
 ## Learn from the pilot

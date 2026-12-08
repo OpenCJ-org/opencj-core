@@ -76,7 +76,9 @@ fixture that reports no completion marker failed, whatever the exit code.
 Follow `docs/operations/native-scripts.md`: identify the running binary and
 script release, pin a known-good script release before API-dependent edits,
 validate the exact binary/script pair on an isolated server, then apply engine,
-scripts, client assets and migrations together. Capture the active map and
-players, restart only the intended service, restore the map. A fastfile
+scripts, client assets and migrations together. Capture the active map,
+restart only the intended service, and restore the map. Only rented servers
+require a player check and an occupancy-based restart restriction; development
+servers do not. A fastfile
 change also needs a full server process restart (`docs/operations/client-assets.md`).
 Record deployed revisions and rollback material privately.
