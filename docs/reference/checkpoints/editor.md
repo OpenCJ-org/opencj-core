@@ -81,12 +81,17 @@ Checkpoint connections run from center to center.
    If a wall overlaps part of an edge, detection trims the rectangle to that
    wall face and verifies it again. This can exclude a narrow usable strip
    elsewhere on the same edge; inspect the proposed boundary before confirming.
+   A landing level with, and touching, other faces at the same height (for
+   example the tops of maze walls) joins them where they support it. If that
+   combined floor is too fragmented to solve, detection uses the face under
+   you on its own.
    It rejects surfaces it cannot verify. `!cp corner` adds the surface
    point under your crosshair instead; select corners around the perimeter.
 3. Use `!cp confirm` (Num Enter) to keep the checkpoint. It stays selected for
-   further property or geometry edits, including after `!cp insert` or `!cp presert`.
-   While browsing a confirmed checkpoint, Use on an unassigned platform or standing
-   Detect starts the next checkpoint after the route's last confirmed one. A Use
+   further property edits, including after `!cp insert` or `!cp presert`.
+   While browsing a confirmed checkpoint, Use on an unassigned platform, standing
+   Detect or `!cp corner` (Num +) starts the next checkpoint after the route's last
+   confirmed one. A Use
    trace hitting a unique area already in this draft selects its checkpoint and
    alternative, including from an empty new slot. It does not create a duplicate.
    Use `!cp edit <number>` or `!cp replace`

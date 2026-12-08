@@ -1154,11 +1154,10 @@ bool finalizeLanding(Obstacle &hull, const std::vector<Obstacle> &surfaces,
     return playerContact(hull.points, hull.count, origin, contact, distance);
 }
 
-bool detectLanding(Point *points, int &count, const Point &origin) {
-    std::vector<Obstacle> surfaces;
-    if (!collectLanding(points, count, surfaces)) {
-        return false;
-    }
+// Find the supported convex landing of the given coplanar surfaces. The
+// supporting face is points/count; it is replaced only on success.
+bool landingFromSurfaces(const std::vector<Obstacle> &surfaces, Point *points, int &count,
+                         const Point &origin) {
     Obstacle hull = {};
     if (!convexHull(surfaces, hull)) {
         return false;
@@ -1188,6 +1187,24 @@ bool detectLanding(Point *points, int &count, const Point &origin) {
     count = hull.count;
     std::copy(hull.points, hull.points + count, points);
     return true;
+}
+
+bool detectLanding(Point *points, int &count, const Point &origin) {
+    std::vector<Obstacle> surfaces;
+    if (collectLanding(points, count, surfaces) &&
+        landingFromSurfaces(surfaces, points, count, origin)) {
+        return true;
+    }
+    // A floor can join a large network of faces at the same height, such as the
+    // tops of maze walls level with a platform. Their union can exceed the
+    // clipping budgets and then nothing is detected. The face under the player
+    // is supported on its own, so retry with it alone; the same wall, coverage
+    // and contact checks still decide the result.
+    std::vector<Obstacle> supportingFace(1);
+    supportingFace[0].count = count;
+    std::copy(points, points + count, supportingFace[0].points);
+    canonicalize(supportingFace[0]);
+    return landingFromSurfaces(supportingFace, points, count, origin);
 }
 
 struct SupportFaceSearch {
