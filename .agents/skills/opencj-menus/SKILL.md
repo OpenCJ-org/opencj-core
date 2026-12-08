@@ -90,6 +90,10 @@ It covers scene construction, character animation, motion review and packing.
    linker log: menu errors do not fail the build. Then dump with Unlinker and
    compare the compiled menu (names lowercased, quotes stripped, origin folded
    into rect, defaults filled in, item count at most 256).
+   Check changed compiled expressions for balanced parentheses and evaluate
+   representative inputs. A clean linker log and server button tests do not
+   prove that the client's per-frame expressions are valid; see runtime.md
+   "Linker quirks seen in compiled dumps" for the nested-grouping failure.
    For animation, use the timing/diagnosis guidance in runtime.md: bounds guards
    and a shared frame snapshot are different guarantees. Verify the actual
    disconnected clock and draw cost before changing the playback architecture.

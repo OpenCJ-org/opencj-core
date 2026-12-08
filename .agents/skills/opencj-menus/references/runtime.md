@@ -249,6 +249,28 @@ Placement:
 - `setfocus item` in `onOpen` gives keyboard focus to a field or the safe
   default button of a dialog. Arrow keys move focus between focusable items;
   Enter runs `action` (edit fields run `accept`).
+  A matching menu-level `execKeyInt` runs and returns before default arrow
+  navigation [client disassembly, `Menu_HandleKey` in
+  `cod4x-server/tools/cod4_dasm/src/_ui_shared.asm`]. Focused item handlers run
+  first: use plain buttons for geometry-editing arrow shortcuts, not edit
+  fields, sliders or lists. Check real-client input separately from native
+  server tests that submit the resulting response.
+- Mouse wheel is an exception to ordinary menu shortcuts: retail IW3
+  `Menu_HandleKey` rejects keys 205/206 unless a visible listbox has focus.
+  Adding `execKeyInt` alone to a button-only menu does not make wheel input work.
+  An off-screen empty listbox can keep wheel eligibility while its physical
+  cursor-outside check declines handling; menu-level shortcuts then run.
+  Visible buttons must redirect focus to that receiver and relay their hover
+  action through Mouse1. Keep the background behind hit targets, consume
+  Mouse1 once and test the compiled relay as well as native dispatch.
+  Do not describe this as client-verified without a physical-input check.
+  This preserves existing binds rather than saving and overwriting them.
+- Stock map menus expose neither cursor coordinates nor mouse-release callbacks
+  to GSC. Do not promise true dragging from click-to-select rectangles. Perspective
+  targets can use camera-space ratios with the client's actual FOV; IW3's
+  centered 640x480 scale is `320 / tan(max(cg_fovMin, cg_fov*cg_fovScale)/2)`.
+  Distinguish bounding-box selection from polygon/ray picking and handle the
+  eye plane and viewport clipping explicitly.
 - `ITEM_TYPE_MULTI` changes its dvar before running `action`, so the action
   can respond with `scriptMenuRespondOnDvarIntValue` per value
   (`opencj_hudsettings.menu`).
@@ -351,6 +373,20 @@ long" limit; move very large action blocks into server logic.
   the linker still prints `link...compress...save...done.` and writes the
   fastfile [probe]. A menu with a parse error is left out entirely, so
   `open` and `openMenu` fail at runtime. Always scan the full linker output.
+- **Nested expression grouping can survive compilation incorrectly.** Builder
+  010 used an outer-parenthesized half-FOV macro inside `cos(...)` and
+  `sin(...)`. The linker completed without a menu error, but all 24 compiled
+  `exp rect` expressions had an unmatched closing parenthesis. The client
+  reported `Error: found ')' but couldn't find what it was closing` every
+  frame while the menu was open. Removing that redundant macro grouping
+  produced balanced expressions in builder 011. This is a demonstrated
+  nested-function case, not a rule to remove required arithmetic grouping.
+  Inspect expanded expressions from the exact fastfile; check parentheses,
+  function arguments and representative numeric results (including bounds
+  and dvar-dependent branches). A successful link, source-only balance check
+  or native server button-dispatch fixture does not exercise client expression
+  evaluation. Retain the failing compiled example as a regression case when
+  fixing one, and distinguish offline checks from observation in the game.
 - Event blocks are stored as text. Unknown commands such as
   `notARealCommand foo;` compile without a warning [probe]; typos surface only
   in game. Check every command against the language.md table.
