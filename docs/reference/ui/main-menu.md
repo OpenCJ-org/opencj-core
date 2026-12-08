@@ -16,8 +16,8 @@ Main-menu music is disabled. The stock music alias resolves to a silent sound,
 so opening a profile or local-server page cannot restart it. UI clicks and
 gameplay audio settings are unchanged.
 
-The footer replaces the stock online-play notice with `opencj.org` and
-`discord.opencj.org`. Both cards open the community information panel.
+The footer replaces the stock online-play notice with `opencj.net` and
+`discord.opencj.net`. Both cards open the community information panel.
 The supported CoD4x UI dispatcher has no HTTP browser-launch action;
 `openurl` handles `cod4://` game connections only. The panel therefore gives
 addresses to enter in a web browser instead of claiming to open one.
