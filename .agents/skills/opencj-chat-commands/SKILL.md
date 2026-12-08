@@ -80,8 +80,9 @@ Also add or update the row in `server-gsc/settings_and_commands.csv`
 
 `!cp` (alias `!checkpoint`) edits checkpoints inside an open draft. `!cpc` is a
 separate registered command for opening and managing drafts. Use
-`!cpc open <route> [#RRGGBB]` for create/resume, and `!cp select next|prev|previous`
-for directional selection. `!cp area next|prev|previous` cycles alternatives within
+`!cpc open <route> [#RRGGBB]` for create/resume, `!cpc discard <route>` to delete a
+whole draft (backed up first; `!cp discard` stays the in-draft Num Del action), and
+`!cp select next|prev|previous` for directional selection. `!cp area next|prev|previous` cycles alternatives within
 the selected checkpoint; bare `!cp area` retains forward cycling. Both require `cpedit`; the workshop CPC block remains.
 Bare prefixes show help. Unknown actions, legacy bare route names and commands
 under the wrong prefix must not open, stop or alter a draft. Keep registry help,

@@ -390,6 +390,18 @@ Missing routes, invalid geometry, legacy non-area routes, shared branch/network
 drafts, or failed backups are refused. This version supports standalone CPC
 routes; shared networks need a separate network-aware restore.
 
+## Discard a draft
+
+`!cpc discard hard` deletes your current-map Hard draft. If it is open, it is
+saved for the backup and then closed. Its snapshots are first copied beside
+the draft as `.bak-<number>.a/.b`, so an operator can recover it. Published
+checkpoints, records and your other drafts are not changed. Only your own
+account's drafts on the current map can be discarded. Drafts that are part of
+a shared network, or that a legacy branch draft uses as its shared opening,
+are refused, and so are drafts whose backup file name would exceed the
+engine's 63-character script path limit. `!cp discard` (Num Del) is different: it
+only removes checkpoint geometry inside the open draft.
+
 ### Num Del follows the selection
 
 While editing a confirmed checkpoint, Num Del / `!cp discard` acts like

@@ -32,8 +32,9 @@ commandHelp(commandName)
     if (commandName == "cpc")
     {
         return "Manage checkpoint drafts. Usage: !cpc open <route> [#RRGGBB] | list | " +
-               "save | stop | test | finalize | reset <route> | rename <old> <new> | " +
-               "split <routes> | merge <routes>. Checkpoint actions use !cp.";
+               "save | stop | test | finalize | reset <route> | discard <route> | " +
+               "rename <old> <new> | split <routes> | merge <routes>. " +
+               "Checkpoint actions use !cp.";
     }
     return "Edit checkpoints. Usage: !cp select <number|next|prev|previous|last> | detect | " +
            "confirm | new | edit [number|last] | alternative | area [next|prev|previous] | " +
@@ -61,8 +62,12 @@ commandNamespace(action)
     return "";
 }
 
-commandSyntax(action)
+commandSyntax(action, commandName)
 {
+    if (action == "discard" && isDefined(commandName) && commandName == "cpc")
+    {
+        return "!cpc discard <route>";
+    }
     switch (action)
     {
     case "open":
@@ -114,6 +119,12 @@ editorCommandAction(commandArguments, commandName)
     }
     action = toLower(commandArguments[0]);
     expectedNamespace = commandNamespace(action);
+    // Discard is both a checkpoint action (!cp discard) and, with a route name,
+    // the draft action that removes a whole draft (!cpc discard <route>).
+    if (action == "discard" && commandName == "cpc")
+    {
+        expectedNamespace = "cpc";
+    }
     if (expectedNamespace == "")
     {
         self sendLocalChatMessage("Unknown !" + commandName + " action. Use !" + commandName +
@@ -132,7 +143,8 @@ editorCommandAction(commandArguments, commandName)
         minimumArguments = 2;
         maximumArguments = 3;
     }
-    else if (action == "select" || action == "reset")
+    else if (action == "select" || action == "reset" ||
+             (action == "discard" && commandName == "cpc"))
     {
         minimumArguments = 2;
         maximumArguments = 2;
@@ -153,7 +165,7 @@ editorCommandAction(commandArguments, commandName)
     }
     if (commandArguments.size < minimumArguments || commandArguments.size > maximumArguments)
     {
-        self sendLocalChatMessage("Use " + commandSyntax(action) + ".", true);
+        self sendLocalChatMessage("Use " + commandSyntax(action, commandName) + ".", true);
         return undefined;
     }
     return action;
@@ -182,6 +194,11 @@ creationCommand(commandArguments)
     if (action == "reset")
     {
         self thread openCJ\checkpointReset::reset(toLower(commandArguments[1]));
+        return;
+    }
+    if (action == "discard")
+    {
+        self openCJ\checkpointDiscard::discard(toLower(commandArguments[1]));
         return;
     }
     if (!self isEditing())

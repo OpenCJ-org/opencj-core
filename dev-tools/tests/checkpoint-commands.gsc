@@ -25,6 +25,7 @@ main()
     checkDeleteAllAreas(editor);
     checkRestoredEdits(editor);
     checkCommandBoundaries(editor);
+    checkDiscardDraft(editor);
     checkLifecycle(editor);
     printf("CPC COMMANDS COMPLETE failures=" + level.commandFailures +
            " checks=" + level.commandChecks + "\n");
@@ -371,6 +372,93 @@ checkLifecycle(editor)
     editor execute("!cp select next");
     check(!isDefined(editor.cpc) && isSubStr(editor.messages[0], "!cpc open"),
           "checkpoint command requires an explicitly open draft");
+}
+
+// !cpc discard <route> removes a closed draft's files after backing them up, leaves
+// the open draft of another route alone and refuses a draft that a branch shares
+// or whose backup name would be too long for the engine.
+checkDiscardDraft(editor)
+{
+    editor prepareDraft();
+    openRows = editor.cpc.rows.size;
+    draftPath = editor openCJ\checkpointNetwork::basePath() + "discard_test";
+    writeFixtureDraft(editor, "discard_test", undefined);
+    editor.messages = [];
+    editor execute("!cpc discard DISCARD_TEST");
+    backupPath = draftPath + ".bak-0";
+    backup = openCJ\checkpointCreation::_read(backupPath + ".b", "discard_test");
+    check(!FS_TestFile(draftPath + ".a") && !FS_TestFile(draftPath + ".b"),
+          "discard removes both draft snapshots");
+    check(isDefined(backup) && backup.rows.size == 3,
+          "discard keeps the newest snapshot as a readable backup");
+    check(isDefined(editor.cpc) && editor.cpc.route == "command_test" &&
+          editor.cpc.rows.size == openRows,
+          "discarding another route leaves the open draft unchanged");
+    check(editor.messages.size == 1 && isSubStr(editor.messages[0], "Discarded the discard_test"),
+          "discard reports the removed draft and its backup");
+    editor.messages = [];
+    editor execute("!cpc discard discard_test");
+    check(editor.messages.size == 1 && isSubStr(editor.messages[0], "nothing discarded"),
+          "a repeated discard finds no draft and changes nothing");
+    removeFixtureFiles(backupPath);
+
+    writeFixtureDraft(editor, "discard_open", undefined);
+    writeFixtureDraft(editor, "discard_branch", "discard_open");
+    openingPath = editor openCJ\checkpointNetwork::basePath() + "discard_open";
+    editor.messages = [];
+    editor execute("!cpc discard discard_open");
+    check(FS_TestFile(openingPath + ".b") && !FS_TestFile(openingPath + ".bak-0.b") &&
+          editor.messages.size == 1 && isSubStr(editor.messages[0], "shares its opening"),
+          "a shared opening used by a branch draft is refused and kept");
+    removeFixtureFiles(openingPath);
+    removeFixtureFiles(editor openCJ\checkpointNetwork::basePath() + "discard_branch");
+
+    // The engine cuts script paths to 63 characters; a backup name that could be
+    // cut must be refused rather than let the two snapshot copies collide.
+    longRouteName = "discard_long_route1";
+    longPath = editor openCJ\checkpointNetwork::basePath() + longRouteName;
+    writeFixtureDraft(editor, longRouteName, undefined);
+    editor.messages = [];
+    editor execute("!cpc discard " + longRouteName);
+    check(FS_TestFile(longPath + ".a") && FS_TestFile(longPath + ".b") &&
+          editor.messages.size == 1 && isSubStr(editor.messages[0], "too long"),
+          "a draft whose backup name the engine would cut is refused and kept");
+    removeFixtureFiles(longPath);
+
+    editor rejectWithoutEdit("!cpc discard", "!cpc discard <route>");
+    editor rejectWithoutEdit("!cpc discard hard extra", "!cpc discard <route>");
+    editor rejectWithoutEdit("!cp discard hard", "!cp discard");
+}
+
+// Write two snapshots of a three-checkpoint draft under the fixture account's
+// real draft path; sharedRouteName makes it a legacy branch of that opening.
+writeFixtureDraft(editor, routeName, sharedRouteName)
+{
+    openDraft = editor.cpc;
+    editor prepareDraft();
+    editor.cpc.route = routeName;
+    editor.cpc.path = editor openCJ\checkpointNetwork::basePath() + routeName;
+    if (isDefined(sharedRouteName))
+    {
+        editor.cpc.sharedRoute = sharedRouteName;
+        editor.cpc.sharedCount = 1;
+    }
+    // Each save writes the other snapshot slot and advances the revision.
+    check(editor openCJ\checkpointCreation::_save(), routeName + " fixture revision 1 saved");
+    check(editor openCJ\checkpointCreation::_save(), routeName + " fixture revision 2 saved");
+    editor.cpc = openDraft;
+}
+
+removeFixtureFiles(basePath)
+{
+    suffixes = strTok(".a .b", " ");
+    for (i = 0; i < suffixes.size; i++)
+    {
+        if (FS_TestFile(basePath + suffixes[i]))
+        {
+            FS_Remove(basePath + suffixes[i]);
+        }
+    }
 }
 
 rejectWithoutEdit(command, messagePart)
