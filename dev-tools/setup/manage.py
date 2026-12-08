@@ -186,7 +186,7 @@ def collect_changes(settings, other_ports, *, can_be_on_demand=True):
 
     changed['hostname'] = ask('Server display name', settings['hostname'], parse=parse_hostname)
     changed['port'] = ask('Game port', settings['port'], parse=parse_port)
-    changed['address'] = ask('Address players connect to, for example eu.opencj.org ("none" for the IP address)',
+    changed['address'] = ask('Address players connect to, for example eu.opencj.net ("none" for the IP address)',
                              settings.get('address') or 'none', parse=parse_address)
     changed['slots'] = ask_int('Player slots', settings['slots'], 1, 32)
     changed['public'] = ask_yes_no('Public access without a join password?', settings['public'])

@@ -10,8 +10,8 @@ onInit()
     level.motd_content = "OpenCJ is a work-in-progress open-source CoDJumper mod for CoD4." +
                          " Anyone can contribute via Pull Requests on GitHub (opencj-org). " +
                          "The Beta helps us find crashes and game-breaking bugs. " +
-                         "Our website is opencj.org. " +
-                         "Join our Discord at discord.opencj.org for updates.";
+                         "Our website is opencj.net. " +
+                         "Join our Discord at discord.opencj.net for updates.";
     level.motd_date = getCvar("opencj_release_date");
 }
 

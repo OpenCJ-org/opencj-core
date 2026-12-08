@@ -33,7 +33,7 @@ main()
 
 checkJoinableAddresses()
 {
-    check(openCJ\serverList::isJoinableAddress("eu.opencj.org:28960"), "host and port are joinable");
+    check(openCJ\serverList::isJoinableAddress("eu.opencj.net:28960"), "host and port are joinable");
     check(openCJ\serverList::isJoinableAddress("203.0.113.7:28961"), "IPv4 and port are joinable");
     check(!openCJ\serverList::isJoinableAddress(""), "an empty address is not joinable");
     check(!openCJ\serverList::isJoinableAddress("evil.org;quit"), "a command separator is rejected");
@@ -57,9 +57,9 @@ serverRow(serverID, name, address, location, mapName, players)
 checkRowDecoding(player)
 {
     rows = [];
-    rows[0] = serverRow("us-east", "^2OpenCJ US \"East\";", "us.opencj.org:28960", "US", "mp_dark", "7");
+    rows[0] = serverRow("us-east", "^2OpenCJ US \"East\";", "us.opencj.net:28960", "US", "mp_dark", "7");
     rows[1] = serverRow("bad", "Bad", "bad.org;quit", "Nowhere", "mp_dark", "3");
-    rows[2] = serverRow("main-eu", "OpenCJ EU", "eu.opencj.org:28960", "NL", "mp_galaxy", "2");
+    rows[2] = serverRow("main-eu", "OpenCJ EU", "eu.opencj.net:28960", "NL", "mp_galaxy", "2");
     player openCJ\serverList::publishServerRows(rows);
     check(player.serverListRows.size == 2, "a row with an unsafe address is never offered");
     check(player.serverListRows[0].name == "^2OpenCJ US East^7",
@@ -96,8 +96,8 @@ checkRowDecoding(player)
 checkSelectionAndJoin(player)
 {
     rows = [];
-    rows[0] = serverRow("us-east", "OpenCJ US", "us.opencj.org:28960", "US", "mp_dark", "7");
-    rows[1] = serverRow("main-eu", "OpenCJ EU", "eu.opencj.org:28960", "NL", "mp_galaxy", "2");
+    rows[0] = serverRow("us-east", "OpenCJ US", "us.opencj.net:28960", "US", "mp_dark", "7");
+    rows[1] = serverRow("main-eu", "OpenCJ EU", "eu.opencj.net:28960", "NL", "mp_galaxy", "2");
     player openCJ\serverList::publishServerRows(rows);
 
     player openCJ\serverList::_selectRow("5");
@@ -116,7 +116,7 @@ checkSelectionAndJoin(player)
     player openCJ\serverList::_selectRow("0");
     player openCJ\serverList::_joinSelectedServer();
     check(isDefined(player.fixtureClientCommand) &&
-          player.fixtureClientCommand == "connect us.opencj.org:28960",
+          player.fixtureClientCommand == "connect us.opencj.net:28960",
           "joining connects to the validated address");
 }
 

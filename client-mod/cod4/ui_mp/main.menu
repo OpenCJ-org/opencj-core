@@ -230,11 +230,11 @@
         MM_ACTION(website, "", open opencj_community, MM_PANEL, MM_HOVER,
             MM_TEXT, MM_INSET, MM_FOOTER_Y, MM_FOOTER_W, 42)
         MM_LABEL("WEBSITE", .19, MM_MUTED, (MM_INSET + 12), (MM_FOOTER_Y + 3), 200, 16)
-        MM_LABEL("opencj.org", .24, MM_TEXT, (MM_INSET + 12), (MM_FOOTER_Y + 19), 225, 20)
+        MM_LABEL("opencj.net", .24, MM_TEXT, (MM_INSET + 12), (MM_FOOTER_Y + 19), 225, 20)
         MM_ACTION(discord, "", open opencj_community, MM_PANEL, MM_HOVER,
             MM_TEXT, (MM_INSET + MM_FOOTER_W + 12), MM_FOOTER_Y, MM_FOOTER_W, 42)
         MM_LABEL("DISCORD", .19, MM_MUTED, (MM_INSET + MM_FOOTER_W + 24), (MM_FOOTER_Y + 3), 200, 16)
-        MM_LABEL("discord.opencj.org", .24, MM_TEXT, (MM_INSET + MM_FOOTER_W + 24), (MM_FOOTER_Y + 19), 225, 20)
+        MM_LABEL("discord.opencj.net", .24, MM_TEXT, (MM_INSET + MM_FOOTER_W + 24), (MM_FOOTER_Y + 19), 225, 20)
         MM_LABEL("Open-source CoDJumper mod", .19, MM_MUTED,
             MM_INSET, 452, 400, 18)
     }
@@ -308,9 +308,9 @@
             (MM_DIALOG_X + MM_DIALOG_W - MM_DIALOG_INSET - 26), (MM_DIALOG_Y + 18))
         MM_LABEL("Join the community", .32, MM_TEXT,
             (MM_DIALOG_X + MM_DIALOG_INSET), (MM_DIALOG_Y + 16), 296, 28)
-        MM_LABEL("Website:  opencj.org", .24, HIGHLIGHT_COLOR,
+        MM_LABEL("Website:  opencj.net", .24, HIGHLIGHT_COLOR,
             (MM_DIALOG_X + MM_DIALOG_INSET), (MM_DIALOG_Y + 57), 296, 22)
-        MM_LABEL("Discord:  discord.opencj.org", .24, HIGHLIGHT_COLOR,
+        MM_LABEL("Discord:  discord.opencj.net", .24, HIGHLIGHT_COLOR,
             (MM_DIALOG_X + MM_DIALOG_INSET), (MM_DIALOG_Y + 83), 296, 22)
         MM_LABEL("Open these addresses in your web browser.", .20, MM_MUTED,
             (MM_DIALOG_X + MM_DIALOG_INSET), (MM_DIALOG_Y + 115), 296, 22)

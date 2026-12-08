@@ -31,7 +31,7 @@ DOMAIN_PATTERN = r'(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,6
 
 def validate_domain(domain):
     if domain and not re.fullmatch(DOMAIN_PATTERN, domain):
-        raise ValueError('use a domain name such as opencj.org (lowercase, no http://)')
+        raise ValueError('use a domain name such as opencj.net (lowercase, no http://)')
     return domain
 
 
@@ -69,7 +69,7 @@ def collect_website(game_port, *, current=None, game_address='', reserved_ports=
     current = current or {}
     print('With a domain name, the website is served over HTTPS (free Let\'s Encrypt certificate,'
           ' renewed automatically). Setup lists the DNS records to create and checks them.', flush=True)
-    domain = ask('Main website domain, for example opencj.org (blank: only reachable from this machine)',
+    domain = ask('Main website domain, for example opencj.net (blank: only reachable from this machine)',
                  current.get('domain', ''), parse=validate_domain)
     result = {'domain': domain, 'aliases': [], 'bind_ip': current.get('bind_ip', '127.0.0.1')}
     if domain:

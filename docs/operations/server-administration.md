@@ -56,10 +56,10 @@ The [installation guide](../setup/server.md) explains every option in detail. In
    that account with your key and run `sudo true` there. Setup always switches SSH
    password logins off. If your **SSH key** is not on the server yet, setup shows how
    to add it and waits until you have logged in with it, so you cannot be locked out.
-3. Decide the **names**: the website's main domain (for example `opencj.org`), any
-   extra domains that should open the same site (for example `opencj.net`; they
+3. Decide the **names**: the website's main domain (for example `opencj.net`), any
+   extra domains that should open the same site (for example `www.opencj.net`; they
    redirect to the main one), and optionally a name per game server (for example
-   `eu.opencj.org`). Setup prints this server's public IP address and the exact DNS
+   `eu.opencj.net`). Setup prints this server's public IP address and the exact DNS
    records to create, checks them, and waits for the website's records before it
    asks for HTTPS certificates. `sudo opencj dns` shows them again later.
 4. If your provider has its own firewall, allow SSH, the game ports (UDP and TCP,
@@ -231,7 +231,7 @@ checks in a row (about 6 minutes, so restarts after updates stay quiet) it posts
 command to run on the backup server, for example:
 
 ```sh
-sudo bash opencj.sh monitor --name main-eu --target game:eu.opencj.org:28960 --target web:https://opencj.org/
+sudo bash opencj.sh monitor --name main-eu --target game:eu.opencj.net:28960 --target web:https://opencj.net/
 ```
 
 It asks for the alert webhook (hidden) and sends a test message. Run it again to

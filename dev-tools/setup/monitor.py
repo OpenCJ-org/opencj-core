@@ -47,7 +47,7 @@ def parse_target(text):
         host, separator, port = rest.rpartition(':')
         if not separator or not re.fullmatch(HOSTNAME_PATTERN, host) or not port.isdigit() \
                 or not 1 <= int(port) <= 65535:
-            raise ValueError('use game:HOST:PORT, for example game:eu.opencj.org:28960')
+            raise ValueError('use game:HOST:PORT, for example game:eu.opencj.net:28960')
         return {'kind': 'game', 'host': host, 'port': int(port)}
     if kind == 'web' and re.fullmatch(r'https://' + HOSTNAME_PATTERN + r'(:[0-9]{1,5})?/?', rest):
         return {'kind': 'web', 'url': rest}

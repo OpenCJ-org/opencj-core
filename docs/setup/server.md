@@ -640,7 +640,7 @@ check. `server-web` is not used.
 
 **HTTPS.** With a domain name, a [Caddy](https://caddyserver.com/) container serves
 the site on ports 80/443 and obtains and renews a free Let's Encrypt certificate by
-itself. Extra domains (for example `opencj.net` next to `opencj.org`) get their own
+itself. Extra domains (for example `www.opencj.net` next to `opencj.net`) get their own
 certificates and redirect permanently to the main domain, so visitors and search
 engines see one address. Plain HTTP redirects to HTTPS, except `/usermaps/`: CoD4
 clients download maps over plain HTTP only. Change the domains later with
@@ -652,7 +652,7 @@ listens on `127.0.0.1:8090` (for an SSH tunnel or another proxy).
 ## Domain names and DNS
 
 Each game server can have an address players connect to (for example
-`eu.opencj.org`; blank means the IP address), asked after its game port. Servers
+`eu.opencj.net`; blank means the IP address), asked after its game port. Servers
 with an address appear in the in-game [server browser](../reference/ui/server-browser.md)
 of other servers sharing their database, with the optional location asked next. The website
 has a main domain and optional extra domains. Setup reads this machine's public
@@ -661,9 +661,9 @@ IPv4 address and you forward the ports), then prints the records to create at yo
 domain provider:
 
 ```text
-  opencj.org                       A     203.0.113.10                            (website)
-  opencj.net                       A     203.0.113.10                            (website, redirects to opencj.org)
-  eu.opencj.org                    A     203.0.113.10                            (game server main-eu)
+  opencj.net                       A     203.0.113.10                            (website)
+  www.opencj.net                   A     203.0.113.10                            (website, redirects to opencj.net)
+  eu.opencj.net                    A     203.0.113.10                            (game server main-eu)
 ```
 
 AAAA (IPv6) records are listed as optional when the machine has a public IPv6

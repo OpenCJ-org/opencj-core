@@ -377,9 +377,9 @@ class ConfigureTests(unittest.TestCase):
         self.assertEqual(changed['port'], 28963)
 
     def test_address_can_be_set_and_cleared(self):
-        changed = self.collect(['', '', 'test.opencj.org', '', '', '', '', '', '', '', ''])
-        self.assertEqual(changed['address'], 'test.opencj.org')
-        self.settings = {**self.settings, 'address': 'test.opencj.org'}
+        changed = self.collect(['', '', 'test.opencj.net', '', '', '', '', '', '', '', ''])
+        self.assertEqual(changed['address'], 'test.opencj.net')
+        self.settings = {**self.settings, 'address': 'test.opencj.net'}
         self.assertEqual(self.collect(['', '', 'none', '', '', '', '', '', '', '', ''])['address'], '')
 
     def test_going_public_removes_the_join_password(self):

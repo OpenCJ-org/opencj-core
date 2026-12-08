@@ -262,38 +262,38 @@ class OffsiteUploadTests(unittest.TestCase):
 
 class DownloadAndWebsiteTests(unittest.TestCase):
     def test_download_modes_set_matching_server_settings(self):
-        website_mode = install.download_cvars({'mode': 'website', 'base_url': 'http://opencj.org'})
+        website_mode = install.download_cvars({'mode': 'website', 'base_url': 'http://opencj.net'})
         self.assertEqual((website_mode['sv_allowDownload'], website_mode['sv_wwwDownload'],
-                          website_mode['sv_wwwBaseURL']), ('1', '1', 'http://opencj.org'))
+                          website_mode['sv_wwwBaseURL']), ('1', '1', 'http://opencj.net'))
         in_game = install.download_cvars({'mode': 'in-game'})
         self.assertEqual((in_game['sv_allowDownload'], in_game['sv_wwwDownload']), ('1', '0'))
         off = install.download_cvars({'mode': 'off'})
         self.assertEqual((off['sv_allowDownload'], off['sv_wwwDownload']), ('0', '0'))
 
     def test_download_urls_must_be_plain_http_hosts(self):
-        for url in ('https://opencj.org', 'http://opencj.org/usermaps', 'ftp://x'):
+        for url in ('https://opencj.net', 'http://opencj.net/usermaps', 'ftp://x'):
             with self.subTest(url=url), self.assertRaises(ValueError):
                 configuration.validate_download_url(url)
-        self.assertEqual(configuration.validate_download_url('http://eu.opencj.org:8080'), 'http://eu.opencj.org:8080')
+        self.assertEqual(configuration.validate_download_url('http://eu.opencj.net:8080'), 'http://eu.opencj.net:8080')
 
     def test_only_map_downloads_stay_on_plain_http(self):
-        text = website.caddyfile({'domain': 'opencj.org', 'acme_email': ''})
-        https_site, http_site = text.split('http://opencj.org {')
-        self.assertIn('opencj.org {', https_site)
+        text = website.caddyfile({'domain': 'opencj.net', 'acme_email': ''})
+        https_site, http_site = text.split('http://opencj.net {')
+        self.assertIn('opencj.net {', https_site)
         self.assertIn('reverse_proxy httpd:8080', https_site)
         self.assertIn('handle /usermaps/*', http_site)
-        self.assertIn('redir https://opencj.org{uri} permanent', http_site)
+        self.assertIn('redir https://opencj.net{uri} permanent', http_site)
 
     def test_extra_domains_redirect_to_the_main_domain(self):
-        text = website.caddyfile({'domain': 'opencj.org', 'aliases': ['opencj.net', 'www.opencj.org'],
+        text = website.caddyfile({'domain': 'opencj.net', 'aliases': ['www.opencj.net', 'play.opencj.net'],
                                   'acme_email': ''})
-        self.assertIn('opencj.net, www.opencj.org {\n\tredir https://opencj.org{uri} permanent', text)
-        self.assertIn('http://opencj.org, http://opencj.net, http://www.opencj.org {', text,
+        self.assertIn('www.opencj.net, play.opencj.net {\n\tredir https://opencj.net{uri} permanent', text)
+        self.assertIn('http://opencj.net, http://www.opencj.net, http://play.opencj.net {', text,
                       'Map downloads must work over plain HTTP on every domain')
         self.assertEqual(text.count('reverse_proxy httpd:8080'), 2, 'Only the main site and /usermaps/ serve pages')
 
     def test_website_domain_and_invite_validation(self):
-        for domain in ('http://opencj.org', 'OpenCJ.org', 'opencj'):
+        for domain in ('http://opencj.net', 'OpenCJ.net', 'opencj'):
             with self.subTest(domain=domain), self.assertRaises(ValueError):
                 website.validate_domain(domain)
         self.assertEqual(website.validate_invite('disabled'), '')
@@ -301,28 +301,28 @@ class DownloadAndWebsiteTests(unittest.TestCase):
             website.validate_invite('https://example.com/invite')
 
     def test_extra_domains_are_validated(self):
-        base = {'connect_address': 'opencj.org:28960', 'domain': 'opencj.org'}
+        base = {'connect_address': 'opencj.net:28960', 'domain': 'opencj.net'}
         database = {'mode': 'new'}
-        self.assertEqual(website.validate_website({**base, 'aliases': ['opencj.net']}, database)['aliases'],
-                         ['opencj.net'])
-        for aliases in (['opencj.org'], ['opencj.net', 'opencj.net'], ['http://opencj.net']):
+        self.assertEqual(website.validate_website({**base, 'aliases': ['www.opencj.net']}, database)['aliases'],
+                         ['www.opencj.net'])
+        for aliases in (['opencj.net'], ['www.opencj.net', 'www.opencj.net'], ['http://www.opencj.net']):
             with self.subTest(aliases=aliases), self.assertRaises(ValueError):
                 website.validate_website({**base, 'aliases': aliases}, database)
         with self.assertRaises(ValueError):
-            website.validate_website({**base, 'domain': '', 'aliases': ['opencj.net']}, database)
+            website.validate_website({**base, 'domain': '', 'aliases': ['www.opencj.net']}, database)
 
 
 class DnsGuideTests(unittest.TestCase):
     plan = {'instances': [
-        {'name': 'main-eu', 'address': 'eu.opencj.org',
-         'website': {'domain': 'opencj.org', 'aliases': ['opencj.net']}},
+        {'name': 'main-eu', 'address': 'eu.opencj.net',
+         'website': {'domain': 'opencj.net', 'aliases': ['www.opencj.net']}},
         {'name': 'map-test', 'address': ''},
     ]}
     here = {'A': ['203.0.113.10'], 'AAAA': ['2001:db8::10']}  # problems() compares text only
 
     def test_names_cover_website_domains_and_server_addresses(self):
         names = [name for name, purpose in dns_guide.wanted_names(self.plan)]
-        self.assertEqual(names, ['opencj.org', 'opencj.net', 'eu.opencj.org'])
+        self.assertEqual(names, ['opencj.net', 'www.opencj.net', 'eu.opencj.net'])
 
     def test_numeric_game_addresses_need_no_dns_record(self):
         plan = {'instances': [{'name': 'main', 'address': '192.0.2.20'}]}
@@ -337,9 +337,9 @@ class DnsGuideTests(unittest.TestCase):
                     {'A': set(), 'AAAA': set()},
                 ]) as lookup, patch('builtins.print'):
             pending = dns_guide.report(self.plan)
-        self.assertEqual(pending, ['opencj.net'])
+        self.assertEqual(pending, ['www.opencj.net'])
         self.assertEqual([call.args[0] for call in lookup.call_args_list],
-                         ['opencj.org', 'opencj.net', 'eu.opencj.org'])
+                         ['opencj.net', 'www.opencj.net', 'eu.opencj.net'])
 
     def test_records_pointing_elsewhere_are_reported(self):
         cases = [
@@ -350,9 +350,9 @@ class DnsGuideTests(unittest.TestCase):
         ]
         for resolved, expected in cases:
             with self.subTest(resolved=resolved), patch.object(dns_guide, 'resolve', return_value=resolved):
-                self.assertEqual(dns_guide.problems('opencj.org', self.here), expected)
+                self.assertEqual(dns_guide.problems('opencj.net', self.here), expected)
         with patch.object(dns_guide, 'resolve', return_value={'A': {'203.0.113.10'}, 'AAAA': {'2001:db8::99'}}):
-            self.assertIn('AAAA', dns_guide.problems('opencj.org', self.here)[0],
+            self.assertIn('AAAA', dns_guide.problems('opencj.net', self.here)[0],
                           'A wrong IPv6 record breaks certificates even when IPv4 is right')
 
     def test_public_addresses_skip_private_temporary_and_container_addresses(self):
@@ -430,7 +430,7 @@ class SharedAssetBundleTests(unittest.TestCase):
 class FirewallTests(unittest.TestCase):
     def test_rules_cover_ssh_game_ports_and_https_only(self):
         installations = [
-            {'port': 28960, 'bind_ip': '0.0.0.0', 'website': {'domain': 'opencj.org'}},
+            {'port': 28960, 'bind_ip': '0.0.0.0', 'website': {'domain': 'opencj.net'}},
             {'port': 28961, 'bind_ip': '0.0.0.0'},
             {'port': 28962, 'bind_ip': '127.0.0.1'},
         ]
@@ -511,7 +511,7 @@ class CrashAlertTests(unittest.TestCase):
 class OutsideCheckTests(unittest.TestCase):
     """Another machine reports a game host that stopped answering, without noise from short restarts."""
     config = {'webhook': '', 'machines': {'main-eu': [
-        {'kind': 'game', 'host': 'eu.opencj.org', 'port': 28960}, {'kind': 'web', 'url': 'https://opencj.org/'}]}}
+        {'kind': 'game', 'host': 'eu.opencj.net', 'port': 28960}, {'kind': 'web', 'url': 'https://opencj.net/'}]}}
 
     def run_rounds(self, outcomes, state=None, start=1_000_000):
         """outcomes: per round, the error for every target (None = answered); returns all posted lines."""
@@ -532,9 +532,9 @@ class OutsideCheckTests(unittest.TestCase):
         down = ['no answer', 'connection refused']
         posted = self.run_rounds([down, down, down, down, [None, None]])
         self.assertEqual([len(lines) for lines in posted], [0, 0, 2, 0, 2])
-        self.assertIn('DOWN main-eu: game server eu.opencj.org:28960 - no answer', posted[2][0])
+        self.assertIn('DOWN main-eu: game server eu.opencj.net:28960 - no answer', posted[2][0])
         self.assertIn('failing for about 4 min', posted[2][0])
-        self.assertIn('RECOVERED main-eu: website https://opencj.org/', posted[4][1])
+        self.assertIn('RECOVERED main-eu: website https://opencj.net/', posted[4][1])
 
     def test_long_outage_is_repeated_every_six_hours(self):
         state = {}
@@ -547,10 +547,10 @@ class OutsideCheckTests(unittest.TestCase):
         self.assertIn('failing for about 364 min', six_hours_later[0][0])
 
     def test_targets_are_validated(self):
-        self.assertEqual(monitor.parse_target('game:eu.opencj.org:28960'),
-                         {'kind': 'game', 'host': 'eu.opencj.org', 'port': 28960})
-        self.assertEqual(monitor.parse_target('web:https://opencj.org/'), {'kind': 'web', 'url': 'https://opencj.org/'})
-        for text in ('game:eu.opencj.org', 'game:host:99999', 'web:http://opencj.org/', 'ftp:x', 'game:a b:1'):
+        self.assertEqual(monitor.parse_target('game:eu.opencj.net:28960'),
+                         {'kind': 'game', 'host': 'eu.opencj.net', 'port': 28960})
+        self.assertEqual(monitor.parse_target('web:https://opencj.net/'), {'kind': 'web', 'url': 'https://opencj.net/'})
+        for text in ('game:eu.opencj.net', 'game:host:99999', 'web:http://opencj.net/', 'ftp:x', 'game:a b:1'):
             with self.subTest(text=text), self.assertRaises(ValueError):
                 monitor.parse_target(text)
 
@@ -573,12 +573,12 @@ class OutsideCheckTests(unittest.TestCase):
 
     def test_game_host_prints_targets_for_public_servers_and_the_website(self):
         plan = {'public_ipv4': '45.10.20.30', 'instances': [
-            {'name': 'main-eu', 'port': 28960, 'address': 'eu.opencj.org', 'website': {'domain': 'opencj.org'}},
+            {'name': 'main-eu', 'port': 28960, 'address': 'eu.opencj.net', 'website': {'domain': 'opencj.net'}},
             {'name': 'acceptance', 'port': 28961, 'address': ''},
             {'name': 'map-test', 'port': 28962, 'bind_ip': '127.0.0.1'}]}
         with patch.object(dns_guide, 'run', return_value='[]'):
             targets = manage.outside_check_targets(plan)
-        self.assertEqual(targets, ['game:eu.opencj.org:28960', 'web:https://opencj.org/', 'game:45.10.20.30:28961'])
+        self.assertEqual(targets, ['game:eu.opencj.net:28960', 'web:https://opencj.net/', 'game:45.10.20.30:28961'])
         for target in targets:
             monitor.parse_target(target)
 
@@ -656,7 +656,7 @@ class StatusTests(unittest.TestCase):
 class OnDemandTests(unittest.TestCase):
     """Test servers are off until started; being off is normal, not an outage."""
     plan = {'instances': [
-        {'name': 'main-eu', 'port': 28960, 'website': {'domain': 'opencj.org'}},
+        {'name': 'main-eu', 'port': 28960, 'website': {'domain': 'opencj.net'}},
         {'name': 'acceptance', 'port': 28961, 'copy_from': 'main-eu', 'on_demand': True},
         {'name': 'map-test', 'port': 28962, 'on_demand': True}]}
 
@@ -669,7 +669,7 @@ class OnDemandTests(unittest.TestCase):
     def test_servers_others_need_cannot_be_on_demand(self):
         configuration.check_on_demand(self.plan['instances'])
         for change, reason in (({'name': 'main-eu', 'website': {}}, 'acceptance copies its data'),
-                               ({'name': 'main-eu', 'website': {'domain': 'opencj.org'}}, 'runs the website'),
+                               ({'name': 'main-eu', 'website': {'domain': 'opencj.net'}}, 'runs the website'),
                                ({'name': 'map-test', 'share_with': 'acceptance'}, 'map-test shares its database')):
             instances = [dict(item) for item in self.plan['instances']]
             for item in instances:
@@ -741,7 +741,7 @@ class OnDemandTests(unittest.TestCase):
         plan = {'public_ipv4': '45.10.20.30', 'instances': self.plan['instances']}
         with patch.object(dns_guide, 'run', return_value='[]'):
             targets = manage.outside_check_targets(plan)
-        self.assertEqual(targets, ['game:45.10.20.30:28960', 'web:https://opencj.org/'])
+        self.assertEqual(targets, ['game:45.10.20.30:28960', 'web:https://opencj.net/'])
 
     def test_manual_stop_of_an_always_on_server_keeps_its_database(self):
         settings = {'name': 'main-eu', 'public': True, 'join_password': '', 'discord': {'enabled': True}}
