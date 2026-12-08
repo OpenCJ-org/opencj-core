@@ -23,6 +23,7 @@ main()
     checkAlternativeNavigation(editor);
     checkEditIntent(editor);
     checkDeleteAllAreas(editor);
+    checkCornerAfterConfirm(editor);
     checkRestoredEdits(editor);
     checkCommandBoundaries(editor);
     checkDiscardDraft(editor);
@@ -301,6 +302,31 @@ checkDeleteAllAreas(editor)
     check(editor.cpc.selected == 3 && editor.cpc.rows.size == 3 &&
           editor.cpc.draft.points.size == 0 && editor.cpc.draft.double,
           "delete areas also clears pending new geometry without resetting properties");
+    editor prepareDraft();
+}
+
+// A corner while browsing a confirmed checkpoint starts the next checkpoint, as
+// Detect does; it must not reshape the confirmed area. Explicit Edit still does.
+checkCornerAfterConfirm(editor)
+{
+    editor prepareDraft();
+    editor.cpc.selected = 2;
+    editor.cpc.draft = openCJ\checkpointCreation::_decode(editor.cpc.rows[2]);
+    confirmedRow = editor.cpc.rows[2];
+    editor openCJ\checkpointCreation::addCorner((1000, 0, 0));
+    check(editor.cpc.selected == 3 && editor.cpc.rows.size == 3 &&
+          editor.cpc.rows[2] == confirmedRow && editor.cpc.draft.points.size == 1 &&
+          editor.cpc.draft.points[0] == (1000, 0, 0),
+          "corner after confirm starts a new checkpoint and keeps the confirmed one");
+
+    editor prepareDraft();
+    editor.cpc.selected = 1;
+    editor.cpc.draft = openCJ\checkpointCreation::_decode(editor.cpc.rows[1]);
+    editor.cpc.editExisting = true;
+    editor openCJ\checkpointCreation::addCorner((250, 150, 0));
+    check(editor.cpc.selected == 1 && editor.cpc.draft.points.size == 5,
+          "corner during explicit edit still changes the selected checkpoint");
+    editor.cpc.editExisting = undefined;
     editor prepareDraft();
 }
 

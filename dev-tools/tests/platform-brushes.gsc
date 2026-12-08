@@ -362,6 +362,25 @@ checkGalaxyAngledWall()
     }
 }
 
+// The platform's top is level with, and touches, a maze of wall tops; their joined
+// faces exceeded the clipping budget and the player-reported landing was missed.
+checkQubeMazeWallTops()
+{
+    origin = (-7065, -18343, 1248.125);
+    points = openCJ\checkpointPlatform::detectLandingAt(origin);
+    check(isDefined(points), "platform level with maze wall tops detected");
+    if(isDefined(points))
+    {
+        check(openCJ\checkpointArea::validate(points) == "", "maze platform perimeter valid");
+        check(openCJ\checkpointArea::contains(points, origin, true),
+              "maze platform contains the player");
+        check(openCJ\checkpointArea::contains(points, (-7160, -18392, 1248.125), true) &&
+              openCJ\checkpointArea::contains(points, (-6856, -18216, 1248.125), true),
+              "maze platform covers the whole 320 by 192 top");
+        printf("SUPPORT FACE " + openCJ\checkpointArea::encode(points) + "\n");
+    }
+}
+
 checkGalaxySingleWall()
 {
     wallOrigin = (1284.32251, -571.936157, 21512.125);
@@ -475,6 +494,10 @@ checkMapLandings(mapName)
         checkMysticNotchedBridge();
         checkMysticBrokenHalves();
         checkMysticOctagon();
+    }
+    else if(mapName == "mp_qube_v3")
+    {
+        checkQubeMazeWallTops();
     }
     else if(mapName == "mp_galaxy")
     {

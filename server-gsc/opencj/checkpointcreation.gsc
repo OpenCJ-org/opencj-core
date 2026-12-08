@@ -1726,10 +1726,7 @@ selectDetectedGeometry(points, platformReference)
 {
     if (self detectionStartsNewCheckpoint())
     {
-        self.cpc.selected = self.cpc.rows.size;
-        self.cpc.draft = _empty();
-        self.cpc.editExisting = undefined;
-        self.cpc.heightTarget = undefined;
+        self beginAppendSlot();
     }
     self.cpc.draft.platformRef = platformReference;
     self.cpc.draft.points = points;
@@ -1753,9 +1750,38 @@ selectDetectedGeometry(points, platformReference)
     }
 }
 
+// Start an empty new checkpoint after the confirmed ones.
+beginAppendSlot()
+{
+    self.cpc.selected = self.cpc.rows.size;
+    self.cpc.draft = _empty();
+    self.cpc.editExisting = undefined;
+    self.cpc.heightTarget = undefined;
+}
+
 // Trace the aimed corner and keep the pending polygon in perimeter order.
 addDetectedCorner()
 {
+    maxCornerTraceUnits = 1000;
+    eyePosition = self getEyePos();
+    traceEnd =
+        eyePosition + vectorScale(anglesToForward(self getPlayerAngles()), maxCornerTraceUnits);
+    trace = bulletTrace(eyePosition, traceEnd, false, self);
+    if (trace["fraction"] < 1)
+    {
+        self addCorner(trace["position"]);
+    }
+}
+
+// Add one corner to the pending area. Selecting a confirmed checkpoint is browsing.
+// Like Detect, a corner then starts the next checkpoint instead of reshaping the
+// confirmed one; !cp edit or a pending change still edits the selection.
+addCorner(position)
+{
+    if (self detectionStartsNewCheckpoint())
+    {
+        self beginAppendSlot();
+    }
     if (openCJ\checkpointMoving::isMoving(self.cpc.draft))
     {
         return;
@@ -1765,17 +1791,9 @@ addDetectedCorner()
     {
         return;
     }
-    maxCornerTraceUnits = 1000;
-    eyePosition = self getEyePos();
-    traceEnd =
-        eyePosition + vectorScale(anglesToForward(self getPlayerAngles()), maxCornerTraceUnits);
-    trace = bulletTrace(eyePosition, traceEnd, false, self);
-    if (trace["fraction"] < 1)
-    {
-        self.cpc.draft.points[self.cpc.draft.points.size] = trace["position"];
-        self.cpc.draft.points = openCJ\checkpointArea::orderCorners(self.cpc.draft.points);
-        self.cpc.status = "Corner added (" + self.cpc.draft.points.size + "/8)";
-    }
+    self.cpc.draft.points[self.cpc.draft.points.size] = position;
+    self.cpc.draft.points = openCJ\checkpointArea::orderCorners(self.cpc.draft.points);
+    self.cpc.status = "Corner added (" + self.cpc.draft.points.size + "/8)";
 }
 
 // Validate the selection before replacing a confirmed row or completing an insertion.
@@ -1863,7 +1881,7 @@ prepareSelectionEdit(action)
        action != "next" && action != "area")
     {
         targetIndex = self.cpc.selected;
-        if (action == "detect" && self detectionStartsNewCheckpoint())
+        if ((action == "detect" || action == "corner") && self detectionStartsNewCheckpoint())
         {
             targetIndex = self.cpc.rows.size;
         }
