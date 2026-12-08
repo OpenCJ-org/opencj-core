@@ -3,6 +3,7 @@
 #include "opencj_strafe_logic.hpp"
 #include "opencj_autofps.hpp"
 #include "opencj_autostrafe.hpp"
+#include "opencj_bounce.hpp"
 static CJ_StrafeState strafeByClient[MAX_CLIENTS];
 static bool correctionEnabledByClient[MAX_CLIENTS];
 static unsigned correctionCountByClient[MAX_CLIENTS];
@@ -24,6 +25,7 @@ extern "C" void opencj_resetMovement(int clientNum)
     }
     CJ_ResetStrafe(strafeByClient[clientNum]);
     opencj_autoStrafeResetView(clientNum);
+    opencj_bounceResetClient(clientNum);
 }
 
 // Start a new player session with correction disabled and empty statistics.
@@ -36,6 +38,7 @@ extern "C" void opencj_initMovement(int clientNum)
     correctionEnabledByClient[clientNum] = false;
     opencj_autoFpsInitClient(clientNum);
     opencj_autoStrafeInitClient(clientNum);
+    opencj_bounceInitClient(clientNum);
     correctionCountByClient[clientNum] = 0;
     removedSpeedByClient[clientNum] = 0;
 }

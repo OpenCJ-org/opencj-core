@@ -1,9 +1,12 @@
 #include openCJ\util;
 
-// Tutorial-mode fixture: the tutorial save flag, the native auto-FPS and
-// autostrafe script API and the RPG push on test clients. Needs an engine built
-// with server-ext/opencj_autofps.cpp, server-ext/opencj_autostrafe.cpp and the
-// per-player RPG push.
+// Tutorial-mode fixture: the tutorial save flag, the native auto-FPS,
+// autostrafe and bounce assist script API, each assist following its own
+// setting and the run mode, the assists menu's response checks and the RPG push
+// on test clients. Needs an engine built with server-ext/opencj_autofps.cpp,
+// server-ext/opencj_autostrafe.cpp, server-ext/opencj_bounce.cpp and the
+// per-player RPG push. Test clients have no account, so settings are set in
+// memory here and nothing that stores a setting is called.
 // Test clients never send movement commands through the engine hook, so this
 // cannot observe a chosen FPS or strafe; tutorial-autofps-engine.cpp and
 // tutorial-autostrafe-engine.cpp test the rules themselves. Neither proves that
@@ -25,6 +28,9 @@ main()
     }
     level.menu["clientcmd"] = "openCJ_clientcmd";
     precacheMenu(level.menu["clientcmd"]);
+    // tutorial::onInit also registers settings and commands, which this
+    // isolated fixture does not load; the assist names are all it needs.
+    level.tutorialAssistNames = strTok("autofps autostrafe rpgboost bounceboost easierbounce", " ");
 
     checkSaveFlag();
     wait 1;
@@ -78,42 +84,142 @@ checkAutoFPSOnTestClient()
     check(player setAutoStrafeEnabled(false), "disabling autostrafe succeeds");
     check(!player isAutoStrafeEnabled(), "disabled autostrafe reports off");
     checkCheckpointProjection(player);
+    setAllAssists(player, true);
     checkAutoStrafeFollowsRunMode(player);
+    checkBounceAssistsFollowRunMode(player);
+    checkAssistsMenuResponses(player);
     checkSkipLoadWaitsAFrame(player);
     checkClientTurnRequests(player);
 }
 
-// Autostrafe is on only while auto-FPS runs for a tutorial run, and a normal
-// run stops it at once (R14). The test client has no started run, so its
-// _syncAutoFPSLoop would stop a simulated auto-FPS within a frame; these checks
-// therefore run without waiting.
+// The assist settings live in memory only: a test client has no account.
+setAllAssists(player, enabled)
+{
+    if (!isDefined(player.settingValues))
+    {
+        player.settingValues = [];
+    }
+    for (i = 0; i < level.tutorialAssistNames.size; i++)
+    {
+        player.settingValues[level.tutorialAssistNames[i]] = enabled;
+    }
+}
+
+// Autostrafe is on only while a tutorial run is played with the autostrafe
+// assist on, and a normal run stops it at once (R14). The test client has no
+// started run, so its _syncAssistsLoop would end a simulated tutorialAssisting
+// within a frame; these checks therefore run without waiting.
 checkAutoStrafeFollowsRunMode(player)
 {
+    player.tutorialAssisting = true;
     player openCJ\tutorial::setTutorialRun(true);
-    player.tutorialAutoFPSActive = true;
-    player setAutoStrafeEnabled(true);
+    check(player isAutoStrafeEnabled(), "a played tutorial run with the assist on strafes");
     player openCJ\tutorial::setTutorialRun(false);
     check(!player isAutoStrafeEnabled(), "a loaded normal run stops autostrafe at once");
     player openCJ\tutorial::setTutorialRun(true);
-    check(player isAutoStrafeEnabled(), "a loaded tutorial run with auto-FPS on strafes again");
+    check(player isAutoStrafeEnabled(), "a loaded tutorial run strafes again");
 
     player.tutorialNextRunMode = false;
     player openCJ\tutorial::onRunCreated();
     check(!player isAutoStrafeEnabled(), "a new normal run stops autostrafe at once");
     player.tutorialNextRunMode = true;
     player openCJ\tutorial::onRunCreated();
-    check(player isAutoStrafeEnabled(), "a new tutorial run with auto-FPS on strafes");
+    check(player isAutoStrafeEnabled(), "a new tutorial run strafes");
 
-    player openCJ\tutorial::_stopAutoFPS();
-    check(!player isAutoStrafeEnabled(), "stopping auto-FPS stops autostrafe");
+    player.settingValues["autostrafe"] = false;
     player openCJ\tutorial::setTutorialRun(true);
-    check(!player isAutoStrafeEnabled(), "a tutorial run alone does not start autostrafe");
+    check(!player isAutoStrafeEnabled(), "a tutorial run without the autostrafe assist does not strafe");
+    player.settingValues["autostrafe"] = true;
+    player.settingValues["autofps"] = false;
+    player openCJ\tutorial::setTutorialRun(true);
+    check(player isAutoStrafeEnabled(), "autostrafe works without the auto FPS assist");
+    player.settingValues["autofps"] = true;
 
-    player.tutorialAutoFPSActive = true;
+    player.tutorialAssisting = false;
+    player openCJ\tutorial::setTutorialRun(true);
+    check(!player isAutoStrafeEnabled(), "a tutorial run that is not being played does not strafe");
+
+    player.tutorialAssisting = true;
     player setAutoStrafeEnabled(true);
     player player_onconnect();
     check(!player isAutoStrafeEnabled(), "a player connecting to the slot has no autostrafe");
+    player.tutorialAssisting = false;
     player openCJ\tutorial::setTutorialRun(false);
+}
+
+// Bounce boost and easier bounce follow their own settings, only in tutorial
+// runs, and a new player in the slot starts with neither (R14).
+checkBounceAssistsFollowRunMode(player)
+{
+    stockBoost = 1;
+    tutorialBoost = 1.15;
+    // getBounceBoost returns a float; compare with a margin.
+    margin = 0.0001;
+
+    check(!player setBounceBoost(0.5), "a bounce boost below 1 is refused");
+    check(!player setBounceBoost(2.5), "a bounce boost above 2 is refused");
+
+    player openCJ\tutorial::setTutorialRun(true);
+    check(abs(player getBounceBoost() - tutorialBoost) < margin,
+          "a tutorial run with the assist on boosts bounces by 1.15");
+    check(player isEasierBounce(), "a tutorial run with the assist on has easier bounces");
+    player openCJ\tutorial::setTutorialRun(false);
+    check(abs(player getBounceBoost() - stockBoost) < margin, "a normal run has the stock bounce");
+    check(!player isEasierBounce(), "a normal run has no easier bounces");
+
+    player.settingValues["bounceboost"] = false;
+    player.settingValues["easierbounce"] = false;
+    player openCJ\tutorial::setTutorialRun(true);
+    check(abs(player getBounceBoost() - stockBoost) < margin,
+          "a tutorial run without bounce boost has the stock bounce");
+    check(!player isEasierBounce(), "a tutorial run without easier bounce has none");
+    player.settingValues["bounceboost"] = true;
+    player.settingValues["easierbounce"] = true;
+
+    player openCJ\tutorial::setTutorialRun(true);
+    player player_onconnect();
+    check(abs(player getBounceBoost() - stockBoost) < margin,
+          "a player connecting to the slot has the stock bounce");
+    check(!player isEasierBounce(), "a player connecting to the slot has no easier bounces");
+    player openCJ\tutorial::setTutorialRun(false);
+}
+
+// The assists menu's responses come from the client: anything but "begin" and
+// "<assist>:0|1" is ignored, and a valid answer is checked against the player's
+// state on the server. Only responses that store nothing are sent here.
+checkAssistsMenuResponses(player)
+{
+    player.settingsLoaded = true;
+    setAllAssists(player, false);
+    player.settingValues["rpgboost"] = true;
+    malformed = strTok("autofps:2 unknown:1 autofps:1:1 autofps: :1 rpgboost:true begin:1", " ");
+    for (i = 0; i < malformed.size; i++)
+    {
+        player openCJ\tutorial::_onAssistsMenuResponse(malformed[i]);
+    }
+    check(!player.settingValues["autofps"] && player.settingValues["rpgboost"],
+          "malformed assist menu responses change no setting");
+    // An answer equal to the stored value stores nothing.
+    player openCJ\tutorial::_onAssistsMenuResponse("rpgboost:1");
+    check(player.settingValues["rpgboost"], "an unchanged assist stays on");
+    player openCJ\tutorial::_onAssistsMenuResponse("begin");
+    check(true, "the menu's begin response publishes the assists");
+
+    // The all-off notice waits for the menu to close and goes once.
+    player openCJ\tutorial::setTutorialRun(true);
+    player.tutorialAllOffNoticePending = true;
+    player openCJ\tutorial::_onAssistsMenuResponse("begin");
+    check(!player.tutorialAllOffNoticePending, "opening the menu forgets an old all-off notice");
+    player.tutorialAllOffNoticePending = true;
+    player openCJ\tutorial::_onAssistsMenuResponse("close");
+    check(!player.tutorialAllOffNoticePending, "closing the menu sends the all-off notice once");
+    player openCJ\tutorial::setTutorialRun(false);
+
+    check(player openCJ\tutorial::_wantsTutorialRuns(), "one assist on makes new runs tutorial runs");
+    player.settingValues["rpgboost"] = false;
+    check(!player openCJ\tutorial::_wantsTutorialRuns(), "with every assist off new runs are normal");
+    player.settingsLoaded = undefined;
+    setAllAssists(player, true);
 }
 
 // A skipped checkpoint is found inside the engine's movement callback, where
@@ -137,9 +243,8 @@ checkClientTurnRequests(player)
 {
     // Test clients skip the connect callbacks.
     player openCJ\tutorial::onPlayerConnect();
+    player.tutorialAssisting = true;
     player openCJ\tutorial::setTutorialRun(true);
-    player.tutorialAutoFPSActive = true;
-    player setAutoStrafeEnabled(true);
     player setOrigin((0, 0, 2000));
     wait 0.1;
     check(!player isOnGround(), "the test client is in the air");
@@ -155,7 +260,7 @@ checkClientTurnRequests(player)
     check(player.tutorialClientTurnUnansweredStarts == maxUnansweredStarts,
           "a client that never answers gets five start requests");
     check(!player.tutorialClientTurnNative, "without an answer the server keeps turning the view");
-    player openCJ\tutorial::_stopAutoFPS();
+    player.tutorialAssisting = false;
     player openCJ\tutorial::setTutorialRun(false);
 }
 
@@ -230,6 +335,7 @@ checkPushLimits(player)
 // never keeps the previous player's push.
 checkPushFollowsRunMode(player)
 {
+    setAllAssists(player, true);
     player openCJ\tutorial::setTutorialRun(false);
     check(player getRPGPushSpeed() == 64, "a loaded normal run uses the stock push");
     player openCJ\tutorial::setTutorialRun(true);
@@ -241,6 +347,11 @@ checkPushFollowsRunMode(player)
     player.tutorialNextRunMode = true;
     player openCJ\tutorial::onRunCreated();
     check(player getRPGPushSpeed() == 85, "a new tutorial run gets the stronger push");
+
+    player.settingValues["rpgboost"] = false;
+    player openCJ\tutorial::setTutorialRun(true);
+    check(player getRPGPushSpeed() == 64, "a tutorial run without RPG boost uses the stock push");
+    player.settingValues["rpgboost"] = true;
 
     player player_onconnect();
     check(player getRPGPushSpeed() == 64, "a player connecting to the slot gets the stock push");

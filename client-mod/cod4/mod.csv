@@ -154,6 +154,7 @@ menufile,ui_mp/scriptmenus/opencj_hudsettings.menu
 menufile,ui_mp/scriptmenus/opencj_exitconfirm.menu
 menufile,ui_mp/scriptmenus/opencj_tutorial_intro.menu
 menufile,ui_mp/scriptmenus/opencj_tutorial_offer.menu
+menufile,ui_mp/scriptmenus/opencj_tutorial.menu
 localize,menu
 
 // OpenCJ front end; stock ui_mp/menus.txt requests this menu list.

@@ -1,0 +1,160 @@
+#include "ui/menudef.h"
+#include "ui_mp/scriptmenus/opencj_common.inc"
+
+// Tutorial mode assists. Opened by !tutorial, by "Yes" in opencj_tutorial_offer
+// and by the Tutorial button of opencj_ingame. On open it sends "begin"; the
+// server (server-gsc/opencj/tutorial.gsc) then publishes opencj_tutorial_<assist>
+// (0 or 1), opencj_tutorial_status and opencj_tutorial_ready. Each row sends
+// "<assist>:0" or "<assist>:1"; the server checks and stores it. Escape, X and
+// Done send "close", after which the server may post one chat notice.
+
+#define TUT_PANEL_W            420
+#define TUT_PANEL_H            330
+#define TUT_PANEL_X            ((FULLSCREEN_X - TUT_PANEL_W) / 2)
+#define TUT_PANEL_Y            ((FULLSCREEN_Y - TUT_PANEL_H) / 2)
+#define TUT_INSET              14
+#define TUT_CONTENT_X          (TUT_PANEL_X + TUT_INSET)
+#define TUT_CONTENT_W          (TUT_PANEL_W - (2 * TUT_INSET))
+#define TUT_CONTENT_RIGHT      (TUT_PANEL_X + TUT_PANEL_W - TUT_INSET)
+
+#define TUT_TITLE_Y            (TUT_PANEL_Y + 10)
+#define TUT_TITLE_H            24
+#define TUT_SUBTITLE_Y         (TUT_TITLE_Y + TUT_TITLE_H + 4)
+#define TUT_TOP_DIVIDER_Y      (TUT_SUBTITLE_Y + 22)
+
+// One row per assist: name, one-line explanation below it, Off/On on the right.
+#define TUT_ROWS_Y             (TUT_TOP_DIVIDER_Y + 8)
+#define TUT_ROW_PITCH          44
+#define TUT_ROW_Y(_index)      (TUT_ROWS_Y + ((_index) * TUT_ROW_PITCH))
+#define TUT_LABEL_H            20
+#define TUT_HINT_H             16
+#define TUT_TEXT_W             (TUT_CONTENT_W - TUT_CONTROL_W - 10)
+#define TUT_CONTROL_W          90
+#define TUT_CONTROL_H          22
+#define TUT_CONTROL_X          (TUT_CONTENT_RIGHT - TUT_CONTROL_W)
+
+#define TUT_BOTTOM_DIVIDER_Y   (TUT_ROW_Y(5) + 2)
+#define TUT_FOOTER_Y           (TUT_BOTTOM_DIVIDER_Y + 8)
+#define TUT_STATUS_W           (TUT_CONTENT_W - TUT_CONTROL_W - 10)
+
+#define TUT_BUTTON_COLOR       .10 .19 .22 .95
+#define TUT_HOVER_COLOR        .08 .38 .44 1
+#define TUT_DIVIDER_COLOR      .10 .23 .26 .65
+#define TUT_PANEL_COLOR        .025 .045 .052 1
+
+#define TUT_ROW(_key, _index, _label, _hint) \
+    FIXED_RECT_TXT(1, _label, UI_FONT_NORMAL, ITEM_TEXTSTYLE_NORMAL, 0.24, \
+        ITEM_ALIGN_MIDDLE_LEFT, 0, 0, NO_COLOR, WHITE_COLOR, \
+        TUT_CONTENT_X, TUT_ROW_Y(_index), TUT_TEXT_W, TUT_LABEL_H) \
+    FIXED_RECT_TXT(1, _hint, UI_FONT_NORMAL, ITEM_TEXTSTYLE_NORMAL, 0.20, \
+        ITEM_ALIGN_MIDDLE_LEFT, 0, 0, NO_COLOR, LIGHTGREY_COLOR, \
+        TUT_CONTENT_X, (TUT_ROW_Y(_index) + TUT_LABEL_H), TUT_TEXT_W, TUT_HINT_H) \
+    itemDef \
+    { \
+        name _key \
+        type ITEM_TYPE_MULTI \
+        style WINDOW_STYLE_FILLED \
+        rect DEFAULT_RECT(0 0 TUT_CONTROL_W TUT_CONTROL_H) \
+        origin TUT_CONTROL_X (TUT_ROW_Y(_index) + 8) \
+        dvar "opencj_tutorial_"#_key \
+        dvarFloatList \
+        { \
+            "Off" 0 "On" 1 \
+        } \
+        textfont UI_FONT_NORMAL \
+        textscale 0.23 \
+        textalign ITEM_ALIGN_MIDDLE_CENTER \
+        forecolor WHITE_COLOR \
+        backcolor TUT_BUTTON_COLOR \
+        visible when (dvarInt("opencj_tutorial_ready") == 1) \
+        mouseEnter \
+        { \
+            setitemcolor _key backcolor TUT_HOVER_COLOR; \
+            play "mouse_over"; \
+        } \
+        mouseExit \
+        { \
+            setitemcolor _key backcolor TUT_BUTTON_COLOR; \
+        } \
+        action \
+        { \
+            play "mouse_click"; \
+            scriptMenuRespondOnDvarIntValue "opencj_tutorial_"#_key 0 #_key":0"; \
+            scriptMenuRespondOnDvarIntValue "opencj_tutorial_"#_key 1 #_key":1"; \
+        } \
+    }
+
+{
+    menuDef
+    {
+        name opencj_tutorial
+        rect DEFAULT_RECT(0 0 FULLSCREEN_X FULLSCREEN_Y)
+        style WINDOW_STYLE_EMPTY
+        focuscolor WHITE_COLOR
+        blurWorld 2
+        onOpen
+        {
+            setdvar opencj_tutorial_ready 0;
+            scriptMenuResponse "begin";
+        }
+        onEsc
+        {
+            scriptMenuResponse "close";
+            close self;
+        }
+
+        FIXED_RECT(TUT_PANEL_COLOR, TUT_PANEL_X, TUT_PANEL_Y, TUT_PANEL_W, TUT_PANEL_H)
+        FIXED_RECT(HIGHLIGHT_COLOR, TUT_PANEL_X, TUT_PANEL_Y, TUT_PANEL_W, 2)
+        FIXED_RECT_TXT(1, "Tutorial mode",
+            UI_FONT_NORMAL, ITEM_TEXTSTYLE_NORMAL,
+            0.32, ITEM_ALIGN_MIDDLE_LEFT, 0, 0, NO_COLOR, HIGHLIGHT_COLOR,
+            TUT_CONTENT_X, TUT_TITLE_Y, TUT_CONTENT_W, TUT_TITLE_H)
+        OPENCJ_CLOSE_BUTTON(tutorial_close, scriptMenuResponse "close";
+            close self, (TUT_CONTENT_RIGHT - 26),
+            (TUT_TITLE_Y + ((TUT_TITLE_H - 22) / 2)))
+        FIXED_RECT_TXT(1, "Assists help you learn. Tutorial runs never count for records.",
+            UI_FONT_NORMAL, ITEM_TEXTSTYLE_NORMAL,
+            0.20, ITEM_ALIGN_MIDDLE_LEFT, 0, 0, NO_COLOR, LIGHTGREY_COLOR,
+            TUT_CONTENT_X, TUT_SUBTITLE_Y, TUT_CONTENT_W, 18)
+        FIXED_RECT(TUT_DIVIDER_COLOR, TUT_CONTENT_X, TUT_TOP_DIVIDER_Y, TUT_CONTENT_W, 1)
+
+        TUT_ROW(autofps, 0, "Auto FPS", "The server sets your FPS while you jump.")
+        TUT_ROW(autostrafe, 1, "Auto strafe", "Hold W+A or W+D in the air to strafe and turn.")
+        TUT_ROW(rpgboost, 2, "RPG boost", "Your RPG pushes you a bit harder.")
+        TUT_ROW(bounceboost, 3, "Bounce boost", "Bounces send you off a bit faster and higher.")
+        TUT_ROW(easierbounce, 4, "Easier bounce", "Bounces still work when you hit them badly.")
+
+        itemDef
+        {
+            name tutorial_loading
+            type ITEM_TYPE_TEXT
+            decoration
+            rect DEFAULT_RECT(TUT_CONTROL_X TUT_ROWS_Y TUT_CONTROL_W 22)
+            text "Loading..."
+            textfont UI_FONT_NORMAL
+            textscale 0.23
+            textalign ITEM_ALIGN_MIDDLE_CENTER
+            forecolor LIGHTGREY_COLOR
+            visible when (dvarInt("opencj_tutorial_ready") == 0)
+        }
+
+        FIXED_RECT(TUT_DIVIDER_COLOR, TUT_CONTENT_X, TUT_BOTTOM_DIVIDER_Y, TUT_CONTENT_W, 1)
+        itemDef
+        {
+            FIXED_RECT_TEXT_BASE(UI_FONT_NORMAL,
+                ITEM_TEXTSTYLE_NORMAL, 0.19,
+                ITEM_ALIGN_LEFT, 0, 9, NO_COLOR,
+                LIGHTGREY_COLOR, TUT_CONTENT_X, TUT_FOOTER_Y, TUT_STATUS_W, 30)
+            dvar "opencj_tutorial_status"
+            autowrapped
+            visible when (dvarInt("opencj_tutorial_ready") == 1)
+        }
+        BUTTON_RECT_TXT_ACTION_BG(tutorial_done, "Done",
+            play "mouse_click";
+            scriptMenuResponse "close";
+            close self,
+            TUT_BUTTON_COLOR, WHITE_COLOR,
+            UI_FONT_NORMAL, .24,
+            TUT_CONTROL_X, TUT_FOOTER_Y, TUT_CONTROL_W, 22)
+    }
+}

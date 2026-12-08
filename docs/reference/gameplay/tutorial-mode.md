@@ -1,10 +1,18 @@
 # Tutorial mode
 
-Tutorial mode is a separate run mode for new players. While a tutorial run is
-played, the server sets the player's `com_maxfps` during jumps and strafes for
-W+A and W+D in the air. Tutorial runs
-never count for leaderboards, record notices, finish sounds or challenges, and
-are never recorded as demos or clips.
+Tutorial mode is a separate run mode for new players with five assists, each
+switched on or off by the player:
+
+| Assist | Setting | Effect in a tutorial run |
+| --- | --- | --- |
+| Auto FPS | `autofps` | The server sets `com_maxfps` during jumps ([FPS rule](#fps-rule)). |
+| Auto strafe | `autostrafe` | W+A and W+D in the air strafe and turn the view ([Autostrafe](#autostrafe)). |
+| RPG boost | `rpgboost` | The RPG pushes at 85 instead of 64 units/s ([RPG push](#rpg-push)). |
+| Bounce boost | `bounceboost` | A bounce leaves 15% faster ([Bounce assists](#bounce-assists)). |
+| Easier bounce | `easierbounce` | Most failed bounces still bounce ([Bounce assists](#bounce-assists)). |
+
+Tutorial runs never count for leaderboards, record notices, finish sounds or
+challenges, and are never recorded as demos or clips.
 
 Status: CoD4.
 
@@ -13,8 +21,9 @@ Status: CoD4.
 A new account is asked "Are you familiar with the gameplay mechanics of CoD4
 CodJumper?" on its first spawn (`opencj_tutorial_intro` menu). "No" leads to
 the offer (`opencj_tutorial_offer`): the mechanics are complex and the learning
-curve steep, so tutorial mode is strongly recommended. "Yes" there switches the
-`tutorial` setting on, which makes the current and all new runs tutorial runs.
+curve steep, so tutorial mode is strongly recommended. "Yes" there switches
+every assist on, which makes the current and all new runs tutorial runs, and
+opens the tutorial menu so the player sees each assist and can switch some off.
 Pending state is the saved `tutorialintro` setting: new accounts get it on,
 answering switches it off, and closing a popup with Escape asks again on the
 next connection. `!tutorialintro` shows the introduction again on the next spawn.
@@ -28,14 +37,27 @@ material.
 
 ## Player behavior
 
-`!tutorial [on/off]` is a saved account setting that chooses the mode of new
-runs. A run's mode is fixed when the run is created:
+`!tutorial` opens the tutorial menu (`opencj_tutorial`), which is also the
+Tutorial button below Game options in the Escape menu. It lists the five assists
+with a one-line explanation and an Off/On control each, and a line about the
+current and next run. `!tutorial on` and `!tutorial off` switch every assist;
+each assist is also its own saved setting (`!autofps [on/off]` and so on).
 
-- Before the run has started, switching changes the current run in place.
-- Otherwise switching saves the current run (without a label), then starts a
-  new run in the chosen mode. If the save fails, the run
-  stays as it is and the setting applies to the next run. A run without any
-  saves cannot be restored or listed, so it is archived like `!reset` instead.
+New runs are tutorial runs while any assist is on. A run's mode is fixed when
+the run is created:
+
+- Turning an assist on during a normal run that has not started changes the
+  run to a tutorial run in place.
+- Otherwise it saves the current run (without a label), then starts a new
+  tutorial run. If the save fails, the run stays as it is and the assists apply
+  to the next run. A run without any saves cannot be restored or listed, so it
+  is archived like `!reset` instead.
+- During a tutorial run each assist works while its setting is on; a change
+  applies at once. Turning every assist off keeps the current tutorial run and
+  makes the next run (`!reset`) a normal one. A chat line says so once: when the
+  menu is closed (if every assist is still off), or at once for a chat command.
+- Players who had the old `tutorial` setting on keep tutorial mode: migration
+  038 gives every assist their stored value.
 - The runs menu shows the tutorial badge in the FPS column of tutorial runs and
   a cyan `[Tutorial]` prefix on their names. Only the Any FPS filter lists them;
   their FPS is chosen by the server, so Classic and Standard exclude them.
@@ -43,9 +65,9 @@ runs. A run's mode is fixed when the run is created:
   the save (save flag 512).
 
 While a tutorial run is being played (started, playing, not in a demo or the
-checkpoint editor), the server chooses the FPS and strafes for the player (see
-[Autostrafe](#autostrafe)). When that stops, the player's
-own `com_maxfps` from before is given back. The standard/hax FPS settings never
+checkpoint editor), the server chooses the FPS (with Auto FPS on) and strafes
+for the player (with Auto strafe on, see [Autostrafe](#autostrafe)). When auto
+FPS stops, the player's own `com_maxfps` from before is given back. The standard/hax FPS settings never
 load a tutorial run back, because the server changes the FPS on purpose.
 
 ## FPS rule
@@ -278,10 +300,48 @@ speed per player, set by the native script method `setRPGPushSpeed(speed)`
 (0 to 1000 units/s; other values are refused and return false) and read by
 `getRPGPushSpeed()`. It returns to 64 when a player connects to the slot.
 
-Tutorial runs use 85 units/s, normal runs 64. The script sets the speed
-whenever the run mode changes (new run, in-place switch, loading a save), so a
-normal run never fires with the tutorial push. Like the stock push, it is
-applied on the server only and reaches the client with the next snapshot.
+Tutorial runs with RPG boost on use 85 units/s, other runs 64. The script sets
+the speed whenever the run mode or the assist changes (new run, in-place switch,
+loading a save), so a normal run never fires with the tutorial push. Like the
+stock push, it is applied on the server only and reaches the client with the
+next snapshot.
+
+## Bounce assists
+
+Implemented in `server-ext/opencj_bounce.cpp`, with hooks in the engine's
+`PM_StepSlideMove` and `PM_GroundTrace`; set per player by the native methods
+`setBounceBoost(scale)` (1 to 2, stock 1; `getBounceBoost()`) and
+`setEasierBounce(enabled)` (`isEasierBounce()`). Both return to stock when a
+player connects to the slot, and the script sets them with every run mode or
+assist change. With both off, movement is identical to the stock engine.
+
+A stock bounce (see the `cj-movement-mechanics` skill, `surfaces.md`) is the
+step-up path of a jump finding a bounce face below the jump line (takeoff
+height plus 39) and projecting the velocity along it, capped so the rise
+reaches about the jump line. At the end of every command Pmove also replaces
+the velocity with the distance actually moved when that is less than half of
+it; a player stopped by the face has hardly moved, so such a bounce leaves as a
+weak hop. Weak hops and falls too fast for the projection are how most bounces
+fail.
+
+- **Bounce boost** (tutorial runs: 1.15) multiplies the whole velocity of a
+  stock bounce that rises along the face, after the height cap, so it rises
+  about a third higher above the contact and leaves 15% faster. Slides (still
+  falling along the face) and weak hops are not boosted.
+- **Easier bounce** makes a bounce where the ground trace is about to end a
+  jump on a bounce face below the jump line without a full bounce: a weak hop
+  keeps its bounce's velocity, and a jump that was not redirected gets the
+  projection of the fastest fall stock still redirects (stock only redirects a
+  fall when that lowers the speed, so fall speed beyond that is dropped rather
+  than turned into horizontal speed). Both are capped at the jump line like a
+  stock bounce, never leave faster than the jump arrived, and end the jump, so
+  it bounces once.
+- Both start their velocity with the next command's move (a few milliseconds
+  later) instead of the command that found the bounce, so the end-of-command
+  rule cannot cut them. A spawn, load or teleport drops a waiting bounce.
+
+Like the RPG push this runs on the server only: the client predicts the stock
+bounce and is corrected by the next snapshot.
 
 ## Route
 
@@ -328,10 +388,26 @@ speed, the turn direction, the view rate, `delta_angles`, snapshot steps and
 the client's own prediction from the turned view. It also checks that AutoFPS
 predicts with autostrafe and the cost of both.
 
+The bounce suite (`run-tutorial-autofps.py --suite bounce`, map
+`mp_bouncer_training`) finds bounce faces by tracing the map and runs 864 jumps
+straight into them with full `Pmove`, over speeds into the face, fall speeds,
+frame times and start positions, comparing whole trajectories. With
+`--stock-binary` it requires identical stock trajectories on an engine without
+the assists. It checks that bounce boost scales every stock bounce from the next
+command on and changes nothing else; that easier bounce leaves stock bounces
+alone, turns at least half of the failed ones into bounces (257 of 338 when
+added), never rises higher above the jump line than stock bounces, never leaves
+faster horizontally than the jump arrived and ends the jump; that bounce boost also scales an added bounce; and that neither assist
+affects a player who did not jump, a contact above the jump line, or another
+player. It does not cover oblique approaches or the client's prediction.
+
 The paired GSC fixture checks the save flag and script API, including
-autostrafe being off by default and stopping at once for a normal run, a new
-normal run, stopped auto-FPS and a new player in the slot. It measures the RPG
+autostrafe being off by default, following its own assist and stopping at once
+for a normal run, a new normal run and a new player in the slot; the bounce
+assists following their settings and the run mode; and the tutorial menu
+ignoring malformed responses. It measures the RPG
 push of a test client firing the real RPG (64 and 85 units/s), refused speeds,
-the reset on connect and the push following run mode changes. Test clients keep
+the reset on connect and the push following run mode changes and the RPG boost
+assist. Test clients keep
 a level view, so this covers the horizontal push. Neither fixture observes a
 real client applying `com_maxfps`.
