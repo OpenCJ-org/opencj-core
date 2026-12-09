@@ -69,10 +69,11 @@ Checkpoint connections run from center to center.
 2. Stand on a platform and use `!cp detect` (Num 0), or point at its top and
    tap Use to select the aimed platform. Firing and Aim do not select areas.
    Crosshair detection also works while flying in noclip/UFO.
-   Tap Frag to detect an alternative landing for the same checkpoint. Single taps
-   wait for the double-tap window: Use 500 ms, Frag 300 ms, then the next 50 ms
-   update. A second tap cancels selection and performs normal load/teleport.
-   Selection uses the eye position and aim captured at the first tap.
+   Tap Frag to detect an alternative landing for the same checkpoint. Use selects
+   at the next 50 ms update; double Use does not load while editing (use your
+   load key or `!load`). Frag waits 300 ms for its double tap, which cancels the
+   alternative and performs the normal teleport. Selection uses the eye position
+   and aim captured at the tap.
    Inspect the proposed boundary before pressing Num Enter to confirm.
    Crosshair detection uses the first collision surface: static walls and undersides
    are rejected, so target the walkable top. Moving platforms retain their whole-platform
@@ -115,10 +116,11 @@ Checkpoint connections run from center to center.
 The panel sits lower on the left to leave room for chat. Status and actions are separate from compact checkpoint properties using the regular crisp font (Double RPG, Finish, and onGround). It identifies new versus confirmed
 checkpoints, and guides detection, review, and confirmation. Gameplay
 save/load binds retain their normal meaning during CPC, including Use + Fire.
-Single Use selects the aimed landing; single Frag adds the aimed landing as an
-alternative after their double-tap windows expire. Double Use loads, double Frag
-teleports, double Melee saves, and Use + Fire loads the secondary position; these
-deliberate travel/save gestures cancel pending selections. Holding a key does not
+Single Use selects the aimed landing at once; single Frag adds the aimed landing as
+an alternative after its 300 ms double-tap window. Double Use does not load while
+editing, only in test mode. Double Frag teleports, double Melee saves, and Use + Fire
+loads the secondary position (Use has selected first); these deliberate
+travel/save gestures cancel pending selections. Holding a key does not
 repeat selection. These inputs never confirm a checkpoint, and all property
 controls still apply normally.
 During noclip/UFO, hold Crouch for 10% of the configured speed or Sprint for 8x
@@ -126,7 +128,7 @@ speed. Crouch takes priority when both are held. Releasing the modifier restores
 normal speed; Aim/right-click has no speed effect. These use the existing game
 inputs without rebinding keys. A toggle-crouch binding remains toggled; use the
 game's hold-crouch action for hold-to-slow behavior.
-Double-tap travel controls remain available. Crosshair selection is disabled while testing,
+Double Frag and double Melee remain available. Crosshair selection is disabled while testing,
 spectating, suspended, publishing or lacking editor access. Its temporary travel saves carry no run IDs
 or scoring, and travel requests use the regular scheduled update rather than
 teleporting inside the client-command callback.

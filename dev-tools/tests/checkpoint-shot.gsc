@@ -388,14 +388,11 @@ checkInputLoop(editor)
     check(editor.cpc.revision == revision, "Aim no longer adds an alternative");
     editor botAction("-ads");
     press(editor, "activate");
-    wait .1;
-    check(editor.cpc.selectionInputs.size == 1 && editor.cpc.revision == revision,
-          "Use queues one selection without acting inside the double-tap window");
     editor botLookAt(editor.origin + (1000, 0, 1000), .05);
-    wait .5;
+    wait .1;
     check(editor.cpc.revision == revision + 1 &&
           openCJ\checkpointArea::contains(editor.cpc.draft.points, landing, true),
-          "single Use selects after the window using the original aim");
+          "single Use selects at the next update, with the aim of the press");
     revision = editor.cpc.revision;
     wait .6;
     check(editor.cpc.revision == revision, "holding Use does not repeat selection");
@@ -423,10 +420,10 @@ checkInputLoop(editor)
     press(editor, "activate");
     wait .1;
     editor botAction("-activate");
-    wait .6;
-    check(editor.cpc.revision == revision && isDefined(editor.eventQueue["load"]) &&
-          editor.eventQueue["load"] == 0 && editor.cpc.selectionInputs.size == 0,
-          "double Use loads normally and cancels platform selection");
+    wait .1;
+    check(!isDefined(editor.eventQueue["load"]) && editor.cpc.selectionInputs.size == 0,
+          "double Use selects in the editor and does not load");
+    revision = editor.cpc.revision;
     editor openCJ\buttonPress::resetButtons();
     editor.eventQueue = [];
     press(editor, "frag");
@@ -453,11 +450,17 @@ checkInputLoop(editor)
           "a second Frag at the exact boundary wins and teleports");
     editor openCJ\buttonPress::resetButtons();
     editor.eventQueue = [];
-    editor openCJ\checkpointCreation::queueSelectionInput("detect", 500);
-    editor.buttons_lastUse = getTime() - 499;
+    editor.buttons_lastUse = getTime() - 100;
     editor maps\mp\gametypes\_callbacksetup::CodeCallback_UseButton();
-    check(editor.cpc.selectionInputs.size == 0 && isDefined(editor.eventQueue["load"]),
-          "a second Use just before the deadline wins and loads");
+    check(!isDefined(editor.eventQueue["load"]) && editor.cpc.selectionInputs.size == 1,
+          "a Use shortly after another queues a selection instead of a load");
+    editor openCJ\buttonPress::resetButtons();
+    editor.cpc.testing = true;
+    editor.buttons_lastUse = getTime() - 100;
+    editor maps\mp\gametypes\_callbacksetup::CodeCallback_UseButton();
+    editor.cpc.testing = false;
+    check(isDefined(editor.eventQueue["load"]) && editor.eventQueue["load"] == 0,
+          "double Use still loads in test mode");
     editor.eventQueue = [];
     editor openCJ\checkpointCreation::queueSelectionInput("detect", 500);
     editor openCJ\checkpointCreation::queueSelectionInput("alternative", 300);
@@ -473,23 +476,23 @@ checkInputLoop(editor)
     wait .1;
     editor botAction("-activate");
     editor botAction("-fire");
-    wait .6;
-    check(editor.cpc.revision == revision && isDefined(editor.eventQueue["load"]) &&
-          editor.eventQueue["load"] == 1,
-          "Use plus Fire retains secondary load and cancels delayed selection");
+    wait .1;
+    check(isDefined(editor.eventQueue["load"]) && editor.eventQueue["load"] == 1,
+          "Use plus Fire retains the secondary load");
+    revision = editor.cpc.revision;
     editor openCJ\buttonPress::resetButtons();
     editor.eventQueue = [];
     editor.cpcOperation = spawnStruct();
-    press(editor, "activate");
+    press(editor, "frag");
     wait .1;
-    editor botAction("-activate");
+    editor botAction("-frag");
     editor.cpcOperation = undefined;
     wait .6;
     check(editor.cpc.revision == revision, "a press during database work is not replayed later");
     editor openCJ\buttonPress::resetButtons();
-    press(editor, "activate");
+    press(editor, "frag");
     wait .1;
-    editor botAction("-activate");
+    editor botAction("-frag");
     editor.cpcOperation = spawnStruct();
     wait .6;
     editor.cpcOperation = undefined;
@@ -506,9 +509,9 @@ checkInputLoop(editor)
     check(editor.cpc.revision == revision && editor.cpc.selectionInputs.size == 0,
           "entering test mode prevents a pending alternative from replaying");
     editor openCJ\buttonPress::resetButtons();
-    press(editor, "activate");
+    press(editor, "frag");
     wait .1;
-    editor botAction("-activate");
+    editor botAction("-frag");
     editor notify("cpc_stopped");
     wait .6;
     check(editor.cpc.revision == revision, "closing CPC cancels the gesture-processing loop");
