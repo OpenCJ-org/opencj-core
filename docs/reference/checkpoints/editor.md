@@ -58,8 +58,10 @@ and is retained in the draft and stored on finalization. The route heading uses 
 | adv+ / advanced+ | Pink `#ff77cc` |
 | Other names | Cyan `#00ccff` |
 
-For example, `!cpc open EASY #ffffff` edits `easy` with a white selection.
-Previous areas remain gray, connections yellow, and alternatives magenta.
+For example, `!cpc open EASY #ffffff` edits `easy` with a white route heading.
+Unconfirmed geometry (a new area, an insertion or an unapplied edit) is green.
+A confirmed selection is light gray until you change it, and invalid areas are
+orange. Previous areas remain gray, connections yellow, and alternatives magenta.
 Checkpoint connections run from center to center.
 
 1. Spawn and enter `!cpc open easy` in chat. This reopens your saved draft when
@@ -268,7 +270,9 @@ It does not change protocol limits. Each text block is capped at 240 characters:
 client HUD formatter silently rejects strings longer than 255 characters even
 though the server accepts them. World outlines and corner labels use CoD4x debug
 drawing commands sent only to the editor. The previous checkpoint is gray and
-the connection is yellow; the selected area uses the chosen route color, or orange when invalid. Alternative areas and the links joining their centers are magenta: either landing counts as the same checkpoint.
+the connection is yellow; the selected area is green while unconfirmed, light gray
+while it matches its confirmed version, route-colored in test mode, and orange when
+invalid. Alternative areas and the links joining their centers are magenta: either landing counts as the same checkpoint.
 CPC sets client `developer` to `1` when it starts and to `0` when it stops,
 because the client renderer requires it for debug shapes.
 Spectators following an editor receive the same world shapes and property panel,
