@@ -27,6 +27,7 @@ main()
     checkRestoredEdits(editor);
     checkCommandBoundaries(editor);
     checkDiscardDraft(editor);
+    checkEmptyDraftNotKept(editor);
     checkLifecycle(editor);
     printf("CPC COMMANDS COMPLETE failures=" + level.commandFailures +
            " checks=" + level.commandChecks + "\n");
@@ -473,6 +474,36 @@ checkDiscardDraft(editor)
     editor rejectWithoutEdit("!cpc discard", "!cpc discard <route>");
     editor rejectWithoutEdit("!cpc discard hard extra", "!cpc discard <route>");
     editor rejectWithoutEdit("!cp discard hard", "!cp discard");
+}
+
+// A draft without checkpoints is removed when the editor saves it; pending
+// geometry or a confirmed checkpoint keeps it.
+checkEmptyDraftNotKept(editor)
+{
+    openDraft = editor.cpc;
+    routeName = "empty_test";
+    draftPath = editor openCJ\checkpointNetwork::basePath() + routeName;
+    writeFixtureDraft(editor, routeName, undefined);
+    editor prepareDraft();
+    editor.cpc.route = routeName;
+    editor.cpc.path = draftPath;
+    editor.cpc.revision = 2;
+    editor.cpc.rows = [];
+    editor.cpc.selected = 0;
+    editor.cpc.draft = openCJ\checkpointCreation::_empty();
+    editor.cpc.draft.points = area(0);
+    check(editor openCJ\checkpointCreation::saveEditorDraft() && FS_TestFile(draftPath + ".b"),
+          "a draft with only pending geometry is kept");
+    editor.cpc.draft = openCJ\checkpointCreation::_empty();
+    check(editor openCJ\checkpointCreation::saveEditorDraft() &&
+          !FS_TestFile(draftPath + ".a") && !FS_TestFile(draftPath + ".b"),
+          "an empty draft's files are removed instead of saved");
+    editor.cpc.rows[0] = openDraft.rows[0];
+    check(editor openCJ\checkpointCreation::saveEditorDraft() &&
+          (FS_TestFile(draftPath + ".a") || FS_TestFile(draftPath + ".b")),
+          "a draft with a confirmed checkpoint is saved");
+    removeFixtureFiles(draftPath);
+    editor.cpc = openDraft;
 }
 
 // Write two snapshots of a three-checkpoint draft under the fixture account's

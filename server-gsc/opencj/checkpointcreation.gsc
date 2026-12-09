@@ -983,7 +983,7 @@ onSpawnSpectator()
     self setClientCvar("opencj_cpc_properties", "");
     self setClientCvar("opencj_cpc_panel_height", 0);
     self _stopEditorViewers();
-    self _save();
+    self saveEditorDraft();
 }
 
 onSpawnPlayer()
@@ -1242,7 +1242,7 @@ _action(action, areaDirection)
         self.cpc.status = "Unknown action; use !help cp";
         return;
     }
-    self _save();
+    self saveEditorDraft();
 }
 
 // Save the current draft before opening another route and report which draft remains unpublished.
@@ -1349,7 +1349,7 @@ selectRequestedCheckpoint(commandArguments)
     {
         self.cpc.status = "Editing checkpoint " + (checkpointIndex + 1) + "; Detect replaces its selected area";
     }
-    self _save();
+    self saveEditorDraft();
 }
 
 // Handle editor-wide commands and reject edits while testing or inserting.
@@ -1375,7 +1375,7 @@ handleEditorAction(action)
     }
     if (action == "save")
     {
-        self _save();
+        self saveEditorDraft();
         return true;
     }
     if (action == "finalize" || action == "publish")
@@ -1613,7 +1613,7 @@ selectAimedCheckpoint(action, eyePosition, aimAngles)
         }
     }
     self selectDetectedGeometry(detected.points, detected.platformRef);
-    self _save();
+    self saveEditorDraft();
 }
 
 // Crosshair selection may navigate only a clean selection. Explicit Edit and clearing
@@ -1671,7 +1671,7 @@ selectExistingAimedCheckpoint(detected)
     self.cpc.alternativeBlocked = undefined;
     self.cpc.status = "Selected checkpoint " + (match.checkpointIndex + 1) +
                       ", area " + (match.areaIndex + 1) + "; !cp edit " + (match.checkpointIndex + 1) + " to replace it";
-    self _save();
+    self saveEditorDraft();
     return true;
 }
 
@@ -1871,7 +1871,7 @@ restoreUndoSnapshot()
     self.cpc.heightTarget = undefined;
     self.cpc.history[undoIndex] = undefined;
     self.cpc.status = "Undone";
-    self _save();
+    self saveEditorDraft();
 }
 
 // Protect a legacy shared opening and reject edits that have no valid target.
@@ -1958,7 +1958,7 @@ beginInsertion(before)
     self.cpc.alternativeBlocked = undefined;
     self.cpc.status =
         "Insert checkpoint " + (index + 1) + ": detect the missing landing, then confirm";
-    self _save();
+    self saveEditorDraft();
     return true;
 }
 
@@ -2037,7 +2037,7 @@ _discard()
         self.cpc.heightTarget = undefined;
         self.cpc.overlap = undefined;
         self.cpc.status = "Insertion discarded; existing checkpoints unchanged";
-        self _save();
+        self saveEditorDraft();
         return;
     }
     if (self.cpc.selected < self.cpc.rows.size)
@@ -2071,10 +2071,61 @@ _discard()
         self selectAfterDeletion(number - 1);
         self.cpc.status = "Discarded checkpoint " + number + "; [Num -] Undo";
     }
-    self _save();
+    self saveEditorDraft();
 }
 
 // Alternate snapshots and advance the revision only after every line was written.
+// The editor's own save. A draft without confirmed checkpoints or pending geometry
+// is not kept on the server: its files are removed instead, so opening a route
+// and leaving without building anything leaves nothing behind. This runs after
+// every edit, so a map change also finds an empty draft already removed.
+saveEditorDraft()
+{
+    if (!self isUnusedEmptyDraft())
+    {
+        return self _save();
+    }
+    removeDraftFile(self.cpc.path + ".a");
+    removeDraftFile(self.cpc.path + ".b");
+    if (FS_TestFile(self.cpc.path + ".a") || FS_TestFile(self.cpc.path + ".b"))
+    {
+        self.cpc.status = "Could not remove the empty draft's files";
+        return false;
+    }
+    return true;
+}
+
+// Empty: no confirmed checkpoints and no unconfirmed geometry. Only this account's
+// own route file qualifies; network sections and drafts another draft depends on
+// are kept, with the same rule as !cpc discard.
+isUnusedEmptyDraft()
+{
+    if (self.cpc.rows.size > 0 || self.cpc.draft.points.size > 0 ||
+        self.cpc.draft.alternatives.size > 0)
+    {
+        return false;
+    }
+    // Without an account there is no draft path to compare; keep the normal save.
+    if (!isDefined(self openCJ\login::getPlayerID()))
+    {
+        return false;
+    }
+    if (isDefined(self.cpc.network) || isDefined(self.cpc.sharedRoute) ||
+        self.cpc.path != self openCJ\checkpointNetwork::basePath() + self.cpc.route)
+    {
+        return false;
+    }
+    return self openCJ\checkpointDiscard::sharedDraftRefusal(self.cpc.route) == "";
+}
+
+removeDraftFile(snapshotPath)
+{
+    if (FS_TestFile(snapshotPath))
+    {
+        FS_Remove(snapshotPath);
+    }
+}
+
 _save()
 {
     revision = self.cpc.revision + 1;
@@ -2303,7 +2354,8 @@ stop(quiet)
     {
         return true;
     }
-    if (!self _save())
+    keepsFiles = !self isUnusedEmptyDraft();
+    if (!self saveEditorDraft())
     {
         self iprintln(self.cpc.status);
         return false;
@@ -2311,7 +2363,12 @@ stop(quiet)
     self _close();
     if (!isDefined(quiet) || !quiet)
     {
-        self iprintln("Checkpoint draft saved. Reset your run before normal play");
+        message = "Checkpoint draft saved. Reset your run before normal play";
+        if (!keepsFiles)
+        {
+            message = "Draft had no checkpoints and was not kept. Reset your run before normal play";
+        }
+        self iprintln(message);
     }
     return true;
 }
@@ -2388,7 +2445,7 @@ onDisconnect()
     self openCJ\checkpointOperation::onDisconnect();
     if (self isEditing())
     {
-        self _save();
+        self saveEditorDraft();
     }
 }
 
@@ -3124,7 +3181,7 @@ savePosition()
     savedPosition.angles = self getPlayerAngles();
     self rememberPosition(savedPosition);
     self.cpc.savedPosition = savedPosition;
-    if (self _save())
+    if (self saveEditorDraft())
     {
         self openCJ\savePosition::printSaveSuccess();
     }
