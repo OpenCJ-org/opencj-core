@@ -21,6 +21,7 @@ main()
         checkMissingOpening(editor, network);
         checkMissingMergeOpening(editor);
         checkEditingCommands(editor);
+        checkSplitWithConfirmedSelection(editor);
     }
     printf("NETWORK SELFTEST COMPLETE failures=" + level.networkFailures +
            " checks=" + level.networkChecks + "\n");
@@ -289,6 +290,25 @@ checkEditingCommands(editor)
     checkRenameRollback(editor);
     checkUnresolvedRename(editor);
     checkDamagedRenameDestination(editor);
+}
+
+// Confirm keeps the last shared landing selected; split must not take that
+// confirmed geometry for an unapplied edit.
+checkSplitWithConfirmedSelection(editor)
+{
+    editor.login_playerID = 3;
+    editor.cpc = sectionDraft("browse_opening", 3000, false);
+    lastIndex = editor.cpc.rows.size - 1;
+    editor.cpc.selected = lastIndex;
+    editor.cpc.draft = openCJ\checkpointCreation::_decode(editor.cpc.rows[lastIndex]);
+    check(editor openCJ\checkpointNetwork::writeSection("browse_opening", editor.cpc),
+          "save opening with its last landing selected");
+    arguments = [];
+    arguments[0] = "split";
+    arguments[1] = "browse_easy";
+    arguments[2] = "browse_hard";
+    check(editor openCJ\checkpointNetwork::split(arguments),
+          "split succeeds while the confirmed last landing stays selected");
 }
 
 prepareSplitApproaches(editor)
