@@ -128,8 +128,18 @@ phase that follows the opposite diagonal (WA -> D, WD -> A, and the S
 variants) is limited: the engine accelerates the real input and, from a copy
 of the same state, the same input with W (or S) added at the same view; the
 horizontal speed may not exceed the larger of the previous speed and that
-reference. Vertical speed and direction are kept. The first limit in a run
-prints "Limited halfbeat acceleration (!allowhalfbeat)".
+reference. Vertical speed and direction are kept. At that view W+D gains
+nothing, so a limited halfbeat phase keeps its speed but gains none; a
+fullbeat-level limit would be no limit, because W+D at a view 45 degrees
+further gives exactly the same acceleration as D.
+
+The diagonal stays linked to the opposite key through brief overlaps and
+releases and through W or S alone; 100 ms of no keys, the same-side single key
+(invert) or the other diagonal (fullbeat) breaks it, each costing acceleration.
+A prestrafe diagonal links into the jump; landings reset. The first jump in a
+run whose limit removed at least 0.5 u/s prints "Limited halfbeat acceleration
+(!allowhalfbeat)"; smaller corrections (key overlaps at fullbeat switches) are
+applied silently.
 
 ## Elevators
 
