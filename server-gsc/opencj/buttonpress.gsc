@@ -42,6 +42,15 @@ onUseButton()
         return;
     }
 
+    // In the checkpoint editor F selects a platform at once. Waiting for a possible
+    // double tap delayed every selection, so double F does not load there; the
+    // load key, !load and Use+Fire still do. Test mode keeps normal double F.
+    if(self openCJ\checkpointCreation::selectsOnUse())
+    {
+        self.buttons_lastUse = undefined;
+        self openCJ\checkpointCreation::queueSelectionInput("detect", 0);
+        return;
+    }
     if(isDefined(self.buttons_lastUse) && getTime() - self.buttons_lastUse < useDoubleTapWindowMs())
     {
         self openCJ\checkpointCreation::cancelSelectionInputs();

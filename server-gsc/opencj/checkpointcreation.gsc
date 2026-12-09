@@ -1516,6 +1516,12 @@ queueSelectionInput(action, doubleTapWindowMs)
     self.cpc.selectionInputs[self.cpc.selectionInputs.size] = request;
 }
 
+// Use selects immediately while editing; test mode behaves like normal play.
+selectsOnUse()
+{
+    return self isEditing() && !self.cpc.testing;
+}
+
 // A deliberate travel/save gesture takes priority over all pending selections.
 cancelSelectionInputs()
 {
