@@ -53,10 +53,13 @@ isCommandAllowed(command, permissionMask)
     return openCJ\permissions::maskHasPermission(permissionMask, command.requiredPermission);
 }
 
-// The registered command a chat line addresses, or undefined for ordinary chat.
-// The chat verb precedes the command token, for example: say !help. An alias
-// resolves to its primary command.
-commandFromChat(chatArguments)
+// The command name a chat line addresses, in lower case and without its prefix, or
+// undefined for ordinary chat. The chat verb (say or say_team, both seen by other
+// players) precedes the command word, for example: say !help. A command word is a
+// prefix followed by a letter, so lines such as "...", "!!!" or "$5" stay chat.
+// "$" and "/" count as prefixes too: players type them for the engine's own admin
+// and console commands, which must not be shown as chat either.
+commandNameFromChat(chatArguments)
 {
     if(chatArguments.size < 2)
     {
@@ -65,7 +68,7 @@ commandFromChat(chatArguments)
 
     chatVerb = chatArguments[0];
     commandToken = chatArguments[1];
-    if((chatVerb != "say" && chatVerb != "say_team") || commandToken.size == 0)
+    if((chatVerb != "say" && chatVerb != "say_team") || commandToken.size < 2)
     {
         return undefined;
     }
@@ -76,7 +79,25 @@ commandFromChat(chatArguments)
         return undefined;
     }
 
-    command = level.commands[getsubstr(tolower(commandToken), 1)];
+    commandName = getsubstr(tolower(commandToken), 1);
+    if(!isSubStr("abcdefghijklmnopqrstuvwxyz", commandName[0]))
+    {
+        return undefined;
+    }
+    return commandName;
+}
+
+// The registered command a chat line addresses, or undefined for ordinary chat and
+// for command words that name no command. An alias resolves to its primary command.
+commandFromChat(chatArguments)
+{
+    commandName = commandNameFromChat(chatArguments);
+    if(!isDefined(commandName))
+    {
+        return undefined;
+    }
+
+    command = level.commands[commandName];
     if(!isDefined(command))
     {
         return undefined;
@@ -88,18 +109,25 @@ commandFromChat(chatArguments)
     return command;
 }
 
-// Return true for recognized commands, including permission/argument failures, to suppress chat.
+// Return true for every command word, including unknown commands and permission or
+// argument failures, so none of them is shown as chat; the sender is answered instead.
 onPlayerCommand(chatArguments)
 {
     if(!self isPlayerReady())
     {
         return;
     }
-    // Is it even a command we support?
+    if(!isDefined(commandNameFromChat(chatArguments)))
+    {
+        return false;
+    }
+    // A mistyped or unknown command is answered privately. Its words are not logged:
+    // they can hold a mistyped admin code.
     command = commandFromChat(chatArguments);
     if(!isDefined(command))
     {
-        return false;
+        self sendLocalChatMessage("Command not found. Type !help to browse the commands.", true);
+        return true;
     }
     chatArguments[1] = getsubstr(tolower(chatArguments[1]), 1);
 
@@ -132,8 +160,10 @@ onPlayerCommand(chatArguments)
         self sendLocalChatMessage(command.help);
         return true;
     }
+    // Extra words are usually a mistyped or unknown subcommand: show the usage.
     if(isDefined(command.maxArgs) && (commandArguments.size > command.maxArgs))
     {
+        self sendLocalChatMessage(command.help);
         return true;
     }
 

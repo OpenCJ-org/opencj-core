@@ -500,8 +500,8 @@
     {
       "id": "client-state-engine",
       "category": "integration",
-      "description": "Command menu, download cvars, finish aliases, FPS registration, connecting scoreboard and specular settings. FPS and scoreboard connection scenarios use the shared isolated-server harness. Command debug teleports reject malformed/overflowing input and invalid entity indices; valid movement marks assistance. Player teleports finish after rejected spawns and still move already playing clients; targets are explicit synthetic clients. Specular replication covers four real map initializations with bounded observation and owned-container cleanup. A probe plugin hands vid_restart (vdr) commands to the engine for a synthetic client: the Esc menu and client-dvar settings are sent again only after login, with repeated restarts combined.",
-      "requires": "Initialized Compose, matching engine and licensed game/compiled assets; specular checks also use mp_crash; the vid_restart plugin is built with the selected checkout's engine source.",
+      "description": "Command menu, download cvars, finish aliases, FPS registration, connecting scoreboard and specular settings. FPS and scoreboard connection scenarios use the shared isolated-server harness. Command debug teleports reject malformed/overflowing input and invalid entity indices; valid movement marks assistance. Player teleports finish after rejected spawns and still move already playing clients; targets are explicit synthetic clients. Specular replication covers four real map initializations with bounded observation and owned-container cleanup. A probe plugin hands vid_restart (vdr) commands to the engine for a synthetic client: the Esc menu and client-dvar settings are sent again only after login, with repeated restarts combined. A second probe plugin types say and say_team lines through the engine's client command handler: unknown, misspelled and wrongly prefixed commands, unknown actions and extra words reach no player, relay or Discord and are answered privately, while ordinary chat is unchanged.",
+      "requires": "Initialized Compose, matching engine and licensed game/compiled assets; specular checks also use mp_crash; the vid_restart and chat command plugins are built with the selected checkout's engine source.",
       "effects": "Isolated servers and synthetic clients; private outputs. Command-menu tests initialize cancellation constants without opening a database.",
       "files": [
         "dev-tools/tests/run-command-menu-smoke.py",
@@ -518,7 +518,10 @@
         "dev-tools/tests/specular-scale.gsc",
         "dev-tools/tests/run-vid-restart.py",
         "dev-tools/tests/vid-restart-engine.cpp",
-        "dev-tools/tests/vid-restart.gsc"
+        "dev-tools/tests/vid-restart.gsc",
+        "dev-tools/tests/run-chat-commands.py",
+        "dev-tools/tests/chat-commands-engine.cpp",
+        "dev-tools/tests/chat-commands.gsc"
       ],
       "commands": [
         "python3 -B dev-tools/tests/run-command-menu-smoke.py",
@@ -527,7 +530,8 @@
         "python3 -B dev-tools/tests/run-fps-registration-smoke.py",
         "python3 -B dev-tools/tests/run-scoreboard-connecting-smoke.py mp_killhouse",
         "python3 -B dev-tools/tests/run-specular-scale-smoke.py",
-        "python3 -B dev-tools/tests/run-vid-restart.py"
+        "python3 -B dev-tools/tests/run-vid-restart.py",
+        "python3 -B dev-tools/tests/run-chat-commands.py"
       ]
     },
     {

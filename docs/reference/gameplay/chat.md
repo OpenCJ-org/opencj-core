@@ -31,9 +31,16 @@ engine's in-game admin commands.
 
 - A player can chat once their account and settings have loaded, also while dead.
   Before that, a line is refused with a notice.
+- A `say` or `say_team` line whose first word is `!`, `.`, `/` or `$` followed by a
+  letter is a command, never chat, whether or not the command exists. It is not
+  shown to anyone, not relayed to other servers and not sent to Discord. An unknown
+  or misspelled command is answered privately with "Command not found"; a known
+  command with an unknown action or too many words is answered with its usage.
+  Lines such as `...`, `!!!` or `$5` stay ordinary chat.
 - Chat commands (`!help`) run only while the player is ready: logged in, settings
-  loaded, and playing or spectating. Typed at another moment, a registered command
-  is answered with "Commands are not available right now" and is not shown as chat.
+  loaded, and playing or spectating. Typed at another moment, a command, known or
+  not, is answered with "Commands are not available right now" and is not shown as
+  chat.
 - From the start of the end-of-map vote until the next map loads, chat is refused
   with a notice and every command except the vote menu's buttons is dropped.
   Queued saves, loads and respawns are dropped and every run counts as paused, so
