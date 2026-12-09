@@ -8,11 +8,19 @@ static CJ_StrafeState strafeByClient[MAX_CLIENTS];
 static bool correctionEnabledByClient[MAX_CLIENTS];
 static unsigned correctionCountByClient[MAX_CLIENTS];
 static float removedSpeedByClient[MAX_CLIENTS];
+static unsigned limitedJumpCountByClient[MAX_CLIENTS];
 // Match PM_AirMove's acceleration and reject unusually long simulation steps.
 static constexpr int NORMAL_MOVEMENT_TYPE = 0;
 static constexpr float AIR_ACCELERATION = 1.0f;
 static constexpr float MAX_CORRECTION_FRAME_SECONDS = 0.05f;
 static constexpr float MIN_REFERENCE_DIRECTION_LENGTH = 0.0001f;
+// Removed horizontal speed (units per second) in one jump from which the limit
+// counts as having changed that jump, so the player is told. A key overlap at a
+// fullbeat switch removes about 0.05 to 0.2 per command at 333 FPS and up to
+// 0.5 at 125 FPS. A real halfbeat phase at 320 to 500 u/s removes 0.2 to 0.9
+// per command and passes this within a few commands. The limit itself still
+// applies to any gain.
+static constexpr float LIMITED_JUMP_MIN_REMOVED_SPEED = 0.5f;
 
 extern "C" void OpenCJ_PM_Accelerate(playerState_t *playerState, const pml_t *movementFrame,
                                      const float *wishDirection, float wishSpeed,
@@ -41,6 +49,7 @@ extern "C" void opencj_initMovement(int clientNum)
     opencj_bounceInitClient(clientNum);
     correctionCountByClient[clientNum] = 0;
     removedSpeedByClient[clientNum] = 0;
+    limitedJumpCountByClient[clientNum] = 0;
 }
 
 extern "C" void opencj_observeMovement(playerState_t *playerState, const usercmd_t *command)
@@ -58,6 +67,20 @@ extern "C" void opencj_observeMovement(playerState_t *playerState, const usercmd
                     playerState->pm_type == NORMAL_MOVEMENT_TYPE &&
                         playerState->groundEntityNum == ENTITYNUM_NONE,
                     command->serverTime);
+}
+
+// Add speed the halfbeat limit removed to the player's totals and count the
+// current jump once when its removed speed reaches LIMITED_JUMP_MIN_REMOVED_SPEED.
+static void opencj_recordHalfbeatCorrection(int clientNum, float removedSpeed)
+{
+    ++correctionCountByClient[clientNum];
+    removedSpeedByClient[clientNum] += removedSpeed;
+    CJ_StrafeState &strafe = strafeByClient[clientNum];
+    const bool jumpAlreadyLimited = strafe.removedSpeedThisFlight >= LIMITED_JUMP_MIN_REMOVED_SPEED;
+    strafe.removedSpeedThisFlight += removedSpeed;
+    if (!jumpAlreadyLimited && strafe.removedSpeedThisFlight >= LIMITED_JUMP_MIN_REMOVED_SPEED) {
+        ++limitedJumpCountByClient[clientNum];
+    }
 }
 
 // Called only at the original PM_AirMove acceleration site, before collision/
@@ -123,8 +146,7 @@ opencj_airAccelerate(pmove_t *movementContext, pml_t *movementFrame, const float
     float removedSpeed =
         CJ_CapHalfbeatGain(priorVelocity, referenceState.velocity, playerState->velocity);
     if (removedSpeed > 0) {
-        ++correctionCountByClient[clientNum];
-        removedSpeedByClient[clientNum] += removedSpeed;
+        opencj_recordHalfbeatCorrection(clientNum, removedSpeed);
     }
 }
 
@@ -161,19 +183,35 @@ extern "C" void Gsc_Movement_Reset(int clientNum)
     stackPushBool(true);
 }
 
-// GSC result order: correction count, removed horizontal speed, forward counterpart.
+extern "C" bool opencj_getHalfbeatStats(int clientNum, opencj_halfbeatStats_t *stats)
+{
+    if (clientNum < 0 || clientNum >= MAX_CLIENTS || !stats) {
+        return false;
+    }
+    stats->correctionCount = correctionCountByClient[clientNum];
+    stats->removedSpeed = removedSpeedByClient[clientNum];
+    stats->halfbeatForward = strafeByClient[clientNum].halfbeatForward;
+    stats->limitedJumpCount = limitedJumpCountByClient[clientNum];
+    return true;
+}
+
+// GSC result order: correction count, removed horizontal speed, forward
+// counterpart, limited jump count.
 extern "C" void Gsc_Movement_GetHalfbeatStats(int clientNum)
 {
-    if (clientNum < 0 || clientNum >= MAX_CLIENTS) {
+    opencj_halfbeatStats_t stats;
+    if (!opencj_getHalfbeatStats(clientNum, &stats)) {
         stackPushUndefined();
         return;
     }
     stackMakeArray();
-    stackPushInt(correctionCountByClient[clientNum]);
+    stackPushInt(stats.correctionCount);
     stackPushArrayNext();
-    stackPushFloat(removedSpeedByClient[clientNum]);
+    stackPushFloat(stats.removedSpeed);
     stackPushArrayNext();
-    stackPushInt(strafeByClient[clientNum].halfbeatForward);
+    stackPushInt(stats.halfbeatForward);
+    stackPushArrayNext();
+    stackPushInt(stats.limitedJumpCount);
     stackPushArrayNext();
 }
 

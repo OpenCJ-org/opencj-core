@@ -13,6 +13,13 @@ enum CJ_StrafeTransitionFlags {
 // A long command gap no longer describes one continuous strafe.
 static constexpr int CJ_STRAFE_MAX_COMMAND_GAP_MS = 250;
 static constexpr float CJ_HALFBEAT_SPEED_TOLERANCE = 0.0001f;
+// A halfbeat link from a diagonal to the opposite single key survives short
+// inputs in between: at a key switch an overlap (W+A -> W+D -> D) or a gap
+// lasts a few commands. Holding an input that ends the strafe for this long
+// breaks the link. Each of those inputs gains nothing at the view a halfbeat
+// phase uses, so breaking the link on purpose costs this much acceleration
+// time per phase and stays slower than fullbeat.
+static constexpr int CJ_HALFBEAT_LINK_BREAK_MS = 100;
 
 inline int CJ_InputSign(int value)
 {
@@ -44,15 +51,33 @@ inline int CJ_StrafeTransition(int anchorForward, int anchorRight, int forward, 
     return flags;
 }
 
+enum CJ_StrafeSide {
+    CJ_STRAFE_SIDE_LEFT = 0,
+    CJ_STRAFE_SIDE_RIGHT = 1,
+    CJ_STRAFE_SIDE_COUNT = 2
+};
+
+inline int CJ_StrafeSideIndex(int rightSign)
+{
+    if (rightSign > 0) {
+        return CJ_STRAFE_SIDE_RIGHT;
+    }
+    return CJ_STRAFE_SIDE_LEFT;
+}
+
 struct CJ_StrafeState {
     bool valid;
     bool airborne;
-    int anchorForward;
-    int anchorRight;
     int forward;
     int right;
+    int inputStartMs;
+    // Forward sign (1 for W, -1 for S) of the latest diagonal on each side that
+    // still links to a single key on the other side; 0 when there is none.
+    int diagonalForwardBySide[CJ_STRAFE_SIDE_COUNT];
     int halfbeatForward;
     int commandTimeMs;
+    // Horizontal speed the halfbeat limit removed since the last landing.
+    float removedSpeedThisFlight;
 };
 
 inline void CJ_ResetStrafe(CJ_StrafeState &state)
@@ -60,54 +85,77 @@ inline void CJ_ResetStrafe(CJ_StrafeState &state)
     memset(&state, 0, sizeof(state));
 }
 
-// Track phase changes within one airborne sequence. Landing, a rewind or a
-// command gap starts a new sequence so an old halfbeat cannot affect movement.
-inline int CJ_UpdateStrafe(CJ_StrafeState &state, int forward, int right, bool airborne,
-                           int commandTimeMs)
+// Break the halfbeat links that the current input ends once it has been held
+// for CJ_HALFBEAT_LINK_BREAK_MS. W or S alone breaks nothing: it can still gain
+// speed at the halfbeat view, so treating it as a break would let it carry a
+// halfbeat phase past the limit.
+inline void CJ_BreakHalfbeatLinks(CJ_StrafeState &state)
+{
+    if (!state.right) {
+        if (!state.forward) {
+            state.diagonalForwardBySide[CJ_STRAFE_SIDE_LEFT] = 0;
+            state.diagonalForwardBySide[CJ_STRAFE_SIDE_RIGHT] = 0;
+        }
+        return;
+    }
+    const int inputSide = CJ_StrafeSideIndex(state.right);
+    const int otherSide = CJ_StrafeSideIndex(-state.right);
+    if (state.forward) {
+        // A held diagonal (W+D) ends the link from the other diagonal (W+A) to
+        // the single key on its own side (D): that is a fullbeat phase.
+        state.diagonalForwardBySide[otherSide] = 0;
+    } else {
+        // A held single key (A) after a diagonal on its own side (W+A) starts
+        // invert strafing; the next opposite key (D) is not a halfbeat phase.
+        state.diagonalForwardBySide[inputSide] = 0;
+    }
+}
+
+// Track the keys of one movement sequence and decide whether the current
+// single-key input is a halfbeat phase: an A or D whose opposite diagonal
+// (W+D or W+A, or the S variants) is still linked to it. Links carry over from
+// the ground into a jump, so a prestrafe diagonal counts. A landing, a rewind
+// or a command gap starts a new sequence so an old strafe cannot affect a new
+// jump.
+inline void CJ_UpdateStrafe(CJ_StrafeState &state, int forward, int right, bool airborne,
+                            int commandTimeMs)
 {
     const int forwardSign = CJ_InputSign(forward);
     const int rightSign = CJ_InputSign(right);
     const bool commandGap =
         state.valid && (commandTimeMs < state.commandTimeMs ||
                         commandTimeMs - state.commandTimeMs > CJ_STRAFE_MAX_COMMAND_GAP_MS);
-    const bool continuousFlight = airborne && state.airborne;
-    if (!state.valid || commandGap || !continuousFlight) {
+    const bool landed = state.valid && state.airborne && !airborne;
+    if (!state.valid || commandGap || landed) {
+        CJ_ResetStrafe(state);
         state.valid = true;
-        state.airborne = airborne;
-        state.anchorForward = forwardSign;
-        state.anchorRight = rightSign;
         state.forward = forwardSign;
         state.right = rightSign;
-        state.halfbeatForward = 0;
-        state.commandTimeMs = commandTimeMs;
-        return 0;
+        state.inputStartMs = commandTimeMs;
     }
 
-    int flags = 0;
     if (forwardSign != state.forward || rightSign != state.right) {
-        flags = CJ_StrafeTransition(state.anchorForward, state.anchorRight, forwardSign, rightSign);
-        if (flags & CJ_STRAFE_PHASE_SWITCH) {
-            state.anchorForward = forwardSign;
-            state.anchorRight = rightSign;
-            state.halfbeatForward = 0;
-            if (flags & CJ_STRAFE_HALFBEAT) {
-                state.halfbeatForward = (flags & CJ_STRAFE_BACKWARD) ? -1 : 1;
-            }
-        } else if (!forwardSign && !rightSign) {
-            state.halfbeatForward = 0;
-        } else if (forwardSign || rightSign != state.right) {
-            state.halfbeatForward = 0;
-        }
-        if ((forwardSign && rightSign) || (!state.anchorForward && !state.anchorRight)) {
-            state.anchorForward = forwardSign;
-            state.anchorRight = rightSign;
-        }
         state.forward = forwardSign;
         state.right = rightSign;
+        state.inputStartMs = commandTimeMs;
+    }
+    if (commandTimeMs - state.inputStartMs >= CJ_HALFBEAT_LINK_BREAK_MS) {
+        CJ_BreakHalfbeatLinks(state);
+    }
+
+    // A diagonal links at once, however briefly it is held, so short diagonal
+    // phases cannot avoid the limit.
+    const bool diagonal = forwardSign && rightSign;
+    if (diagonal) {
+        state.diagonalForwardBySide[CJ_StrafeSideIndex(rightSign)] = forwardSign;
+    }
+    const bool singleKey = !forwardSign && rightSign;
+    state.halfbeatForward = 0;
+    if (singleKey) {
+        state.halfbeatForward = state.diagonalForwardBySide[CJ_StrafeSideIndex(-rightSign)];
     }
     state.commandTimeMs = commandTimeMs;
     state.airborne = airborne;
-    return flags;
 }
 
 // Compare actual acceleration with the engine's fullbeat result. Preserve

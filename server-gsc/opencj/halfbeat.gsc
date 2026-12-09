@@ -24,7 +24,7 @@ onPlayerConnected()
     self.allowHalfBeat = false;
     self.hbMessagePrinted = false;
     self disableCorrection();
-    self.hbLastCorrection = 0;
+    self.hbLastLimitedJump = 0;
     thread _detectHalfBeat();
 }
 
@@ -58,7 +58,8 @@ setAllowHalfBeat(val)
 }
 
 // Detection and correction now run at the engine's air-acceleration step.
-// This lightweight loop synchronizes run policy and reports the first correction.
+// This lightweight loop synchronizes run policy and reports the first jump in
+// which the limit removed enough speed to matter.
 syncPolicy()
 {
     enabled = self isPlayerReady(true) && self openCJ\playerRuns::modeDetectionActive() &&
@@ -81,7 +82,7 @@ resetTracking()
 {
     self.hbMessagePrinted = false;
     self resetStrafeTracking();
-    self.hbLastCorrection = self correctionCount();
+    self.hbLastLimitedJump = self limitedJumpCount();
     self syncPolicy();
 }
 
@@ -92,22 +93,25 @@ _detectHalfBeat()
     while(true)
     {
         self syncPolicy();
-        currentCorrectionCount = self correctionCount();
-        if(isDefined(self.hbLastCorrection) && currentCorrectionCount > self.hbLastCorrection &&
+        currentLimitedJumpCount = self limitedJumpCount();
+        if(isDefined(self.hbLastLimitedJump) && currentLimitedJumpCount > self.hbLastLimitedJump &&
            !self.hbMessagePrinted)
         {
             self iprintln("Limited halfbeat acceleration (^5!allowhalfbeat^7)");
             self.hbMessagePrinted = true;
         }
-        self.hbLastCorrection = currentCorrectionCount;
+        self.hbLastLimitedJump = currentLimitedJumpCount;
         wait policyIntervalSeconds;
     }
 }
 
-// The native result also contains removed speed and phase direction; this loop needs only the count.
-correctionCount()
+// Jumps in which the engine's limit removed enough speed to change the result.
+// Smaller corrections (a key overlap at a fullbeat switch) are still applied
+// but not reported. The native result also contains the correction count,
+// removed speed and phase direction; this loop needs only the jump count.
+limitedJumpCount()
 {
-    correctionCountIndex = 0;
+    limitedJumpCountIndex = 3;
     stats = self getHalfbeatStats();
-    return stats[correctionCountIndex];
+    return stats[limitedJumpCountIndex];
 }

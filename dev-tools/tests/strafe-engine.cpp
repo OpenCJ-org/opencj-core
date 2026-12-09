@@ -85,10 +85,9 @@ static void testStrafeTransitions() {
     CJ_StrafeState state = {};
     CJ_UpdateStrafe(state, 1, -1, true, 100);
     CJ_UpdateStrafe(state, 1, 0, true, 103);
-    check(CJ_UpdateStrafe(state, 1, 1, true, 106) == 1,
-          "intermediate W release preserves one fullbeat switch");
+    CJ_UpdateStrafe(state, 1, 1, true, 106);
     CJ_UpdateStrafe(state, 0, -1, true, 109);
-    check(state.halfbeatForward == 1, "halfbeat phase retained for native correction");
+    check(state.halfbeatForward == 1, "W+D -> A is a halfbeat phase");
     CJ_UpdateStrafe(state, 1, -1, true, 110);
     CJ_UpdateStrafe(state, 0, 1, true, 111);
     check(state.halfbeatForward == 1,
@@ -99,6 +98,190 @@ static void testStrafeTransitions() {
     CJ_UpdateStrafe(state, 0, 1, true, 124);
     CJ_UpdateStrafe(state, 0, 1, true, 500);
     check(state.halfbeatForward == 0, "stale command gap clears correction");
+}
+
+// One movement command of a key sequence. Airborne false stands for a command
+// on the ground, such as a prestrafe or a landing.
+struct TimedInput {
+    int serverTimeMs;
+    int forward;
+    int right;
+    bool airborne;
+};
+
+enum ExpectedLimit { LIMITED, UNLIMITED };
+
+// Feed every command but the last through the engine's per-command tracking,
+// then run the engine's air acceleration for the last one (a single key) and
+// compare the result with the unchanged engine acceleration.
+static void checkKeySequence(const TimedInput *inputs, int inputCount, ExpectedLimit expected,
+                             const char *name) {
+    playerState_t playerState;
+    pmove_t movementContext;
+    pml_t movementFrame;
+    const TimedInput &last = inputs[inputCount - 1];
+    prepareMovement(playerState, movementContext, movementFrame, 0, 500, 0.003f, last.right, 1);
+    playerState_t unlimited = playerState;
+    float direction[3] = {last.right * movementFrame.right[0], last.right * movementFrame.right[1],
+                          0};
+    OpenCJ_PM_Accelerate(&unlimited, &movementFrame, direction, PLAYER_WISH_SPEED, 1);
+
+    opencj_initMovement(CORRECTION_CLIENT_NUM);
+    opencj_setHalfbeatCorrection(CORRECTION_CLIENT_NUM, CORRECTION_ENABLED);
+    for (int inputIndex = 0; inputIndex < inputCount - 1; ++inputIndex) {
+        usercmd_t command = movementContext.cmd;
+        command.serverTime = inputs[inputIndex].serverTimeMs;
+        command.forwardmove = inputs[inputIndex].forward * FULL_KEY_INPUT;
+        command.rightmove = inputs[inputIndex].right * FULL_KEY_INPUT;
+        playerState.groundEntityNum = inputs[inputIndex].airborne ? ENTITYNUM_NONE : 0;
+        opencj_observeMovement(&playerState, &command);
+    }
+    playerState.groundEntityNum = ENTITYNUM_NONE;
+    movementContext.cmd.serverTime = last.serverTimeMs;
+    movementContext.cmd.forwardmove = 0;
+    movementContext.cmd.rightmove = last.right * FULL_KEY_INPUT;
+    opencj_airAccelerate(&movementContext, &movementFrame, direction, PLAYER_WISH_SPEED);
+
+    const float unlimitedSpeed = hypotf(unlimited.velocity[0], unlimited.velocity[1]);
+    const float actualSpeed = hypotf(playerState.velocity[0], playerState.velocity[1]);
+    const bool limited = unlimitedSpeed - actualSpeed > 0.001f;
+    check(limited == (expected == LIMITED), name);
+    if (limited != (expected == LIMITED)) {
+        Plugin_Printf("STRAFE NATIVE DETAIL %s: unlimited %.4f actual %.4f\n", name,
+                      unlimitedSpeed, actualSpeed);
+    }
+}
+
+// Key sequences at a 500 u/s view where D alone gains and W+D at the same view
+// does not. 100 ms is the link break time in opencj_strafe_logic.hpp.
+static void testHalfbeatKeySequences() {
+    const TimedInput overlapAtSwitch[] = {
+        {1000, 1, -1, true}, {1200, 1, -1, true}, {1203, 1, 1, true}, {1206, 0, 1, true}};
+    checkKeySequence(overlapAtSwitch, 4, LIMITED,
+                     "W+A -> brief W+D overlap -> D is still a halfbeat phase");
+    const TimedInput briefRelease[] = {
+        {1000, 1, -1, true}, {1003, 0, 1, true}, {1006, 0, 0, true}, {1009, 0, 1, true}};
+    checkKeySequence(briefRelease, 4, LIMITED,
+                     "briefly releasing D keeps the halfbeat phase");
+    const TimedInput prestrafeIntoHalfbeat[] = {
+        {1000, 1, -1, false}, {1110, 1, -1, false}, {1113, 0, 1, true}};
+    checkKeySequence(prestrafeIntoHalfbeat, 3, LIMITED,
+                     "W+A prestrafe -> D at takeoff is a halfbeat phase");
+    const TimedInput shortOppositeDiagonal[] = {
+        {1000, 1, 1, true}, {1003, 1, -1, true}, {1006, 0, 1, true}};
+    checkKeySequence(shortOppositeDiagonal, 3, LIMITED,
+                     "a short W+A phase still links to the following D");
+    const TimedInput forwardBetween[] = {
+        {1000, 1, -1, true}, {1003, 1, 0, true}, {1200, 1, 0, true}, {1400, 1, 0, true},
+        {1403, 0, 1, true}};
+    checkKeySequence(forwardBetween, 5, LIMITED,
+                     "holding W between W+A and D does not end the halfbeat link");
+    const TimedInput briefSameSideKey[] = {
+        {1000, 1, -1, true}, {1003, 0, -1, true}, {1006, 0, 1, true}};
+    checkKeySequence(briefSameSideKey, 3, LIMITED, "W+A -> brief A -> D is a halfbeat phase");
+
+    const TimedInput fullbeatAdjustment[] = {
+        {1000, 1, -1, true}, {1003, 1, 1, true}, {1110, 1, 1, true}, {1113, 0, 1, true}};
+    checkKeySequence(fullbeatAdjustment, 4, UNLIMITED,
+                     "W+A -> held W+D -> D is a fullbeat landing adjustment");
+    const TimedInput invertAfterDiagonal[] = {
+        {1000, 1, -1, true}, {1003, 0, -1, true}, {1110, 0, -1, true}, {1113, 0, 1, true}};
+    checkKeySequence(invertAfterDiagonal, 4, UNLIMITED,
+                     "W+A -> held A -> D is invert, not halfbeat");
+    const TimedInput glideThenCorrect[] = {
+        {1000, 1, -1, true}, {1003, 0, 0, true}, {1110, 0, 0, true}, {1113, 0, 1, true}};
+    checkKeySequence(glideThenCorrect, 4, UNLIMITED,
+                     "W+A -> no keys for 100 ms -> D tap is not halfbeat");
+    const TimedInput landingBetween[] = {
+        {1000, 1, -1, true}, {1003, 0, 1, false}, {1006, 0, 1, true}};
+    checkKeySequence(landingBetween, 3, UNLIMITED, "a landing ends the halfbeat link");
+    const TimedInput staleGap[] = {{1000, 1, -1, true}, {1300, 0, 1, true}};
+    checkKeySequence(staleGap, 2, UNLIMITED, "a stale command gap ends the halfbeat link");
+}
+
+// Run one halfbeat command after a W+A command with the view rotated from the
+// velocity by viewOffsetDegrees (positive turns the view left, away from D).
+static void accelerateHalfbeatCommand(playerState_t &playerState, int serverTimeMs,
+                                      float viewOffsetDegrees) {
+    pmove_t movementContext;
+    pml_t movementFrame;
+    playerState_t savedState = playerState;
+    prepareMovement(playerState, movementContext, movementFrame, 0, 320, 0.003f);
+    playerState = savedState;
+    const float velocityAngle = atan2f(playerState.velocity[1], playerState.velocity[0]);
+    const float viewAngle = velocityAngle + viewOffsetDegrees * 0.01745329252f;
+    movementFrame.forward[0] = cosf(viewAngle);
+    movementFrame.forward[1] = sinf(viewAngle);
+    movementFrame.right[0] = sinf(viewAngle);
+    movementFrame.right[1] = -cosf(viewAngle);
+    movementContext.ps = &playerState;
+    movementContext.cmd.serverTime = serverTimeMs;
+    movementContext.cmd.forwardmove = 0;
+    movementContext.cmd.rightmove = FULL_KEY_INPUT;
+    float direction[3] = {movementFrame.right[0], movementFrame.right[1], 0};
+    opencj_airAccelerate(&movementContext, &movementFrame, direction, PLAYER_WISH_SPEED);
+}
+
+static void startJumpWithDiagonal(playerState_t &playerState, int serverTimeMs) {
+    pmove_t movementContext;
+    pml_t movementFrame;
+    prepareMovement(playerState, movementContext, movementFrame, 0, 320, 0.003f);
+    usercmd_t command = movementContext.cmd;
+    command.serverTime = serverTimeMs;
+    command.forwardmove = FULL_KEY_INPUT;
+    command.rightmove = -FULL_KEY_INPUT;
+    opencj_observeMovement(&playerState, &command);
+}
+
+static void land(playerState_t &playerState, int serverTimeMs) {
+    usercmd_t command = {};
+    command.serverTime = serverTimeMs;
+    playerState.groundEntityNum = 0;
+    opencj_observeMovement(&playerState, &command);
+    playerState.groundEntityNum = ENTITYNUM_NONE;
+}
+
+static opencj_halfbeatStats_t readHalfbeatStats() {
+    opencj_halfbeatStats_t stats = {};
+    check(opencj_getHalfbeatStats(CORRECTION_CLIENT_NUM, &stats), "halfbeat stats readable");
+    return stats;
+}
+
+// The limit applies to every gain, but the player is only told about jumps in
+// which it removed at least 0.5 u/s (LIMITED_JUMP_MIN_REMOVED_SPEED).
+static void testLimitedJumpReporting() {
+    playerState_t playerState;
+    opencj_initMovement(CORRECTION_CLIENT_NUM);
+    opencj_setHalfbeatCorrection(CORRECTION_CLIENT_NUM, CORRECTION_ENABLED);
+
+    startJumpWithDiagonal(playerState, 1000);
+    accelerateHalfbeatCommand(playerState, 1003, 5);
+    opencj_halfbeatStats_t afterOverlap = readHalfbeatStats();
+    check(afterOverlap.correctionCount == 1 && afterOverlap.removedSpeed > 0 &&
+              afterOverlap.removedSpeed < 0.1f,
+          "one D command at a switch is limited by a small amount");
+    check(afterOverlap.limitedJumpCount == 0, "a small limit in a jump is not reported");
+    land(playerState, 1006);
+
+    startJumpWithDiagonal(playerState, 1009);
+    const int halfbeatCommandCount = 30;
+    for (int commandIndex = 1; commandIndex <= halfbeatCommandCount; ++commandIndex) {
+        // A view 30 degrees left of the velocity puts D 60 degrees right of it, close
+        // to the best halfbeat angle at 320 u/s (54 degrees).
+        accelerateHalfbeatCommand(playerState, 1009 + 3 * commandIndex, 30);
+    }
+    opencj_halfbeatStats_t afterHalfbeat = readHalfbeatStats();
+    check(afterHalfbeat.removedSpeed - afterOverlap.removedSpeed >= 0.5f,
+          "a halfbeat phase removes at least the reporting threshold");
+    check(afterHalfbeat.limitedJumpCount == 1, "a halfbeat jump is reported once");
+    land(playerState, 1200);
+
+    startJumpWithDiagonal(playerState, 1203);
+    for (int commandIndex = 1; commandIndex <= halfbeatCommandCount; ++commandIndex) {
+        accelerateHalfbeatCommand(playerState, 1203 + 3 * commandIndex, 30);
+    }
+    check(readHalfbeatStats().limitedJumpCount == 2, "the next halfbeat jump is reported again");
+    opencj_initMovement(CORRECTION_CLIENT_NUM);
 }
 
 static void testConstantSpeedTurn() {
@@ -202,6 +385,8 @@ static void run() {
     testConstantSpeedTurn();
     testCorrectionAcrossDirections();
     testExcludedMovement();
+    testHalfbeatKeySequences();
+    testLimitedJumpReporting();
     opencj_initMovement(CORRECTION_CLIENT_NUM);
     Plugin_Printf("STRAFE NATIVE COMPLETE failures=%d checks=%d\n", failures, checks);
 }

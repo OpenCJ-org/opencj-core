@@ -76,10 +76,22 @@ The former 100 ms GSC component-gain detector applied a 10% horizontal momentum
 cut. Native handling now runs at PM_AirMove's original acceleration call, before
 collision and bounce resolution.
 
-A shared input classifier recognizes opposite-side diagonal -> A/D halfbeat,
-including the S counterpart. Same-side landing adjustments are excluded.
-Landings, fresh jumps, stale commands and load/run/demo transitions reset phase
-tracking. Adding a diagonal input updates its anchor for mixed styles.
+An A or D command is a halfbeat phase while the opposite diagonal (W+D before
+A, W+A before D, or the S variants) is still linked to it. A diagonal links at
+once, however briefly it is held, and the link survives short inputs between
+the diagonal and the single key: a W+D overlap or a short release at the switch,
+and W or S alone for any time. Holding one of these for 100 ms breaks the link:
+
+- no keys (a glide before a correcting tap);
+- the single key on the diagonal's own side (W+A -> A: invert strafing);
+- the other diagonal (W+A -> W+D: fullbeat, so a later D is a landing adjustment).
+
+Each of these gains nothing at the view a halfbeat phase uses, so breaking the
+link on purpose costs 100 ms of acceleration per phase and stays slower than
+fullbeat. W alone can still gain there, so it never breaks the link. Links
+carry over from the ground into a jump (a W+A prestrafe followed by D in the air
+is halfbeat). Landings, stale or rewound commands and load/run/demo transitions
+reset tracking.
 
 When halfbeat is disallowed in an active scored run:
 
@@ -99,7 +111,17 @@ unchanged engine path.
 `!allowhalfbeat` and run/leaderboard eligibility retain their meaning.
 Pause, stop, finish, spectating and demo entry disable correction immediately;
 load/resume/start reset tracking. A 50 ms loop synchronizes remaining policy
-changes and reports the first correction.
+changes and reports the first limited jump after a load or run start:
+"Limited halfbeat acceleration (!allowhalfbeat)".
+
+The limit applies to every gain above the reference, however small. The message
+appears only for a jump in which the limit removed at least 0.5 u/s of
+horizontal speed in total. A W+A -> D -> W+D key overlap at a fullbeat switch
+removes about 0.05 to 0.2 u/s per command at 333 FPS (up to 0.5 at 125 FPS), so
+an occasional overlap stays silent. A real halfbeat phase at 320 to 500 u/s
+removes 0.2 to 0.9 u/s per command and is reported within a few commands.
+`getHalfbeatStats()` returns the correction count, total removed speed, the
+current phase's W/S counterpart and the limited jump count, in that order.
 
 Native code: `server-ext/opencj_movement.cpp`, `opencj_movement.hpp` and
 `opencj_strafe_logic.hpp`. CoD4x integration: `src/opencj_main.cpp` and the
