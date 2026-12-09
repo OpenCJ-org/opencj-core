@@ -137,11 +137,25 @@ checkRouteMigration(editor)
     changedCheckpoint = openCJ\checkpointCreation::_decode(editor.cpc.rows[1]);
     changedCheckpoint.allowEle = true;
     editor.cpc.rows[1] = openCJ\checkpointCreation::_encode(changedCheckpoint);
-    check(!publishDraft(editor), "historical requirement change is rejected");
-    checkScalar("SELECT elevate FROM checkpoints WHERE cpID=" + middleId, 0,
-                "rejected edit leaves published requirements intact");
+    check(publishDraft(editor), "historical requirement change publishes");
+    checkScalar("SELECT cpID FROM checkpointAreas WHERE ordinal=1", middleId,
+                "requirement change keeps the checkpoint ID");
+    checkScalar("SELECT elevate FROM checkpoints WHERE cpID=" + middleId, 1,
+                "requirement change updates the same checkpoint");
+
+    // With history, the route's first checkpoint must keep its ID.
+    publishedRows = editor.cpc.rows;
+    withoutStart = [];
+    withoutStart[0] = publishedRows[1];
+    withoutStart[1] = publishedRows[2];
+    editor.cpc.rows = withoutStart;
+    editor.cpc.selected = withoutStart.size;
+    check(!publishDraft(editor) && isSubStr(editor.cpc.status, "first checkpoint and its finish"),
+          "removing the first checkpoint of a route with history is refused");
     checkScalar("SELECT COUNT(*) FROM checkpointConnections", 4,
-                "rejected edit leaves published graph intact");
+                "refused edit leaves published graph intact");
+    editor.cpc.rows = publishedRows;
+    editor.cpc.selected = publishedRows.size;
 
     reducedRows = [];
     reducedRows[0] = editor.cpc.rows[0];
