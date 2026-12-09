@@ -15,7 +15,7 @@
 //    SERVER_STARTED          = 13,
 //    MODERATION_ACTION       = 14,
 //
-// Discord is public: tutorial, assisted and tool-assisted (hard TAS) results must never be
+// Discord is public: tutorial, assisted and tool-assisted (TAS) results must never be
 // sent. Callers check this before calling the result events below.
 
 #include openCJ\util;

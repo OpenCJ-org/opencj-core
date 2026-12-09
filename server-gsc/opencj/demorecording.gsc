@@ -52,7 +52,7 @@ _initConstants()
     level.demoModes.anyPercent = 1;
     level.demoModes.elevators = 2;
     level.demoModes.halfbeat = 4;
-    level.demoModes.hardTAS = 8;
+    level.demoModes.tas = 8;
     level.demoModes.oldSchool = 16;
 }
 

@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 AWARD_TARGET = "INSERT IGNORE INTO challengeCompletions(playerID,challengeKey,runID,pointsAwarded)"
 CHALLENGE_COLUMNS = ("challengeKey", "points", "mapID", "routeID", "active", "fpsModes",
                      "allowedModes", "requiredModes", "maxTimeMs", "maxRPG")
-# Any%, elevators, halfbeat and hard TAS may all be used; old school (16) is not allowed.
+# Any%, elevators, halfbeat and TAS may all be used; old school (16) is not allowed.
 ALL_RUN_MODES = 15
 
 

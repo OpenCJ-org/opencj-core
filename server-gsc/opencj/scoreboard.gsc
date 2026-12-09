@@ -424,7 +424,7 @@ addRunValues(values, player)
     values["fps"] = fpsBadge(player);
     values["ele"] = int(player openCJ\elevate::hasUsedEle());
     values["hb"] = int(player openCJ\halfBeat::isHalfBeatAllowed());
-    values["tas"] = int(player openCJ\tas::hasHardTAS());
+    values["tas"] = int(player openCJ\tas::isTASRun());
     values["any"] = int(player openCJ\anyPct::hasAnyPct());
     values["os"] = int(player openCJ\oldSchool::isOldSchoolRun());
     // Any% is shown as progress text, so it does not take a badge slot.

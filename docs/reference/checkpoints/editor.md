@@ -378,7 +378,7 @@ made. The list is guidance only; checkpoint scoring still decides the route.
 
 Finishing saves checkpoint statistics before marking the run complete. The
 leaderboard uses the finish snapshot of FPS mode, elevator use, any%, halfbeat
-allowance, hard-TAS use and old school. Paused/cheated runs are not recorded as valid finishes.
+allowance, TAS use and old school. Paused/cheated runs are not recorded as valid finishes.
 Migration 003 introduced the finish snapshot. Historical halfbeat use predating
 it cannot be recovered and is treated conservatively as allowed. Installations
 must use the complete migration set, not just that feature migration.

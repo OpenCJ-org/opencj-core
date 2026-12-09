@@ -282,7 +282,7 @@ onRunFinished(runID)
     {
         iprintln(finishedRun.playerName + "^7 | " + routeLabel +
                  " | ^2Server record: ^7" + serverImprovement);
-        // Discord is public: hard TAS (tool-assisted) records stay in game. Tutorial runs never
+        // Discord is public: TAS (tool-assisted) records stay in game. Tutorial runs never
         // get here (finishQuery skips them), nor do assisted ones (events\runFinished returns
         // early for noclip, speed mode, teleports and paused runs).
         if(!finishedRun.hardTAS)
@@ -296,7 +296,7 @@ onRunFinished(runID)
         self iprintln(routeLabel + " | ^2Personal best: ^7" + personalImprovement);
     }
     // Only a finish with no earlier one in its exact category can be the route's first
-    // finish, so other finishes skip the extra query. Hard TAS stays off Discord.
+    // finish, so other finishes skip the extra query. TAS stays off Discord.
     if(!hasEarlierServerFinish(records) && !finishedRun.hardTAS)
     {
         self announceFirstRouteFinish(finishedRun, categoryLabel);
@@ -315,7 +315,7 @@ hasEarlierServerFinish(records)
     return false;
 }
 
-// Earlier finishes of the route in any category, except tutorial and hard TAS runs, which
+// Earlier finishes of the route in any category, except tutorial and TAS runs, which
 // are never announced. A run that finished at the same moment counts as earlier when its
 // runID is lower, so two simultaneous finishes cannot both be announced as the first.
 firstRouteFinishQuery(runID)
@@ -391,7 +391,7 @@ checkpoint(runID, cpID, timePlayed)
     usedElevators = self openCJ\elevate::hasUsedEle();
     anyPercent = self openCJ\anyPct::hasAnyPct();
     halfbeat = self openCJ\halfBeat::isHalfBeatAllowed();
-    hardTAS = self openCJ\tas::hasHardTAS();
+    usedTAS = self openCJ\tas::isTASRun();
     oldSchool = self openCJ\oldSchool::isOldSchoolRun();
     rpgCount = self openCJ\statistics::getExplosiveJumps();
     leaderboardSort = self openCJ\settings::getSetting("lbsort");
@@ -406,7 +406,7 @@ checkpoint(runID, cpID, timePlayed)
     }
     // Closing a menu must not cancel the checkpoint comparison for the current run.
     self.notificationCheckpointScope = "checkpoint-notice:" + self getEntityNumber();
-    query = checkpointQuery(runID, cpID, fpsMode, usedElevators, anyPercent, halfbeat, hardTAS,
+    query = checkpointQuery(runID, cpID, fpsMode, usedElevators, anyPercent, halfbeat, usedTAS,
                             oldSchool, metric);
     result = self openCJ\mySQL::_request(
         query, level.sqlConstants.policyMenu, "", self.notificationCheckpointScope,

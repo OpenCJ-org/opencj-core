@@ -184,7 +184,7 @@ request(kind)
         level.demoModes.anyPercent * int(self openCJ\anyPct::hasAnyPct()) +
         level.demoModes.elevators * int(self openCJ\elevate::hasUsedEle()) +
         level.demoModes.halfbeat * int(self openCJ\halfBeat::isHalfBeatAllowed()) +
-        level.demoModes.hardTAS * int(self openCJ\tas::hasHardTAS()) +
+        level.demoModes.tas * int(self openCJ\tas::isTASRun()) +
         level.demoModes.oldSchool * int(self openCJ\oldSchool::isOldSchoolRun());
     context.candidates = self findDemoCandidates(context);
     if(!isDefined(context.candidates))
@@ -2078,7 +2078,7 @@ runModeLabel(fpsMode, modeMask)
     {
         modeLabel += " / OS";
     }
-    if(modeMask & level.demoModes.hardTAS)
+    if(modeMask & level.demoModes.tas)
     {
         modeLabel += " / TAS";
     }

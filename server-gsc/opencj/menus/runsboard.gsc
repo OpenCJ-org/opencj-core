@@ -163,7 +163,7 @@ runColumns(row)
     columns["ele"] = xOrEmpty(flags & level.saveFlags[level.saveFlagName_usedEle]);
     columns["any"] = xOrEmpty(flags & level.saveFlags[level.saveFlagName_anyPct]);
     columns["hb"] = xOrEmpty(flags & level.saveFlags[level.saveFlagName_allowHalfbeat]);
-    columns["tas"] = xOrEmpty(flags & level.saveFlags[level.saveFlagName_hardTAS]);
+    columns["tas"] = xOrEmpty(flags & level.saveFlags[level.saveFlagName_tas]);
     columns["os"] = xOrEmpty(flags & level.saveFlags[level.saveFlagName_oldSchool]);
     return columns;
 }
@@ -212,14 +212,14 @@ getFilterStr(ele, any, halfbeat, tas, oldSchool)
     eleVal = int(ele) * level.saveFlags[level.saveFlagName_usedEle];
     anyVal = int(any) * level.saveFlags[level.saveFlagName_anyPct];
     halfBeatVal = int(halfbeat) * level.saveFlags[level.saveFlagName_allowHalfBeat];
-    tasVal = int(tas) * level.saveFlags[level.saveFlagName_hardTAS];
+    tasVal = int(tas) * level.saveFlags[level.saveFlagName_tas];
     oldSchoolVal = int(oldSchool) * level.saveFlags[level.saveFlagName_oldSchool];
 
     flagsBeginStr = " AND (a.flags & ";
     str = flagsBeginStr + level.saveFlags[level.saveFlagName_usedEle] + ") <= " + eleVal;
     str += flagsBeginStr + level.saveFlags[level.saveFlagName_anyPct] + ") <= " + anyVal;
     str += flagsBeginStr + level.saveFlags[level.saveFlagName_allowHalfBeat] + ") <= " + halfBeatVal;
-    str += flagsBeginStr + level.saveFlags[level.saveFlagName_hardTAS] + ") <= " + tasVal;
+    str += flagsBeginStr + level.saveFlags[level.saveFlagName_tas] + ") <= " + tasVal;
     str += flagsBeginStr + level.saveFlags[level.saveFlagName_oldSchool] + ") <= " + oldSchoolVal;
 
     return str;

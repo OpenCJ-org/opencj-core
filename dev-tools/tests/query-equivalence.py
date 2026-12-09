@@ -13,7 +13,7 @@ from sql_run_fixture import sql_literal
 
 MODE_COMBINATIONS = tuple(itertools.product((0, 1), repeat=4))
 FPS_FILTERS = ("('125')", "('125','mix')", "('125','mix','hax')")
-SAVE_MODE_BITS = (32, 64, 128, 256)  # Elevate, any%, halfbeat and hard TAS.
+SAVE_MODE_BITS = (32, 64, 128, 256)  # Elevate, any%, halfbeat and TAS.
 TABLE_SCHEMAS = {
     "playerRuns": """
         runID INT PRIMARY KEY,

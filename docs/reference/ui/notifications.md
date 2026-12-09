@@ -73,7 +73,7 @@ A confirmed finish produces a public summary with route, category, elapsed
 time and RPG count, after finish statistics and metadata are stored.
 
 A previous result is comparable only when map, route, FPSMode (125/mix/hax),
-elevator, any%, halfbeat, hard-TAS and old school flags all match. Alternate non-retired
+elevator, any%, halfbeat, TAS and old school flags all match. Alternate non-retired
 finish checkpoints on the same route count. This exact-category comparison
 does not use the broader eligibility filters used to browse leaderboards.
 An any% finish ten minutes faster than a checkpoint route finish cannot claim

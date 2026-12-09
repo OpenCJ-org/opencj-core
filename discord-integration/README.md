@@ -11,7 +11,7 @@ Relays chat between one game server and one Discord channel. The public channel 
   and coming back online, named by `servername`.
 
 Ordinary finishes and single challenge completions are not posted. Tutorial, assisted
-(noclip, speed mode, teleport, paused) and hard TAS results never reach Discord; the
+(noclip, speed mode, teleport, paused) and TAS results never reach Discord; the
 game decides this, see `server-gsc/opencj/recordnotices.gsc` and `challenges.gsc`.
 
 An optional private moderation channel gets kicks, bans and lifted bans, mutes,

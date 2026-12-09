@@ -63,7 +63,7 @@ leaderboardRow()
     row[7] = "1";                   // Elevate.
     row[8] = "0";                   // Any percent.
     row[9] = "1";                   // Halfbeat.
-    row[10] = "0";                  // Hard TAS.
+    row[10] = "0";                  // TAS.
     row[11] = "901";                // Playback run ID.
     row[12] = "1";                  // Old school.
     return row;
@@ -338,7 +338,7 @@ verifyRunRows()
     self.login_playerID = 7;
     level.mapid_mapID = 1;
     self.fixtureRows[0] = runRow("901", "Fixture run", 160); // Elevate and halfbeat.
-    self.fixtureRows[1] = runRow("902", "", 1856); // Tutorial, any percent, hard TAS, old school.
+    self.fixtureRows[1] = runRow("902", "", 1856); // Tutorial, any percent, TAS, old school.
     self openCJ\menus\board_base::updateBoard();
 
     check(self.currentBoard["nrTotalEntries"] == 13 && self.currentBoard["nrEntriesThisPage"] == 2,

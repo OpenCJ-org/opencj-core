@@ -97,11 +97,11 @@ finishSettings()
     usedElevator = self openCJ\elevate::hasUsedEle();
     usedAnyPercent = self openCJ\anyPct::hasAnyPct();
     halfbeatAllowed = self openCJ\halfBeat::isHalfBeatAllowed();
-    usedHardTAS = self openCJ\tas::hasHardTAS();
+    usedTAS = self openCJ\tas::isTASRun();
 
     // Keep the argument order expected by the database's runFinished function.
     return "'" + FPSMode + "', " + usedElevator + ", " + usedAnyPercent + ", " +
-           halfbeatAllowed + ", " + usedHardTAS;
+           halfbeatAllowed + ", " + usedTAS;
 }
 
 onSpawnPlayer()

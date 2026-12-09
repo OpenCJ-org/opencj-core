@@ -116,12 +116,12 @@ whileAlive()
     // Ele, any%, TAS
     hasUsedEle = self.statistics[level.statisticsStrings_usedEle];
     hasUsedAnyPct = self.statistics[level.statisticsStrings_usedAnyPct];
-    hasUsedHardTAS = self.statistics[level.statisticsStrings_usedTAS];
+    hasUsedTAS = self.statistics[level.statisticsStrings_usedTAS];
     self.statistics[level.statisticsStrings_usedEle] = self openCJ\elevate::hasUsedEle();
     self.statistics[level.statisticsStrings_usedAnyPct] = self openCJ\anyPct::hasAnyPct();
-    self.statistics[level.statisticsStrings_usedTAS] = self openCJ\tas::hasHardTAS();
+    self.statistics[level.statisticsStrings_usedTAS] = self openCJ\tas::isTASRun();
 
-    if ((self.statistics[level.statisticsStrings_usedEle] != hasUsedEle) || (self.statistics[level.statisticsStrings_usedAnyPct] != hasUsedAnyPct) || (self.statistics[level.statisticsStrings_usedTAS] != hasUsedHardTAS))
+    if ((self.statistics[level.statisticsStrings_usedEle] != hasUsedEle) || (self.statistics[level.statisticsStrings_usedAnyPct] != hasUsedAnyPct) || (self.statistics[level.statisticsStrings_usedTAS] != hasUsedTAS))
     {
         self.shouldStatisticsBeUpdated = true;
     }
