@@ -557,10 +557,11 @@ _accountReadyForChat()
 }
 
 // Chat from a player who cannot run commands right now, for example while dead.
-// A chat command typed in that moment must not be shown to everyone as text.
+// A chat command typed in that moment, known or not, must not be shown to everyone
+// as text.
 onChatWhileNotReady(args)
 {
-    if(isDefined(openCJ\commands_base::commandFromChat(args)))
+    if(isDefined(openCJ\commands_base::commandNameFromChat(args)))
     {
         self _limitedChatNotice("Commands are not available right now.");
         return;
