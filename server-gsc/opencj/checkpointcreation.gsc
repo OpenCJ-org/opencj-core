@@ -2758,17 +2758,22 @@ actionPanelText(preview)
     }
     else
     {
-        panelText = "^2Confirm:^7 Num Enter";
+        // A confirmed selection has nothing to apply until it is changed.
+        confirmLine = "^2Confirm:^7 Num Enter\n";
         if (self.cpc.selected < self.cpc.rows.size)
         {
-            panelText = "^3Apply:^7 Num Enter";
+            confirmLine = "";
+            if (openCJ\checkpointNetwork::pendingEdit(self.cpc))
+            {
+                confirmLine = "^3Apply:^7 Num Enter\n";
+            }
         }
         detectLabel = "Detect";
         if (self detectionStartsNewCheckpoint())
         {
             detectLabel = "Detect next";
         }
-        panelText += "\n^2" + detectLabel + ":^7 Use / Num 0\n" + discardLabel;
+        panelText = confirmLine + "^2" + detectLabel + ":^7 Use / Num 0\n" + discardLabel;
         if (!preview.inserting)
         {
             panelText += "\n^5Alternative:^7 Frag / Num /";
@@ -2835,18 +2840,31 @@ drawCheckpointActions(preview)
     self.cpc.lastPanelStatus = self.cpc.status;
 }
 
+// Confirm keeps the checkpoint selected. Draw it gray while it matches its
+// confirmed version, so it is not mistaken for unconfirmed geometry, which is
+// green: a new area, an insertion or an unapplied edit. Invalid areas are orange.
+// Test mode shows the route as players will see it, in the route color.
+selectionOutlineColor(preview)
+{
+    if (preview.validationError != "")
+    {
+        return "1 0.3 0.1 1";
+    }
+    if (self.cpc.testing)
+    {
+        return _vec(preview.displayColor) + " 1";
+    }
+    if (preview.inserting || openCJ\checkpointNetwork::pendingEdit(self.cpc))
+    {
+        return "0 1 0 1";
+    }
+    return "0.8 0.8 0.8 1";
+}
+
 // Resolve neighboring rows before line drawing yields to other editor commands.
 drawSelectionNeighborhood(preview)
 {
-    outlineColor = _vec(preview.displayColor) + " 1";
-    if (preview.inserting || self.cpc.selected == self.cpc.rows.size)
-    {
-        outlineColor = "0 1 0 1";
-    }
-    if (preview.validationError != "")
-    {
-        outlineColor = "1 0.3 0.1 1";
-    }
+    outlineColor = self selectionOutlineColor(preview);
     if (self.cpc.testing && self.cpc.testNext >= self.cpc.rows.size)
     {
         return;

@@ -75,13 +75,24 @@ checkPanelStates(checkpoint)
     panelText = editor openCJ\checkpointCreation::actionPanelText(preview);
     check(isSubStr(panelText, "Confirm:") && !isSubStr(panelText, "Apply:"),
           "new landing offers confirmation");
+    check(editor openCJ\checkpointCreation::selectionOutlineColor(preview) == "0 1 0 1",
+          "an unconfirmed new landing is outlined green");
 
     editor.cpc.rows[0] = openCJ\checkpointCreation::_encode(checkpoint);
     preview = editor openCJ\checkpointCreation::previewSelection();
     panelText = editor openCJ\checkpointCreation::actionPanelText(preview);
-    check(isSubStr(panelText, "Apply:") && isSubStr(panelText, "!cp edit 1") &&
+    check(!isSubStr(panelText, "Apply:") && isSubStr(panelText, "!cp edit 1") &&
           isSubStr(panelText, "Detect next:"),
-          "confirmed landing offers next detection and explicit Edit");
+          "confirmed landing offers next detection and explicit Edit, nothing to apply");
+    check(editor openCJ\checkpointCreation::selectionOutlineColor(preview) == "0.8 0.8 0.8 1",
+          "a confirmed, unchanged selection is outlined gray");
+    editor.cpc.draft.double = !editor.cpc.draft.double;
+    preview = editor openCJ\checkpointCreation::previewSelection();
+    panelText = editor openCJ\checkpointCreation::actionPanelText(preview);
+    check(isSubStr(panelText, "Apply:") &&
+          editor openCJ\checkpointCreation::selectionOutlineColor(preview) == "0 1 0 1",
+          "a changed confirmed selection offers Apply and is outlined green");
+    editor.cpc.draft.double = !editor.cpc.draft.double;
 
     editor.cpc.draft = openCJ\checkpointCreation::_empty();
     preview = editor openCJ\checkpointCreation::previewSelection();
@@ -113,7 +124,7 @@ checkPanelStates(checkpoint)
     editor.cpc.rows[0] = openCJ\checkpointCreation::_encode(editor.cpc.draft);
     preview = editor openCJ\checkpointCreation::previewSelection();
     panelText = editor openCJ\checkpointCreation::actionPanelText(preview);
-    check(!preview.showRouteSummary && isSubStr(panelText, "Apply:") &&
+    check(!preview.showRouteSummary && !isSubStr(panelText, "Apply:") &&
           isSubStr(panelText, "!cpc finalize") && panelText.size <= 240,
           "retained finish offers editing and finalization within HUD limit");
     editor.cpc.draft.double = !editor.cpc.draft.double;
