@@ -31,6 +31,10 @@ main()
     {
         player checkRideCleanup();
     }
+    if (getDvar("mapname") == "mp_christmas")
+    {
+        checkChristmasJumpHeight();
+    }
     // Allow delayed FX and map-owned mover threads to execute before checking logs.
     wait 2;
     finish();
@@ -293,6 +297,14 @@ checkFinishes()
                   "Palm route finish retained: " + trigger.script_noteworthy);
         }
     }
+    if (mapName == "mp_christmas")
+    {
+        trigger = getEnt("part1", "targetname");
+        trigger notify("trigger", self);
+        wait 0.05;
+        check(isDefined(self.christmasFinished) && isDefined(self.christmasFinished["part1"]),
+              "Christmas finish announced once per player");
+    }
     if (mapName == "mp_glados")
     {
         start = getEnt("easyStartTrigger", "targetname");
@@ -304,4 +316,12 @@ checkFinishes()
         wait 0.05;
         check(isDefined(self.FinishedWay[0]) && self.FinishedWay[0], "GLaDOS route timer finishes");
     }
+}
+
+// The original script raised the server-wide jump_height to the old school 64.
+checkChristmasJumpHeight()
+{
+    stockJumpHeight = 39;
+    check(getCvarInt("jump_height") == stockJumpHeight,
+          "Christmas leaves the server jump height at " + stockJumpHeight);
 }
