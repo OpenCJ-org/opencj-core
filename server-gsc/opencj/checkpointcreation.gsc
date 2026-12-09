@@ -2421,6 +2421,8 @@ _finalizeDraft()
     if (!self _save() || !self openCJ\checkpointPublish::publish())
     {
         self sendLocalChatMessage(self.cpc.status, true);
+        // The panel repeats any new status in chat; this one was just sent.
+        self.cpc.lastPanelStatus = self.cpc.status;
         return;
     }
     routeName = self.cpc.route;

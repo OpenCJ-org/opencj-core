@@ -34,30 +34,72 @@ main()
     changedRows[2] = openCJ\checkpointCreation::_encode(checkpoint);
     check(isDefined(openCJ\checkpointMigration::plan(originalRows, changedRows)),
           "alternative area change accepted");
+    // The reported case: only the first checkpoint's height and onGround change.
+    changedRows = originalRows;
+    checkpoint = openCJ\checkpointCreation::_decode(changedRows[0]);
+    checkpoint.heightAbove = 32;
+    checkpoint.onGround = false;
+    changedRows[0] = openCJ\checkpointCreation::_encode(checkpoint);
+    migrationPlan = openCJ\checkpointMigration::plan(originalRows, changedRows);
+    check(isDefined(migrationPlan) && mappingIs(migrationPlan, "0 1 2 3 4"),
+          "height and onGround of the first checkpoint change in place");
     changedRows = originalRows;
     changedRows[0] = row(50, false);
-    check(!isDefined(openCJ\checkpointMigration::plan(originalRows, changedRows)),
-          "changed start refused");
+    migrationPlan = openCJ\checkpointMigration::plan(originalRows, changedRows);
+    check(isDefined(migrationPlan) && mappingIs(migrationPlan, "0 1 2 3 4"),
+          "moved first checkpoint keeps its ID");
     changedRows = originalRows;
     changedRows[4] = row(850, true);
-    check(!isDefined(openCJ\checkpointMigration::plan(originalRows, changedRows)),
-          "changed finish refused");
-    changedRows = originalRows;
-    changedRows[1] = originalRows[2];
-    changedRows[2] = originalRows[1];
-    check(!isDefined(openCJ\checkpointMigration::plan(originalRows, changedRows)),
-          "reordering refused");
+    migrationPlan = openCJ\checkpointMigration::plan(originalRows, changedRows);
+    check(isDefined(migrationPlan) && mappingIs(migrationPlan, "0 1 2 3 4"),
+          "moved finish keeps its ID");
     changedRows = originalRows;
     checkpoint = openCJ\checkpointCreation::_decode(changedRows[2]);
     checkpoint.allowEle = true;
+    checkpoint.allowSave = false;
     changedRows[2] = openCJ\checkpointCreation::_encode(checkpoint);
-    check(!isDefined(openCJ\checkpointMigration::plan(originalRows, changedRows)),
-          "requirement change refused");
+    migrationPlan = openCJ\checkpointMigration::plan(originalRows, changedRows);
+    check(isDefined(migrationPlan) && mappingIs(migrationPlan, "0 1 2 3 4"),
+          "requirement changes keep the checkpoint ID");
     changedRows = originalRows;
     changedRows[1] = row(250, false);
     changedRows[3] = row(650, false);
+    migrationPlan = openCJ\checkpointMigration::plan(originalRows, changedRows);
+    check(isDefined(migrationPlan) && mappingIs(migrationPlan, "0 1 2 3 4"),
+          "several separate edits keep their IDs");
+    changedRows = originalRows;
+    changedRows[1] = originalRows[2];
+    changedRows[2] = originalRows[1];
+    migrationPlan = openCJ\checkpointMigration::plan(originalRows, changedRows);
+    check(isDefined(migrationPlan) && mappingIs(migrationPlan, "0 2 -1 3 4"),
+          "reordering keeps one ID and gives the moved checkpoint a new one");
+    // Delete checkpoint 2 and insert a new one before the finish: the same count must
+    // not hand checkpoint 2's ID to checkpoint 3's platform.
+    changedRows = [];
+    changedRows[0] = originalRows[0];
+    changedRows[1] = originalRows[1];
+    changedRows[2] = originalRows[3];
+    changedRows[3] = row(700, false);
+    changedRows[4] = originalRows[4];
+    migrationPlan = openCJ\checkpointMigration::plan(originalRows, changedRows);
+    check(isDefined(migrationPlan) && mappingIs(migrationPlan, "0 1 3 -1 4"),
+          "deletion plus insertion elsewhere keeps every platform's own ID");
+    changedRows = [];
+    changedRows[0] = row(-200, false);
+    for(i = 0; i < originalRows.size; i++)
+    {
+        changedRows[i + 1] = originalRows[i];
+    }
     check(!isDefined(openCJ\checkpointMigration::plan(originalRows, changedRows)),
-          "multiple edits refused");
+          "a new checkpoint before the first one is refused");
+    changedRows = [];
+    for(i = 0; i < 4; i++)
+    {
+        changedRows[i] = originalRows[i];
+    }
+    changedRows[3] = row(600, true);
+    check(!isDefined(openCJ\checkpointMigration::plan(originalRows, changedRows)),
+          "removing the published finish is refused");
     legacyRows = [];
     legacyRows[0] = "0:0:p2483.01,0,0;2583.01,0,0;2583.01,100,0;2483.01,100,0";
     legacyRows[1] = originalRows[1];
@@ -88,6 +130,24 @@ row(x, finish)
     checkpoint.points[3] = (x, 100, 0);
     checkpoint.finish = finish;
     return openCJ\checkpointCreation::_encode(checkpoint);
+}
+
+// Compare a plan's mapping with space-separated expected old indexes.
+mappingIs(migrationPlan, expected)
+{
+    expectedIndexes = strTok(expected, " ");
+    if(migrationPlan.mapping.size != expectedIndexes.size)
+    {
+        return false;
+    }
+    for(i = 0; i < expectedIndexes.size; i++)
+    {
+        if(migrationPlan.mapping[i] != int(expectedIndexes[i]))
+        {
+            return false;
+        }
+    }
+    return true;
 }
 
 check(ok, label)

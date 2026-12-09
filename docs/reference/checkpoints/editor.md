@@ -239,7 +239,14 @@ retry `!cpc finalize` after database access or the invalid group link is repaire
 publication retains the published checkpoint IDs. A successful refresh closes the
 editor and starts a fresh run.
 
-Unchanged checkpoints keep their IDs. Removed IDs and historical statistics remain
+Checkpoints keep their IDs when they stay in the route, so statistics, saves and
+records stay attached. Changing a checkpoint's height, onGround, save, RPG,
+elevator or old school setting keeps its ID, and so does moving or reshaping it in
+place, for any number of checkpoints at once. Inserted checkpoints get new IDs. On
+a route with recorded runs the first checkpoint and the finish must keep their IDs,
+because the route's start and completed runs refer to them: edit them in place
+rather than removing them or inserting a checkpoint before the first one or after
+the finish. Removed IDs and historical statistics remain
 stored with the checkpoint marked retired. Before migration the old geometry is
 saved beside the draft as `.before-migration-<time>.b`. The layout replacement and
 history changes share the publication transaction, so failures roll everything back.

@@ -1,100 +1,116 @@
-// Pure matching only: one contiguous edit between unchanged endpoints.
+// Pure matching only. Returns which published checkpoint each new row continues,
+// or undefined when the route's first checkpoint or finish would lose its ID.
+//
+// Statistics, saves and records refer to checkpoint IDs, so every checkpoint that
+// stays in the route keeps its ID. Rows are matched by place (geometry and
+// alternatives, not height or requirements), so changing a checkpoint's height or
+// flags keeps it. Between two matched places, an equal number of rows on both sides
+// are the same checkpoints edited in place and keep their IDs; otherwise the old
+// rows are retired and the new rows get new IDs. The first checkpoint and the
+// finish must keep theirs: the route's start and every completed run refer to them.
 plan(oldRows, newRows)
 {
     // Drafts may predate precise float serialization. Compare canonical values,
     // not decimal spellings such as 2483.01 versus 2483.01001 (the same float).
     oldRows = canonicalRows(oldRows);
     newRows = canonicalRows(newRows);
-    if(!isDefined(oldRows) || !isDefined(newRows))
+    if(!isDefined(oldRows) || !isDefined(newRows) || oldRows.size == 0 || newRows.size == 0)
     {
         return undefined;
     }
-    if(oldRows.size < 2 || newRows.size < 2 || oldRows[0] != newRows[0] ||
-       oldRows[oldRows.size - 1] != newRows[newRows.size - 1])
+    mapping = matchPlaces(placeKeys(oldRows), placeKeys(newRows));
+    mapping = keepEditedPlaces(mapping, oldRows.size);
+    if(mapping[0] != 0 || mapping[newRows.size - 1] != oldRows.size - 1)
     {
         return undefined;
-    }
-    firstChangedIndex = 0;
-    while(firstChangedIndex < oldRows.size && firstChangedIndex < newRows.size &&
-          oldRows[firstChangedIndex] == newRows[firstChangedIndex])
-    {
-        firstChangedIndex++;
-    }
-    unchangedSuffixCount = 0;
-    while(unchangedSuffixCount < oldRows.size - firstChangedIndex &&
-          unchangedSuffixCount < newRows.size - firstChangedIndex &&
-          oldRows[oldRows.size - 1 - unchangedSuffixCount] ==
-              newRows[newRows.size - 1 - unchangedSuffixCount])
-    {
-        unchangedSuffixCount++;
-    }
-    maximumInsertedOrDeletedCheckpoints = 3;
-    removedCount = oldRows.size - firstChangedIndex - unchangedSuffixCount;
-    addedCount = newRows.size - firstChangedIndex - unchangedSuffixCount;
-    if(removedCount > maximumInsertedOrDeletedCheckpoints ||
-       addedCount > maximumInsertedOrDeletedCheckpoints ||
-       (removedCount > 0 && addedCount > 0 && (removedCount != 1 || addedCount != 1)))
-    {
-        return undefined;
-    }
-    for(i = firstChangedIndex; i < firstChangedIndex + removedCount; i++)
-    {
-        checkpoint = openCJ\checkpointCreation::_decode(oldRows[i]);
-        if(checkpoint.finish)
-        {
-            return undefined;
-        }
-        if(!addedCount && !hasDefaultRequirements(checkpoint))
-        {
-            return undefined;
-        }
-    }
-    for(i = firstChangedIndex; i < firstChangedIndex + addedCount; i++)
-    {
-        checkpoint = openCJ\checkpointCreation::_decode(newRows[i]);
-        if(checkpoint.finish)
-        {
-            return undefined;
-        }
-        for(j = 0; j < oldRows.size; j++)
-        {
-            if(oldRows[j] == newRows[i])
-            {
-                return undefined;
-            }
-        }
-        if(removedCount == 1 && addedCount == 1)
-        {
-            previousCheckpoint = openCJ\checkpointCreation::_decode(oldRows[firstChangedIndex]);
-            if(!sameRequirements(checkpoint, previousCheckpoint))
-            {
-                return undefined;
-            }
-        }
-        else if(!hasDefaultRequirements(checkpoint))
-        {
-            return undefined;
-        }
     }
     migrationPlan = spawnStruct();
-    migrationPlan.mapping = [];
-    for(i = 0; i < newRows.size; i++)
+    migrationPlan.mapping = mapping;
+    return migrationPlan;
+}
+
+// A row's place: its encoding with every requirement reset to the default.
+placeKeys(rows)
+{
+    keys = [];
+    for(i = 0; i < rows.size; i++)
     {
-        migrationPlan.mapping[i] = -1;
-        if(i < firstChangedIndex)
+        checkpoint = openCJ\checkpointCreation::_decode(rows[i]);
+        checkpoint.finish = false;
+        checkpoint.double = false;
+        checkpoint.onGround = true;
+        checkpoint.allowSave = true;
+        checkpoint.allowEle = false;
+        checkpoint.allowOldSchool = false;
+        checkpoint.heightAbove = 0;
+        keys[i] = openCJ\checkpointCreation::_encode(checkpoint);
+    }
+    return keys;
+}
+
+// Match each new row to the published row with the same place, keeping route order.
+// A place used by several published rows is ambiguous and matches nothing.
+matchPlaces(oldPlaces, newPlaces)
+{
+    ambiguousPlace = -2;
+    oldIndexByPlace = [];
+    for(i = 0; i < oldPlaces.size; i++)
+    {
+        if(isDefined(oldIndexByPlace[oldPlaces[i]]))
         {
-            migrationPlan.mapping[i] = i;
+            oldIndexByPlace[oldPlaces[i]] = ambiguousPlace;
         }
-        else if(i >= newRows.size - unchangedSuffixCount)
+        else
         {
-            migrationPlan.mapping[i] = oldRows.size - (newRows.size - i);
-        }
-        else if(removedCount == 1 && addedCount == 1)
-        {
-            migrationPlan.mapping[i] = firstChangedIndex;
+            oldIndexByPlace[oldPlaces[i]] = i;
         }
     }
-    return migrationPlan;
+    mapping = [];
+    lastMatchedOldIndex = -1;
+    for(i = 0; i < newPlaces.size; i++)
+    {
+        mapping[i] = -1;
+        oldIndex = oldIndexByPlace[newPlaces[i]];
+        // A moved checkpoint matches only if it keeps its position in the order.
+        if(isDefined(oldIndex) && oldIndex > lastMatchedOldIndex)
+        {
+            mapping[i] = oldIndex;
+            lastMatchedOldIndex = oldIndex;
+        }
+    }
+    return mapping;
+}
+
+// Between two matched places (and the route ends), equal-sized runs of unmatched
+// rows are the same checkpoints with changed geometry: they keep their IDs in order.
+// GSC passes arrays by value, so the completed mapping is returned.
+keepEditedPlaces(mapping, oldRowCount)
+{
+    previousOldIndex = -1;
+    previousNewIndex = -1;
+    for(newIndex = 0; newIndex <= mapping.size; newIndex++)
+    {
+        oldIndex = oldRowCount;
+        if(newIndex < mapping.size)
+        {
+            oldIndex = mapping[newIndex];
+            if(oldIndex < 0)
+            {
+                continue;
+            }
+        }
+        gapSize = newIndex - previousNewIndex - 1;
+        if(gapSize > 0 && gapSize == oldIndex - previousOldIndex - 1)
+        {
+            for(offset = 1; offset <= gapSize; offset++)
+            {
+                mapping[previousNewIndex + offset] = previousOldIndex + offset;
+            }
+        }
+        previousOldIndex = oldIndex;
+        previousNewIndex = newIndex;
+    }
+    return mapping;
 }
 
 canonicalRows(rows)
@@ -283,7 +299,7 @@ readPublishedDraft(mapId, routeName)
     return published;
 }
 
-// Routes with history allow only the supported contiguous edit. Unused routes may be rebuilt.
+// Routes with history keep the IDs of their first checkpoint and finish. Unused routes may be rebuilt.
 choosePlan(published, mapId, routeName)
 {
     migrationPlan = plan(published.rows, self.cpc.rows);
@@ -306,8 +322,9 @@ choosePlan(published, mapId, routeName)
     referenceCount = int(historyRows[0][0]);
     if(referenceCount != 0)
     {
-        return self fail(
-            "Route has run history: keep start/finish and requirements; change one checkpoint or insert/delete up to 3 together");
+        return self fail("This route has recorded runs, so its first checkpoint and its finish " +
+                         "must stay: edit them in place instead of removing or replacing them. " +
+                         "Draft kept.");
     }
     return unusedPlan(published.rows, self.cpc.rows);
 }
@@ -423,13 +440,6 @@ replaceLayout(checkpointIdsSql, retainedIdsSql, mapId, routeName)
             queries[i], "Migration failed; transaction rolled back and draft retained");
     }
     return isDefined(self openCJ\checkpointOperation::batch(statements));
-}
-
-hasDefaultRequirements(checkpoint)
-{
-    return checkpoint.heightAbove <= 0 && !checkpoint.double && !checkpoint.allowEle &&
-           !checkpoint.allowOldSchool &&
-           checkpoint.allowSave && checkpoint.onGround;
 }
 
 sameRequirements(first, second)
