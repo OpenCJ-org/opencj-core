@@ -1,10 +1,11 @@
-"""Exercise the ten map overrides with isolated native-engine clients."""
+"""Exercise the map overrides with isolated native-engine clients."""
 
 from gsc_fixture import ROOT, parse_options, run_fixture
 
 MAPS = (
     "mp_qube_v3", "mp_rift", "mp_race", "mp_palm_v3", "mp_empyreal",
     "mp_glados", "mp_lucid", "mp_beast_v2", "mp_phoenix", "mp_sunset_v2",
+    "mp_christmas",
 )
 
 

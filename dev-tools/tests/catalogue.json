@@ -1012,8 +1012,8 @@
     {
       "id": "map-script-cleanup",
       "category": "integration",
-      "description": "Ten map initializations, invalid trigger actors, contact-only teleports and later-load safety, native boost impulse parity, five-key secret and owned ride mover cleanup.",
-      "requires": "Initialized Compose, matching engine and compiled mod; all ten named map assets. Supports --binary and --scripts.",
+      "description": "Eleven map initializations (including Christmas keeping the stock jump height), invalid trigger actors, contact-only teleports and later-load safety, native boost impulse parity, five-key secret and owned ride mover cleanup.",
+      "requires": "Initialized Compose, matching engine and compiled mod; all eleven named map assets. Supports --binary and --scripts.",
       "effects": "Isolated fixture containers and synthetic clients; gameplay database callbacks disabled; private engine/source hash evidence. No checkpoint simulation.",
       "files": [
         "dev-tools/tests/run-map-script-cleanup.py",
