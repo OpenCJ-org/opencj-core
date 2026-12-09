@@ -35,8 +35,10 @@ settingName)`:
 - `help` is the description and usage shown by `!help <name>`, the browser, and
   when fewer than `minArgs` arguments are given. Write it as one short sentence
   plus `Usage: !name <required> [optional]`.
-- More than `maxArgs` arguments are dropped **silently**; parse and answer
-  extra arguments yourself if a message matters.
+- With more than `maxArgs` arguments the command does not run and the caller
+  is shown `help`.
+- A handler that takes actions (`!vote extend`, `!cpc open`) must answer an
+  unknown action privately with its usage, never ignore it silently.
 - `requiredPermission` is a short name from the permission catalogue or
   undefined (everyone). An unknown name fails closed to uber-only with a
   warning.
@@ -122,6 +124,11 @@ replacement; pending edits do too. Confirm retains selection and ends explicit E
 - All chat goes through the mod (`chat.gsc`, `events/playercommand.gsc`), never
   the engine's own chat or its `$` and `/` admin commands, whatever the case
   of `say`/`say_team`.
+- A first word of `!`, `.`, `/` or `$` plus a letter is a command
+  (`commandNameFromChat`). In `say` and `say_team` alike it never reaches other
+  players, the relay or Discord: an unknown one gets "Command not found"
+  privately. Test chat changes with `run-chat-commands.py`, which types lines
+  through the engine's client command handler.
 - Limits: 4 chat lines at once then 1 per 2 seconds; 30 commands per second
   per player; relayed lines 8 per poll. Do not add paths that bypass them.
 - Muted players and ignore lists apply to local, relayed and Discord chat.
