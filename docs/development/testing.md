@@ -94,6 +94,7 @@ to their listed harnesses, not standalone commands.
 | Shared route-catalogue refresh ownership | `map-routes`, `focused-gsc` |
 | Tutorial mode, automatic FPS or landing targets | `tutorial-mode` |
 | Old school mode, its checkpoint allowance or per-player jump height | `old-school`, `checkpoint-engine` |
+| TAS mode, `!tas` or TAS auto | `tas-mode`, `notification-sql`, `notifications-engine` |
 | FPS mode detection or fast frames | `native-unit`, `focused-gsc` |
 | Discord bridge | `discord-socket` |
 | Website generator | `web-unit` |
@@ -758,7 +759,7 @@ listener reports connects and disconnects, but the 30-second offline delay itsel
 runs in the Discord client. It needs neither discord.py nor a Discord account, so it
 does not exercise the Discord client, a real channel, the compiled engine natives
 or the game scripts. The `notifications-engine` group checks which first finishes
-and level-ups the game sends, with hard TAS runs left out.
+and level-ups the game sends, with TAS runs left out.
 
 ### Development setup
 

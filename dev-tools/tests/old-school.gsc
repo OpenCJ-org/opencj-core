@@ -138,7 +138,7 @@ checkNextCheckpointRule()
 checkSaveFlag()
 {
     save = spawnStruct();
-    save.flags = level.saveFlags[level.saveFlagName_hardTAS];
+    save.flags = level.saveFlags[level.saveFlagName_tas];
     check(!openCJ\savePosition::getUsedOldSchool(save), "other flags do not read as old school");
     save.flags |= level.saveFlags[level.saveFlagName_oldSchool];
     check(openCJ\savePosition::getUsedOldSchool(save), "old school flag is read from a save");

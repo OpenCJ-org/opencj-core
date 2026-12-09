@@ -93,7 +93,7 @@ adapter, demo publication, query performance), `docs/operations/database.md`
 - A finished run's time, RPG count and load count shown on boards come from the
   `checkpointStatistics` row of its finish checkpoint, not from `playerRuns`.
 - Rankings must exclude `tutorial = 1`; competitive defaults also exclude any%,
-  elevators, halfbeat, hard TAS and old school. See `opencj-run-modes`.
+  elevators, halfbeat, TAS (column `hardTAS`) and old school. See `opencj-run-modes`.
 - `dbStr()` only adds quotes. Escape text first:
   `dbStr(openCJ\mySQL::escapeString(value))`; wrap numbers in `int()`.
 - A lost reply to a write is outcome 3 (uncertain): it may have committed. Do

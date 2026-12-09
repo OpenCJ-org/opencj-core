@@ -104,7 +104,7 @@ All game SQL goes through the native pool (four worker connections; details in
 
 `web/opencj_web/database.py` reads with its own account and table allowlist. It
 shows the default competitive leaderboard: any FPS, `tutorial = 0` and no
-any%, hard TAS or old school runs, only active finish checkpoints. A new run
+any%, TAS or old school runs, only active finish checkpoints. A new run
 category or a ranking rule must be mirrored there and in its `web-unit` tests.
 
 ## Tests

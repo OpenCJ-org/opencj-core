@@ -396,7 +396,7 @@ awardRun(runID)
 
 // Post a new level to Discord with the challenges this run completed. Only called after the
 // award raised the player's points, so a retried award (whose rows already existed) is not
-// announced twice. Challenges that allow TAS can be completed by a hard TAS run; Discord never
+// announced twice. Challenges that allow TAS can be completed by a TAS run; Discord never
 // shows those, so such a run's level-up is not announced.
 announceRankUp(playerID, runID, newRank)
 {

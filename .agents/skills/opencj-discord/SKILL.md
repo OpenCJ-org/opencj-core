@@ -52,7 +52,7 @@ The public channel is public. Post only notable events:
 
 Never post: ordinary finishes or single challenge completions (events 5 and 8
 are retired and never reused); tutorial, assisted (noclip, speed mode,
-teleport, paused) or hard TAS results. The **game** decides this before calling
+teleport, paused) or TAS results. The **game** decides this before calling
 the event (`recordnotices.gsc`, `challenges.gsc`); the bridge does not filter
 categories. A new run mode must decide its Discord rule (see
 `opencj-run-modes`).
@@ -113,7 +113,7 @@ them through `moderation.gsc` `reportAction`.
   parsing, escaping, mention allow list, config, every message's wording,
   moderation routing, map vote naming, online/offline.
 - `notifications-engine`: which first finishes and level-ups the game sends
-  (hard TAS left out).
+  (TAS left out).
 - `setup-unit` / `server-setup`: a private server has no active bridge,
   applying public access enables it, hidden servers' alerts stay in the
   journal.

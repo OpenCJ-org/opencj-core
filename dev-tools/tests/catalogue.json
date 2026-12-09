@@ -337,6 +337,19 @@
       ]
     },
     {
+      "id": "tas-mode",
+      "category": "integration",
+      "description": "TAS mode: !tas and its !hardtas alias through the command registry, marks that no command removes, !tas auto for new, loaded and restored runs (also when a restore cannot load), auto from spectator, finished runs left alone, !tas off, a stored auto applied at login and save flag 256.",
+      "requires": "Built engine; initialized Compose development checkout with licensed game/mod assets.",
+      "effects": "One isolated server container and synthetic client; gameplay database callbacks disabled and the TAS auto setting kept in memory.",
+      "files": [
+        "dev-tools/tests/tas-mode.gsc"
+      ],
+      "commands": [
+        "python3 -B dev-tools/tests/run-demo-viewing-24.py mp_killhouse --fixture dev-tools/tests/tas-mode.gsc --completion-marker \"TAS MODE COMPLETE\""
+      ]
+    },
+    {
       "id": "checkpoint-engine",
       "category": "integration",
       "description": "Checkpoint click orders, elevator modes, draft-list messages/throttling, missing-selection errors and preservation, replacement and synthetic large-route reset/backup fixtures. Crosshair platform selection, immediate Use selection in the editor, delayed single Frag input with double-tap travel priority, alternatives, properties, draft recovery and editor guards. Separate checkpoint/draft command routing and bidirectional checkpoint/alternative selection. Clear-all-area commands preserve properties and Undo. Concurrent area deletion during real yielding outline batches retains an independent preview. Crosshair navigation to existing areas, pending-edit protection, overlap ambiguity and explicit replacement intent. Restored pending selection announcements and Undo without applying/discarding earlier edits.",

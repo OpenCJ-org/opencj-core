@@ -71,7 +71,7 @@ Also add or update the row in `server-gsc/settings_and_commands.csv`
   negative result codes to clear messages, as `banFailureText` does. Use
   `mysqlAsyncWrite` with a player key and recheck that the player and request
   are still current after the wait (see `opencj-database`).
-- **Repeated use**: commands a launcher or bind repeats (`!hardtas`) stay silent
+- **Repeated use**: commands a launcher or bind repeats (`!tas`, `!tas auto`) stay silent
   when nothing changes; overlapping requests from one player are serialized
   (`beginRequest`/`endRequest` in moderation).
 - **Moderation actions** call `reportAction(action, target, detail, reason)`,

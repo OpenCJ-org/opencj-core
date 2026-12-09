@@ -371,8 +371,8 @@ verifyChallengeAwards(player)
     player openCJ\notifications::cancelResults();
 }
 
-// Discord gets the first finish of a route and new challenge levels, never hard TAS results.
-// The runner seeds route "hard" with a hard TAS finish (player 3) before the first ordinary
+// Discord gets the first finish of a route and new challenge levels, never TAS results.
+// The runner seeds route "hard" with a TAS finish (player 3) before the first ordinary
 // finish (player 4). A later finish (player 5) is added afterwards, as it would be in a real
 // game. Discord output is captured at its calls.
 verifyDiscordAnnouncements()
@@ -385,7 +385,7 @@ verifyDiscordAnnouncements()
 
     tasPlayer.notificationFinishedRun = undefined;
     tasPlayer openCJ\recordNotices::onRunFinished(3000);
-    check(level.n72FirstRouteFinishes.size == 0, "hard TAS first finish stays off Discord");
+    check(level.n72FirstRouteFinishes.size == 0, "TAS first finish stays off Discord");
     firstPlayer.notificationFinishedRun = undefined;
     firstPlayer openCJ\recordNotices::onRunFinished(3001);
     check(level.n72FirstRouteFinishes.size == 1, "first ordinary finish of a route is announced");
@@ -415,7 +415,7 @@ verifyDiscordAnnouncements()
     tasPlayer.challengeRank = 1;
     tasPlayer openCJ\challenges::awardRun(3000);
     check(tasPlayer.challengeRank == 2 && level.n72RankUps.size == 0,
-          "level reached by a hard TAS run stays off Discord");
+          "level reached by a TAS run stays off Discord");
     firstPlayer.challengePoints = 0;
     firstPlayer.challengeRank = 1;
     firstPlayer openCJ\challenges::awardRun(3001);

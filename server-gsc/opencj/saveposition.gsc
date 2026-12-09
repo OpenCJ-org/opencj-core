@@ -23,7 +23,7 @@ onInit()
     level.saveFlagName_usedEle = "usedEle";
     level.saveFlagName_anyPct = "anyPct";
     level.saveFlagName_allowHalfBeat = "halfBeat";
-    level.saveFlagName_hardTAS = "hardTAS";
+    level.saveFlagName_tas = "tas";
     level.saveFlagName_tutorial = "tutorial";
     level.saveFlagName_oldSchool = "oldSchool";
 
@@ -39,7 +39,7 @@ onInit()
     level.saveFlags[level.saveFlagName_usedEle] = 32;
     level.saveFlags[level.saveFlagName_anyPct] = 64;
     level.saveFlags[level.saveFlagName_allowHalfBeat] = 128;
-    level.saveFlags[level.saveFlagName_hardTAS] = 256;
+    level.saveFlags[level.saveFlagName_tas] = 256;
     level.saveFlags[level.saveFlagName_tutorial] = 512;
     level.saveFlags[level.saveFlagName_oldSchool] = 1024;
 }
@@ -59,9 +59,9 @@ getUsedAnyPct(save)
     return (save.flags & level.saveFlags[level.saveFlagName_anyPct]) != 0;
 }
 
-getUsedHardTAS(save)
+getUsedTAS(save)
 {
-    return (save.flags & level.saveFlags[level.saveFlagName_hardTAS]) != 0;
+    return (save.flags & level.saveFlags[level.saveFlagName_tas]) != 0;
 }
 
 getUsedOldSchool(save)
@@ -125,9 +125,9 @@ createFlags()
     {
         flags |= level.saveFlags[level.saveFlagName_allowHalfBeat];
     }
-    if(self openCJ\tas::hasHardTAS())
+    if(self openCJ\tas::isTASRun())
     {
-        flags |= level.saveFlags[level.saveFlagName_hardTAS];
+        flags |= level.saveFlags[level.saveFlagName_tas];
     }
     if(self openCJ\tutorial::isTutorialRun())
     {

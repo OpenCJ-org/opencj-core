@@ -53,7 +53,7 @@ storeCheckpointPassed(runID, checkpointId, elapsedMs)
     {
         modeArguments = ", '" + self openCJ\fps::getCurrentFPSMode() + "', " +
                         int(self openCJ\elevate::hasUsedEle()) + ", " +
-                        int(self openCJ\anyPct::hasAnyPct()) + ", " + int(self openCJ\tas::hasHardTAS());
+                        int(self openCJ\anyPct::hasAnyPct()) + ", " + int(self openCJ\tas::isTASRun());
     }
     instanceNumber = self openCJ\playerRuns::getRunInstanceNumber();
     query = "SELECT checkpointPassed(" + runID + ", " + checkpointId + ", " + elapsedMs + ", " +

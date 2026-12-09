@@ -30,7 +30,7 @@ main(checkpoint, timeOffsetMs, routeName)
     categoryLabel = openCJ\recordNotices::category(
         self openCJ\fps::getCurrentFPSMode(), self openCJ\elevate::hasUsedEle(),
         self openCJ\anyPct::hasAnyPct(), self openCJ\halfBeat::isHalfBeatAllowed(),
-        self openCJ\tas::hasHardTAS(), usedOldSchool);
+        self openCJ\tas::isTASRun(), usedOldSchool);
     explosiveJumpCount = self openCJ\statistics::getExplosiveJumps();
     self openCJ\playTime::setTimePlayed(self openCJ\playTime::getTimePlayed() + timeOffsetMs);
     timePlayedMs = self openCJ\playTime::getTimePlayed();

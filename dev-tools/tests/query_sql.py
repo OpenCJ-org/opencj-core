@@ -120,7 +120,7 @@ def query(
 ):
     """Bind a fixture to the historical/current production query.
 
-    mode follows elevate, any%, halfbeat and hard TAS. Old school is always bound to 0:
+    mode follows elevate, any%, halfbeat and TAS. Old school is always bound to 0:
     the historical baseline predates it and fixture runs never use it. cp is a
     parenthesized fixture checkpoint list; current is the excluded or just-finished run ID.
     """
@@ -167,7 +167,7 @@ def query(
             "elevate::hasUsedEle",
             "anyPct::hasAnyPct",
             "halfBeat::isHalfBeatAllowed",
-            "tas::hasHardTAS",
+            "tas::isTASRun",
         ),
     ):
         values['self.currentBoard["filter"]["' + label + '"]'] = value

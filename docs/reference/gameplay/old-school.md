@@ -28,7 +28,7 @@ turn it off again. It ends when:
 
 A **marked** run is old school from that moment on: saves made afterwards carry
 save flag 1024, and the run shows the old school badge in the run HUD and
-scoreboard. Like hard TAS, `!os off` cannot remove it; loading a save from before
+scoreboard. Like [TAS](tas.md), `!os off` cannot remove it; loading a save from before
 the mark (one without the flag) or resetting the run does. New runs always start
 without old school, even when the previous run had it.
 

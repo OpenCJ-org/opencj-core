@@ -1,8 +1,8 @@
 # Where a run mode is wired
 
-Built from the old school change (72 files) and the places that handle hard TAS
+Built from the old school change (72 files) and the places that handle TAS
 and tutorial today. Check every row for a new or changed mode. Search for an
-existing mode's name (`oldSchool`, `hardTAS`, `tutorial`, `anyPct`) to find
+existing mode's name (`oldSchool`, `isTASRun`/`hardTAS`, `tutorial`, `anyPct`) to find
 places this list missed, and add them here.
 
 ## Mode state and lifecycle (server-gsc/opencj)
@@ -36,7 +36,7 @@ places this list missed, and add them here.
 | `menus/board_base.gsc`, `menus/leaderboard.gsc`, `menus/runsboard.gsc` | Filter setting (`lbfilter...`, `rnfilter...`), excluded by default for easier modes, query condition and a column. |
 | `recordnotices.gsc` | `category()` label and every query: exact match on the new flag; `tutorial = 0`. |
 | `finishsounds.gsc`, `showrecords.gsc` | Compare against runs that used the same or fewer modes (`<=`). |
-| `statistics.gsc`, `checkpointPassed` | Decide whether per-checkpoint statistics need the flag (ele, any% and hard TAS are stored there; old school and tutorial are not). |
+| `statistics.gsc`, `checkpointPassed` | Decide whether per-checkpoint statistics need the flag (ele, any% and TAS are stored there; old school and tutorial are not). |
 | `challenges.gsc` | New challenge mode bit (same numbers as demo bits), `allowedModes` / `requiredModes` checks, mode icons. |
 | `web/opencj_web/database.py`, `web/opencj_web/templates/` | Website leaderboard shows the competitive default; exclude the mode there. |
 | `discord.gsc` callers (`recordnotices.gsc`, `challenges.gsc`) | Discord is public: assisted and unranked results are never sent. See `opencj-discord`. |
@@ -45,7 +45,7 @@ places this list missed, and add them here.
 
 | Place | What to do |
 | --- | --- |
-| `demorecording.gsc` | Next `level.demoModes` bit (1 any%, 2 elevators, 4 halfbeat, 8 hard TAS, 16 old school). |
+| `demorecording.gsc` | Next `level.demoModes` bit (1 any%, 2 elevators, 4 halfbeat, 8 TAS, 16 old school). |
 | `demos.gsc` | Include it in `modeMask`, candidate selection and `runModeLabel` (short label such as "OS"). |
 | Tutorial-like modes | Do not record at all if the mode never ranks. |
 

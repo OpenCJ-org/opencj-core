@@ -326,7 +326,7 @@ recordQuery(checkpoints)
         " AND pr.ele <= " + self openCJ\elevate::hasUsedEle() +
         " AND pr.anyPct <= " + self openCJ\anyPct::hasAnyPct() +
         " AND pr.hb <= " + self openCJ\halfBeat::isHalfBeatAllowed() +
-        " AND pr.hardTAS <= " + self openCJ\tas::hasHardTAS() +
+        " AND pr.hardTAS <= " + self openCJ\tas::isTASRun() +
         " AND pr.oldschool <= " + int(self openCJ\oldSchool::isOldSchoolRun()) +
         " AND pr.tutorial = 0" +
         " AND pr.FPSMode IN " +

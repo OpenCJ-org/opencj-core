@@ -1,68 +1,164 @@
 #include openCJ\util;
 
+// TAS (tool-assisted) runs are one category for every run made with a bot or another input
+// tool. !tas marks the current run; !tas auto also marks every run the player starts, restores
+// or loads until !tas off. Like old school, the mark lasts for the rest of the run: only
+// loading a save from before it was set removes it, and with auto on every load marks again.
+// The mark is stored as save flag 256, demo and challenge mode bit 8 and the playerRuns and
+// checkpointStatistics column hardTAS, which keeps its name from when TAS was called hard TAS.
+
 onInit()
 {
-    cmd = openCJ\commands_base::registerCommand("hardtas", "Used to set current run as hard TAS (bot). Usage: !hardtas [on/off]", ::_onCommandHardTAS, 0, 1);
-
-    // TODO: soft TAS
+    level.tasAutoSettingName = "tasauto";
+    command = openCJ\commands_base::registerCommand("tas",
+        "Mark your current run as TAS (tool-assisted). auto also marks every run you start " +
+        "or load, until !tas off. Usage: !tas [on/auto/off]", ::_onCommand, 0, 1);
+    openCJ\commands_base::addAlias(command, "hardtas");
+    // Stored like other settings, so auto stays on across maps and reconnects.
+    openCJ\settings::addSettingBool(level.tasAutoSettingName, false,
+        "Mark every run you start or load as TAS. Usage: !tasauto [on/off]", ::_onAutoSettingChanged);
 }
 
-// TAS launchers repeat !hardtas to keep every run marked, so the outcomes that change
-// nothing (not in a run, or already marked) stay silent instead of filling the chat.
-_onCommandHardTAS(args)
+// True when the current run is marked TAS; this decides its category everywhere.
+isTASRun()
 {
-    if (!self openCJ\playerRuns::modeDetectionActive())
-    {
-        return;
-    }
-
-    wasEnabled = self hasHardTAS();
-    shouldEnable = false;
-    if(!isDefined(args) || (args.size == 0))
-    {
-        shouldEnable = !wasEnabled;
-    }
-    else
-    {
-        if(!isValidBool(args[0]))
-        {
-            self sendLocalChatMessage("Argument " + args[0] + "^7 is not a bool", true);
-            return;
-        }
-        shouldEnable = strToBool(args[0]);
-    }
-
-    if(shouldEnable && !wasEnabled)
-    {
-        self setHardTAS(true);
-        runID = self openCJ\playerRuns::getRunID();
-        self sendLocalChatMessage("Your current run (" + runID + ") has now been marked as hard TAS.");
-    }
-
-    // Hard TAS cannot be removed from a run; a new run starts without it.
+    return isDefined(self.tasRun) && self.tasRun;
 }
 
-hasHardTAS()
+setTASRun(isMarked)
 {
-    if (!isDefined(self.hardTAS))
-    {
-        return false;
-    }
-    return self.hardTAS;
+    self.tasRun = isMarked;
 }
 
-setHardTAS(value)
+isAutoTASOn()
 {
-    self.hardTAS = value;
+    return self openCJ\settings::getSetting(level.tasAutoSettingName);
 }
 
 onRunCreated()
 {
-    // New run started, all TAS things are not relevant anymore
-    self.hardTAS = false;
+    self.tasRun = self isAutoTASOn();
 }
 
+// A restore also loads the run's last save, and that load applies auto. When the save could
+// not be loaded, no load runs, so auto has to mark the restored run here.
 onRunRestored()
 {
-    // onRunRestored is called after loading, so the loading will have already set this variable properly
+    if(self isAutoTASOn())
+    {
+        self.tasRun = true;
+    }
+}
+
+// The mark a load gives the run: the save's own mark, or always TAS while auto is on.
+isTASAfterLoad(saveWasTAS)
+{
+    return saveWasTAS || self isAutoTASOn();
+}
+
+// TAS launchers repeat !tas and !tas auto to keep every run marked, so outcomes that change
+// nothing (not in a scored run, already marked, auto already on) stay silent instead of
+// filling the chat.
+_onCommand(args)
+{
+    action = "on";
+    if(isDefined(args) && (args.size > 0))
+    {
+        action = toLower(args[0]);
+    }
+
+    if(action == "auto")
+    {
+        self _turnAutoOn();
+        return;
+    }
+
+    if(!isValidBool(action))
+    {
+        self sendLocalChatMessage("Unknown option " + args[0] + "^7. Usage: !tas [on/auto/off]", true);
+        return;
+    }
+
+    if(strToBool(action))
+    {
+        if(self _markCurrentRun())
+        {
+            self sendLocalChatMessage("Your current run (" + self openCJ\playerRuns::getRunID() +
+                                      ") has now been marked as TAS.");
+        }
+        return;
+    }
+
+    self _turnAutoOff();
+}
+
+_turnAutoOn()
+{
+    if(self isAutoTASOn())
+    {
+        // Repeated by a launcher: new and loaded runs are marked already, so only the
+        // current run may still need it. Rewriting the stored setting would change nothing.
+        self _markRunForAuto();
+        return;
+    }
+
+    // The setting's update function marks the current run.
+    self openCJ\settings::setSettingByScript(level.tasAutoSettingName, "1");
+    self sendLocalChatMessage("TAS auto is on: every run you start or load is marked as TAS. " +
+                              "!tas off stops it.");
+}
+
+// A mark cannot be removed, so off only stops auto. A launcher may send off too, so it is
+// silent when auto was already off and the run is not marked.
+_turnAutoOff()
+{
+    wasAutoOn = self isAutoTASOn();
+    if(wasAutoOn)
+    {
+        self openCJ\settings::setSettingByScript(level.tasAutoSettingName, "0");
+    }
+
+    if(self isTASRun())
+    {
+        self sendLocalChatMessage("TAS auto is off. Your current run stays TAS; load a save from " +
+                                  "before it was marked or start a new run to play without TAS.");
+    }
+    else if(wasAutoOn)
+    {
+        self sendLocalChatMessage("TAS auto is off.");
+    }
+}
+
+// Runs for !tasauto, for !tas auto and off, and once when the stored settings are applied
+// after login.
+_onAutoSettingChanged(isAutoOn)
+{
+    if(isAutoOn)
+    {
+        self _markRunForAuto();
+    }
+}
+
+// Unlike !tas, auto also marks a run that is paused or watched from spectator: a spectator
+// can return to the run without loading, and a load marks it again anyway.
+_markRunForAuto()
+{
+    if(self openCJ\playerRuns::hasRunID() && !self openCJ\playerRuns::isRunFinished())
+    {
+        self.tasRun = true;
+    }
+}
+
+// Marks the run being played and returns true when it was not marked before. Runs that are
+// not being scored (paused, finished, in the editor, during a demo) are left alone, because
+// the load that resumes them would take the mark from the save again.
+_markCurrentRun()
+{
+    if(!self openCJ\playerRuns::modeDetectionActive() || self isTASRun())
+    {
+        return false;
+    }
+
+    self.tasRun = true;
+    return true;
 }

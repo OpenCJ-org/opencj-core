@@ -58,8 +58,8 @@ main(backwardsCount)
     // Set allow halfbeat. Don't want to put it back to non-halfbeat if player didn't save but still allows halfbeat
     self openCJ\halfBeat::setAllowHalfBeat(openCJ\savePosition::getFlagAllowHalfBeat(save) || self openCJ\settings::getSetting("allowhalfbeat"));
 
-    // Set hard TAS
-    self openCJ\tas::setHardTAS(openCJ\savePosition::getUsedHardTAS(save));
+    // Set TAS: the save's mark, or always while TAS auto is on
+    self openCJ\tas::setTASRun(self openCJ\tas::isTASAfterLoad(openCJ\savePosition::getUsedTAS(save)));
     // Set tutorial mode: a save belongs to one run, so it carries that run's mode
     self openCJ\tutorial::setTutorialRun(openCJ\savePosition::isTutorialRun(save));
     // Set any%

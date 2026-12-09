@@ -1,6 +1,6 @@
 ---
 name: opencj-run-modes
-description: Add, change, review or explain OpenCJ run modes and run categories - FPS modes (125, standard/mix, hax), elevators, any%, halfbeat, hard TAS, old school, tutorial and any new easier or assisted mode - and how a mode is wired through settings and commands, checkpoint allowances, saves and loads, finishes, leaderboards and the runs board, record notices, finish sounds, challenges, demos, the run HUD and scoreboard, Discord and the website, with the competitive-integrity (R14) rules that keep easier modes out of normal rankings. Use before touching anything that decides or shows a run's category. Also use opencj-coding-guidelines for code.
+description: Add, change, review or explain OpenCJ run modes and run categories - FPS modes (125, standard/mix, hax), elevators, any%, halfbeat, TAS, old school, tutorial and any new easier or assisted mode - and how a mode is wired through settings and commands, checkpoint allowances, saves and loads, finishes, leaderboards and the runs board, record notices, finish sounds, challenges, demos, the run HUD and scoreboard, Discord and the website, with the competitive-integrity (R14) rules that keep easier modes out of normal rankings. Use before touching anything that decides or shows a run's category. Also use opencj-coding-guidelines for code.
 ---
 
 # OpenCJ run modes
@@ -27,13 +27,13 @@ the client build reference.
 | Elevators | `ele`; save flag 32; demo bit 2 | `!ele` setting; checkpoint `elevate` allows it without marking | Easier |
 | Any% | `anyPct`; save flag 64; demo bit 1 | Set by skipping a checkpoint or changing route | Easier |
 | Halfbeat | `hb`; save flag 128; demo bit 4 | `!allowhalfbeat` setting; correction otherwise | Easier |
-| Hard TAS | `hardTAS`; save flag 256; demo bit 8 | `!hardtas`, marks the run until an earlier save is loaded | Assisted (never on Discord) |
+| TAS | `hardTAS` column (one TAS category; the old name stays); save flag 256; demo bit 8 | `!tas` (alias `!hardtas`) marks the run until an earlier save is loaded; `!tas auto` (stored setting `tasauto`) marks every new, loaded and restored run until `!tas off`, which never unmarks | Assisted (never on Discord) |
 | Old school | `oldschool`; save flag 1024; demo bit 16 | `!oldschool`/`!os`; temporary where the next checkpoint allows it, otherwise marks the run | Easier |
 | Tutorial | `tutorial`; save flag 512 | Any of five assist settings on (`!tutorial` menu: autofps, autostrafe, rpgboost, bounceboost, easierbounce), fixed when a run is created; each assist works in tutorial runs while its setting is on | Never ranks, no demos, no challenges |
 | Cheating / paused | save flags 1, 2, 4 | noclip, speed mode, teleport, paused run, blocking platforms | Not a category: such play cannot finish |
 
 The reference pages are `docs/reference/gameplay/fps-modes.md`,
-`old-school.md`, `tutorial-mode.md` and `docs/reference/ui/fps-history.md`.
+`old-school.md`, `tas.md`, `tutorial-mode.md` and `docs/reference/ui/fps-history.md`.
 
 ## Rules that hold for every mode
 

@@ -54,7 +54,7 @@ The maintained set is:
   obsolete hooks).
 - `checkpoint-opencj-routes`: developing geometry/draft/route authoring workflow.
 - `opencj-run-modes`: run modes and categories (FPS modes, elevators, any%,
-  halfbeat, hard TAS, old school, tutorial) and every place a mode is wired.
+  halfbeat, TAS, old school, tutorial) and every place a mode is wired.
 - `opencj-engine`: cod4x-server, libcod and server-ext changes, natives,
   builds, test harnesses, probe plugins, engine commits and pins.
 - `opencj-database`: every table and stored routine, SQL from GSC, read-only

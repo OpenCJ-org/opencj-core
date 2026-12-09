@@ -9,7 +9,7 @@ onInit()
     level.runInfoShader["ele"] = "opencj_icon_ele";
     level.runInfoShader["anyPct"] = "opencj_icon_anypct";
     level.runInfoShader["halfBeat"] = "opencj_icon_halfbeat";
-    level.runInfoShader["hardTAS"] = "opencj_icon_tas";
+    level.runInfoShader["tas"] = "opencj_icon_tas";
     level.runInfoShader["oldSchool"] = "opencj_icon_oldschool";
     level.iconWidth = 16;
     level.fpsIconWidth = 24;
@@ -25,7 +25,7 @@ onInit()
     precacheShader(level.runInfoShader["ele"]);
     precacheShader(level.runInfoShader["anyPct"]);
     precacheShader(level.runInfoShader["halfBeat"]);
-    precacheShader(level.runInfoShader["hardTAS"]);
+    precacheShader(level.runInfoShader["tas"]);
     precacheShader(level.runInfoShader["oldSchool"]);
 }
 
@@ -197,7 +197,7 @@ _showRunIcons(player)
         "halfBeat", player openCJ\halfBeat::isHalfBeatAllowed(), nextIconIndex);
     // Temporary old school is not a run mode, so only a marked run shows the badge.
     nextIconIndex = self _updateOldSchoolIcon(player openCJ\oldSchool::isOldSchoolRun(), nextIconIndex);
-    self _updateRunModifier("hardTAS", player openCJ\tas::hasHardTAS(), nextIconIndex);
+    self _updateRunModifier("tas", player openCJ\tas::isTASRun(), nextIconIndex);
 }
 
 // Each persistent badge permanently holds one of the player's 31 HUD elements. Old school
@@ -246,7 +246,7 @@ _hideRunIcons()
     self.hudRunInfo["ele"].alpha = 0;
     self.hudRunInfo["anyPct"].alpha = 0;
     self.hudRunInfo["halfBeat"].alpha = 0;
-    self.hudRunInfo["hardTAS"].alpha = 0;
+    self.hudRunInfo["tas"].alpha = 0;
     self _updateOldSchoolIcon(false, 0);
 }
 
@@ -272,7 +272,7 @@ _createRunInfoHud()
     self _createRunIcon("ele", "ele", _modifierIconX(1), level.iconWidth);
     self _createRunIcon("anyPct", "anyPct", _modifierIconX(2), level.iconWidth);
     self _createRunIcon("halfBeat", "halfBeat", _modifierIconX(3), level.iconWidth);
-    self _createRunIcon("hardTAS", "hardTAS", _modifierIconX(4), level.iconWidth);
+    self _createRunIcon("tas", "tas", _modifierIconX(4), level.iconWidth);
 }
 
 // Use the normal 640x480 HUD width scale; fullscreen X would stretch icons on widescreen.

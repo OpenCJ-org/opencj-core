@@ -7,7 +7,7 @@
 // scored run is being played, it turns on temporary old school: the run is not marked and
 // no mode icon is shown. It ends when the next checkpoint no longer allows it, when the run
 // is reset or replaced, and when the player goes to spectator. Anywhere else the command
-// marks the run as old school. Like hard TAS, that mark lasts for the rest of the run;
+// marks the run as old school. Like TAS, that mark lasts for the rest of the run;
 // only loading a save from before it was set removes it. New runs never start marked.
 
 onInit()

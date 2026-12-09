@@ -155,8 +155,9 @@ installation; `expiresAt` required). Session-only mutes are not stored.
 - `lastParsed`: legacy, not read by current scripts.
 - `startTimeStamp`, `finishTimeStamp`, `lastUsedTimeStamp`.
 - Category: `FPSMode` (`125`, `mix` shown as standard, `hax`), `ele`,
-  `anyPct`, `hb` (halfbeat allowed), `hardTAS`, `tutorial`, `oldschool`.
-  `runFinished` writes FPS, ele, any%, hb and hard TAS; the game writes
+  `anyPct`, `hb` (halfbeat allowed), `hardTAS` (the one TAS category; the name
+  predates merging hard and soft TAS), `tutorial`, `oldschool`.
+  `runFinished` writes FPS, ele, any%, hb and TAS; the game writes
   `tutorial` and `oldschool` just before it. See `opencj-run-modes`.
 - Writer: `createRunID`, `createRunInstance`, `runFinished`, `saveRun`,
   `playerruns.gsc`. Deleting a run with saves or statistics is refused.
@@ -172,7 +173,7 @@ unique and not identity.
   per map).
 - Save flags (`saveposition.gsc`, also hard-coded in SQL functions, never
   renumber): 1 cheating, 2 speed mode now, 4 speed mode ever, 8 has RPG,
-  32 used elevator, 64 any%, 128 halfbeat allowed, 256 hard TAS, 512 tutorial,
+  32 used elevator, 64 any%, 128 halfbeat allowed, 256 TAS, 512 tutorial,
   1024 old school.
 - Writer: `savePosition` (locks the run row, checks ownership, accepts an exact
   repeat of the last save). Loads read it through `historyLoad` and
@@ -189,7 +190,7 @@ replace a better one. Leaderboards read the finish checkpoint's row.
 
 **demoRuns** - recording summary per run and category: `runID`, `mapID`,
 `routeID`, `FPSMode`, `modeMask` (demo mode bits: 1 any%, 2 elevators,
-4 halfbeat, 8 hard TAS, 16 old school), `timePlayed`, `explosiveJumps`,
+4 halfbeat, 8 TAS, 16 old school), `timePlayed`, `explosiveJumps`,
 `frameCount`, `ready` (all chunks uploaded), `createdAt`.
 
 **demoChunks** - compressed recording payload (`runID`, `chunkNum`, `payload`).
