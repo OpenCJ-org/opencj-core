@@ -89,43 +89,29 @@ Behavior and limits: [tutorial mode reference](../../../../docs/reference/gamepl
 ## Tutorial auto FPS
 
 `server-ext/opencj_autofps.cpp` sends `com_maxfps` per command in tutorial
-runs: 333 on the ground, then a 48 ms comparison using the engine's acceleration
-and rounding. An ordinary jump releases opening 333 when its predicted vertical
-speed at delivery reaches zero or downward, or earlier when 250/125 wins.
-Prediction integrates current gravity with the observed frame duration and engine
-rounding; there is no fixed time since takeoff or fixed fraction of the rise.
-Once released, the same opening strafe compares only 250 and 125. This is a
-tutorial assistance policy; horizontal gain alone may still favor 333. Opposite
-movement, a bounce or a mouse backturn of at least two degrees ends the restriction;
-adjacent key changes and tiny jitter do not. Positive command-time gaps reset
-steering history while retaining the same arc. Mid-jump activation recovers that
-arc without restarting a hold. With 24 ms of continuous input history it
-uses the same measured mouse-turn prediction for every candidate; before that,
-it keeps the current strafe angle. The observed state is advanced through up to
-100 ms of delivery time using the cap inferred from command durations. Weak
-same-strafe returns to 333 need 24 ms of persistence, while exits from 333 and
-real new strafe phases are immediate. Small mouse jitter preserves qualified
-history; a sustained smoothed-turn reversal clears the old confirmation.
+runs: 333 on the ground, then the highest horizontal speed after a 48 ms
+comparison using the engine's acceleration and rounding (250 on near-ties and
+without movement keys). Ordinary jumps follow the same comparison; there is no
+opening-strafe restriction, and no checkpoint or landing position is used, so
+333's longer air time is not part of the choice (removed 2026-12-09 after an
+in-game comparison; old version on branch `claude/autofps-checkpoint-inputs`).
+An RPG push's rise keeps 333 until shortly before its peak. With 24 ms of
+continuous input history it uses the same measured mouse-turn prediction for
+every candidate; before that, it keeps the current strafe angle. The observed
+state is advanced through up to 100 ms of delivery time using the cap inferred
+from command durations. Weak same-strafe returns to 333 need 24 ms of
+persistence, while exits from 333 and real new strafe phases are immediate.
+Small mouse jitter preserves qualified history; a sustained smoothed-turn
+reversal clears the old confirmation.
 
 A braking turn may initially lose scalar speed. If all three predictions push
 along the same world axis, the controller recognizes a stronger 333 push as
 steering benefit instead of waiting for speed gain after crossing that axis.
 The held angle retains 333 while its push remains stronger. Different push
-directions still use the speed comparison; ordinary weak speed gains and the
-opening restriction retain their existing rules.
+directions still use the speed comparison; ordinary weak speed gains retain
+their confirmation.
 
-With a checkpoint target, candidates compare speed toward its nearest point
-and, while the flight still reaches its height, the ground covered before
-falling back to it (horizon speed times flight time plus the best gain kept up
-for the flight). That lets 333's longer flight win early in long rises, as
-solved jumps do; a plain 48 ms speed comparison misses that trade.
-
-Checkpoint height only overrides speed when needed for arrival or peak reach;
-2 units of arrival clearance release it. An RPG rise retains separate peak
-protection. Both necessary checkpoint height and RPG protection take priority
-over the ordinary opening restriction. Without a checkpoint or RPG, neither
-height hold applies. This is
-free-flight prediction, not a bounce-contact planner. See the maintained
+This is free-flight prediction, not a bounce-contact planner. See the maintained
 [tutorial mode reference](../../../../docs/reference/gameplay/tutorial-mode.md)
 for the exact rules and validation limits. Effective gravity is 2000/3 at 333
 and 750 at 250/125; see [fps-height-landing](fps-height-landing.md). Tutorial

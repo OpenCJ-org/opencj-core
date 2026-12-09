@@ -302,6 +302,30 @@ checkLandingSelection(player, area)
     player.playerRuns_runPaused = true;
     player openCJ\checkpoints::whileAlive();
     check(!isDefined(level.selectedContact), "paused runs never enter the scoring handoff");
+
+    // Tutorial runs may skip like any run: touching a checkpoint that is not a
+    // successor marks any% and keeps the contact. Until 2026-12-09 a tutorial
+    // run was loaded back instead. The run mode is set directly, as a saved
+    // tutorial run sets it, without applying the assists.
+    player.playerRuns_runPaused = false;
+    player.anyPct = false;
+    player.tutorialRun = true;
+    // The expected successor lies elsewhere, so the touched area skips it.
+    elsewhere = spawnStruct();
+    elsewhere.id = 103;
+    elsewhere.childs = [];
+    current.childs[0] = elsewhere;
+    otherRoute.hasParent = true;
+    level.checkpoints_checkpoints = [];
+    level.checkpoints_checkpoints[0] = otherRoute;
+    level.selectedContact = undefined;
+    player setVelocity((0, 0, 0));
+    player openCJ\checkpoints::whileAlive();
+    check(level.selectedContact == otherRoute, "a tutorial run keeps a skipping checkpoint");
+    check(player openCJ\anyPct::hasAnyPct(), "skipping in a tutorial run marks any%");
+    check(player openCJ\tutorial::isTutorialRun(), "the skipping run stays a tutorial run");
+    player.tutorialRun = false;
+    player.anyPct = true;
     level.checkpoints_checkpoints = previousGraph;
 }
 

@@ -1,24 +1,26 @@
 // Tutorial AutoFPS compares the engine's rounded air acceleration over 48 ms.
 // Before that comparison it advances the observed state through bounded delivery
-// time using recent mouse turning and the observed frame rate. Checkpoint height
-// can override speed only when 333 supplies needed clearance. Weak returns to 333
+// time using recent mouse turning and the observed frame rate. Weak returns to 333
 // within one strafe must persist briefly. When every cap pushes along the same
 // axis, a stronger 333 push can follow a braking turn before scalar speed rises.
-// Leaving 333 is immediate when a lower cap supplies the better speed/direction.
-// An ordinary jump's opening strafe leaves 333 at its predicted apex, with
-// earlier speed exits retained. RPG pushes and necessary height are exceptions.
-// With a target, candidates compare their speed toward it and the ground they
-// cover before falling to its height, so 333's longer flight counts.
+// Leaving 333 is immediate when a lower cap supplies the better speed. The rise
+// after an RPG push stays at 333 for height.
+//
+// The choice uses no checkpoint or landing position. Until 2026-12-09 it also
+// compared speed toward the next checkpoint and ground covered before falling to
+// its height, forced 333 when a lower cap would arrive below it, and kept a
+// jump's opening strafe off 333 once it had left it. Players found the version
+// without those inputs slightly better (dev comparison with !autofpsinputs); the
+// old version is on branch claude/autofps-checkpoint-inputs.
 //
 // This is free-flight prediction, not a collision or bounce-contact planner.
-// Unknown targets retain the conservative RPG rise rule. Network delay, changing
-// future inputs and contact geometry still limit a server-selected com_maxfps.
+// Network delay, changing future inputs and contact geometry still limit a
+// server-selected com_maxfps.
 
 #include "opencj_autofps.hpp"
 #ifdef COD4
 
 #include "opencj_autostrafe.hpp"
-#include "opencj_strafe_logic.hpp"
 #include <math.h>
 #include <string.h>
 
@@ -42,26 +44,9 @@ enum AutoFrameRate
 // Engine value for "standing on nothing".
 static const int GROUND_ENTITY_NONE = 1023;
 static const int PM_TYPE_NORMAL = 0;
-static const int PM_FLAG_JUMPING = 0x4000;
 
-// A two-degree retreat from the opening strafe's established turn filters
-// mouse jitter before reopening 333.
-static const float OPENING_TURN_REVERSAL_RADIANS = float(M_PI / 90.0);
-
-// Vertical speed lost per second at 333 FPS after per-frame rounding (2 per 3 ms),
-// and at 250/125 FPS (3 per 4 ms, 6 per 8 ms).
+// Vertical speed lost per second at 333 FPS after per-frame rounding (2 per 3 ms).
 static const float EFFECTIVE_GRAVITY_AT_333 = 2000.0f / 3.0f;
-static const float EFFECTIVE_GRAVITY_AT_250 = 750.0f;
-
-// The height check needs the player to be on the way to the checkpoint: closer
-// than this, they are already over it; slower than this towards it, the arrival
-// time is meaningless.
-static const float TARGET_REACHED_DISTANCE_UNITS = 32.0f;
-static const float MIN_APPROACH_SPEED = 50.0f;
-
-// Free-flight arrival uses a continuous gravity approximation. Two units cover
-// its small frame-integration error without demanding an extra jump's height.
-static const float ARRIVAL_MARGIN_UNITS = 2.0f;
 
 // Horizon for comparing 333, 250 and 125. 48 ms is a whole number of 3, 4 and
 // 8 ms frames, so every candidate gets exactly the same time. On a recorded
@@ -78,8 +63,8 @@ static const int SPEED_COMPARISON_HORIZON_MS = 48;
 // strafe-switch advantage of 333 there was about 2.
 static const double MIN_SPEED_ADVANTAGE = 0.5;
 
-// Ping above this is treated as this, so a bad connection cannot make the
-// first rise end immediately after takeoff.
+// Ping above this is treated as this, so a bad connection cannot make an RPG
+// push's rise end immediately after the push.
 static const int MAX_SWITCH_LEAD_MS = 300;
 
 // Mouse prediction is deliberately shorter than the RPG peak lead: steering can
@@ -132,9 +117,6 @@ struct AutoFpsClient
     int lastRPGFiredTime;
     bool hasUnexplainedGain;
     int lastUnexplainedGainTime;
-    // Position of the player's next checkpoint, set by script; see opencj_autoFpsNeedsHeight.
-    bool hasTarget;
-    float target[3];
     // Server time (svs.time) of the last snapshot sent right after a change.
     bool hasImmediateSnapshot;
     int lastImmediateSnapshotTime;
@@ -276,92 +258,15 @@ struct SpeedComparison
     double speedAt250;
     double speedAt125;
     double steeringAdvantageAt333;
-    // Seconds until the player falls back to the target's height with 333 or
-    // with 250 (and 125) over the horizon; 0 without a reachable target.
-    double flightTimeAt333;
-    double flightTimeAt250;
-    // The compared speed before the horizon, to measure each candidate's gain.
-    double initialCompared;
-    // With a target ahead: each candidate's horizon velocity along the
-    // horizontal direction to the target, which is what the choice compares.
-    bool comparesTowardTarget;
-    double towardTargetAt333;
-    double towardTargetAt250;
-    double towardTargetAt125;
     bool hasMovement;
 };
-
-// Seconds from playerState until it falls back to the target's height when it
-// flies the comparison horizon under effectiveGravity and the rest under 250's,
-// or a negative value when it never reaches that height.
-static double flightTimeToTargetHeight(const playerState_t *playerState, const float *target,
-                                       float effectiveGravity)
-{
-    double horizon = SPEED_COMPARISON_HORIZON_MS / 1000.0;
-    double verticalSpeed = playerState->velocity[2] - effectiveGravity * horizon;
-    double height = playerState->origin[2] + playerState->velocity[2] * horizon -
-                    0.5 * effectiveGravity * horizon * horizon;
-    double discriminant = verticalSpeed * verticalSpeed +
-                          2.0 * EFFECTIVE_GRAVITY_AT_250 * (height - target[2]);
-    if (discriminant < 0)
-    {
-        return -1;
-    }
-    double remaining = (verticalSpeed + sqrt(discriminant)) / EFFECTIVE_GRAVITY_AT_250;
-    if (remaining < 0)
-    {
-        return -1;
-    }
-    return horizon + remaining;
-}
-
-// Horizontal acceleration a strafe can plausibly keep up (333 gains up to about
-// 330 units/s per second), for the reachability bound below.
-static const double MAX_STRAFE_ACCELERATION = 400.0;
-
-// True when the player could reach the target horizontally before falling
-// below its height, flying the longer 333 flight and gaining speed as fast as
-// strafing can. Otherwise only a bounce or another surface gets there, and
-// speed toward the target is the wrong goal: before the bounce into
-// mp_mystic_v3's hard route it held 333 for 1.2 s, adding speed into the
-// bounce face that the height cap discards, and left the bounce with 420
-// units/s along the face where comparing plain speed left 550 (engine
-// replay of demo tutorialmysticv3, 2026-12-06).
-static bool canReachTargetInFlight(const playerState_t *playerState, const float *target,
-                                   double flightTimeAt333)
-{
-    double distance = hypot(double(target[0] - playerState->origin[0]),
-                            double(target[1] - playerState->origin[1]));
-    if (distance < TARGET_REACHED_DISTANCE_UNITS)
-    {
-        return true;
-    }
-    double speed = hypot(double(playerState->velocity[0]), double(playerState->velocity[1]));
-    double reach = speed * flightTimeAt333 +
-                   0.5 * MAX_STRAFE_ACCELERATION * flightTimeAt333 * flightTimeAt333;
-    return reach >= distance;
-}
 
 static SpeedComparison compareFrameRates(const playerState_t *playerState,
                                           const usercmd_t *movementCommand,
                                           AutoFpsSteering steering,
-                                          const float *measuredTurnRate = NULL,
-                                          const float *target = NULL)
+                                          const float *measuredTurnRate = NULL)
 {
     SpeedComparison comparison = {};
-    if (target && playerState->groundEntityNum == GROUND_ENTITY_NONE)
-    {
-        comparison.flightTimeAt333 =
-            fmax(0.0, flightTimeToTargetHeight(playerState, target, EFFECTIVE_GRAVITY_AT_333));
-        comparison.flightTimeAt250 =
-            fmax(0.0, flightTimeToTargetHeight(playerState, target, EFFECTIVE_GRAVITY_AT_250));
-        if (!canReachTargetInFlight(playerState, target, comparison.flightTimeAt333))
-        {
-            target = NULL;
-            comparison.flightTimeAt333 = 0;
-            comparison.flightTimeAt250 = 0;
-        }
-    }
     comparison.hasMovement = movementCommand->forwardmove != 0 || movementCommand->rightmove != 0;
     bool validState = isfinite(playerState->velocity[0]) &&
                       isfinite(playerState->velocity[1]) &&
@@ -372,7 +277,6 @@ static SpeedComparison compareFrameRates(const playerState_t *playerState,
         return comparison;
     }
     comparison.initialSpeed = hypot(double(playerState->velocity[0]), double(playerState->velocity[1]));
-    comparison.initialCompared = comparison.initialSpeed;
     float yawRadians = playerState->viewangles[1] * float(M_PI / 180.0);
     float wishSpeed = float(playerState->speed);
     float changeAt333[2];
@@ -389,27 +293,6 @@ static SpeedComparison compareFrameRates(const playerState_t *playerState,
         wishSpeed, AUTO_FPS_333, steering, measuredTurnRate, changeAt333);
     comparison.steeringAdvantageAt333 = sameAxisSteeringAdvantage(
         changeAt333, changeAt250, changeAt125);
-    if (target)
-    {
-        double toTargetX = target[0] - playerState->origin[0];
-        double toTargetY = target[1] - playerState->origin[1];
-        double distance = hypot(toTargetX, toTargetY);
-        if (distance >= TARGET_REACHED_DISTANCE_UNITS)
-        {
-            double directionX = toTargetX / distance;
-            double directionY = toTargetY / distance;
-            double toward = playerState->velocity[0] * directionX +
-                            playerState->velocity[1] * directionY;
-            comparison.comparesTowardTarget = true;
-            comparison.initialCompared = toward;
-            comparison.towardTargetAt333 =
-                toward + changeAt333[0] * directionX + changeAt333[1] * directionY;
-            comparison.towardTargetAt250 =
-                toward + changeAt250[0] * directionX + changeAt250[1] * directionY;
-            comparison.towardTargetAt125 =
-                toward + changeAt125[0] * directionX + changeAt125[1] * directionY;
-        }
-    }
     return comparison;
 }
 
@@ -427,72 +310,17 @@ static double horizonSpeed(const SpeedComparison &comparison, int frameRate)
     return comparison.speedAt250;
 }
 
-// A candidate's speed after the horizon: toward the target when there is one
-// farther away than TARGET_REACHED_DISTANCE_UNITS, otherwise its scalar speed.
-static double baseComparedSpeed(const SpeedComparison &comparison, int frameRate)
-{
-    if (comparison.comparesTowardTarget)
-    {
-        if (frameRate == AUTO_FPS_333)
-        {
-            return comparison.towardTargetAt333;
-        }
-        if (frameRate == AUTO_FPS_125)
-        {
-            return comparison.towardTargetAt125;
-        }
-        return comparison.towardTargetAt250;
-    }
-    return horizonSpeed(comparison, frameRate);
-}
-
-// Ground covered until the fall back to the target's height, as a speed over
-// 250's flight time: the horizon speed held for the flight plus the best
-// candidate's gain kept up for it. 333's longer flight is worth the speed the
-// player has by the end of it, not the speed now. Against solved bounce jumps
-// (engine-exact search, mp_mystic_v3, 2026-12-04) the plain 48 ms comparison left
-// 333 at strafe starts and in the rise after the bounce and missed by 82 units;
-// with this comparison a search with AutoFPS choosing every rate landed.
-static double distanceComparedSpeed(const SpeedComparison &comparison, int frameRate)
-{
-    double horizon = SPEED_COMPARISON_HORIZON_MS / 1000.0;
-    double bestGain = fmax(baseComparedSpeed(comparison, AUTO_FPS_333),
-                           fmax(baseComparedSpeed(comparison, AUTO_FPS_250),
-                                baseComparedSpeed(comparison, AUTO_FPS_125))) -
-                      comparison.initialCompared;
-    double acceleration = fmax(0.0, bestGain / horizon);
-    double flightTime = comparison.flightTimeAt250;
-    if (frameRate == AUTO_FPS_333)
-    {
-        flightTime = comparison.flightTimeAt333;
-    }
-    double distance = baseComparedSpeed(comparison, frameRate) * flightTime +
-                      0.5 * acceleration * flightTime * flightTime;
-    return distance / comparison.flightTimeAt250;
-}
-
-// The value candidates are chosen by: the ground they cover while the target's
-// height is still ahead in the flight, otherwise their horizon speed.
-static double comparedSpeed(const SpeedComparison &comparison, int frameRate)
-{
-    if (comparison.flightTimeAt250 > 0 && comparison.flightTimeAt333 > 0)
-    {
-        return distanceComparedSpeed(comparison, frameRate);
-    }
-    return baseComparedSpeed(comparison, frameRate);
-}
-
 // Keep 250 as the neutral choice when no candidate gains a meaningful advantage.
 static int fastestFrameRate(const SpeedComparison &comparison)
 {
     int bestFrameRate = AUTO_FPS_250;
-    double bestSpeed = comparedSpeed(comparison, AUTO_FPS_250);
-    if (comparedSpeed(comparison, AUTO_FPS_333) > bestSpeed + MIN_SPEED_ADVANTAGE)
+    double bestSpeed = horizonSpeed(comparison, AUTO_FPS_250);
+    if (horizonSpeed(comparison, AUTO_FPS_333) > bestSpeed + MIN_SPEED_ADVANTAGE)
     {
         bestFrameRate = AUTO_FPS_333;
-        bestSpeed = comparedSpeed(comparison, AUTO_FPS_333);
+        bestSpeed = horizonSpeed(comparison, AUTO_FPS_333);
     }
-    if (comparedSpeed(comparison, AUTO_FPS_125) > bestSpeed + MIN_SPEED_ADVANTAGE)
+    if (horizonSpeed(comparison, AUTO_FPS_125) > bestSpeed + MIN_SPEED_ADVANTAGE)
     {
         bestFrameRate = AUTO_FPS_125;
     }
@@ -503,22 +331,6 @@ static int chooseSpeedFrameRate(const playerState_t *playerState, const usercmd_
 {
     return fastestFrameRate(compareFrameRates(playerState, movementCommand,
                                               AUTO_FPS_STEERING_VIEW));
-}
-
-static float horizontalAcceleration(const playerState_t *playerState,
-                                     const SpeedComparison &comparison, int frameRate)
-{
-    if (!comparison.hasMovement)
-    {
-        return 0;
-    }
-    double currentSpeed = hypot(double(playerState->velocity[0]), double(playerState->velocity[1]));
-    double gain = horizonSpeed(comparison, frameRate) - currentSpeed;
-    if (gain <= 0)
-    {
-        return 0;
-    }
-    return float(gain * 1000.0 / SPEED_COMPARISON_HORIZON_MS);
 }
 
 // The client's ping, limited to MAX_SWITCH_LEAD_MS.
@@ -560,126 +372,6 @@ extern "C" int opencj_autoFpsChooseFrameRate(bool *inPushRise, const playerState
         *inPushRise = false;
     }
     return chooseSpeedFrameRate(playerState, movementCommand);
-}
-
-// Height of a player after secondsAhead of free flight under effectiveGravity.
-static float heightAfter(const playerState_t *playerState, float secondsAhead,
-                         float effectiveGravity)
-{
-    return playerState->origin[2] + playerState->velocity[2] * secondsAhead -
-           0.5f * effectiveGravity * secondsAhead * secondsAhead;
-}
-
-// True when the airborne player is on the way to the target: not over it yet
-// and moving towards it fast enough for an arrival time to mean something.
-// Gives the horizontal distance and the speed towards it.
-static bool isApproachingTarget(const playerState_t *playerState, const float *target,
-                                float *horizontalDistance, float *speedTowardsTarget)
-{
-    if (playerState->groundEntityNum != GROUND_ENTITY_NONE)
-    {
-        return false;
-    }
-    float toTargetX = target[0] - playerState->origin[0];
-    float toTargetY = target[1] - playerState->origin[1];
-    *horizontalDistance = hypotf(toTargetX, toTargetY);
-    if (*horizontalDistance < TARGET_REACHED_DISTANCE_UNITS)
-    {
-        return false;
-    }
-    *speedTowardsTarget =
-        (playerState->velocity[0] * toTargetX + playerState->velocity[1] * toTargetY) /
-        *horizontalDistance;
-    return *speedTowardsTarget >= MIN_APPROACH_SPEED;
-}
-
-// Highest point of the current climb at 250/125 FPS; the current height when
-// not climbing.
-static float peakHeightAt250(const playerState_t *playerState)
-{
-    float verticalSpeed = playerState->velocity[2];
-    if (verticalSpeed <= 0)
-    {
-        return playerState->origin[2];
-    }
-    return playerState->origin[2] + verticalSpeed * verticalSpeed / (2 * EFFECTIVE_GRAVITY_AT_250);
-}
-
-// Estimate arrival using each candidate's own horizontal gain. The path remains
-// straight; this is a clearance check rather than a prediction of future steering.
-static bool arrivalHeight(const playerState_t *playerState, const float *target,
-                           float acceleration, float effectiveGravity, float *height)
-{
-    float horizontalDistance;
-    float speedTowardsTarget;
-    if (!isApproachingTarget(playerState, target, &horizontalDistance, &speedTowardsTarget))
-    {
-        return false;
-    }
-    float horizontalSpeed = hypotf(playerState->velocity[0], playerState->velocity[1]);
-    float accelerationTowardsTarget = 0;
-    if (acceleration > 0 && horizontalSpeed > 0)
-    {
-        accelerationTowardsTarget = acceleration * speedTowardsTarget / horizontalSpeed;
-    }
-    float secondsToArrival = horizontalDistance / speedTowardsTarget;
-    if (accelerationTowardsTarget > 0)
-    {
-        float arrivalSpeed = sqrtf(speedTowardsTarget * speedTowardsTarget +
-                                  2 * accelerationTowardsTarget * horizontalDistance);
-        // This form avoids cancellation when the acceleration is very small.
-        secondsToArrival = 2 * horizontalDistance / (arrivalSpeed + speedTowardsTarget);
-    }
-    *height = heightAfter(playerState, secondsToArrival, effectiveGravity);
-    return true;
-}
-
-extern "C" bool opencj_autoFpsArrivesHighEnoughAt250(const playerState_t *playerState,
-                                                     const float *target,
-                                                     float acceleration)
-{
-    float height;
-    return arrivalHeight(playerState, target, acceleration, EFFECTIVE_GRAVITY_AT_250, &height) &&
-           height >= target[2] + ARRIVAL_MARGIN_UNITS;
-}
-
-static bool candidateNeedsHeight(const playerState_t *playerState, const float *target,
-                                  float candidateAcceleration, float accelerationAt333)
-{
-    float candidateHeight;
-    float heightAt333;
-    if (!arrivalHeight(playerState, target, candidateAcceleration,
-                       EFFECTIVE_GRAVITY_AT_250, &candidateHeight) ||
-        !arrivalHeight(playerState, target, accelerationAt333,
-                       EFFECTIVE_GRAVITY_AT_333, &heightAt333))
-    {
-        return false;
-    }
-    if (candidateHeight >= target[2] + ARRIVAL_MARGIN_UNITS)
-    {
-        return false;
-    }
-    if (heightAt333 >= target[2] + ARRIVAL_MARGIN_UNITS)
-    {
-        return true;
-    }
-
-    // Early after a bounce the straight arrival estimate can miss the later speed
-    // gain. Retain the necessary-height test, without adding a 48-unit margin:
-    // a candidate whose peak already clears the target does not need this rescue.
-    float verticalSpeed = playerState->velocity[2];
-    if (verticalSpeed <= 0)
-    {
-        return false;
-    }
-    float peakAt333 = playerState->origin[2] +
-                      verticalSpeed * verticalSpeed / (2 * EFFECTIVE_GRAVITY_AT_333);
-    return peakHeightAt250(playerState) < target[2] && peakAt333 >= target[2];
-}
-
-extern "C" bool opencj_autoFpsNeedsHeight(const playerState_t *playerState, const float *target)
-{
-    return candidateNeedsHeight(playerState, target, 0, 0);
 }
 
 // True when a command ended rising, with at least UPWARD_GAIN_MIN_SPEED more
@@ -846,117 +538,10 @@ static void rememberMovement(AutoFpsController &controller, const playerState_t 
 {
     controller.hasMovementHistory = true;
     controller.lastCommandTime = playerState->commandTime;
-    controller.wasGrounded = playerState->groundEntityNum != GROUND_ENTITY_NONE;
-    controller.lastJumpTime = playerState->jumpTime;
     controller.lastYawRadians = playerState->viewangles[1] * float(M_PI / 180.0);
     controller.lastForwardMove = movementCommand->forwardmove;
     controller.lastRightMove = movementCommand->rightmove;
     controller.lastVerticalSpeed = playerState->velocity[2];
-}
-
-// Observe the opening separately from noisy steering-history resets. Enabling
-// control during a jump recovers its current arc from engine jump metadata,
-// without a time-since-takeoff window. Walking off a ledge has no jump flag.
-static void observeOpeningPhase(AutoFpsController &controller, const playerState_t *playerState,
-                                  const usercmd_t *movementCommand, bool viewSteers)
-{
-    AutoFpsOpeningPhase &opening = controller.opening;
-    bool hasJumpArc = (playerState->pm_flags & PM_FLAG_JUMPING) &&
-                      playerState->jumpTime <= playerState->commandTime;
-    bool observedTakeoff = controller.hasMovementHistory && controller.wasGrounded &&
-                           playerState->jumpTime != controller.lastJumpTime &&
-                           playerState->jumpTime >= controller.lastCommandTime;
-    float yawRadians = playerState->viewangles[1] * float(M_PI / 180.0);
-    int forwardDirection = CJ_InputSign(movementCommand->forwardmove);
-    int rightDirection = CJ_InputSign(movementCommand->rightmove);
-    if (hasJumpArc && (observedTakeoff || !controller.hasMovementHistory))
-    {
-        memset(&opening, 0, sizeof(opening));
-        opening.active = true;
-        opening.takeoffTime = playerState->jumpTime;
-        opening.forwardDirection = forwardDirection;
-        opening.rightDirection = rightDirection;
-        opening.turnExtremeYawRadians = yawRadians;
-        return;
-    }
-    if (!opening.active)
-    {
-        return;
-    }
-
-    bool oppositeKeys = opening.forwardDirection * forwardDirection < 0 ||
-                        opening.rightDirection * rightDirection < 0;
-    bool upwardGain = controller.hasMovementHistory && !controller.wasGrounded &&
-                      opencj_autoFpsIsUpwardGain(controller.lastVerticalSpeed,
-                                                playerState->velocity[2]);
-    if (oppositeKeys || upwardGain || playerState->jumpTime != opening.takeoffTime)
-    {
-        opening.active = false;
-        return;
-    }
-    // A neutral release and re-press keeps the last direction. Input magnitude
-    // changes (for example 127 to 126) do not start a new strafe.
-    if (forwardDirection)
-    {
-        opening.forwardDirection = forwardDirection;
-    }
-    if (rightDirection)
-    {
-        opening.rightDirection = rightDirection;
-    }
-    if (!viewSteers)
-    {
-        // Autostrafe turns this view; measure mouse reversals from where it
-        // leaves the view, not across its turn.
-        opening.turnDirection = 0;
-        opening.turnExtremeYawRadians = yawRadians;
-        return;
-    }
-    float turnFromExtreme = remainderf(yawRadians - opening.turnExtremeYawRadians,
-                                       float(2 * M_PI));
-    if (!isfinite(turnFromExtreme))
-    {
-        return;
-    }
-    if (!opening.turnDirection)
-    {
-        if (fabsf(turnFromExtreme) >= OPENING_TURN_REVERSAL_RADIANS)
-        {
-            opening.turnDirection = turnFromExtreme > 0 ? 1 : -1;
-            opening.turnExtremeYawRadians = yawRadians;
-        }
-    }
-    else if (turnFromExtreme * opening.turnDirection >= 0)
-    {
-        opening.turnExtremeYawRadians = yawRadians;
-    }
-    else if (fabsf(turnFromExtreme) >= OPENING_TURN_REVERSAL_RADIANS)
-    {
-        opening.active = false;
-    }
-}
-
-// End the opening when upward motion will have ended at delivery. The caller
-// predicts vertical speed using current gravity, observed frame duration and
-// engine rounding; elapsed time since takeoff does not decide the transition.
-// Apply explicit height exceptions afterwards without rearming this phase.
-static int constrainOpeningChoice(AutoFpsOpeningPhase &opening, const SpeedComparison &comparison,
-                                    int frameRate, float verticalSpeedAtDelivery)
-{
-    if (!opening.active)
-    {
-        return frameRate;
-    }
-    if (frameRate != AUTO_FPS_333 || verticalSpeedAtDelivery <= 0)
-    {
-        opening.blocked333 = true;
-    }
-    if (opening.blocked333 && frameRate == AUTO_FPS_333)
-    {
-        return comparedSpeed(comparison, AUTO_FPS_125) > comparedSpeed(comparison, AUTO_FPS_250) + MIN_SPEED_ADVANTAGE ?
-               AUTO_FPS_125 : AUTO_FPS_250;
-    }
-    return frameRate;
 }
 
 // Returns true for a new phase, where old turn prediction and 333 confirmation
@@ -972,15 +557,8 @@ static bool updateMovementHistory(AutoFpsController &controller, const playerSta
     if (!hadHistory || discontinuousTime)
     {
         bool freshPushRise = !hadHistory && controller.inPushRise;
-        AutoFpsOpeningPhase opening = controller.opening;
-        bool preserveOpening = !hadHistory ||
-                               (elapsedMs > 0 && playerState->jumpTime == opening.takeoffTime);
         opencj_autoFpsResetController(&controller);
         controller.inPushRise = freshPushRise;
-        if (preserveOpening)
-        {
-            controller.opening = opening;
-        }
         controller.observedFrameRate = AUTO_FPS_333;
         rememberMovement(controller, playerState, movementCommand);
         return true;
@@ -1122,7 +700,7 @@ static int stableSpeedChoice(AutoFpsController &controller, const SpeedCompariso
     {
         best = AUTO_FPS_333;
     }
-    double advantage = comparedSpeed(comparison, best) - comparedSpeed(comparison, incumbent);
+    double advantage = horizonSpeed(comparison, best) - horizonSpeed(comparison, incumbent);
     // During a braking turn, stronger steering is a benefit even though scalar
     // speed drops. Ordinary weak speed gains still need their usual confirmation.
     if (best == AUTO_FPS_333 && comparison.speedAt333 < comparison.initialSpeed)
@@ -1158,69 +736,39 @@ static int stableSpeedChoice(AutoFpsController &controller, const SpeedCompariso
     return incumbent;
 }
 
-static bool targetAlreadyCleared(const playerState_t *playerState, const float *target)
+// The rise after an RPG push stays at 333 for height until the peak is closer
+// than the switch lead (ping, at most MAX_SWITCH_LEAD_MS). An ordinary bounce
+// adds no hold.
+static int applyPushRise(AutoFpsController &controller, const playerState_t *observed,
+                         int speedChoice, int switchLeadMs)
 {
-    float distance = hypotf(target[0] - playerState->origin[0], target[1] - playerState->origin[1]);
-    return distance < TARGET_REACHED_DISTANCE_UNITS &&
-           playerState->origin[2] >= target[2] + ARRIVAL_MARGIN_UNITS;
-}
-
-// Apply height to the selected candidate, including its own speed gain. No-target
-// RPG rises retain their existing peak protection; an ordinary bounce adds none.
-static int applyHeightRequirement(AutoFpsController &controller, const playerState_t *observed,
-                                  const playerState_t *predicted, const SpeedComparison &comparison,
-                                  int speedChoice, int switchLeadMs, const float *target)
-{
-    int lowerCandidate = speedChoice;
-    if (lowerCandidate == AUTO_FPS_333)
+    if (!controller.inPushRise)
     {
-        lowerCandidate = AUTO_FPS_250;
-        if (comparedSpeed(comparison, AUTO_FPS_125) > comparedSpeed(comparison, AUTO_FPS_250) + MIN_SPEED_ADVANTAGE)
-        {
-            lowerCandidate = AUTO_FPS_125;
-        }
+        return speedChoice;
     }
-    float candidateAcceleration = horizontalAcceleration(predicted, comparison, lowerCandidate);
-    bool heightEnough = target &&
-        (targetAlreadyCleared(predicted, target) ||
-         opencj_autoFpsArrivesHighEnoughAt250(predicted, target, candidateAcceleration));
-    if (heightEnough)
+    int peakLeadMs = switchLeadMs;
+    if (peakLeadMs < 0)
     {
-        controller.inPushRise = false;
+        peakLeadMs = 0;
     }
-    if (controller.inPushRise)
+    if (peakLeadMs > MAX_SWITCH_LEAD_MS)
     {
-        int peakLeadMs = switchLeadMs;
-        if (peakLeadMs < 0)
-        {
-            peakLeadMs = 0;
-        }
-        if (peakLeadMs > MAX_SWITCH_LEAD_MS)
-        {
-            peakLeadMs = MAX_SWITCH_LEAD_MS;
-        }
-        float verticalSpeed = observed->velocity[2];
-        float timeUntilPeakMs = verticalSpeed / EFFECTIVE_GRAVITY_AT_333 * 1000.0f;
-        if (verticalSpeed > 0 && timeUntilPeakMs > peakLeadMs)
-        {
-            return AUTO_FPS_333;
-        }
-        controller.inPushRise = false;
+        peakLeadMs = MAX_SWITCH_LEAD_MS;
     }
-    if (target && !heightEnough && speedChoice != AUTO_FPS_333 &&
-        candidateNeedsHeight(predicted, target, candidateAcceleration,
-                             horizontalAcceleration(predicted, comparison, AUTO_FPS_333)))
+    float verticalSpeed = observed->velocity[2];
+    float timeUntilPeakMs = verticalSpeed / EFFECTIVE_GRAVITY_AT_333 * 1000.0f;
+    if (verticalSpeed > 0 && timeUntilPeakMs > peakLeadMs)
     {
         return AUTO_FPS_333;
     }
+    controller.inPushRise = false;
     return speedChoice;
 }
 
 extern "C" int opencj_autoFpsUpdateController(AutoFpsController *controller,
                                               const playerState_t *playerState,
                                               const usercmd_t *movementCommand,
-                                              int switchLeadMs, const float *target,
-                                              AutoFpsSteering steering)
+                                              int switchLeadMs, AutoFpsSteering steering)
 {
     if (playerState->groundEntityNum != GROUND_ENTITY_NONE)
     {
@@ -1235,7 +783,6 @@ extern "C" int opencj_autoFpsUpdateController(AutoFpsController *controller,
         steering == AUTO_FPS_STEERING_AUTOSTRAFE &&
         opencj_autoStrafeSide(movementCommand->forwardmove, movementCommand->rightmove) !=
             AUTOSTRAFE_NONE;
-    observeOpeningPhase(*controller, playerState, movementCommand, !autoStrafeSteers);
     bool changedPhase = updateMovementHistory(*controller, playerState, movementCommand,
                                               !autoStrafeSteers);
     playerState_t predicted = predictAtDelivery(*controller, playerState, movementCommand,
@@ -1247,12 +794,9 @@ extern "C" int opencj_autoFpsUpdateController(AutoFpsController *controller,
         measuredTurnRate = &turnRate;
     }
     SpeedComparison comparison = compareFrameRates(&predicted, movementCommand, steering,
-                                                   measuredTurnRate, target);
+                                                   measuredTurnRate);
     int frameRate = stableSpeedChoice(*controller, comparison, playerState->commandTime, changedPhase);
-    frameRate = constrainOpeningChoice(controller->opening, comparison, frameRate,
-                                       predicted.velocity[2]);
-    frameRate = applyHeightRequirement(*controller, playerState, &predicted, comparison,
-                                       frameRate, switchLeadMs, target);
+    frameRate = applyPushRise(*controller, playerState, frameRate, switchLeadMs);
     if (frameRate == AUTO_FPS_333)
     {
         controller->pending333 = false;
@@ -1289,11 +833,6 @@ extern "C" void opencj_autoFpsObserve(const playerState_t *playerState,
     }
 
     observeAutoFpsGain(state, playerState, hadPreviousEnd, previousEndVerticalSpeed);
-    const float *target = NULL;
-    if (state.hasTarget)
-    {
-        target = state.target;
-    }
     AutoFpsSteering steering = AUTO_FPS_STEERING_VIEW;
     if (opencj_autoStrafeIsEnabled(playerState->clientNum))
     {
@@ -1301,7 +840,7 @@ extern "C" void opencj_autoFpsObserve(const playerState_t *playerState,
     }
     const int frameRate = opencj_autoFpsUpdateController(
         &state.controller, playerState, movementCommand,
-        clientSwitchLeadMs(playerState->clientNum), target, steering);
+        clientSwitchLeadMs(playerState->clientNum), steering);
     if (frameRate == state.sentFrameRate)
     {
         return;
@@ -1357,38 +896,6 @@ extern "C" void Gsc_AutoFps_SetEnabled(int clientNum)
     state.hasPreviousEnd = false;
     state.hasRPGFired = false;
     state.hasUnexplainedGain = false;
-    stackPushBool(qtrue);
-}
-
-extern "C" void Gsc_AutoFps_SetTarget(int clientNum)
-{
-    float target[3] = {0, 0, 0};
-    if (!stackGetParams("fff", &target[0], &target[1], &target[2]))
-    {
-        stackError("setAutoFPSTarget(x, y, z) argument is undefined or has a wrong type");
-        stackPushUndefined();
-        return;
-    }
-    bool isFinite = isfinite(target[0]) && isfinite(target[1]) && isfinite(target[2]);
-    if (!isValidClientNum(clientNum) || !isFinite)
-    {
-        stackPushBool(qfalse);
-        return;
-    }
-    AutoFpsClient &state = autoFpsClients[clientNum];
-    state.hasTarget = true;
-    memcpy(state.target, target, sizeof(state.target));
-    stackPushBool(qtrue);
-}
-
-extern "C" void Gsc_AutoFps_ClearTarget(int clientNum)
-{
-    if (!isValidClientNum(clientNum))
-    {
-        stackPushBool(qfalse);
-        return;
-    }
-    autoFpsClients[clientNum].hasTarget = false;
     stackPushBool(qtrue);
 }
 

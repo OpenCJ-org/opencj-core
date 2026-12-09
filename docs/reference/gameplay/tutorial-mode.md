@@ -74,49 +74,23 @@ load a tutorial run back, because the server changes the FPS on purpose.
 
 Implemented in `server-ext/opencj_autofps.cpp`:
 
-- On the ground: 333. An ordinary jump may leave 333 as soon as the movement
-  comparison favors 250 or 125. Otherwise, the opening phase ends at the arc's
-  predicted apex: vertical speed at delivery is zero or downward. Prediction
-  uses the current vertical speed, gravity, observed frame duration and per-frame
-  rounding, advancing through up to 100 ms of ping. No elapsed-time cutoff or
-  fixed fraction of the rise decides the switch. Different jump impulses and
-  gravity therefore produce different switching times.
-- After that opening releases 333, it compares only 250 and 125 for the rest of
-  the same strafe. This is a tutorial assistance policy: horizontal acceleration
-  alone can still favor 333 after the apex. Enabling control during a jump uses
-  its existing arc, including an arc already falling, without starting a new hold.
+- On the ground: 333.
 - In the air, compare 333, 250 and 125 over 48 ms using the engine's acceleration
-  and per-axis velocity rounding. After 24 ms of continuous input history, all
-  candidates use the same predicted mouse turn, measured from recent yaw changes.
-  Before that history is available, the comparison keeps the current strafe
-  angle relative to velocity. A stationary mouse is distinguished from a mouse
-  following the turning velocity. Near-ties use a 0.5 units/s advantage threshold;
-  without movement keys the choice is 250.
-- With a next checkpoint more than 32 units away that free flight could reach
-  (the 333 flight to its height, gaining speed at up to 400 units/s per
-  second, covers the horizontal distance), each candidate's speed is
-  measured toward its nearest point instead of in any direction. A checkpoint
-  only a bounce or another surface reaches leaves the plain speed comparison:
-  before the bounce into `mp_mystic_v3`'s hard route, comparing speed toward
-  it held 333 for 1.2 s, which added speed into the bounce face that the
-  height cap discards and left the bounce with about 420 units/s along the
-  face instead of 550 (engine replay of demo `tutorialmysticv3`, 2026-12-06). While the
-  flight still reaches that point's height, the candidates compare the ground
-  they cover before falling back to it: the speed after 48 ms held for the
-  flight, plus the best candidate's gain kept up for it. 333's weaker gravity
-  lengthens the flight, so it can win where 250 or 125 gains a little more speed
-  in 48 ms, most often early in a long rise. Measured with an engine-exact
-  movement search on the mp_mystic_v3 bounce (2026-12-04): with AutoFPS
-  choosing every rate, the plain 48 ms comparison left 333 at strafe starts and in the rise after the bounce,
-  and the best search missed by 82 units; with this comparison it landed
-  (margin 24; with the search's own rates, 29).
+  and per-axis velocity rounding, and choose the highest horizontal speed. After
+  24 ms of continuous input history, all candidates use the same predicted mouse
+  turn, measured from recent yaw changes. Before that history is available, the
+  comparison keeps the current strafe angle relative to velocity. A stationary
+  mouse is distinguished from a mouse following the turning velocity. Near-ties
+  use a 0.5 units/s advantage threshold, with 250 as the neutral choice; without
+  movement keys the choice is 250. An ordinary jump is no exception: it leaves
+  333 as soon as a lower cap is faster and may return to 333 later in the same
+  strafe.
 - A turn can initially reduce horizontal speed while redirecting movement.
   When all three candidates push along the same world axis, 333 can supply the
   strongest steering. That steering advantage can request 333 during the turn
   instead of waiting for the velocity to cross the axis and gain speed again.
   Holding that angle retains 333 while its same-direction push remains stronger.
-  This does not bypass the ordinary opening restriction or invent a new timer;
-  when the candidates push in different directions, their speed comparison still
+  When the candidates push in different directions, their speed comparison
   decides. Ordinary weak speed gains keep their existing confirmation.
 - Before comparing, advance the observed movement state towards the time the
   FPS request should reach the client, using ping up to 100 ms. This uses the
@@ -128,33 +102,30 @@ Implemented in `server-ext/opencj_autofps.cpp`:
   to 333 within the same strafe requires its advantage to persist for 24 ms,
   unless it exceeds 2 units/s over the comparison horizon. A new key phase,
   sustained reversal of the smoothed mouse turn or bounce starts a new decision
-  phase, so a legitimate new strafe may use 333 immediately. During an ordinary
-  opening, only an opposite movement direction, a bounce or a mouse backturn of
-  at least two degrees ends its lower-cap restriction; small jitter and changing
-  between adjacent movement keys do not. Small opposite mouse samples preserve
-  qualified steering history. A positive command-time gap discards stale steering
-  prediction but preserves the same jump's opening restriction. Landings, control
-  resets and backward command time also reset that restriction.
-- Scripts report the nearest point of the nearest next checkpoint every server
-  frame. Height can override the speed choice when 333 reaches a landing that
-  the selected lower cap would miss. The arrival calculation includes that
-  candidate's own horizontal speed gain. A rising trajectory's peak is used
-  only when its lower-cap peak is actually below the target, rather than
-  requiring an additional 48 units above it. Two units of predicted arrival
-  clearance release height assistance; the old 32-unit clearance is not required.
-  Without a next checkpoint there is no checkpoint-height override. Necessary
-  height takes priority over the ordinary opening restriction.
+  phase, so a legitimate new strafe may use 333 immediately. Small opposite mouse
+  samples preserve qualified steering history. A command-time gap, landing or
+  control reset discards stale steering prediction.
 - During a rise started by an RPG push, 333 protects height until shortly before
-  the peak, or until the next landing has enough clearance. The peak lead uses
-  ping up to 300 ms. A push is an airborne upward gain of at least 50 units/s
-  over one command with an RPG fired within 500 ms before or after it. An
-  ordinary bounce without an RPG does not create this hold. RPG height protection
-  also takes priority over the ordinary opening restriction.
+  the peak. The peak lead uses ping up to 300 ms. A push is an airborne upward
+  gain of at least 50 units/s over one command with an RPG fired within 500 ms
+  before or after it. An ordinary bounce without an RPG does not create this
+  hold.
+
+The choice uses no checkpoint or landing position. Until 2026-12-09 it also
+compared speed toward the next checkpoint and the ground covered before falling
+to its height, forced 333 when a lower cap would arrive below the checkpoint,
+ended an RPG hold once the checkpoint was reachable, and kept an ordinary
+jump's opening strafe off 333 after it had left it. Comparing them in game on
+the development server, players found the version without those inputs
+slightly better; that version is kept on branch
+`claude/autofps-checkpoint-inputs`.
 
 The frame rate affects both horizontal acceleration and height: per-frame
 rounding gives effective gravity of 2000/3 units/s^2 at 333 FPS and 750 at 250
-and 125 FPS. Horizontal gain depends on speed, world heading and wish direction,
-so a particular sequence such as `32-21` is not a universal rule for a jump.
+and 125 FPS. AutoFPS compares horizontal speed only, so 333's longer air time
+is not part of its choice. Horizontal gain depends on speed, world heading and
+wish direction, so a particular sequence such as `32-21` is not a universal
+rule for a jump.
 
 A changed request is sent with an extra snapshot immediately, at most once per
 player per server frame (`opencj_autofps_immediate`, default on). While AutoFPS
@@ -164,10 +135,9 @@ then restored afterwards.
 Limits: this predicts free flight with recent input, not future key changes,
 collision contacts or bounce timing. Before a bounce it does not know where the
 bounce face is, so it compares plain speed there and cannot favour speed along
-the face over speed into it. Checkpoint arrival still approximates a
-straight approach. Prediction is bounded and cannot remove arbitrary network
-jitter or long latency. Synthetic controller and full-engine checks do not prove
-that a real client applies every switch at the intended moment.
+the face over speed into it. Prediction is bounded and cannot remove arbitrary
+network jitter or long latency. Synthetic controller and full-engine checks do
+not prove that a real client applies every switch at the intended moment.
 
 ## Autostrafe
 
@@ -348,12 +318,10 @@ bounce and is corrected by the next snapshot.
 
 ## Route
 
-Tutorial runs follow a route, because the height check aims at the next
-checkpoint. Triggering a checkpoint that would start any% (a skipped
-checkpoint or a route change) does not count: the player is loaded back to
-their last save, or the run starts over when it has no saves. Saving is
-refused (`Cannot save here: tutorial runs follow the route`) while such a load
-is pending or while touching such a checkpoint.
+Tutorial runs may skip checkpoints and change route like any other run: that
+marks the run any%, and it stays a tutorial run. Since AutoFPS no longer uses
+checkpoints (2026-12-09), nothing needs the route; until then a skipped
+checkpoint loaded the player back.
 
 The server sends `com_maxfps` like GSC `setClientDvar`, only when the value
 changes, and waits while 32 or more reliable commands are unacknowledged.
@@ -371,17 +339,15 @@ a clip recording already running stops when a tutorial run is played.
 ## Tests
 
 The `tutorial-mode` catalogue group checks the composed controller on synthetic
-movement states: immediate takeoff switches, heading bands, short and sustained
-returns to 333, new strafes, height clearance, command-clock resets and observed
-frame rates. A synthetic delivery queue checks requested and applied switch
-times. Complete free-flight trajectories check the opening transition against
-the maximum height measured by full `Pmove`, at zero and 50 ms delivery delay.
-Short hops, higher jumps and different gravity settings must follow their own
-apices; a control without takeoff metadata keeps 333 for more than a second.
-Late activation, renewed strafes, bounces and height exceptions are also covered.
-Independent full `Pmove` comparisons cover standard FPS across speed,
-world heading, wish angle and held or turning mouse input. These isolate air
-acceleration; they do not replay a player's jump or test collisions.
+movement states: immediate takeoff switches, heading bands, a long rise that
+keeps the 48 ms speed choice, the RPG rise hold, short and sustained returns to
+333, new strafes, command-clock resets and observed frame rates. A synthetic
+delivery queue checks requested and applied switch times. A complete
+free-flight jump must keep 333 past the apex measured by full `Pmove` while
+speed favors it, like the same flight without takeoff metadata. Independent
+full `Pmove` comparisons cover standard FPS across speed, world heading, wish
+angle and held or turning mouse input. These isolate air acceleration; they do
+not replay a player's jump or test collisions.
 
 The autostrafe suite (`run-tutorial-autofps.py --suite autostrafe`) runs full
 `Pmove` commands: every W+A/W+D command at least matches the best view found by

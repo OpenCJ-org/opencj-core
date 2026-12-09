@@ -1103,10 +1103,7 @@ scoreCheckpointContact()
             break;
         }
         self.checkpointContact = undefined;
-        if (!self acceptCheckpointRoute(checkpoint, nextCheckpoints))
-        {
-            break;
-        }
+        self markAnyPctIfSkipped(checkpoint, nextCheckpoints);
         self recordCheckpointContact(checkpoint);
         break;
     }
@@ -1118,18 +1115,14 @@ scoreCheckpointContact()
     }
 }
 
-// Tutorials reject skipped steps; ordinary runs may continue with any% marked.
-acceptCheckpointRoute(checkpoint, nextCheckpoints)
+// A skipped checkpoint or a route change marks the run any%; every run,
+// tutorial runs included, continues from the touched checkpoint.
+markAnyPctIfSkipped(checkpoint, nextCheckpoints)
 {
     if (self openCJ\anyPct::hasAnyPct() ||
         !self _checkAnyPctTriggered(checkpoint, nextCheckpoints))
     {
-        return true;
-    }
-    if (self openCJ\tutorial::isTutorialRun())
-    {
-        self openCJ\tutorial::onCheckpointSkipped();
-        return false;
+        return;
     }
     routeName = getRouteNameForCheckpoint(checkpoint);
     if (isDefined(self.route) && isDefined(routeName) && routeName != self.route)
@@ -1142,7 +1135,6 @@ acceptCheckpointRoute(checkpoint, nextCheckpoints)
         self iprintlnbold("Checkpoint skipped, any'/. mode enabled");
     }
     self openCJ\anyPct::setAnyPct(true);
-    return true;
 }
 
 // Keep the touched area's position for gameplay, but persist its canonical group's identity.
@@ -1176,45 +1168,6 @@ recordCheckpointContact(checkpoint)
         self _checkpointPassed(checkpoint, timeOffsetMs);
         self openCJ\events\checkpointsChanged::main(true);
     }
-}
-
-// True when the player touches a checkpoint that would skip part of their route
-// (any%). Tutorial runs may not save there, so loading back leaves that spot.
-touchesRouteSkippingCheckpoint()
-{
-    nextCheckpoints = self getCurrentChildCheckpoints();
-    if (!isDefined(nextCheckpoints))
-    {
-        return false;
-    }
-    groundEntity = self getGroundEntity();
-    // Like whileAlive: standing on the current checkpoint never triggers a
-    // coincident checkpoint of another route.
-    if (self touchesCheckpointGroup(self.checkpoints_checkpoint, self isOnGround(), groundEntity))
-    {
-        return false;
-    }
-    for (i = 0; i < level.checkpoints_checkpoints.size; i++)
-    {
-        checkpoint = level.checkpoints_checkpoints[i];
-        if (!isDefined(checkpoint.radius) && !isDefined(checkpoint.area))
-        {
-            continue;
-        }
-        if (self hasPassedCheckpoint(checkpoint) || (self.checkpoints_checkpoint == checkpoint))
-        {
-            continue;
-        }
-        if (!self touchesArea(checkpoint, self isOnGround(), groundEntity))
-        {
-            continue;
-        }
-        if (self _checkAnyPctTriggered(checkpoint, nextCheckpoints))
-        {
-            return true;
-        }
-    }
-    return false;
 }
 
 // Match the actual landing area, including alternatives loaded as separate areas.
