@@ -23,6 +23,7 @@ main()
     checkLostCommitReply(editor);
     checkPublicationLock(editor);
     checkFinalizationRun(editor);
+    checkConfirmedSelectionPublishes(editor);
     // Last: the simulated disconnect ends the test client's waiting threads.
     checkDisconnectDuringPublication(editor);
     printf("PUBLICATION SELFTEST COMPLETE failures=" + level.publicationFailures +
@@ -457,6 +458,21 @@ publishDraft(editor)
     published = editor openCJ\checkpointPublish::publish();
     editor openCJ\checkpointOperation::end();
     return published;
+}
+
+// Confirm keeps the confirmed finish selected, so its geometry stays in the draft.
+// That is not an unapplied edit; a changed selection still is.
+checkConfirmedSelectionPublishes(editor)
+{
+    editor.cpc = routeDraft("confirmed_selection");
+    finishIndex = editor.cpc.rows.size - 1;
+    editor.cpc.selected = finishIndex;
+    editor.cpc.draft = openCJ\checkpointCreation::_decode(editor.cpc.rows[finishIndex]);
+    editor.cpc.draft.points = rectangle(800, 0);
+    check(!publishDraft(editor) && isSubStr(editor.cpc.status, "Confirm your current edit"),
+          "a changed selected checkpoint still blocks finalize");
+    editor.cpc.draft = openCJ\checkpointCreation::_decode(editor.cpc.rows[finishIndex]);
+    check(publishDraft(editor), "finalize succeeds while the confirmed finish stays selected");
 }
 
 // Finalization must leave editor mode before the normal run-creation gate can accept it.

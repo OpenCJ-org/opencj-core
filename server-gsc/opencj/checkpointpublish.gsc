@@ -17,7 +17,9 @@ publish()
         self.cpc.status = "Confirm checkpoints before publishing";
         return false;
     }
-    if (self.cpc.draft.points.size > 0 || self.cpc.draft.alternatives.size > 0)
+    // Confirm keeps the confirmed checkpoint selected, so its geometry stays in the
+    // draft. Only a difference from the confirmed row is an unapplied edit.
+    if (openCJ\checkpointNetwork::pendingEdit(self.cpc))
     {
         self.cpc.status = "Confirm your current edit first (or Undo / New to discard it)";
         return false;

@@ -350,7 +350,8 @@ split(commandArguments)
     {
         return self splitExisting(commandArguments, network);
     }
-    if (self.cpc.rows.size == 0 || self.cpc.draft.points.size || self.cpc.draft.alternatives.size)
+    // A confirmed landing can stay selected; only an unapplied edit blocks the split.
+    if (self.cpc.rows.size == 0 || pendingEdit(self.cpc))
     {
         return self fail("Confirm the last shared landing before splitting.");
     }
