@@ -209,6 +209,11 @@ chooses the FPS, with no setting of its own.
   values back. Every connection runs the restore once, which repairs a game
   closed in the air. The client reports its state in userinfo `opencj_turn`
   (2 turning, 1 not); requests are repeated until the report matches.
+  Opening the client command menu closes a chat line the player is typing,
+  so while the player's chat, console or a menu is open
+  (`isChatOrMenuOpen()`) no command is sent: a landing still stops the turn
+  at once through `cl_yawspeed 0`, the player's own values come back once the
+  chat is closed, and a start waits with the server-turned view meanwhile.
 - Without client turning (a client that never answers five start requests, or
   whose view does not follow the rates for half a second), the server turns
   the view through `delta_angles`: it follows the strafe's smooth turn and

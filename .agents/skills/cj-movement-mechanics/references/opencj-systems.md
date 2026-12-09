@@ -82,7 +82,8 @@ effect. Otherwise it turns the view through `delta_angles`, which reaches the
 client only in 50 ms snapshot steps. Script API: `setAutoStrafeEnabled(bool)`,
 `isAutoStrafeEnabled()`, `setAutoStrafeClientTurn(bool)`; `tutorial.gsc` turns
 autostrafe on and off with auto FPS and off at once in `_setRunMode` for a
-normal run.
+normal run. The console commands go through the client command menu, which
+closes a chat line being typed, so they wait while `isChatOrMenuOpen()`.
 AutoFPS predictions use the same choice (`AUTO_FPS_STEERING_AUTOSTRAFE`).
 Behavior and limits: [tutorial mode reference](../../../../docs/reference/gameplay/tutorial-mode.md#autostrafe).
 

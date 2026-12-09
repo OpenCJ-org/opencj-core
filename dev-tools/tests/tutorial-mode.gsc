@@ -11,6 +11,9 @@
 // cannot observe a chosen FPS or strafe; tutorial-autofps-engine.cpp and
 // tutorial-autostrafe-engine.cpp test the rules themselves. Neither proves that
 // a real game client applies com_maxfps.
+// run-tutorial-mode.py loads test-client-chat.cpp, which gives the test client
+// setTestClientChatOpen(), and gsc_fixture.py routes tutorial.gsc's client
+// commands through recordClientTurnCommand below.
 main()
 {
     if (getCvarInt("opencj_isolated_demo_test") != 1)
@@ -88,6 +91,7 @@ checkAutoFPSOnTestClient()
     checkBounceAssistsFollowRunMode(player);
     checkAssistsMenuResponses(player);
     checkClientTurnRequests(player);
+    checkClientTurnWaitsForChat(player);
 }
 
 // The assist settings live in memory only: a test client has no account.
@@ -246,6 +250,106 @@ checkClientTurnRequests(player)
     check(!player.tutorialClientTurnNative, "without an answer the server keeps turning the view");
     player.tutorialAssisting = false;
     player openCJ\tutorial::setTutorialRun(false);
+}
+
+// Client turning's commands open the client command menu, and opening a script
+// menu closes a chat line the player is typing (it closed on every landing).
+// While the test client reports an open chat, client turning must send nothing;
+// it catches up once the chat is closed.
+checkClientTurnWaitsForChat(player)
+{
+    player openCJ\tutorial::onPlayerConnect();
+    player.fixtureClientTurnCommands = 0;
+    player.tutorialAssisting = true;
+    player openCJ\tutorial::setTutorialRun(true);
+    player setTestClientChatOpen(true);
+    player setOrigin((0, 0, 2000));
+    check(waitForChatState(player, true), "the server sees the test client's open chat");
+    check(!player isOnGround(), "the test client is in the air for the chat checks");
+
+    player openCJ\tutorial::_syncClientTurn();
+    check(!player.tutorialClientTurnPrepared && player.fixtureClientTurnCommands == 0,
+          "nothing is prepared while the chat is open" + clientTurnState(player));
+
+    player setTestClientChatOpen(false);
+    check(waitForChatState(player, false), "the server sees the chat closed again");
+    player openCJ\tutorial::_syncClientTurn();
+    check(player.tutorialClientTurnPrepared && player.fixtureClientTurnCommands == 1,
+          "with the chat closed the client's commands are prepared" + clientTurnState(player));
+
+    player setTestClientChatOpen(true);
+    player setOrigin((0, 0, 2000));
+    check(waitForChatState(player, true), "the server sees the chat open again");
+    check(!player isOnGround(), "the test client is in the air with the chat open");
+    for (i = 0; i < 3; i++)
+    {
+        // Skip the wait between retries.
+        player.tutorialClientTurnRequestTime = -1000000;
+        player openCJ\tutorial::_syncClientTurn();
+    }
+    check(player.fixtureClientTurnCommands == 1 && player.tutorialClientTurnUnansweredStarts == 0,
+          "no start request is sent in the air while the chat is open" + clientTurnState(player));
+
+    // A landing: the turn must stop at once even while the player types.
+    player.tutorialClientTurnNative = true;
+    player.tutorialAssisting = false;
+    player openCJ\tutorial::setTutorialRun(false);
+    player openCJ\tutorial::_syncClientTurn();
+    check(!player.tutorialClientTurnNative && player.fixtureClientTurnCommands == 1,
+          "a stop while the chat is open ends the turn without the command menu" +
+          clientTurnState(player));
+
+    player.tutorialAssisting = true;
+    player openCJ\tutorial::setTutorialRun(true);
+    player setTestClientChatOpen(false);
+    player setOrigin((0, 0, 2000));
+    check(waitForChatState(player, false), "the server sees the chat closed for the start");
+    check(!player isOnGround(), "the test client is in the air for the start");
+    player.tutorialClientTurnRequestTime = -1000000;
+    player openCJ\tutorial::_syncClientTurn();
+    check(player.fixtureClientTurnCommands == 2 && player.tutorialClientTurnUnansweredStarts == 1,
+          "once the chat is closed the start request is sent" + clientTurnState(player));
+
+    player.tutorialAssisting = false;
+    player openCJ\tutorial::setTutorialRun(false);
+}
+
+// The values the chat checks look at, for their failure messages.
+clientTurnState(player)
+{
+    return " (prepared " + player.tutorialClientTurnPrepared +
+        ", commands " + player.fixtureClientTurnCommands +
+        ", unanswered starts " + player.tutorialClientTurnUnansweredStarts +
+        ", native turn " + player.tutorialClientTurnNative + ")";
+}
+
+// The server learns the chat state from the test client's next movement
+// command. The isolated server can run late after loading and then catch up
+// several frames at once without one, so wait for the state itself, bounded.
+waitForChatState(player, chatOpen)
+{
+    maxPolls = 40;
+    for (poll = 0; poll < maxPolls; poll++)
+    {
+        if (player isChatOrMenuOpen() == chatOpen)
+        {
+            return true;
+        }
+        wait 0.05;
+    }
+    return false;
+}
+
+// gsc_fixture.py routes tutorial.gsc's execClientCmd calls here: count them and
+// still send them, so the test client gets the real client command menu.
+recordClientTurnCommand(command)
+{
+    if (!isDefined(self.fixtureClientTurnCommands))
+    {
+        self.fixtureClientTurnCommands = 0;
+    }
+    self.fixtureClientTurnCommands++;
+    self openCJ\util::execClientCmd(command);
 }
 
 // Tutorial runs push harder when the RPG fires (64 units/s stock, 85 in tutorial

@@ -117,6 +117,13 @@ Server to client:
   it stores the command in `openCJ_clientcmd`, opens the precached
   `opencj_clientcmd` menu whose `onOpen` runs `exec "vstr openCJ_clientcmd"`
   and closes itself. Never build such commands from unvalidated input.
+- Opening any script menu (`openMenu`, so also `execClientCmd`) closes the
+  chat line a player is typing: the stock client replaces its key input mode
+  when a script menu opens. Do not send them from automatic triggers (jumps,
+  landings, timers) while `self isChatOrMenuOpen()` is true; that native
+  reads the movement-command bit the client sets while chat, the console or
+  a menu has its keyboard. Dvars (`setClientCvar`) and HUD text do not close
+  chat.
 
 Client to server:
 
