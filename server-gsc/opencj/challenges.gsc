@@ -23,6 +23,7 @@ definitions()
     add("blue2.inter", 2, "mp_blue2", "Intermediate");
     add("mystic_v3.inter", 2, "mp_mystic_v3", "Intermediate");
     add("galaxy.inter", 2, "mp_galaxy", "Intermediate");
+    add("qube_v3.easy", 2, "mp_qube_v3", "Easy");
     add("to_the_moon.advanced", 3, "mp_to_the_moon", "Advanced");
     add("blue2.hard", 3, "mp_blue2", "Hard");
     add("palm.hard", 3, "mp_palm", "Hard");
@@ -33,6 +34,7 @@ definitions()
     add("shade.advanced", 4, "mp_shade", "Advanced");
     add("dark.hard", 4, "mp_dark", "Hard");
     add("dark_v2.hard", 4, "mp_dark_v2", "Hard");
+    add("qube_v3.inter", 4, "mp_qube_v3", "Intermediate");
     add("mystic_v2.hard", 5, "mp_mystic_v2", "Hard");
     add("palm_v2.hard", 5, "mp_palm_v2", "Hard");
     add("qube_v2.hard", 5, "mp_qube_v2", "Hard");
@@ -58,6 +60,7 @@ definitions()
     add("void_v2.advanced", 9, "mp_void_v2", "Advanced");
     add("edge_v2.brutal", 9, "mp_edge_v2", "Brutal");
     add("12.advanced", 9, "mp_12", "Advanced");
+    add("qube_v3.hard", 9, "mp_qube_v3", "Hard");
     challenge = add("dark_final.hard.timed", 10, "mp_dark_final", "Hard");
     challenge.maxTime = millisecondsPerHour;
     challenge = add("restyled_v3.hard.timed", 10, "mp_restyled_v3", "Hard");
