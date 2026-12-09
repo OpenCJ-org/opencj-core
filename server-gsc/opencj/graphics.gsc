@@ -126,6 +126,7 @@ onPlayerConnected()
 _onSettingFOV(newVal)
 {
     self setClientCvar("opencj_gfx_fov", newVal);
+    self openCJ\huds\hudFpsWheel::onFieldOfViewChanged(newVal);
     if(newVal > 80)
     {
         self setClientCvar("cg_fovscale", (newVal / 80));

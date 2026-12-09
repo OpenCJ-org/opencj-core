@@ -355,6 +355,180 @@
         }
     }
 
+    // FPS wheel strip (huds/hudfpswheel.gsc). The compass ticker tape scrolls the chosen strip
+    // by the view every frame; compassTickertapeStretch, set from the field of view, is the
+    // span it shows across the screen. compassSize 0.65 scales the drawn size but not the
+    // position: 984.62 x 0.65 = 640 and 15.38 x 0.65 = 10. The line marks the aim; the number
+    // above it is the player's own FPS, in its colour.
+    menuDef
+    {
+        name "OpenCJ FPS wheel"
+        rect 0 0 0 0 HORIZONTAL_ALIGN_CENTER VERTICAL_ALIGN_CENTER
+        fullScreen 0
+        visible when (dvarInt("opencj_fpswheel") && dvarInt("opencj_fpswheel_shown") &&
+            !inkillcam() && !flashbanged() && NO_MENU_EXCEPT_SCOREBOARD && !scoped());
+        itemDef
+        {
+            name "fpsWheelStrip0"
+            rect 0 60 984.62 15.38 HORIZONTAL_ALIGN_FULLSCREEN VERTICAL_ALIGN_CENTER
+            forecolor 1 1 1 1
+            background "ocj_fpsstrip_was"
+            ownerdraw CG_PLAYER_COMPASS_TICKERTAPE_NO_OBJ
+            visible when (dvarInt("opencj_fpswheel_strip") == 0);
+            decoration
+        }
+        itemDef
+        {
+            name "fpsWheelStrip1"
+            rect 0 60 984.62 15.38 HORIZONTAL_ALIGN_FULLSCREEN VERTICAL_ALIGN_CENTER
+            forecolor 1 1 1 1
+            background "ocj_fpsstrip_wds"
+            ownerdraw CG_PLAYER_COMPASS_TICKERTAPE_NO_OBJ
+            visible when (dvarInt("opencj_fpswheel_strip") == 1);
+            decoration
+        }
+        itemDef
+        {
+            name "fpsWheelStrip2"
+            rect 0 60 984.62 15.38 HORIZONTAL_ALIGN_FULLSCREEN VERTICAL_ALIGN_CENTER
+            forecolor 1 1 1 1
+            background "ocj_fpsstrip_a_s"
+            ownerdraw CG_PLAYER_COMPASS_TICKERTAPE_NO_OBJ
+            visible when (dvarInt("opencj_fpswheel_strip") == 2);
+            decoration
+        }
+        itemDef
+        {
+            name "fpsWheelStrip3"
+            rect 0 60 984.62 15.38 HORIZONTAL_ALIGN_FULLSCREEN VERTICAL_ALIGN_CENTER
+            forecolor 1 1 1 1
+            background "ocj_fpsstrip_d_s"
+            ownerdraw CG_PLAYER_COMPASS_TICKERTAPE_NO_OBJ
+            visible when (dvarInt("opencj_fpswheel_strip") == 3);
+            decoration
+        }
+        itemDef
+        {
+            name "fpsWheelStrip4"
+            rect 0 60 984.62 15.38 HORIZONTAL_ALIGN_FULLSCREEN VERTICAL_ALIGN_CENTER
+            forecolor 1 1 1 1
+            background "ocj_fpsstrip_wah"
+            ownerdraw CG_PLAYER_COMPASS_TICKERTAPE_NO_OBJ
+            visible when (dvarInt("opencj_fpswheel_strip") == 4);
+            decoration
+        }
+        itemDef
+        {
+            name "fpsWheelStrip5"
+            rect 0 60 984.62 15.38 HORIZONTAL_ALIGN_FULLSCREEN VERTICAL_ALIGN_CENTER
+            forecolor 1 1 1 1
+            background "ocj_fpsstrip_wdh"
+            ownerdraw CG_PLAYER_COMPASS_TICKERTAPE_NO_OBJ
+            visible when (dvarInt("opencj_fpswheel_strip") == 5);
+            decoration
+        }
+        itemDef
+        {
+            name "fpsWheelStrip6"
+            rect 0 60 984.62 15.38 HORIZONTAL_ALIGN_FULLSCREEN VERTICAL_ALIGN_CENTER
+            forecolor 1 1 1 1
+            background "ocj_fpsstrip_a_h"
+            ownerdraw CG_PLAYER_COMPASS_TICKERTAPE_NO_OBJ
+            visible when (dvarInt("opencj_fpswheel_strip") == 6);
+            decoration
+        }
+        itemDef
+        {
+            name "fpsWheelStrip7"
+            rect 0 60 984.62 15.38 HORIZONTAL_ALIGN_FULLSCREEN VERTICAL_ALIGN_CENTER
+            forecolor 1 1 1 1
+            background "ocj_fpsstrip_d_h"
+            ownerdraw CG_PLAYER_COMPASS_TICKERTAPE_NO_OBJ
+            visible when (dvarInt("opencj_fpswheel_strip") == 7);
+            decoration
+        }
+        itemDef
+        {
+            name "fpsWheelAim"
+            rect -1 58 2 14
+            style WINDOW_STYLE_FILLED
+            backcolor 1 1 1 0.95
+            visible 1
+            decoration
+        }
+        itemDef
+        {
+            name "fpsWheelRate333"
+            rect -40 36 80 18
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("com_maxfps"))
+            textfont UI_FONT_NORMAL
+            textscale 0.3
+            textalign ITEM_ALIGN_MIDDLE_CENTER
+            textstyle ITEM_TEXTSTYLE_SHADOWED
+            forecolor 0.365 0.792 0.647 1
+            visible when (dvarInt("com_maxfps") == 333);
+            decoration
+        }
+        itemDef
+        {
+            name "fpsWheelRate250"
+            rect -40 36 80 18
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("com_maxfps"))
+            textfont UI_FONT_NORMAL
+            textscale 0.3
+            textalign ITEM_ALIGN_MIDDLE_CENTER
+            textstyle ITEM_TEXTSTYLE_SHADOWED
+            forecolor 0.937 0.624 0.153 1
+            visible when (dvarInt("com_maxfps") == 250);
+            decoration
+        }
+        itemDef
+        {
+            name "fpsWheelRate200"
+            rect -40 36 80 18
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("com_maxfps"))
+            textfont UI_FONT_NORMAL
+            textscale 0.3
+            textalign ITEM_ALIGN_MIDDLE_CENTER
+            textstyle ITEM_TEXTSTYLE_SHADOWED
+            forecolor 0.929 0.576 0.694 1
+            visible when (dvarInt("com_maxfps") == 200);
+            decoration
+        }
+        itemDef
+        {
+            name "fpsWheelRate125"
+            rect -40 36 80 18
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("com_maxfps"))
+            textfont UI_FONT_NORMAL
+            textscale 0.3
+            textalign ITEM_ALIGN_MIDDLE_CENTER
+            textstyle ITEM_TEXTSTYLE_SHADOWED
+            forecolor 0.686 0.663 0.925 1
+            visible when (dvarInt("com_maxfps") == 125);
+            decoration
+        }
+        itemDef
+        {
+            name "fpsWheelRateOther"
+            rect -40 36 80 18
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("com_maxfps"))
+            textfont UI_FONT_NORMAL
+            textscale 0.3
+            textalign ITEM_ALIGN_MIDDLE_CENTER
+            textstyle ITEM_TEXTSTYLE_SHADOWED
+            forecolor 1 1 1 1
+            visible when (dvarInt("com_maxfps") != 333 && dvarInt("com_maxfps") != 250 &&
+                dvarInt("com_maxfps") != 200 && dvarInt("com_maxfps") != 125);
+            decoration
+        }
+    }
+
 	// game messages
 	menuDef
 	{

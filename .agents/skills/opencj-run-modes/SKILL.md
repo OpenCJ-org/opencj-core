@@ -60,6 +60,10 @@ The reference pages are `docs/reference/gameplay/fps-modes.md`,
    other.
 7. **Never renumber** a save flag, demo mode bit or challenge mode bit; they
    are stored and repeated in SQL.
+8. **Display-only helpers are normal play.** A HUD that only shows
+   information (speedometer, FPS wheel, RPG angle) never marks a run: injected
+   visual tools cannot be detected either (agreed 2026-12-09). Anything that
+   changes inputs, FPS or movement is a mode and follows these rules.
 
 ## Workflow for a new mode
 

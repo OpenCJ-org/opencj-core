@@ -58,6 +58,7 @@ main()
     self openCJ\events\eventHandler::onSpawnSpectator();
     self openCJ\huds\hudRunInfo::onSpawnSpectator();
     self openCJ\huds\hudSpeedoMeter::onSpawnSpectator();
+    self openCJ\huds\hudFpsWheel::onSpawnSpectator();
     self openCJ\huds\hudSpectatorList::onSpawnSpectator();
 
     self stopFollowingMe();

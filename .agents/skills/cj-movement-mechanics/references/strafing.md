@@ -209,6 +209,33 @@ how OpenCJ classifies them. Community advice ("125 for straight axis jumps,
 250 when 10-40 degrees off") matches the leaving-an-axis rows at moderate
 speed but misses how strong 333 is mid-turn.
 
+Best rate by view direction (the FPS wheel's model, checked against demos): a
+player holds one view angle and only switches the frame rate, so compare the rates
+at the same strafe, not each at its own best angle. Comparing each rate at its own
+best angle overstates the rates whose best angle the player is not holding.
+Players lead the textbook angle by about 4-9 degrees (measured view lead minus
+`theta* - 45` in demos at 300-800 u/s); at the textbook angle itself the step is
+cut short and gains collapse, so comparisons there are misleading. With the lead
+at textbook + 7 degrees and a 60 ms horizon, the view-space zones barely move with
+speed: one zone map drawn for 350 u/s stays within 0.6 u/s per second of the best
+gain from 250 to 2000 u/s. Against two demos it matched the best rate in 67-89% of
+airborne samples per speed range, losing at most 0.5 u/s per second on average;
+the rest are near-ties. AutoFPS chose the same rate 57-76% of the time: it also
+weighs direction to the next checkpoint, flight time, height and a per-strafe
+policy, which a fixed map cannot show.
+
+The two 250 zones, 250+ and 250- (other CJ tools call them 250 and 251): at 250 FPS each frame adds
+0.76 u/s, and each world axis only changes when its share rounds to a whole step
+(half a unit or more). While the wish direction is more than 48.9 degrees from the
+axis the velocity is leaving, only the axis it is turning towards steps: all new
+speed (250+, the speed-gain zone). Within about 4 degrees of 45 degrees from both
+axes, both step: the new axis gains and the old one loses a unit (250-, the
+transfer zone); speed still rises, less, and the velocity turns faster. Past that
+only the old axis steps and 250 loses speed. The zones depend on the wish
+direction alone, so on view angle and keys, not on speed: for W+A the transfer
+zone is 86.5-92.5 degrees of view yaw in each quarter turn (Dorobot's table:
+86.9-94.5). In runs that allow hax FPS, 200 wins the next 10 degrees (92-102).
+
 ## Strafing along a wall (air wallspeed)
 
 Against an axis-aligned wall the perpendicular step is clipped away, so the

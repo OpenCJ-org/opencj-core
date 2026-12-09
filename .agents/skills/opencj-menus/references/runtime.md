@@ -278,6 +278,32 @@ Placement:
   must not hold focus, OpenCJ maps keys with `execKey`/`execKeyInt` to
   `exec "inputkey <key>"`, handled in GSC (`opencj_commands.menu`).
 
+### HUDs that turn with the view (compass ownerdraws)
+
+Menu expressions cannot read the view angle, so anything that must move with the
+mouse every frame has to be drawn by a compass ownerdraw [client disassembly,
+`_cg_compass.asm` in `cod4x-server/tools/cod4_dasm/src`; used by the FPS wheel
+strip, `huds/hudfpswheel.gsc`]:
+
+- `CG_PLAYER_COMPASS_TICKERTAPE` (145) and `..._NO_OBJ` (146, without objective
+  icons) draw the item's own `background` material as a horizontal strip,
+  scrolled on the client by the view: the centre shows texture position
+  `(north yaw - view yaw) / 360`, so one texture width is 360 degrees and screen
+  right is clockwise. Client dvar `compassTickertapeStretch` (0.01-1, default
+  0.5) is the fraction of 360 degrees across the item. The material must wrap
+  horizontally (IWI without the clamp-U flag).
+- `CG_PLAYER_COMPASS_MAP` turns its picture against the view (correct for a
+  wheel around a fixed pointer) but always draws the level minimap material
+  (configstring 823, set by `setMiniMap` as `"<material> <ulx> <uly> <lrx>
+  <lry>"`), never the item's. A per-player picture is possible by sending that
+  player `SV_GameSendServerCommand("d 823 ...", true)`; the client reloads the
+  minimap at once. It replaces that player's minimap.
+- `CG_PLAYER_COMPASS_PLAYER` (the arrow) rotates its picture with the view,
+  like a needle, so it cannot make a wheel turn past a fixed pointer.
+- Compass ownerdraws scale the item's width and height by `compassSize`
+  (0.65 in OpenCJ) but not its position; divide the size by it.
+- North yaw is configstring 822; `graphics.gsc` sets 90 on every map.
+
 ## Menu stack and lifecycle
 
 - `open` pushes onto the open-menu stack (16 entries; "Too many menus

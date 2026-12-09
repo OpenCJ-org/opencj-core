@@ -146,6 +146,16 @@ allowances: [checkpoint editor](../../../../docs/reference/checkpoints/editor.md
 - `!measure`, `!gap` (`!mg`), `!height` (`!mb`): distances and height goals.
 - `rpgtiming` and `rpgangle` settings: RPG timing relative to a bounce and
   the shot pitch.
+- `fpswheel` setting (HUD settings, default off; called a wheel after other
+  CJ tools, drawn as a strip): in the air a band across the screen shows, per
+  direction, the rate among 333/250/125 (and 200 in runs that allow hax FPS)
+  that gains the most speed with the strafe held at textbook + 7 degrees, for
+  the held keys (W+A, W+D, A alone, D alone). 250 shows as 250+ (orange) and
+  250- (light orange), where 250 also takes speed off the axis the velocity is
+  leaving. The compass ticker tape
+  scrolls it on the client and its span follows the field of view, so sectors sit
+  over their directions, each zone labelled; a centre line marks the aim and the player's own FPS is
+  shown above it in its colour. Display only: runs with it on are normal runs.
 - Demo playback can convert keys between Fullbeat, Halfbeat and Invert for
   viewing only ([demo viewing](../../../../docs/reference/demos/viewing.md)).
 

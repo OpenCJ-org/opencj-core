@@ -49,6 +49,7 @@ main(isOnGround, time, origin)
     // Callbacks for events start here
     self openCJ\huds\hudFpsHistory::onOnGround(isOnGround);
     self openCJ\measurements::onOnGround(isOnGround);
+    self openCJ\huds\hudFpsWheel::onOnGround(isOnGround);
 }
 
 getLastGroundEnterTime()

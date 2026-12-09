@@ -18,6 +18,7 @@ main()
     openCJ\settings::addSettingBool("rpgtiming", false, "", ::changed);
     openCJ\settings::addSettingBool("rpgangle", false, "", ::changed);
     openCJ\settings::addSettingBool("smallcrosshair", false, "", ::changed);
+    openCJ\settings::addSettingBool("fpswheel", false, "", ::changed);
     openCJ\settings::addSettingInt("notify_checkpoint", 0, 3, 1, "", ::changed);
     openCJ\settings::addSettingInt("notify_save", 0, 3, 1, "", ::changed);
     openCJ\settings::addSettingInt("notify_load", 0, 3, 1, "", ::changed);

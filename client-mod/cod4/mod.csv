@@ -35,6 +35,14 @@ material,opencj_checkpoint_purple_obj
 material,opencj_checkpoint_red_obj
 material,opencj_checkpoint_yellow_obj
 material,opencj_minimapbg
+material,ocj_fpsstrip_was
+material,ocj_fpsstrip_wds
+material,ocj_fpsstrip_a_s
+material,ocj_fpsstrip_d_s
+material,ocj_fpsstrip_wah
+material,ocj_fpsstrip_wdh
+material,ocj_fpsstrip_a_h
+material,ocj_fpsstrip_d_h
 material,opencj_icon_ele
 material,opencj_icon_anypct
 material,opencj_icon_tas
