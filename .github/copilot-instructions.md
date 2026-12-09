@@ -27,6 +27,11 @@ Read [development setup](../docs/setup/development.md) and the
 Keep related core changes reviewable together. Engine edits require a separate
 engine commit and an explicit core gitlink update.
 
+Do each feature or fix on its own branch, not directly on main. Ask the
+maintainer before merging it. The merge adds one commit to main with a concise
+message; when the branch also made separate small tweaks, list them as short
+parts of that message. Squash work-in-progress commits before merging.
+
 Preserve existing uncommitted work, untracked files and stashes. Do not apply a
 stash as a side effect of setup or cleanup. Do not initialize optional nested
 engine submodules recursively.
