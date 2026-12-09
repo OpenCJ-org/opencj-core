@@ -534,6 +534,22 @@ server state are not run again, and that repeated restarts are combined. It
 observes requested client values, not what the client then shows, and it does
 not send network packets. An engine without the callback fails the fixture.
 
+### Chat that looks like a command
+
+`run-chat-commands.py` builds `chat-commands-engine.cpp` as a plugin and loads it
+into an isolated server with two synthetic clients. On request from the fixture
+script, the plugin hands a `say` or `say_team` line to the engine's client command
+handler as the game client's chat field sends it (the text as one quoted argument
+behind a chat marker character), outside the game frame. Both verbs are checked:
+unknown, misspelled and `!`, `$`, `.` or `/` prefixed command words, an unknown
+`!vote` action and too many words reach no player, are not stored for other
+servers and are not passed to Discord, and the sender gets "Command not found" or
+the usage privately; a dead player is told that commands are not available.
+Ordinary chat, including `...`, `!!!` and `$5`, still reaches the other player.
+What players receive is recorded in the fixture's script copy; no database is
+used, so the relay and Discord are checked at the calls that would send to them.
+It does not send network packets or show what a real client displays.
+
 ### Specular replication across maps
 
 The specular runner accepts a matching engine through --binary and starts its

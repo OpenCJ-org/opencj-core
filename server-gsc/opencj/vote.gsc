@@ -78,6 +78,13 @@ vote(args) // args[0] = map, extend, yes/no
         return;
     }
 
+    voteAction = toLower(args[0]);
+    if(!isVoteAction(voteAction, args.size))
+    {
+        self sendLocalChatMessage(level.commands["vote"].help, true);
+        return;
+    }
+
     cooldownSecondsLeft = int(self.canVoteAt - (getTime() / 1000) + 0.5);
     if(cooldownSecondsLeft > 0 && !self _skipsVoteCooldown())
     {
@@ -91,19 +98,34 @@ vote(args) // args[0] = map, extend, yes/no
         return;
     }
 
-    if(args[0] == "map" && isDefined(args[1]))
+    if(voteAction == "map")
     {
         requestedMapName = toLower(args[1]);
         self thread _doVoteMap(requestedMapName);
     }
-    else if(args[0] == "extend")
+    else if(voteAction == "extend")
     {
         self thread _doVoteExtend();
     }
-    else if(args[0] == "end")
+    else if(voteAction == "end")
     {
         self thread _doVoteEnd();
     }
+}
+
+// True for the words !vote understands: a ballot (yes/no, also without an active
+// vote), or a request for a map, an extension or the end of the map.
+isVoteAction(voteAction, argumentCount)
+{
+    if(isValidBool(voteAction))
+    {
+        return true;
+    }
+    if(voteAction == "map")
+    {
+        return argumentCount == 2;
+    }
+    return voteAction == "extend" || voteAction == "end";
 }
 
 onPlayerLogin()
