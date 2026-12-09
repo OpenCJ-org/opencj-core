@@ -399,6 +399,13 @@ Missing routes, invalid geometry, legacy non-area routes, shared branch/network
 drafts, or failed backups are refused. This version supports standalone CPC
 routes; shared networks need a separate network-aware restore.
 
+## Empty drafts
+
+A draft is kept on the server only once it has a confirmed checkpoint or
+unconfirmed geometry. Opening a route and leaving without building anything
+(`!cpc stop`, opening another route, disconnecting or a map change) leaves no
+draft file behind. Network sections and drafts another draft depends on are kept.
+
 ## Discard a draft
 
 `!cpc discard hard` deletes your current-map Hard draft. If it is open, it is
