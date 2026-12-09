@@ -55,7 +55,7 @@
             close self;
             open opencj_ingame;
         }
-        FIXED_RECT(.015 .025 .03 .98, 42, 40, 556, 406)
+        FIXED_RECT(.015 .025 .03 .98, 42, 40, 556, 426)
         FIXED_RECT(HIGHLIGHT_COLOR, 42, 40, 556, 2)
         FIXED_RECT_TXT(1, "HUD & notifications",
             UI_FONT_NORMAL, ITEM_TEXTSTYLE_NORMAL,
@@ -84,14 +84,21 @@
         }
         , scriptMenuRespondOnDvarIntValue "opencj_hud_edit_speedometer" 0 "speedometer:0";
         scriptMenuRespondOnDvarIntValue "opencj_hud_edit_speedometer" 1 "speedometer:1";
-        , 60, 169, "Show your movement speed.")
+        , 60, 169, "Current speed: green while it rises, red while it holds or drops.")
+        HUD_ROW(maxspeed, "Max speed",
+        {
+            "Off" 0 "On" 1
+        }
+        , scriptMenuRespondOnDvarIntValue "opencj_hud_edit_maxspeed" 0 "maxspeed:0";
+        scriptMenuRespondOnDvarIntValue "opencj_hud_edit_maxspeed" 1 "maxspeed:1";
+        , 60, 194, "Your highest speed since you last spawned, saved or loaded.")
         HUD_ROW(poshud, "Position",
         {
             "Off" 0 "On" 1
         }
         , scriptMenuRespondOnDvarIntValue "opencj_hud_edit_poshud" 0 "poshud:0";
         scriptMenuRespondOnDvarIntValue "opencj_hud_edit_poshud" 1 "poshud:1";
-        , 60, 194, "Show your world coordinates.")
+        , 60, 219, "Show your world coordinates.")
         HUD_ROW(specfps, "Spectator FPS",
         {
             "Off" 0 "Compact" 1 "Detailed" 2
@@ -99,7 +106,7 @@
         , scriptMenuRespondOnDvarIntValue "opencj_hud_edit_specfps" 0 "specfps:0";
         scriptMenuRespondOnDvarIntValue "opencj_hud_edit_specfps" 1 "specfps:1";
         scriptMenuRespondOnDvarIntValue "opencj_hud_edit_specfps" 2 "specfps:2";
-        , 60, 219, "FPS information for the player you are watching.")
+        , 60, 244, "FPS information for the player you are watching.")
         HUD_ROW(speclisthud, "Spectator list",
         {
             "Off" 0 "1" 1 "2" 2 "3" 3 "4" 4 "5" 5
@@ -110,35 +117,35 @@
         scriptMenuRespondOnDvarIntValue "opencj_hud_edit_speclisthud" 3 "speclisthud:3";
         scriptMenuRespondOnDvarIntValue "opencj_hud_edit_speclisthud" 4 "speclisthud:4";
         scriptMenuRespondOnDvarIntValue "opencj_hud_edit_speclisthud" 5 "speclisthud:5";
-        , 60, 244, "Maximum number of spectator names, up to five.")
+        , 60, 269, "Maximum number of spectator names, up to five.")
         HUD_ROW(rpgtiming, "RPG timing",
         {
             "Off" 0 "On" 1
         }
         , scriptMenuRespondOnDvarIntValue "opencj_hud_edit_rpgtiming" 0 "rpgtiming:0";
         scriptMenuRespondOnDvarIntValue "opencj_hud_edit_rpgtiming" 1 "rpgtiming:1";
-        , 60, 269, "Show feedback on RPG shot timing.")
+        , 60, 294, "Show feedback on RPG shot timing.")
         HUD_ROW(rpgangle, "RPG angle",
         {
             "Off" 0 "On" 1
         }
         , scriptMenuRespondOnDvarIntValue "opencj_hud_edit_rpgangle" 0 "rpgangle:0";
         scriptMenuRespondOnDvarIntValue "opencj_hud_edit_rpgangle" 1 "rpgangle:1";
-        , 60, 294, "Show feedback on your RPG firing angle.")
+        , 60, 319, "Show feedback on your RPG firing angle.")
         HUD_ROW(smallcrosshair, "Small crosshair",
         {
             "Off" 0 "On" 1
         }
         , scriptMenuRespondOnDvarIntValue "opencj_hud_edit_smallcrosshair" 0 "smallcrosshair:0";
         scriptMenuRespondOnDvarIntValue "opencj_hud_edit_smallcrosshair" 1 "smallcrosshair:1";
-        , 60, 319, "Use the smaller crosshair.")
+        , 60, 344, "Use the smaller crosshair.")
         HUD_ROW(fpswheel, "FPS wheel",
         {
             "Off" 0 "On" 1
         }
         , scriptMenuRespondOnDvarIntValue "opencj_hud_edit_fpswheel" 0 "fpswheel:0";
         scriptMenuRespondOnDvarIntValue "opencj_hud_edit_fpswheel" 1 "fpswheel:1";
-        , 60, 344, "In the air, a strip shows the best FPS for each direction; match the colour at the line.")
+        , 60, 369, "In the air, a strip shows the best FPS for each direction; match the colour at the line.")
         HUD_ROW(notify_checkpoint, "Checkpoint",
         {
             "Off" 0 "Text" 1 "Flash" 2 "Both" 3
@@ -213,11 +220,11 @@
             visible when (dvarInt("opencj_hud_ready") == 0)
         }
 
-        FIXED_RECT(.10 .23 .26 .65, 60, 377, 520, 1)
-        FIXED_RECT_DVARLEFT_STYLED(opencj_hud_hint, UI_FONT_NORMAL, 0.20, NO_COLOR, LIGHTGREY_COLOR, 60, 382, 520, 20)
+        FIXED_RECT(.10 .23 .26 .65, 60, 397, 520, 1)
+        FIXED_RECT_DVARLEFT_STYLED(opencj_hud_hint, UI_FONT_NORMAL, 0.20, NO_COLOR, LIGHTGREY_COLOR, 60, 402, 520, 20)
         BUTTON_RECT_TXT_ACTION_BG(hud_back, "Back", play "mouse_click";
         close self;
-        open opencj_ingame, .10 .19 .22 .95, WHITE_COLOR, UI_FONT_NORMAL, 0.24, 480, 412, 100, 22)
+        open opencj_ingame, .10 .19 .22 .95, WHITE_COLOR, UI_FONT_NORMAL, 0.24, 480, 432, 100, 22)
     }
 
 }
