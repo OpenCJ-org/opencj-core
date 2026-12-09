@@ -6,7 +6,6 @@ onInit()
     level.saveError_notPlaying = 1;
     level.saveError_airborne = 2;
     level.saveError_loading = 4;
-    level.saveError_tutorialSkip = 5;
 
     // The first three load results match the native save-selection interface.
     level.loadError_none = 0;
@@ -167,14 +166,6 @@ canSaveError()
     {
         return level.saveError_airborne;
     }
-
-    // Tutorial runs must follow the route instead of saving beyond a skipped checkpoint.
-    isTutorialRun = self openCJ\tutorial::isTutorialRun();
-    if(isTutorialRun && (self openCJ\tutorial::isSkipLoadPending() ||
-                         self openCJ\checkpoints::touchesRouteSkippingCheckpoint()))
-    {
-        return level.saveError_tutorialSkip;
-    }
     return level.saveError_none;
 }
 
@@ -187,10 +178,6 @@ printCanSaveError(error)
     else if(error == level.saveError_airborne)
     {
         self iprintln("^1Cannot save in air");
-    }
-    else if(error == level.saveError_tutorialSkip)
-    {
-        self iprintln("^1Cannot save here: tutorial runs follow the route");
     }
 }
 

@@ -3,19 +3,6 @@
 #ifdef COD4
 #include "shared.hpp"
 
-// Ordinary takeoff support ends at the predicted apex, or an earlier speed exit.
-// Its latch belongs to the opening strafe, independently of steering history.
-struct AutoFpsOpeningPhase
-{
-    bool active;
-    bool blocked333;
-    int takeoffTime;
-    int forwardDirection;
-    int rightDirection;
-    int turnDirection;
-    float turnExtremeYawRadians;
-};
-
 // How predictions find the wish direction of a command's movement keys.
 enum AutoFpsSteering
 {
@@ -33,9 +20,6 @@ struct AutoFpsController
     bool inPushRise;
     bool hasMovementHistory;
     int lastCommandTime;
-    bool wasGrounded;
-    int lastJumpTime;
-    AutoFpsOpeningPhase opening;
     float lastYawRadians;
     int lastForwardMove;
     int lastRightMove;
@@ -64,24 +48,18 @@ extern "C"
 
     // Complete production decision, without sending commands. Inputs are the
     // post-movement state and its command; commandTime is the simulated time.
-    // target is NULL when no checkpoint is known. Delivery prediction is capped
-    // at 100 ms. After 24 ms of consistent history, all candidates use the same
-    // observed mouse turn over the 48 ms scoring horizon; otherwise they keep
-    // their strafe angle. Weak same-phase returns to 333 need 24 ms of advantage.
-    // A landing, key change, bounce or discontinuous command clock resets stale
-    // prediction/confirmation. Opening 333 ends when vertical motion predicted
-    // at delivery reaches the apex; jumpTime identifies the arc but sets no
-    // duration. Earlier speed exits stay until opposite keys, a 2-degree turn
-    // reversal, bounce or landing. Positive gaps and mid-jump activation preserve
-    // the arc. RPG rise and necessary target
-    // height remain explicit exceptions. inPushRise is set by the RPG observer.
-    // With autostrafe steering, W+A and W+D predictions use autostrafe's wish
-    // direction and the view's turning is not treated as the player's steering.
+    // Delivery prediction is capped at 100 ms. After 24 ms of consistent history,
+    // all candidates use the same observed mouse turn over the 48 ms scoring
+    // horizon; otherwise they keep their strafe angle. Weak same-phase returns to
+    // 333 need 24 ms of advantage. A landing, key change, bounce or discontinuous
+    // command clock resets stale prediction/confirmation. The rise after an RPG
+    // push stays at 333; inPushRise is set by the RPG observer. With autostrafe
+    // steering, W+A and W+D predictions use autostrafe's wish direction and the
+    // view's turning is not treated as the player's steering.
     int opencj_autoFpsUpdateController(AutoFpsController *controller,
                                       const playerState_t *playerState,
                                       const usercmd_t *movementCommand,
-                                      int switchLeadMs, const float *target,
-                                      AutoFpsSteering steering);
+                                      int switchLeadMs, AutoFpsSteering steering);
 
     // True when a command ended rising, at least 50 units/s faster upward than the
     // previous command ended. Such a gain is a bounce or a push.
@@ -91,32 +69,15 @@ extern "C"
     // to an RPG shot.
     bool opencj_autoFpsIsWithinRPGWindow(int firstTime, int secondTime);
 
-    // True when 333 makes the difference: flying the current way, the airborne
-    // player would reach the target (x, y, z) horizontally below its height at
-    // 250/125 FPS but at or above it at 333; or, climbing, its peak at 250/125
-    // would stay below the target while its peak at 333 reaches it. False when not heading towards it, already over it, or 333 cannot help.
-    bool opencj_autoFpsNeedsHeight(const playerState_t *playerState, const float *target);
-
-    // True when the player, switching to 250/125 now and gaining horizontal speed at
-    // horizontalAcceleration (units/s^2), would reach the target horizontally at
-    // least 2 units above its height. This small clearance covers the free-flight
-    // approximation, rather than requiring extra room above a reachable landing.
-    bool opencj_autoFpsArrivesHighEnoughAt250(const playerState_t *playerState, const float *target,
-                                              float horizontalAcceleration);
-
-    // GSC: self setAutoFPSTarget(x, y, z) / self clearAutoFPSTarget().
-    // The position of the player's next checkpoint, used by opencj_autoFpsNeedsHeight.
-    void Gsc_AutoFps_SetTarget(int clientNum);
-    void Gsc_AutoFps_ClearTarget(int clientNum);
-
     // GSC: self notifyAutoFPSRPGFired(). Reports an RPG shot; an upward gain within
     // 500 ms before or after it is treated as an RPG push (333 for height).
     void Gsc_AutoFps_NotifyRPGFired(int clientNum);
 
-    // The speed and RPG parts of the rule: returns 333, 250 or 125 for this player
-    // state and command, and updates *inPushRise (true from an RPG push until
-    // shortly before the following peak). switchLeadMs moves that switch earlier,
-    // to cover network delay. The height check is opencj_autoFpsNeedsHeight.
+    // The speed and RPG parts of the rule without steering history or delivery
+    // prediction: returns 333, 250 or 125 for this player state and command, and
+    // updates *inPushRise (true from an RPG push until shortly before the
+    // following peak). switchLeadMs moves that switch earlier, to cover network
+    // delay.
     int opencj_autoFpsChooseFrameRate(bool *inPushRise, const playerState_t *playerState,
                                       const usercmd_t *movementCommand, int switchLeadMs);
 

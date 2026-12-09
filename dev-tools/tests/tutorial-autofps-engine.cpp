@@ -160,91 +160,6 @@ static void checkUpwardGainTiming()
           "nearby lower-limit times still link", 1);
 }
 
-static void checkArrivalHeights()
-{
-    // Arrival height at 400 units/s along +x, climbing at 300 from z 1000.
-    // After 340 units (0.85 s): z 984 at 250/125 (gravity 750), z 1014 at 333 (666).
-    // After 200 units (0.5 s): above 1000 either way. After 800 units (2 s): far
-    // below either way, so the FPS cannot make the difference.
-    playerState_t flying = makePlayerState(GROUND_ENTITY_NONE, 300);
-    flying.origin[2] = 1000;
-    flying.velocity[0] = 400;
-    flying.velocity[1] = 0;
-    const float decidingTarget[3] = {340, 0, 1000};
-    const float nearTarget[3] = {200, 0, 1000};
-    const float farTarget[3] = {800, 0, 1000};
-    const float behindTarget[3] = {-340, 0, 1000};
-    const float overheadTarget[3] = {10, 0, 1200};
-    check(opencj_autoFpsNeedsHeight(&flying, decidingTarget),
-          "333 needed when only 333 arrives high enough", 1);
-    check(!opencj_autoFpsNeedsHeight(&flying, nearTarget),
-          "not needed when 250 arrives high enough", 0);
-    check(!opencj_autoFpsNeedsHeight(&flying, farTarget), "not needed when even 333 falls short",
-          0);
-    check(!opencj_autoFpsNeedsHeight(&flying, behindTarget), "a checkpoint behind gives no answer",
-          0);
-    check(!opencj_autoFpsNeedsHeight(&flying, overheadTarget),
-          "a checkpoint already reached gives no answer", 0);
-    // Falling counts too: after 200 units (0.5 s) z 856 at 250/125, z 867 at 333.
-    playerState_t descending = makePlayerState(GROUND_ENTITY_NONE, -100);
-    descending.origin[2] = 1000;
-    descending.velocity[0] = 400;
-    descending.velocity[1] = 0;
-    const float lowerTarget[3] = {200, 0, 860};
-    check(opencj_autoFpsNeedsHeight(&descending, lowerTarget),
-          "falling: 333 hang time reaches a lower checkpoint", 1);
-    playerState_t standingNear = makePlayerState(GROUND_ENTITY_WORLD, 0);
-    check(!opencj_autoFpsNeedsHeight(&standingNear, farTarget),
-          "a standing player never needs height", 0);
-}
-
-static void checkBounceHeight()
-{
-    // Just after the bounce of a recorded no-RPG attempt on mp_futile_fixed
-    // (2026-11-22), 2780 units from the next checkpoint (z -3705). At the current
-    // horizontal speed even 333 would arrive too low, but the player speeds up;
-    // the peak decides: at 250 it is z -3815, below the checkpoint, at 333 z -3608.
-    playerState_t bounced = makePlayerState(GROUND_ENTITY_NONE, 1572);
-    bounced.origin[0] = 11063;
-    bounced.origin[1] = -9814;
-    bounced.origin[2] = -5463;
-    bounced.velocity[0] = 460;
-    bounced.velocity[1] = -573;
-    const float nextCheckpoint[3] = {13158, -11635, -3705};
-    const float unreachableCheckpoint[3] = {13158, -11635, -3500};
-    const float lowCheckpoint[3] = {13158, -11635, -3870};
-    check(opencj_autoFpsNeedsHeight(&bounced, nextCheckpoint),
-          "recorded bounce: 333 when only its peak reaches the checkpoint", 1);
-    check(!opencj_autoFpsNeedsHeight(&bounced, unreachableCheckpoint),
-          "no 333 when even its peak stays below", 0);
-    check(!opencj_autoFpsNeedsHeight(&bounced, lowCheckpoint),
-          "no 333 when the 250 peak clears the landing", 0);
-}
-
-static void checkAcceleratedArrival()
-{
-    // RPG climb of a recorded attempt that landed (mp_futile_fixed, 2026-11-22),
-    // 3.8 s in: z -3999 climbing at 807, 769 units/s towards the landing edge
-    // 1436 units away at z -3706. Gaining 171 units/s^2 at 250 it arrives about
-    // 1.59 s later at z -3663 (43 above), so 333 is no longer needed; without
-    // that gain it would arrive at z -3799, too low.
-    playerState_t rpgClimb = makePlayerState(GROUND_ENTITY_NONE, 807);
-    rpgClimb.origin[0] = 0;
-    rpgClimb.origin[1] = 0;
-    rpgClimb.origin[2] = -3999;
-    rpgClimb.velocity[0] = 769;
-    rpgClimb.velocity[1] = 0;
-    const float landingEdge[3] = {1436, 0, -3706};
-    const float edgeBehind[3] = {-1436, 0, -3706};
-    check(opencj_autoFpsArrivesHighEnoughAt250(&rpgClimb, landingEdge, 171),
-          "RPG climb: 250 with its speed gain reaches the edge", 1);
-    check(!opencj_autoFpsArrivesHighEnoughAt250(&rpgClimb, landingEdge, 0),
-          "RPG climb: without a speed gain 250 is too low", 0);
-    check(!opencj_autoFpsArrivesHighEnoughAt250(&rpgClimb, edgeBehind, 171),
-          "an edge behind gives no answer", 0);
-}
-
-
 // A W+A command points 45 degrees left of the view. Choose the velocity and
 // wish angle independently from the controller; rounded components match Pmove.
 static playerState_t makeStrafeState(float speed, float headingDegrees, float wishOffsetDegrees)
@@ -261,12 +176,11 @@ static playerState_t makeStrafeState(float speed, float headingDegrees, float wi
 }
 
 static int updateController(AutoFpsController &controller, playerState_t &state,
-                            usercmd_t &command, int commandTime, int deliveryLeadMs,
-                            const float *target = NULL)
+                            usercmd_t &command, int commandTime, int deliveryLeadMs)
 {
     state.commandTime = commandTime;
     command.serverTime = commandTime;
-    return opencj_autoFpsUpdateController(&controller, &state, &command, deliveryLeadMs, target,
+    return opencj_autoFpsUpdateController(&controller, &state, &command, deliveryLeadMs,
                                           AUTO_FPS_STEERING_VIEW);
 }
 
@@ -291,50 +205,19 @@ static void checkDirectionalChoices()
     }
 }
 
-// A checkpoint straight ahead along a state's horizontal velocity, distance
-// units away and height units above it.
-static void targetAhead(const playerState_t &state, float distance, float height, float *target)
-{
-    float speed = hypotf(state.velocity[0], state.velocity[1]);
-    target[0] = state.origin[0] + state.velocity[0] / speed * distance;
-    target[1] = state.origin[1] + state.velocity[1] / speed * distance;
-    target[2] = state.origin[2] + height;
-}
-
-static void checkFlightDistanceChoices()
+// A checkpoint is no longer an input: a long rise keeps the 48 ms speed choice.
+// Until 2026-12-09 a checkpoint 1500 units ahead made this rise prefer 333's
+// longer air time.
+static void checkRisingSpeedChoice()
 {
     // 320 u/s at a 62 degree heading, W+A: 250 gains a little more speed than
-    // 333 in 48 ms. Rising at 900 u/s toward a checkpoint 3000 units ahead at
-    // the same height, the flight lasts about 2.4 s, and 333's weaker gravity
-    // covers more ground in it than 250's speed lead.
+    // 333 in 48 ms.
     usercmd_t command = makeMovementCommand(127, -127);
     AutoFpsController controller = {};
     playerState_t rising = makeStrafeState(320, 62, 55);
     rising.velocity[2] = BOUNCE_CLIMB_SPEED;
     int chosen = updateController(controller, rising, command, 1000, 0);
-    check(chosen == 250, "without a checkpoint the 48 ms speed lead of 250 decides", chosen);
-
-    float target[3];
-    targetAhead(rising, 1500, 0, target);
-    controller = AutoFpsController();
-    chosen = updateController(controller, rising, command, 1000, 0, target);
-    check(chosen == 333, "a long flight to the checkpoint's height prefers 333's air time", chosen);
-
-    // 3000 units away the 2.4 s flight cannot get there even strafing at 400
-    // units/s per second: only a bounce or another surface can, and speed
-    // toward the checkpoint is no goal (it fed speed into the bounce face
-    // before the jump into mp_mystic_v3's hard route, demo tutorialmysticv3).
-    targetAhead(rising, 3000, 0, target);
-    controller = AutoFpsController();
-    chosen = updateController(controller, rising, command, 1000, 0, target);
-    check(chosen == 250, "a checkpoint out of reach in free flight leaves the speed choice", chosen);
-
-    // A checkpoint above even 333's peak gives no flight to compare: the
-    // speed lead decides, as before a bounce whose landing is out of reach.
-    targetAhead(rising, 3000, 1000, target);
-    controller = AutoFpsController();
-    chosen = updateController(controller, rising, command, 1000, 0, target);
-    check(chosen == 250, "an unreachable checkpoint height leaves the speed choice", chosen);
+    check(chosen == 250, "a long rise keeps the 48 ms speed lead of 250", chosen);
 }
 
 static void checkImmediateTakeoffExit()
@@ -355,40 +238,25 @@ static void checkImmediateTakeoffExit()
     check(!controller.inPushRise, "ordinary takeoff creates no RPG hold", controller.inPushRise);
 }
 
-static void checkComposedHeightChoices()
+// The rise after an RPG push keeps 333 through the full controller and ends
+// when the peak is within the delivery lead.
+static void checkPushRiseThroughController()
 {
     AutoFpsController controller = {};
     usercmd_t noKeys = makeMovementCommand(0, 0);
     playerState_t state = makePlayerState(GROUND_ENTITY_NONE, 300);
     state.origin[2] = 1000;
-    state.velocity[0] = 400;
-    state.velocity[1] = 0;
-    state.oldVelocity[0] = 400;
-    state.oldVelocity[1] = 0;
-
-    // At 0.5 s the 250 trajectory is z=1056.25: 6.25 units over this
-    // landing. The old 48-unit peak and 32-unit arrival margins held 333.
-    const float reachableLanding[] = {200, 0, 1050};
-    int chosen = updateController(controller, state, noKeys, 1000, 0, reachableLanding);
-    check(chosen == 250, "reachable landing needs no 32-unit clearance", chosen);
-    check(opencj_autoFpsArrivesHighEnoughAt250(&state, reachableLanding, 0),
-          "6.25 units of arrival clearance releases height assistance", 6);
-
-    // At 0.85 s, 250 reaches z=984.06 and 333 reaches z=1014.41.
-    opencj_autoFpsResetController(&controller);
-    const float heightDependentLanding[] = {340, 0, 1000};
-    chosen = updateController(controller, state, noKeys, 1000, 0, heightDependentLanding);
-    check(chosen == 333, "composed decision keeps genuinely required height", chosen);
-
-    opencj_autoFpsResetController(&controller);
-    chosen = updateController(controller, state, noKeys, 1000, 0);
-    check(chosen == 250, "no checkpoint target adds no height hold", chosen);
+    int chosen = updateController(controller, state, noKeys, 1000, 0);
+    check(chosen == 250, "a rise without an RPG push adds no 333 hold", chosen);
 
     opencj_autoFpsResetController(&controller);
     controller.inPushRise = true;
-    chosen = updateController(controller, state, noKeys, 1000, 0, reachableLanding);
-    check(chosen == 250, "reachable landing releases an RPG rise too", chosen);
-    check(!controller.inPushRise, "released RPG height hold stays cleared", controller.inPushRise);
+    chosen = updateController(controller, state, noKeys, 1000, 50);
+    check(chosen == 333 && controller.inPushRise, "an RPG rise keeps 333 before its peak", chosen);
+    state.velocity[2] = 20;
+    chosen = updateController(controller, state, noKeys, 1004, 50);
+    check(chosen == 250 && !controller.inPushRise,
+          "an RPG rise ends when its peak is within the delivery lead", chosen);
 }
 
 static void checkWeak333Return()
@@ -653,7 +521,7 @@ static void checkSameKeyBrakingTurns()
             {
                 collisionFree = stepOraclePlayer(turning, previous, 3, turnedYaw, false,
                                                    rightMove) && collisionFree;
-                chosen = opencj_autoFpsUpdateController(&controller, &turning, &previous, 0, NULL,
+                chosen = opencj_autoFpsUpdateController(&controller, &turning, &previous, 0,
                                                         AUTO_FPS_STEERING_VIEW);
                 kept333 = kept333 && chosen == 333;
             }
@@ -838,9 +706,9 @@ struct OpeningFlightResult
 // Pmove position/velocity update. The prescribed steering follows an explicit
 // wish angle; it never replaces the simulated velocity or copies selector code.
 // This high-speed opening keeps horizontal scoring interested in 333 well past
-// the requested transition. The metadata-free control demonstrates that fact.
+// the apex. Without ordinaryTakeoff the engine's jump flag and time are not set.
 static OpeningFlightResult runOpeningFlight(const OpeningArc &arc, int deliveryMs,
-                                             bool ordinaryTakeoff, int enableAfterMs = 0)
+                                             bool ordinaryTakeoff)
 {
     OpeningFlightResult result = {};
     result.first250RequestMs = -1;
@@ -860,10 +728,7 @@ static OpeningFlightResult runOpeningFlight(const OpeningArc &arc, int deliveryM
     if (ordinaryTakeoff)
     {
         state.groundEntityNum = GROUND_ENTITY_WORLD;
-        if (enableAfterMs == 0)
-        {
-            updateController(result.controller, state, command, state.commandTime, deliveryMs);
-        }
+        updateController(result.controller, state, command, state.commandTime, deliveryMs);
         state.pm_flags |= 0x4000; // PMF_JUMPING, set by the engine's normal jump.
         state.jumpTime = state.commandTime + 3;
         state.jumpOriginZ = state.origin[2];
@@ -908,10 +773,6 @@ static OpeningFlightResult runOpeningFlight(const OpeningArc &arc, int deliveryM
             result.peakHeight = state.origin[2];
             result.peakTimeMs = elapsedMs;
         }
-        if (elapsedMs < enableAfterMs)
-        {
-            continue;
-        }
         int chosen = updateController(result.controller, state, command, state.commandTime, deliveryMs);
         if (chosen == sentCap)
         {
@@ -946,205 +807,24 @@ static OpeningFlightResult runOpeningFlight(const OpeningArc &arc, int deliveryM
     return result;
 }
 
-static void checkOpeningFlightPolicy()
+// Without the opening rule, an ordinary jump keeps 333 past its apex while
+// speed favors it, like the same flight without the engine's jump flag.
+static void checkOrdinaryJumpFollowsSpeed()
 {
-    OpeningFlightResult immediate = runOpeningFlight(NORMAL_OPENING_ARC, 0, true);
-    OpeningFlightResult delayed = runOpeningFlight(NORMAL_OPENING_ARC, 50, true);
-    OpeningFlightResult horizontalOnly = runOpeningFlight(NORMAL_OPENING_ARC, 0, false);
-    OpeningFlightResult delayedEnable = runOpeningFlight(NORMAL_OPENING_ARC, 50, true, 48);
-    Plugin_Printf("TUTORIAL AUTOFPS opening immediate request=%d applied=%d; "
-                 "50 ms request=%d applied=%d; horizontal_only first_lower=%d\n",
-                 immediate.first250RequestMs, immediate.first250AppliedMs,
-                 delayed.first250RequestMs, delayed.first250AppliedMs,
-                 horizontalOnly.firstLowerRequestMs);
-    check(immediate.collisionFree && delayed.collisionFree && horizontalOnly.collisionFree,
-          "opening-flight trajectories retain full Pmove without contact", 1);
-    check(!immediate.queueOverflow && !delayed.queueOverflow && !horizontalOnly.queueOverflow,
-          "opening-flight delivery queues stay bounded", delayed.queueOverflow);
-    check(horizontalOnly.firstLowerRequestMs < 0 || horizontalOnly.firstLowerRequestMs > 1000,
-          "horizontal scoring alone keeps this opening at 333 beyond one second",
-          horizontalOnly.firstLowerRequestMs);
-    check(immediate.first250AppliedMs >= immediate.peakTimeMs - 3 &&
-              immediate.first250AppliedMs <= immediate.peakTimeMs + 8,
-          "ordinary opening applies 250 at the measured arc peak despite continued 333 gain",
-          immediate.first250AppliedMs - immediate.peakTimeMs);
-    check(delayed.first250AppliedMs >= delayed.peakTimeMs - 3 &&
-              delayed.first250AppliedMs <= delayed.peakTimeMs + 8,
-          "50 ms delivery still applies the opening transition at the measured peak",
-          delayed.first250AppliedMs - delayed.peakTimeMs);
-    check(delayed.first250RequestMs <= delayed.peakTimeMs - 40 &&
-              delayed.first250AppliedMs >= delayed.first250RequestMs + 50,
-          "opening transition anticipates delivery to reach the arc peak",
-          delayed.first250RequestMs);
-    check(immediate.returnsTo333 == 0 && delayed.returnsTo333 == 0,
-          "the same opening strafe never returns to 333 after release", delayed.returnsTo333);
-    check(delayedEnable.collisionFree && !delayedEnable.queueOverflow &&
-              abs(delayedEnable.first250AppliedMs - delayedEnable.peakTimeMs) <= 8,
-          "enabling tutorial 48 ms after takeoff still follows the physical arc",
-          delayedEnable.first250AppliedMs - delayedEnable.peakTimeMs);
-
-    AutoFpsController controller = immediate.controller;
-    playerState_t state = makeStrafeState(320, 45, 55);
-    state.velocity[2] = immediate.state.velocity[2];
-    state.viewangles[1] += 90; // W+D has the same wish direction as the old W+A cell.
-    usercmd_t opposite = makeMovementCommand(127, 127);
-    int nextTime = immediate.state.commandTime + 4;
-    int chosen = updateController(controller, state, opposite, nextTime, 0);
-    check(chosen == 333, "opposite strafe ends the opening restriction", chosen);
-
-    controller = immediate.controller;
-    state = makeStrafeState(320, 45, 55);
-    state.velocity[2] = BOUNCE_CLIMB_SPEED;
-    usercmd_t sameKeys = makeMovementCommand(127, -127);
-    chosen = updateController(controller, state, sameKeys, nextTime, 0);
-    check(chosen == 333, "a later bounce can begin a genuine 333 phase", chosen);
-    check(!controller.inPushRise, "ordinary bounce still creates no RPG hold", controller.inPushRise);
-
-    controller = immediate.controller;
-    state = makeStrafeState(320, 45, 55);
-    state.groundEntityNum = GROUND_ENTITY_WORLD;
-    chosen = updateController(controller, state, sameKeys, nextTime, 0);
-    check(chosen == 333, "landing restores 333 after the opening restriction", chosen);
-}
-
-
-// Measure each trajectory's maximum height in full Pmove. Expected switches
-// follow that measured peak, not an elapsed-time formula copied from AutoFPS.
-// Both earlier and later peaks reject a fixed takeoff timer or a fixed 800-gravity estimate.
-static void checkOpeningArcVariation()
-{
-    const OpeningArc arcs[] = {
-        {"short hop", 10, 800},
-        {"higher jump", 64, 800},
-        {"lower gravity", 39, 400},
-        {"higher gravity", 39, 1600},
-    };
-    for (const OpeningArc &arc : arcs)
-    {
-        OpeningFlightResult immediate = runOpeningFlight(arc, 0, true);
-        OpeningFlightResult delayed = runOpeningFlight(arc, 50, true);
-        Plugin_Printf("TUTORIAL AUTOFPS arc %s: peak=%d applied=%d; "
-                     "50 ms peak=%d request=%d applied=%d\n",
-                     arc.label, immediate.peakTimeMs, immediate.first250AppliedMs,
-                     delayed.peakTimeMs, delayed.first250RequestMs, delayed.first250AppliedMs);
-        check(immediate.collisionFree && delayed.collisionFree &&
-                  !immediate.queueOverflow && !delayed.queueOverflow,
-              "variable arcs use complete collision-free Pmove trajectories", 1);
-        check(immediate.first250AppliedMs >= immediate.peakTimeMs - 3 &&
-                  immediate.first250AppliedMs <= immediate.peakTimeMs + 8,
-              "zero-delay transition follows the variable arc's measured apex",
-              immediate.first250AppliedMs - immediate.peakTimeMs);
-        check(delayed.first250AppliedMs >= delayed.peakTimeMs - 3 &&
-                  delayed.first250AppliedMs <= delayed.peakTimeMs + 8,
-              "delayed transition follows the variable arc's measured apex",
-              delayed.first250AppliedMs - delayed.peakTimeMs);
-        check(immediate.returnsTo333 == 0 && delayed.returnsTo333 == 0,
-              "variable arcs preserve the same-strafe restriction after their apex",
-              delayed.returnsTo333);
-    }
-
-    OpeningFlightResult lateEnable = runOpeningFlight(NORMAL_OPENING_ARC, 50, true, 300);
-    check(lateEnable.collisionFree && !lateEnable.queueOverflow &&
-              abs(lateEnable.first250AppliedMs - lateEnable.peakTimeMs) <= 8,
-          "enabling late in ascent still follows the remaining rise",
-          lateEnable.first250AppliedMs - lateEnable.peakTimeMs);
-    OpeningFlightResult fallingEnable = runOpeningFlight(NORMAL_OPENING_ARC, 0, true, 450);
-    check(fallingEnable.first250AppliedMs >= 450 && fallingEnable.first250AppliedMs <= 453,
-          "enabling during the fall does not start a fresh timed 333 hold",
-          fallingEnable.first250AppliedMs);
-}
-
-static void checkOpeningHeightPriority()
-{
-    AutoFpsController controller = {};
-    usercmd_t noKeys = makeMovementCommand(0, 0);
-    playerState_t state = makePlayerState(GROUND_ENTITY_WORLD, 0);
-    state.origin[2] = 1000;
-    state.velocity[0] = 400;
-    state.velocity[1] = 0;
-    state.oldVelocity[0] = 400;
-    state.oldVelocity[1] = 0;
-    updateController(controller, state, noKeys, 1000, 0);
-    state.groundEntityNum = GROUND_ENTITY_NONE;
-    state.pm_flags |= 0x4000;
-    state.velocity[2] = 300;
-    state.jumpTime = 1003;
-    int chosen = updateController(controller, state, noKeys, 1003, 0);
-    check(chosen == 250, "angles can release opening 333 before the apex", chosen);
-    AutoFpsController releasedOpening = controller;
-    const float necessaryLanding[] = {340, 0, 1000};
-    chosen = updateController(controller, state, noKeys, 1007, 0, necessaryLanding);
-    check(chosen == 333, "necessary checkpoint height overrides an opening already released",
-          chosen);
-    controller = releasedOpening;
-    controller.inPushRise = true;
-    chosen = updateController(controller, state, noKeys, 1007, 0);
-    check(chosen == 333 && controller.inPushRise,
-          "RPG rise protection overrides an opening already released", chosen);
-}
-
-
-static void checkOpeningInputContinuity()
-{
-    AutoFpsController controller = {};
-    playerState_t state = makeStrafeState(600, 10, 76);
-    usercmd_t command = makeMovementCommand(127, -127);
-    state.groundEntityNum = GROUND_ENTITY_WORLD;
-    updateController(controller, state, command, 1000, 0);
-    state.groundEntityNum = GROUND_ENTITY_NONE;
-    state.pm_flags |= 0x4000;
-    state.jumpTime = 1003;
-    state.velocity[2] = JUMP_TAKEOFF_SPEED;
-    updateController(controller, state, command, 1003, 0);
-    state.velocity[2] = 210;
-    updateController(controller, state, command, 1050, 0);
-    state.velocity[2] = 100;
-    updateController(controller, state, command, 1200, 0);
-    state.velocity[2] = 70;
-    int chosen = updateController(controller, state, command, 1255, 0);
-    check(chosen == 333, "an arc still rising after a command gap has no fixed deadline", chosen);
-    state.velocity[2] = 0;
-    chosen = updateController(controller, state, command, 1400, 0);
-    check(chosen == 250, "a later positive gap still releases the opening at its apex", chosen);
-    state.velocity[2] = -100;
-    chosen = updateController(controller, state, command, 1550, 0);
-    check(chosen != 333, "a positive gap preserves an already released opening", chosen);
-    command.forwardmove = 126;
-    command.rightmove = -126;
-    chosen = updateController(controller, state, command, 1554, 0);
-    check(chosen != 333, "equivalent key magnitudes preserve the opening restriction", chosen);
-    command.forwardmove = 0;
-    chosen = updateController(controller, state, command, 1558, 0);
-    check(chosen != 333, "releasing one adjacent movement key preserves the opening restriction", chosen);
-    command.forwardmove = 127;
-    command.rightmove = -127;
-    chosen = updateController(controller, state, command, 1562, 0);
-    check(chosen != 333, "repressing the same movement direction preserves the restriction", chosen);
-}
-
-
-static void checkOpeningTakeoffAfterGap()
-{
-    AutoFpsController controller = {};
-    playerState_t state = makeStrafeState(600, 10, 76);
-    usercmd_t command = makeMovementCommand(127, -127);
-    state.groundEntityNum = GROUND_ENTITY_WORLD;
-    updateController(controller, state, command, 1000, 0);
-    state.groundEntityNum = GROUND_ENTITY_NONE;
-    state.pm_flags |= 0x4000;
-    state.jumpTime = 1150;
-    state.velocity[2] = JUMP_TAKEOFF_SPEED;
-    int chosen = updateController(controller, state, command, 1150, 0);
-    check(chosen == 333, "a fresh takeoff after a command gap starts its opening", chosen);
-    for (int elapsedMs = 50; elapsedMs <= 250; elapsedMs += 50)
-    {
-        state.velocity[2] = JUMP_TAKEOFF_SPEED - elapsedMs * (2.0f / 3.0f);
-        chosen = updateController(controller, state, command, 1150 + elapsedMs, 0);
-    }
-    check(chosen == 333, "a takeoff gap does not impose a time limit on the remaining rise", chosen);
-    state.velocity[2] = 0;
-    chosen = updateController(controller, state, command, 1525, 0);
-    check(chosen == 250, "a gap on takeoff still allows release at the actual apex", chosen);
+    OpeningFlightResult jump = runOpeningFlight(NORMAL_OPENING_ARC, 50, true);
+    OpeningFlightResult flight = runOpeningFlight(NORMAL_OPENING_ARC, 50, false);
+    Plugin_Printf("TUTORIAL AUTOFPS ordinary jump first_lower=%d peak=%d; "
+                 "without jump flag first_lower=%d\n",
+                 jump.firstLowerRequestMs, jump.peakTimeMs, flight.firstLowerRequestMs);
+    check(jump.collisionFree && flight.collisionFree && !jump.queueOverflow &&
+              !flight.queueOverflow,
+          "ordinary-jump trajectories retain full Pmove without contact", 1);
+    check(flight.firstLowerRequestMs < 0 || flight.firstLowerRequestMs > 1000,
+          "speed alone keeps this high-speed flight at 333 beyond one second",
+          flight.firstLowerRequestMs);
+    check(jump.firstLowerRequestMs < 0 || jump.firstLowerRequestMs > jump.peakTimeMs + 300,
+          "an ordinary jump keeps 333 well past its apex while speed favors it",
+          jump.firstLowerRequestMs);
 }
 
 
@@ -1416,23 +1096,16 @@ static void runTests()
 {
     checkMovementChoices();
     checkUpwardGainTiming();
-    checkArrivalHeights();
-    checkBounceHeight();
-    checkAcceleratedArrival();
     checkDirectionalChoices();
-    checkFlightDistanceChoices();
+    checkRisingSpeedChoice();
     checkImmediateTakeoffExit();
-    checkComposedHeightChoices();
+    checkPushRiseThroughController();
     checkWeak333Return();
     checkNewStrafeAndReset();
     checkCommandClockAndObservedCap();
     checkMouseJitterAndReversal();
     checkDeliveryPrediction();
-    checkOpeningFlightPolicy();
-    checkOpeningArcVariation();
-    checkOpeningHeightPriority();
-    checkOpeningInputContinuity();
-    checkOpeningTakeoffAfterGap();
+    checkOrdinaryJumpFollowsSpeed();
     checkSameKeyBrakingTurns();
     checkFullMovementOracle();
     Plugin_Printf("TUTORIAL AUTOFPS COMPLETE failures=%d checks=%d\n", failures, checks);

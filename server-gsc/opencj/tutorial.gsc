@@ -67,7 +67,6 @@ _addAssist(name, description, updateFunc)
 
 onPlayerConnect()
 {
-    self.tutorialSkipLoadPending = false;
     self.tutorialIntroShownThisConnection = false;
     self.tutorialAssisting = false;
     self.tutorialChangingAssist = undefined;
@@ -495,55 +494,6 @@ _assistsStatusText()
     return "You are in a normal run. Turning an assist on saves it and starts a tutorial run.";
 }
 
-// Tutorial runs must follow a route, because auto-FPS aims at the next
-// checkpoint. A checkpoint that would start any% (skipped checkpoint or route
-// change) loads the player back instead; without a save the run starts over.
-onCheckpointSkipped()
-{
-    if (self.tutorialSkipLoadPending)
-    {
-        return;
-    }
-    self.tutorialSkipLoadPending = true;
-    self iprintlnbold("Tutorial runs follow the route: checkpoint skipped, loading back");
-    self thread _loadBackAfterSkip();
-}
-
-isSkipLoadPending()
-{
-    return self.tutorialSkipLoadPending;
-}
-
-_loadBackAfterSkip()
-{
-    self endon("disconnect");
-    // A skipped checkpoint is found inside the engine's movement callback, between
-    // server frames. Loading there teleports the player with a manual Pmove, which
-    // crashes the engine (BG_AnimUpdatePlayerStateConditions), as the mode switch
-    // did. Wait a frame, then load only if the run still needs it.
-    wait 0.05;
-    if (!self isTutorialRun() || self.sessionState != "playing")
-    {
-        self.tutorialSkipLoadPending = false;
-        return;
-    }
-    noSavesError = 1;
-    loadError = self openCJ\savePosition::canLoadError(0);
-    if (loadError == noSavesError)
-    {
-        self openCJ\playerRuns::stopRun(true);
-    }
-    else if (loadError == 0)
-    {
-        self openCJ\events\loadPosition::main(0);
-    }
-    else
-    {
-        self openCJ\savePosition::printCanLoadError(loadError);
-    }
-    self.tutorialSkipLoadPending = false;
-}
-
 // A brand-new account is asked whether it knows CodJumper on its first spawn.
 onNewAccount()
 {
@@ -698,124 +648,9 @@ _syncAssistsLoop()
                 self _stopAutoFPS();
             }
         }
-        if (self.tutorialAutoFPSActive)
-        {
-            self _updateTargetHeight();
-        }
         self _syncClientTurn();
         wait 0.05;
     }
-}
-
-// Tells auto-FPS the nearest point of the nearest next checkpoint, so a jump that
-// would reach it too low gets 333. Without a next checkpoint there is no target.
-_updateTargetHeight()
-{
-    nextCheckpoints = self openCJ\checkpoints::getCurrentChildCheckpoints();
-    nearestPoint = undefined;
-    nearestDistanceSquared = undefined;
-    if (isDefined(nextCheckpoints))
-    {
-        for (i = 0; i < nextCheckpoints.size; i++)
-        {
-            point = self _nearestCheckpointPoint(nextCheckpoints[i]);
-            if (!isDefined(point))
-            {
-                continue;
-            }
-            distanceToPoint = distanceSquared(self.origin, point);
-            if (!isDefined(nearestDistanceSquared) || distanceToPoint < nearestDistanceSquared)
-            {
-                nearestDistanceSquared = distanceToPoint;
-                nearestPoint = point;
-            }
-        }
-    }
-
-    if (isDefined(nearestPoint))
-    {
-        // Checkpoint positions can hold whole numbers; the native side takes floats.
-        self setAutoFPSTarget(nearestPoint[0] * 1.0, nearestPoint[1] * 1.0, nearestPoint[2] * 1.0);
-    }
-    else
-    {
-        self clearAutoFPSTarget();
-    }
-}
-
-// The point of a checkpoint the player can land on first: for a landing area the
-// nearest point of its perimeter (players land near the edge they come from, often
-// hundreds of units before the middle), otherwise the checkpoint's origin.
-_nearestCheckpointPoint(checkpoint)
-{
-    if (!isDefined(checkpoint.area) || checkpoint.area.size < 3)
-    {
-        return checkpoint.origin;
-    }
-    points = checkpoint.area;
-    nearestPoint = undefined;
-    nearestDistanceSquared = undefined;
-    polygonSide = 0;
-    isInside = true;
-    for (i = 0; i < points.size; i++)
-    {
-        edgeStart = points[i];
-        edgeEnd = points[(i + 1) % points.size];
-        // Above the area (all edges on the same side): the player is over it.
-        edgeCrossProduct = (edgeEnd[0] - edgeStart[0]) * (self.origin[1] - edgeStart[1])
-            - (edgeEnd[1] - edgeStart[1]) * (self.origin[0] - edgeStart[0]);
-        if (edgeCrossProduct != 0)
-        {
-            edgeSide = 1;
-            if (edgeCrossProduct < 0)
-            {
-                edgeSide = -1;
-            }
-            if (polygonSide != 0 && polygonSide != edgeSide)
-            {
-                isInside = false;
-            }
-            polygonSide = edgeSide;
-        }
-        point = _nearestPointOnCheckpointEdge(self.origin, edgeStart, edgeEnd);
-        x = self.origin[0] - point[0];
-        y = self.origin[1] - point[1];
-        if (!isDefined(nearestDistanceSquared) || x * x + y * y < nearestDistanceSquared)
-        {
-            nearestDistanceSquared = x * x + y * y;
-            nearestPoint = point;
-        }
-    }
-    if (isInside)
-    {
-        return (self.origin[0], self.origin[1], nearestPoint[2]);
-    }
-    return nearestPoint;
-}
-
-// Project a position onto a checkpoint edge, keeping its interpolated landing height.
-_nearestPointOnCheckpointEdge(position, edgeStart, edgeEnd)
-{
-    dx = edgeEnd[0] - edgeStart[0];
-    dy = edgeEnd[1] - edgeStart[1];
-    lengthSquared = dx * dx + dy * dy;
-    interpolationFactor = 0;
-    // Avoid dividing by a nearly zero horizontal edge.
-    minimumEdgeLengthSquared = 0.0001;
-    if (lengthSquared > minimumEdgeLengthSquared)
-    {
-        interpolationFactor = ((position[0] - edgeStart[0]) * dx
-            + (position[1] - edgeStart[1]) * dy) / lengthSquared;
-    }
-    if (interpolationFactor < 0)
-    {
-        interpolationFactor = 0;
-    }
-    if (interpolationFactor > 1)
-    {
-        interpolationFactor = 1;
-    }
-    return edgeStart + vectorScale(edgeEnd - edgeStart, interpolationFactor);
 }
 
 // Client turning (_syncClientTurn) runs these console commands on the client,
