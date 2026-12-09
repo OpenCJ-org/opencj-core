@@ -372,6 +372,27 @@ def install_observation_hooks(mod, fixture_name):
                 ),
             ),
         ),
+        "fps-wheel.gsc": (
+            "opencj/huds/hudfpswheel.gsc",
+            (
+                (
+                    r"\bself\s+setClientCvar\s*\(",
+                    r"self openCJ\platformTest::recordClientCvar(",
+                ),
+                (
+                    r"\bself\s+moveLeftButtonPressed\s*\(",
+                    r"self openCJ\platformTest::fixtureMoveLeftPressed(",
+                ),
+                (
+                    r"\bself\s+moveRightButtonPressed\s*\(",
+                    r"self openCJ\platformTest::fixtureMoveRightPressed(",
+                ),
+                (
+                    r"\bself\s+forwardButtonPressed\s*\(",
+                    r"self openCJ\platformTest::fixtureForwardPressed(",
+                ),
+            ),
+        ),
         "hud-settings.gsc": (
             "opencj/checkpointpointers.gsc",
             (

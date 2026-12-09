@@ -13,6 +13,7 @@ to edit or regenerate it here and under `source/`; do not add brainstorm preview
 | Main-menu character film | `source/render_main_menu_scene.py`, `source/build_main_menu_video.py` | `main-menu/` |
 | Branding | `source/build_logo.py` | `branding/` |
 | Flags | `source/build_flag_atlas.py`, `source/flag_atlas_manifest.json` | `flags/flag-icons-v7.5.0/` |
+| FPS wheel | `source/build_fps_wheel.py` (generated from the movement model; no external inputs) | `fps-wheel/` |
 | Map previews | `source/build_map_previews.py`, `source/map_previews.json` | `map-previews/` |
 | Replacement map artwork | source and instructions alongside each map | `map-replacements/` |
 | Beta weapon skins and player models | `source/build_beta_skins.py` with stock inputs, see `beta-skins/README.md` | `beta-skins/` |

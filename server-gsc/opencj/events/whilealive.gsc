@@ -32,6 +32,7 @@ main()
                 self openCJ\huds\hudTimeLimit::whileAlive();
                 self openCJ\huds\hudRunInfo::whileAlive();
                 self openCJ\huds\hudSpeedometer::whileAlive();
+                self openCJ\huds\hudFpsWheel::whileAlive();
                 self openCJ\playerNames::whileAlive();
                 self openCJ\playTime::whileAlive();
                 self openCJ\huds\hudPosition::whileAlive();

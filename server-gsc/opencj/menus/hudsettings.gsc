@@ -23,6 +23,7 @@ onInit()
     addRow("rpgtiming", "0 1");
     addRow("rpgangle", "0 1");
     addRow("smallcrosshair", "0 1");
+    addRow("fpswheel", "0 1");
     addRow("notify_checkpoint", "0 1 2 3");
     addRow("notify_save", "0 1 2 3");
     addRow("notify_load", "0 1 2 3");

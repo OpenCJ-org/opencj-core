@@ -226,6 +226,24 @@ The model pool has the least headroom: the stock `mp_citystreets` inventory was
 985 U / 998 S of 1,000 before this model, so the hologram leaves one slot there
 (see the private current report). The 88 new CJ maps peak at 760 S.
 
+### FPS wheel
+
+The `fpswheel` setting ([HUD module](../../server-gsc/opencj/huds/hudfpswheel.gsc))
+draws a strip with the compass ticker tape. It adds eight materials
+(`ocj_fpsstrip_<keys><s|h>`, copies of the minimap background material) and eight
+uncompressed 8192x32 RGBA images with one level (1 MB each, 8 MB in all;
+the size keeps the zone labels readable),
+loaded with `mod.ff` by every client. On the fullest screened map this raises
+images from 2,080 to 2,088 of 2,400 (87.0%) and materials from 1,610 to 1,618 of
+2,048 (79.0%). It adds one `hud.menu` menu definition with fourteen items and one
+HUD-settings row (two items); **no script-menu names, script shaders, HUD
+elements, entities or configstring changes**, and it leaves the minimap alone.
+Its traffic is per player and reliable client dvars: turning it on sends three;
+each jump sends one at takeoff and one at landing; in the air the strip changes
+when the held keys or the run's FPS mode change, at most ten times per second.
+That stays far below the 128-command reliable ring, which the client acknowledges
+with every packet.
+
 ## Memory and other workload-dependent limits
 
 The reviewed client's [memory initialization](https://github.com/callofduty4x/CoD4x_Client_pub/blob/17182c7bf04b859dea5c0db4acdb0b83c28d6dd2/src/common.c#L561)

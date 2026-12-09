@@ -132,6 +132,13 @@
         , scriptMenuRespondOnDvarIntValue "opencj_hud_edit_smallcrosshair" 0 "smallcrosshair:0";
         scriptMenuRespondOnDvarIntValue "opencj_hud_edit_smallcrosshair" 1 "smallcrosshair:1";
         , 60, 319, "Use the smaller crosshair.")
+        HUD_ROW(fpswheel, "FPS wheel",
+        {
+            "Off" 0 "On" 1
+        }
+        , scriptMenuRespondOnDvarIntValue "opencj_hud_edit_fpswheel" 0 "fpswheel:0";
+        scriptMenuRespondOnDvarIntValue "opencj_hud_edit_fpswheel" 1 "fpswheel:1";
+        , 60, 344, "In the air, a strip shows the best FPS for each direction; match the colour at the line.")
         HUD_ROW(notify_checkpoint, "Checkpoint",
         {
             "Off" 0 "Text" 1 "Flash" 2 "Both" 3
