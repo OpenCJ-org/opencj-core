@@ -1,11 +1,33 @@
 #include openCJ\util;
 
+// Current and max speed are separate numbers with separate settings; both start off.
 onInit()
 {
-    underlyingCmd = openCJ\settings::addSettingBool("speedometer", true, "Enable speedometer HUD", ::_onCommandSpeedometer);
+    underlyingCmd = openCJ\settings::addSettingBool("speedometer", false,
+        "Show your current speed: green while it rises, red while it holds or drops",
+        ::_onCommandSpeedometer);
     openCJ\commands_base::addAlias(underlyingCmd, "speedo");
+    openCJ\settings::addSettingBool("maxspeed", false,
+        "Show your highest speed since you last spawned, saved or loaded",
+        ::_onCommandMaxSpeed);
 }
 
+// Current speed is green while it rises and red while it holds or drops,
+// so max speed uses gold to stay distinct from both.
+_speedometerColor(role)
+{
+    switch (role)
+    {
+        case "gaining":
+            return (0.3, 1.0, 0.3);
+        case "notGaining":
+            return (1.0, 0.3, 0.3);
+        default:
+            return (1.0, 0.8, 0.2); // "max"
+    }
+}
+
+// showSpeedometer is the current speed number; the setting kept its old name.
 _onCommandSpeedometer(newVal)
 {
     if (newVal)
@@ -15,36 +37,59 @@ _onCommandSpeedometer(newVal)
     else
     {
         self.showSpeedometer = false;
-        // The HUD is not archived, so current spectators need hiding explicitly.
-        spectatorsAndSelf = getSpectatorList(true); // true -> include self
-        for (i = 0; i < spectatorsAndSelf.size; i++)
-        {
-            spectatorsAndSelf[i] _hideSpeedometer();
-        }
+        self _hideSpeedHudForViewers("curr");
     }
 }
 
-// A spectator only sees a speedometer while following a player who shows one;
+_onCommandMaxSpeed(newVal)
+{
+    if (newVal)
+    {
+        self.showMaxSpeed = true;
+    }
+    else
+    {
+        self.showMaxSpeed = false;
+        self _hideSpeedHudForViewers("max");
+    }
+}
+
+// The HUD is not archived, so current spectators need hiding explicitly.
+_hideSpeedHudForViewers(name)
+{
+    spectatorsAndSelf = getSpectatorList(true); // true -> include self
+    for (i = 0; i < spectatorsAndSelf.size; i++)
+    {
+        spectatorsAndSelf[i].hudSpeed[name].alpha = 0;
+    }
+}
+
+// A spectator only sees a speed number while following a player who shows it;
 // that player's per-frame update then shows and fills it.
 onSpectatorClientChanged(newClient)
 {
     if(!isDefined(newClient) || !newClient.showSpeedometer)
     {
-        self _hideSpeedometer();
+        self.hudSpeed["curr"].alpha = 0;
+    }
+    if(!isDefined(newClient) || !newClient.showMaxSpeed)
+    {
+        self.hudSpeed["max"].alpha = 0;
     }
 }
 
 onPlayerConnect()
 {
     self.showSpeedometer = false;
+    self.showMaxSpeed = false;
     self _resetSpeed();
     if(isDefined(self.hudSpeed))
     {
         return;
     }
     self.hudSpeed = [];
-    self _initSpeedHud("curr", (1.0, 1.0, 1.0), -80);
-    self _initSpeedHud("max", (1.0, 0.3, 0.3), -60); // Has to be above progress bar and time limit
+    self _initSpeedHud("curr", _speedometerColor("notGaining"), -80);
+    self _initSpeedHud("max", _speedometerColor("max"), -60); // Has to be above progress bar and time limit
 }
 
 onSpawnPlayer()
@@ -79,42 +124,59 @@ _hideSpeedometer()
     self.hudSpeed["max"].alpha = 0;
 }
 
-_showSpeedometer()
-{
-    self.hudSpeed["curr"].alpha = 1;
-    self.hudSpeed["max"].alpha = 1;
-}
-
 whileAlive()
 {
-    // Turning the setting off and changing spectated players already hid it.
-    if (!self.showSpeedometer)
+    // Turning a setting off and changing spectated players already hid its number.
+    if (!self.showSpeedometer && !self.showMaxSpeed)
     {
         return;
     }
 
+    previousSpeed = self.currSpeed;
     self.currSpeed = self _calc2DSpeed();
     if (self.currSpeed > self.maxSpeed)
     {
         self.maxSpeed = self.currSpeed;
     }
 
+    // Compare unrounded speeds: a good air strafe can gain less than one
+    // unit per server frame, which whole numbers would show as no gain.
+    if (self.currSpeed > previousSpeed)
+    {
+        currSpeedColor = _speedometerColor("gaining");
+    }
+    else
+    {
+        currSpeedColor = _speedometerColor("notGaining");
+    }
+
+    // Set the colour every frame so a spectator who just started following
+    // gets it too, like the values.
     spectatorsAndSelf = getSpectatorList(true); //  true -> include self
     for (i = 0; i < spectatorsAndSelf.size; i++)
     {
         player = spectatorsAndSelf[i];
 
-        player.hudSpeed["curr"] setValue(self.currSpeed);
-        player.hudSpeed["max"] setValue(self.maxSpeed);
-        player _showSpeedometer();
+        if (self.showSpeedometer)
+        {
+            player.hudSpeed["curr"] setValue(int(self.currSpeed));
+            player.hudSpeed["curr"].color = currSpeedColor;
+            player.hudSpeed["curr"].alpha = 1;
+        }
+        if (self.showMaxSpeed)
+        {
+            player.hudSpeed["max"] setValue(int(self.maxSpeed));
+            player.hudSpeed["max"].alpha = 1;
+        }
     }
 }
 
+// Horizontal speed in units per second, unrounded.
 _calc2DSpeed()
 {
     vel = self getVelocity();
     speed2d = sqrt((vel[0] * vel[0]) + (vel[1] * vel[1]));
-    return int(speed2d);
+    return speed2d;
 }
 
 _initSpeedHud(name, colors, yOffset)

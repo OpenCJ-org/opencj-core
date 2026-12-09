@@ -17,6 +17,7 @@ onInit()
     level.hudMenuSettings = [];
     addRow("fpshud", "0 2 1");
     addRow("speedometer", "0 1");
+    addRow("maxspeed", "0 1");
     addRow("poshud", "0 1");
     addRow("specfps", "off compact detailed");
     addRow("speclisthud", "0 1 2 3 4 5");

@@ -33,6 +33,8 @@ main()
         checkAccountLookupWithoutDatabase(player);
         checkRunRestartDecision(player);
         checkSpeedometerHiding(player);
+        checkSpeedometerColors(player);
+        checkSpeedNumbersShownSeparately(player);
         checkProgressBarLayers(player);
     }
     printf("BETA HARDENING COMPLETE failures=" + level.hardeningFailures +
@@ -122,28 +124,117 @@ checkRunRestartDecision(player)
     player.runInstanceNumber = undefined;
 }
 
+// Current and max speed have separate settings: each hides only its own number,
+// and a spectator sees only the numbers the followed player shows.
 checkSpeedometerHiding(player)
 {
     player openCJ\huds\hudSpeedometer::onPlayerConnect();
     showSpeedometerHud(player);
     player.showSpeedometer = true;
+    player.showMaxSpeed = true;
     player openCJ\huds\hudSpeedometer::_onCommandSpeedometer(false);
-    check(!player.showSpeedometer && speedometerHidden(player),
-          "turning the setting off hides the speedometer at once");
+    check(!player.showSpeedometer && speedHudHidden(player, "curr") &&
+          !speedHudHidden(player, "max"),
+          "turning the speedometer off hides current speed at once and leaves max speed");
+    player openCJ\huds\hudSpeedometer::_onCommandMaxSpeed(false);
+    check(!player.showMaxSpeed && speedHudHidden(player, "max"),
+          "turning max speed off hides it at once");
 
     followedPlayer = spawnStruct();
     followedPlayer.showSpeedometer = false;
+    followedPlayer.showMaxSpeed = false;
     showSpeedometerHud(player);
     player openCJ\huds\hudSpeedometer::onSpectatorClientChanged(followedPlayer);
-    check(speedometerHidden(player), "following a player without speedometer hides it");
+    check(speedometerHidden(player), "following a player without speed numbers hides both");
 
     followedPlayer.showSpeedometer = true;
     showSpeedometerHud(player);
     player openCJ\huds\hudSpeedometer::onSpectatorClientChanged(followedPlayer);
-    check(!speedometerHidden(player), "following a player with speedometer leaves it to them");
+    check(!speedHudHidden(player, "curr") && speedHudHidden(player, "max"),
+          "following a player with only current speed hides max speed");
+
+    followedPlayer.showMaxSpeed = true;
+    showSpeedometerHud(player);
+    player openCJ\huds\hudSpeedometer::onSpectatorClientChanged(followedPlayer);
+    check(!speedHudHidden(player, "curr") && !speedHudHidden(player, "max"),
+          "following a player with both numbers leaves them to them");
 
     player openCJ\huds\hudSpeedometer::onSpectatorClientChanged(undefined);
     check(speedometerHidden(player), "free spectating hides the speedometer");
+}
+
+// The per-frame update shows only the numbers whose setting is on.
+checkSpeedNumbersShownSeparately(player)
+{
+    player openCJ\huds\hudSpeedometer::onPlayerConnect();
+    player setVelocity((250, 0, 0));
+
+    player openCJ\huds\hudSpeedometer::_hideSpeedometer();
+    player.showSpeedometer = false;
+    player.showMaxSpeed = true;
+    player openCJ\huds\hudSpeedometer::whileAlive();
+    check(speedHudHidden(player, "curr") && !speedHudHidden(player, "max"),
+          "max speed alone shows only max speed");
+
+    player openCJ\huds\hudSpeedometer::_hideSpeedometer();
+    player.showSpeedometer = true;
+    player.showMaxSpeed = false;
+    player openCJ\huds\hudSpeedometer::whileAlive();
+    check(!speedHudHidden(player, "curr") && speedHudHidden(player, "max"),
+          "the speedometer alone shows only current speed");
+
+    player openCJ\huds\hudSpeedometer::_hideSpeedometer();
+    player.showSpeedometer = false;
+    player.showMaxSpeed = false;
+    player openCJ\huds\hudSpeedometer::whileAlive();
+    check(speedometerHidden(player), "with both off the update shows nothing");
+
+    player setVelocity((0, 0, 0));
+}
+
+// Current speed reads green while it rises and red while it holds or drops;
+// max speed keeps a colour of its own. Speeds come from the player's real
+// velocity through the per-frame update.
+checkSpeedometerColors(player)
+{
+    player openCJ\huds\hudSpeedometer::onPlayerConnect();
+    player.showSpeedometer = true;
+    player.showMaxSpeed = true;
+    maxColor = player.hudSpeed["max"].color;
+
+    // Half a unit: less than the whole number the HUD shows.
+    player setVelocity((300, 0, 0));
+    player openCJ\huds\hudSpeedometer::whileAlive();
+    player setVelocity((300.5, 0, 0));
+    player openCJ\huds\hudSpeedometer::whileAlive();
+    gainingColor = player.hudSpeed["curr"].color;
+    check(isGreenish(gainingColor), "a small speed gain shows green, got " + gainingColor);
+
+    player openCJ\huds\hudSpeedometer::whileAlive();
+    holdingColor = player.hudSpeed["curr"].color;
+    check(isReddish(holdingColor), "holding speed shows red, got " + holdingColor);
+
+    player setVelocity((0, 200, 0));
+    player openCJ\huds\hudSpeedometer::whileAlive();
+    droppingColor = player.hudSpeed["curr"].color;
+    check(isReddish(droppingColor), "losing speed shows red, got " + droppingColor);
+    check(player.hudSpeed["max"].color == maxColor &&
+          maxColor != gainingColor && maxColor != droppingColor,
+          "max speed keeps its own colour, got " + player.hudSpeed["max"].color);
+
+    player setVelocity((0, 0, 0));
+    player.showSpeedometer = false;
+    player.showMaxSpeed = false;
+}
+
+isGreenish(color)
+{
+    return color[1] > color[0] && color[1] > color[2];
+}
+
+isReddish(color)
+{
+    return color[0] > color[1] && color[0] > color[2];
 }
 
 showSpeedometerHud(player)
@@ -154,7 +245,12 @@ showSpeedometerHud(player)
 
 speedometerHidden(player)
 {
-    return player.hudSpeed["curr"].alpha == 0 && player.hudSpeed["max"].alpha == 0;
+    return speedHudHidden(player, "curr") && speedHudHidden(player, "max");
+}
+
+speedHudHidden(player, name)
+{
+    return player.hudSpeed[name].alpha == 0;
 }
 
 // Spectators following a player receive that player's archived HUD elements from

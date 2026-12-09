@@ -12,6 +12,7 @@ main()
     openCJ\huds\hudRunInfo::onInit();
     openCJ\settings::addSettingInt("fpshud", 0, 2, 0, "", ::changed);
     openCJ\settings::addSettingBool("speedometer", false, "", ::changed);
+    openCJ\settings::addSettingBool("maxspeed", false, "", ::changed);
     openCJ\settings::addSettingBool("poshud", false, "", ::changed);
     openCJ\settings::addSettingString("specfps", 3, 8, "detailed", "", ::changed);
     openCJ\settings::addSettingInt("speclisthud", 0, 5, 4, "", ::changed);
