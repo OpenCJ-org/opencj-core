@@ -17,6 +17,7 @@ main()
     wait 1;
 
     checkDraftStorage();
+    checkMigrationKeepsAllowance();
     checkNextCheckpointRule();
     checkSaveFlag();
 
@@ -91,13 +92,54 @@ checkDraftStorage()
     other.allowOldSchool = !checkpoint.allowOldSchool;
     check(!openCJ\checkpointNetwork::sameCheckpoint(checkpoint, other),
           "shared-route comparison sees a different old school allowance");
-    onlyOldSchool = openCJ\checkpointCreation::_empty();
-    onlyOldSchool.points = squareArea(0);
-    check(openCJ\checkpointMigration::hasDefaultRequirements(onlyOldSchool),
-          "an empty checkpoint has default requirements");
-    onlyOldSchool.allowOldSchool = true;
-    check(!openCJ\checkpointMigration::hasDefaultRequirements(onlyOldSchool),
-          "an old school allowance is not a default requirement");
+    check(!openCJ\checkpointMigration::sameRequirements(checkpoint, other),
+          "migration refuses alternative areas with a different old school allowance");
+}
+
+// An encoded draft row: a 100-unit square starting offsetX units along the route.
+routeRow(offsetX, isFinish)
+{
+    checkpoint = openCJ\checkpointCreation::_empty();
+    checkpoint.points[0] = (offsetX, 0, 0);
+    checkpoint.points[1] = (offsetX + 100, 0, 0);
+    checkpoint.points[2] = (offsetX + 100, 100, 0);
+    checkpoint.points[3] = (offsetX, 100, 0);
+    checkpoint.finish = isFinish;
+    return openCJ\checkpointCreation::_encode(checkpoint);
+}
+
+// Publishing keeps the IDs that runs and saves refer to. Migration matches checkpoints
+// by place and treats the old school allowance as a requirement, like height or
+// elevators: turning it on keeps the checkpoint's ID. The deleted neighbour makes this
+// observable, because an unmatched row there would get a new ID instead.
+checkMigrationKeepsAllowance()
+{
+    publishedRows = [];
+    publishedRows[0] = routeRow(0, false);
+    publishedRows[1] = routeRow(200, false);
+    publishedRows[2] = routeRow(400, false);
+    publishedRows[3] = routeRow(600, true);
+
+    allowingCheckpoint = openCJ\checkpointCreation::_decode(publishedRows[1]);
+    allowingCheckpoint.allowOldSchool = true;
+    editedRows = [];
+    editedRows[0] = publishedRows[0];
+    editedRows[1] = openCJ\checkpointCreation::_encode(allowingCheckpoint);
+    editedRows[2] = publishedRows[3];
+    migrationPlan = openCJ\checkpointMigration::plan(publishedRows, editedRows);
+
+    actualMapping = "none";
+    if(isDefined(migrationPlan))
+    {
+        actualMapping = "";
+        for(i = 0; i < migrationPlan.mapping.size; i++)
+        {
+            actualMapping += migrationPlan.mapping[i] + " ";
+        }
+    }
+    check(actualMapping == "0 1 3 ",
+          "allowing old school keeps the checkpoint ID next to a deletion (expected 0 1 3, got " +
+              actualMapping + ")");
 }
 
 // Build current -> next checkpoint graphs like the published loader does.
