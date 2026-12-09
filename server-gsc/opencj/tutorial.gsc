@@ -698,6 +698,9 @@ _clientTurnStartCommand()
 // the same frame or wait behind an open menu, so a request is sent again until
 // userinfo opencj_turn reports the state. A client that never answers a start
 // keeps the server-turned view.
+// The client replaces its key input mode when a script menu opens, which closes
+// a chat line the player is typing; so no command is sent while chat, the
+// console or a menu has the player's keyboard.
 _syncClientTurn()
 {
     if (isDefined(self.clientInitPending) && self.clientInitPending)
@@ -706,6 +709,10 @@ _syncClientTurn()
     }
     if (!self.tutorialClientTurnPrepared)
     {
+        if (self isChatOrMenuOpen())
+        {
+            return;
+        }
         self setClientCvar("opencj_turn_idle", _clientTurnIdleCommand());
         self setClientCvar("opencj_turn_stop", _clientTurnStopCommand());
         self setClientCvar("opencj_turn_start", _clientTurnStartCommand());
@@ -737,6 +744,13 @@ _syncClientTurn()
     if (wanted == turning)
     {
         self.tutorialClientTurnRequested = undefined;
+        return;
+    }
+    // A landing while typing already stopped the turn above (cl_yawspeed 0); the
+    // stop commands give the player's settings back once the chat is closed. A
+    // start that waits keeps the server-turned view meanwhile.
+    if (self isChatOrMenuOpen())
+    {
         return;
     }
     maxUnansweredStarts = 5;

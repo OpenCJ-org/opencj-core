@@ -264,6 +264,34 @@ void Gsc_Player_GetQueuedReliableMessages(int clientNum)
 }
 
 #ifdef COD4
+// The stock client sets this movement-command button bit while chat, the
+// console or a menu has its keyboard (code-derived from CL_CreateCmd: any key
+// catcher active, except while the scoreboard menu is up or cl_bypassMouseInput
+// is set).
+static const int KEYS_CAPTURED_BUTTON = 0x100000;
+
+// GSC: self isChatOrMenuOpen()
+// True while the player's latest movement command says that chat, the console
+// or a menu has the keyboard. False otherwise, and for a slot without a client
+// in the game. The answer is as old as that command: one client frame plus the
+// network delay.
+void Gsc_Player_IsChatOrMenuOpen(int clientNum)
+{
+    if (!sv_maxclients || clientNum < 0 || clientNum >= sv_maxclients->integer)
+    {
+        stackPushBool(qfalse);
+        return;
+    }
+    const client_t *client = &svs.clients[clientNum];
+    if (client->state != CS_ACTIVE)
+    {
+        stackPushBool(qfalse);
+        return;
+    }
+    bool keysCaptured = (client->lastUsercmd.buttons & KEYS_CAPTURED_BUTTON) != 0;
+    stackPushBool(keysCaptured ? qtrue : qfalse);
+}
+
 // Preserve the existing sample window and minimum population for this display metric.
 static const unsigned int PING_SAMPLE_WINDOW_MS = 5000;
 static const int MIN_PING_SAMPLES = 4;

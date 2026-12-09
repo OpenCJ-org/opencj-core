@@ -446,7 +446,7 @@
     {
       "id": "tutorial-mode",
       "category": "integration",
-      "description": "Tutorial mode: autostrafe for W+A/W+D against a full-Pmove view sweep, held strafes with the turned view and the client's own prediction, the client-turned view's rate controller with learned apply delays and its console commands, AutoFPS predictions with autostrafe, its script API and immediate stop for normal runs; composed AutoFPS takeoff, rise and steering decisions, ordinary jumps following speed past the apex, same-key braking turns across all world axes, weak-return confirmation, command-clock resets, synthetic request delivery, independent full-Pmove angle and mouse-turn comparisons, shot timing, tutorial save flag, script API and measured RPG push; bounce boost and easier bounce against stock bounces with full Pmove on real bounce faces (run the bounce suite with --stock-binary <engine without the assists> to require identical stock movement), each assist following its own setting, and the tutorial menu ignoring malformed responses.",
+      "description": "Tutorial mode: autostrafe for W+A/W+D against a full-Pmove view sweep, held strafes with the turned view and the client's own prediction, the client-turned view's rate controller with learned apply delays and its console commands, AutoFPS predictions with autostrafe, its script API and immediate stop for normal runs; composed AutoFPS takeoff, rise and steering decisions, ordinary jumps following speed past the apex, same-key braking turns across all world axes, weak-return confirmation, command-clock resets, synthetic request delivery, independent full-Pmove angle and mouse-turn comparisons, shot timing, tutorial save flag, script API and measured RPG push; bounce boost and easier bounce against stock bounces with full Pmove on real bounce faces (run the bounce suite with --stock-binary <engine without the assists> to require identical stock movement), each assist following its own setting, the tutorial menu ignoring malformed responses, and client turning sending no command menu while the test client reports an open chat.",
       "requires": "Initialized Compose, an engine built with server-ext/opencj_autofps.cpp, server-ext/opencj_autostrafe.cpp, server-ext/opencj_bounce.cpp and the per-player RPG push, licensed game/compiled mod, mp_killhouse and mp_bouncer_training.",
       "effects": "Isolated servers, compiled test plugins and a test client; private logs, no gameplay database. Does not prove a real client applies com_maxfps.",
       "files": [
@@ -455,6 +455,8 @@
         "dev-tools/tests/tutorial-autostrafe-engine.cpp",
         "dev-tools/tests/tutorial-bounce-engine.cpp",
         "dev-tools/tests/check_tutorial_client_turn.py",
+        "dev-tools/tests/run-tutorial-mode.py",
+        "dev-tools/tests/test-client-chat.cpp",
         "dev-tools/tests/tutorial-mode.gsc"
       ],
       "commands": [
@@ -462,7 +464,7 @@
         "python3 -B dev-tools/tests/run-tutorial-autofps.py --suite autostrafe /workspace/cod4x-server/bin/cod4x18_dedrun",
         "python3 -B dev-tools/tests/run-tutorial-autofps.py --suite bounce /workspace/cod4x-server/bin/cod4x18_dedrun",
         "python3 -B dev-tools/tests/check_tutorial_client_turn.py",
-        "python3 -B dev-tools/tests/run-demo-viewing-24.py mp_killhouse --fixture dev-tools/tests/tutorial-mode.gsc --completion-marker \"TUTORIAL MODE COMPLETE\""
+        "python3 -B dev-tools/tests/run-tutorial-mode.py mp_killhouse"
       ]
     },
     {

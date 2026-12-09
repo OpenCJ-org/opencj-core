@@ -21,6 +21,7 @@ void Gsc_Player_SV_GameSendServerCommand(int id);
 void Gsc_Player_GetQueuedReliableMessages(int id);
 #ifdef COD4
 void Gsc_Player_GetPingVariation(int id);
+void Gsc_Player_IsChatOrMenuOpen(int id);
 #endif
 void Gsc_Player_ClearFPSFilter(int id);
 void Gsc_Player_ResetFastFrameReports(int id);
