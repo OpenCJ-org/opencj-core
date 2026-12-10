@@ -113,6 +113,17 @@ Server to client:
 - Published text becomes menu text: strip quotes, backslashes, semicolons and
   line breaks from player- or database-supplied strings unless a line break is
   intended (the server browser does this). `^0` to `^9` colour codes render.
+- Before a client has loaded the map, reliable commands cannot reach it. The
+  loading screen (`connect.menu`) therefore reads systeminfo dvars, which come
+  with the game state: `openCJ\loadingScreen` publishes them through the native
+  `setLoadingScreenText` (names must start `opencj_load_`). Values persist across
+  map changes and on the client, so they carry their map name and the menu
+  compares it with `mapname`. Personal values cannot travel this way.
+  `opencj_load_variant` picks one of the five backgrounds and is not tied to a
+  map; until it arrives the menu shows the first one. The route columns use one
+  layout per column count (`opencj_load_columns`), because IW3 menus cannot move an
+  item at run time. The game draws its own gametype, map name and mod text in the
+  upper middle of this screen; keep that area plain.
 - To run a client console command from GSC, use `openCJ\util::execClientCmd`:
   it stores the command in `openCJ_clientcmd`, opens the precached
   `opencj_clientcmd` menu whose `onOpen` runs `exec "vstr openCJ_clientcmd"`

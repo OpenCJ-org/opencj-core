@@ -421,7 +421,7 @@ routeChoiceLines(choices)
             namesOnLine = 0;
             separator = "";
         }
-        text += separator + _routeColorCode(choices[i].color) + name + "^7";
+        text += separator + routeColorCode(choices[i].color) + name + "^7";
         width += hudTextWidth(separator + name);
         namesOnLine++;
     }
@@ -431,7 +431,7 @@ routeChoiceLines(choices)
 
 // Text can only use CoD4's fixed color codes; pick the one nearest the route color,
 // which also tints that route's markers. Routes without an authored color stay white.
-_routeColorCode(color)
+routeColorCode(color)
 {
     if (!isDefined(color))
     {

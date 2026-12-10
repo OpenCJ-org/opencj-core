@@ -25,6 +25,73 @@ void Gsc_Cod4_ForceDownloadCvars()
     Cvar_RegisterBool("cl_wwwdownload", qtrue, CVAR_SYSTEMINFO | CVAR_ROM, "");
 }
 
+// Loading-screen text travels as systeminfo, which each client receives with the
+// game state before it loads the map. Only names with this prefix are accepted,
+// so scripts cannot set any other client dvar this way.
+static const char loadingScreenPrefix[] = "opencj_load_";
+static const size_t loadingScreenNameMaxLength = 31;
+// All systeminfo cvars share one 8192-byte info string; a few short values
+// leave ample room for the engine's own entries.
+static const size_t loadingScreenTextMaxLength = 255;
+
+static bool isLoadingScreenName(const char *cvarName)
+{
+    const size_t prefixLength = sizeof(loadingScreenPrefix) - 1;
+    const size_t nameLength = strlen(cvarName);
+    if (nameLength <= prefixLength || nameLength > loadingScreenNameMaxLength)
+    {
+        return false;
+    }
+    if (strncmp(cvarName, loadingScreenPrefix, prefixLength) != 0)
+    {
+        return false;
+    }
+    for (size_t index = prefixLength; index < nameLength; ++index)
+    {
+        const char character = cvarName[index];
+        const bool isLowerLetter = character >= 'a' && character <= 'z';
+        const bool isDigit = character >= '0' && character <= '9';
+        if (!isLowerLetter && !isDigit && character != '_')
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+// Info strings separate keys and values with backslashes; quotes and semicolons
+// would also break the client's command parsing of the configstring.
+static bool isInfoStringSafe(const char *text)
+{
+    if (strlen(text) > loadingScreenTextMaxLength)
+    {
+        return false;
+    }
+    for (const char *character = text; *character; ++character)
+    {
+        if (*character == '\\' || *character == '"' || *character == ';')
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+// setLoadingScreenText(name, text): returns 1 when published, 0 when refused.
+void Gsc_Cod4_SetLoadingScreenText()
+{
+    const char *cvarName = Scr_GetString(0);
+    const char *text = Scr_GetString(1);
+    if (!isLoadingScreenName(cvarName) || !isInfoStringSafe(text))
+    {
+        Scr_AddInt(0);
+        return;
+    }
+    cvar_t *cvar = Cvar_RegisterString(cvarName, "", CVAR_SYSTEMINFO, "OpenCJ map loading screen text");
+    Cvar_SetString(cvar, text);
+    Scr_AddInt(1);
+}
+
 // Find an existing table entry; return zero when the range or name is unavailable.
 void Gsc_Cod4_FindConfigstringIndex()
 {

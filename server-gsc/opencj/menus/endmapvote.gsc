@@ -251,6 +251,7 @@ changeMap(mapName)
     // CoD4(x) map() gsc call is broken due to fs_searchpath only containing current map path, but not the normal usermaps folder itself
     // So instead, use nextmap and exitLevel so it skips the check for SV_MapExists
     setCvar("nextmap", "map " + mapName);
+    openCJ\loadingScreen::prepareMapChange(mapName);
     exitLevel(false);
 }
 

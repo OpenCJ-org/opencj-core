@@ -1,0 +1,2839 @@
+{
+  "description": "Loading screen backgrounds: shard collages of installed CJ maps' own loading images. Each map appears in exactly one variant. Sources stay in the installed map archives; build_loading_backgrounds.py verifies their SHA-256 before composing.",
+  "imageSize": [
+    2048,
+    1024
+  ],
+  "composeSize": [
+    1920,
+    1080
+  ],
+  "shardBand": [
+    0.1292,
+    0.7736
+  ],
+  "titleWindow": [
+    [
+      0.36,
+      0.1292
+    ],
+    [
+      0.64,
+      0.1292
+    ],
+    [
+      0.68,
+      0.27
+    ],
+    [
+      0.62,
+      0.405
+    ],
+    [
+      0.38,
+      0.405
+    ],
+    [
+      0.32,
+      0.27
+    ]
+  ],
+  "variants": [
+    [
+      "mp_organic_future",
+      "mp_wtf",
+      "mp_boxes_v2",
+      "mp_canyon",
+      "mp_fussaids_v1",
+      "mp_mody_v4",
+      "mp_jump_camp",
+      "mp_remain",
+      "mp_eb_merkzz",
+      "mp_digital",
+      "mp_shade",
+      "mp_cjmg2",
+      "mp_windsor_p",
+      "mp_phoenix",
+      "mp_teliport_v4",
+      "mp_pigi",
+      "mp_atlantis",
+      "mp_jumpzone",
+      "mp_grey",
+      "mp_ev",
+      "mp_testart",
+      "mp_rocket",
+      "mp_polar",
+      "mp_eb_unknown",
+      "mp_tower",
+      "mp_invjump",
+      "mp_mosaic",
+      "mp_rbliam_v2",
+      "mp_bouncebuilder",
+      "mp_planets",
+      "mp_prison_jump",
+      "mp_talent",
+      "mp_stalker",
+      "mp_brainwash",
+      "mp_pj_airstrip",
+      "mp_pcbank",
+      "mp_neophyte",
+      "mp_gap_training",
+      "mp_mads_hospital_v1",
+      "mp_advanced_jump",
+      "mp_mega",
+      "mp_cj_sky_bounce",
+      "mp_testart_2",
+      "mp_mad_v1",
+      "mp_more_backlot_fun",
+      "mp_office",
+      "mp_vrikery"
+    ],
+    [
+      "mp_eb_jump",
+      "mp_factory",
+      "mp_heaven_v3",
+      "mp_monster",
+      "mp_mars",
+      "mp_rbliamv3",
+      "mp_styx_jump",
+      "mp_levels",
+      "mp_osg_worlds",
+      "mp_mystic_v3",
+      "mp_skyline",
+      "mp_ae_dazv2",
+      "mp_tunnel",
+      "mp_wireframe_r4",
+      "mp_to_the_sky",
+      "mp_jumpsensation",
+      "mp_meadow",
+      "mp_trix",
+      "mp_eb_adrenaline",
+      "mp_rift",
+      "mp_insane",
+      "mp_devilsyard",
+      "mp_rayman",
+      "mp_mystic",
+      "mp_eb_crazy",
+      "mp_rooftops",
+      "mp_on_the_sky",
+      "mp_oerba",
+      "mp_inspiration",
+      "mp_prisonbreak",
+      "mp_dependence_v2",
+      "mp_narcotic",
+      "mp_bouncer_training",
+      "mp_cleopatra",
+      "mp_spectrum",
+      "mp_penton",
+      "mp_uriq",
+      "mp_mountainbase",
+      "mp_dawn_v2",
+      "mp_architektur",
+      "mp_stairs",
+      "mp_ramp",
+      "mp_khaos",
+      "mp_brainwash_3",
+      "mp_mystic_v2",
+      "mp_devine",
+      "mp_up_high"
+    ],
+    [
+      "mp_ko_jump",
+      "mp_black_gold",
+      "mp_shockwave",
+      "mp_cjmg1",
+      "mp_empyreal",
+      "mp_hurgile",
+      "mp_thought_v1",
+      "mp_brocode",
+      "mp_dragonball",
+      "mp_qube_v3",
+      "mp_palm_v3",
+      "mp_cjmg3",
+      "mp_city_125",
+      "mp_race",
+      "mp_piece",
+      "mp_eb_3kx1",
+      "mp_wazaaaa",
+      "mp_tunnel_v2",
+      "mp_pj_intelligence",
+      "mp_pfx_evacuate",
+      "mp_the_extreme_v2",
+      "mp_eb_cliffjump_v2",
+      "mp_lucid",
+      "mp_bridge",
+      "mp_chloe",
+      "mp_into_the_blue",
+      "mp_skybound",
+      "mp_lol",
+      "mp_mountain_jump",
+      "mp_jumper_1",
+      "mp_space",
+      "mp_heaven",
+      "mp_destroyed",
+      "mp_raymanadventure",
+      "mp_sierra",
+      "mp_territory",
+      "mp_achromatic",
+      "mp_greenery",
+      "mp_lockup",
+      "mp_oldschool",
+      "mp_b2",
+      "mp_rotant",
+      "mp_edge",
+      "mp_climbing",
+      "mp_dream",
+      "mp_combo"
+    ],
+    [
+      "mp_peds_propel",
+      "mp_12",
+      "mp_spirits",
+      "mp_natural_jump",
+      "mp_brainwash_rpg",
+      "mp_adventur_jump",
+      "mp_strafe_jumps",
+      "mp_troll",
+      "mp_galaxy",
+      "mp_strafers",
+      "mp_vs_gaps_v4",
+      "mp_two",
+      "mp_eb_lavajump",
+      "mp_windsor_bay",
+      "mp_mix_v2",
+      "mp_cheops",
+      "mp_mads_curve",
+      "mp_brainwash_5",
+      "mp_fortress",
+      "mp_meh",
+      "mp_zone",
+      "mp_jumpzor",
+      "mp_swirl",
+      "mp_mushroom",
+      "mp_brainwash_4",
+      "mp_funny",
+      "mp_iridescent",
+      "mp_gravy",
+      "mp_jump_team_2",
+      "mp_luxi",
+      "mp_stars",
+      "mp_lawless_v3",
+      "mp_nevada",
+      "mp_vertigo",
+      "mp_lawless_v2",
+      "mp_colour",
+      "mp_hazard",
+      "mp_boxes_v3",
+      "mp_skypia_v1",
+      "mp_blue2",
+      "mp_lighthouse",
+      "mp_islands_v2",
+      "mp_ostrov",
+      "mp_skipper",
+      "mp_event",
+      "mp_boxes"
+    ],
+    [
+      "mp_craft_v1",
+      "mp_sb10",
+      "mp_evacuate_v2",
+      "mp_lost_world",
+      "mp_man",
+      "mp_to_the_moon",
+      "mp_descent_v2",
+      "mp_s1ckbounce",
+      "mp_artillery",
+      "mp_the_island_v2",
+      "mp_splinter",
+      "mp_three",
+      "mp_eb_explicitbouncers",
+      "mp_think",
+      "mp_tetrapack",
+      "mp_hybrid",
+      "mp_apollo18",
+      "mp_herba",
+      "mp_dawn",
+      "mp_aether",
+      "mp_reizen",
+      "mp_qube_v2",
+      "mp_house_jump_beta",
+      "mp_lucky",
+      "mp_nowville",
+      "mp_crade",
+      "mp_trauma",
+      "mp_lost_parts",
+      "mp_descent",
+      "mp_islands",
+      "mp_gamejump",
+      "mp_jumpure",
+      "mp_jumperpro_125",
+      "mp_infinite",
+      "mp_freakjump_ext",
+      "mp_cave",
+      "mp_explicit",
+      "mp_woodland",
+      "mp_rbliam",
+      "mp_trial",
+      "mp_blue",
+      "mp_go_home_v2",
+      "mp_breeze_v2",
+      "mp_to_the_moon_v2",
+      "mp_au_race",
+      "mp_descent_v3"
+    ]
+  ],
+  "sources": {
+    "mp_12": {
+      "archive": "mp_12/mp_12.iwd",
+      "member": "images/loadscreen_mp_12.iwi",
+      "sha256": "d893f8cc922837da69c390d6ac72be38d6f2cabc897623758678a9b80225f843",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_achromatic": {
+      "archive": "mp_achromatic/mp_achromatic.iwd",
+      "member": "images/loadscreen_mp_achromatic.iwi",
+      "sha256": "c33cd302d76eecfb17d98bd92d1a41a5c57d1ce23a16bcaec5226104f183de7e",
+      "crop": [
+        0,
+        0,
+        1,
+        0.48
+      ]
+    },
+    "mp_advanced_jump": {
+      "archive": "mp_advanced_jump/mp_advanced_jump.iwd",
+      "member": "images/loadscreen_mp_advanced_jump.iwi",
+      "sha256": "65be97442e13e80923c8cb3fd928f884523f9b1fe818b4e6580cc3760eb29fd1",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_adventur_jump": {
+      "archive": "mp_adventur_jump/mp_adventur_jump.iwd",
+      "member": "images/loadscreen_mp_adventur_jump.iwi",
+      "sha256": "00400c9d07c495e35620a9d27f0b078bbff79ec9ef15cf53ea44fb177697bcf5",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_ae_dazv2": {
+      "archive": "mp_ae_dazv2/mp_ae_dazv2.iwd",
+      "member": "images/loadscreen_mp_ae_dazv2.iwi",
+      "sha256": "a089a435159e02cd96ea308dfc009909c2650e2322ad9fdbfcec10cd7604d460",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_aether": {
+      "archive": "mp_aether/mp_aether.iwd",
+      "member": "images/loadscreen_mp_aether.iwi",
+      "sha256": "65852261d465b6bb28d89b182cb1abe382d90b6dfa7c01b09ea580fa48c4694a",
+      "crop": [
+        0,
+        0,
+        1,
+        0.8
+      ]
+    },
+    "mp_apollo18": {
+      "archive": "mp_apollo18/mp_apollo18.iwd",
+      "member": "images/loadscreen_mp_apollo18.iwi",
+      "sha256": "d65e5a5b0ab099868fe7502dad3a3c9ff368cdfde03b2a3181d1dcd6fc1ebf63",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_architektur": {
+      "archive": "mp_architektur/mp_architektur.iwd",
+      "member": "images/loadscreen_mp_architektur.iwi",
+      "sha256": "d4b8092aa4ac03724400b5afd730303f744ba7432df3125686028a0f439b065d",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_artillery": {
+      "archive": "mp_artillery/mp_artillery.iwd",
+      "member": "images/loadscreen_mp_artillery.iwi",
+      "sha256": "1005fe899908a00eb6b17734b5cbadf3fed165a972e2234baab03d5ab944f8a7",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_atlantis": {
+      "archive": "mp_atlantis/mp_atlantis.iwd",
+      "member": "images/loadscreen_mp_atlantis.iwi",
+      "sha256": "f3568c69e7765487ed8aa4a146fa267029645f14751764f84dc881e3341dc16f",
+      "crop": [
+        0,
+        0,
+        1,
+        0.62
+      ]
+    },
+    "mp_au_race": {
+      "archive": "mp_au_race/mp_au_race.iwd",
+      "member": "images/mp_au_race_loadscreen.iwi",
+      "sha256": "c686bc45d73ae857cbfc426b54d560cd6c24d982caf9608e722c32d2407e2266",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_b2": {
+      "archive": "mp_b2/mp_b2.iwd",
+      "member": "images/loadscreen_mp_b2.iwi",
+      "sha256": "fd3be02d16b09635a434f20399964fefe4d78cd11f88754045174b0ab2e0ec58",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_black_gold": {
+      "archive": "mp_black_gold/mp_black_gold.iwd",
+      "member": "images/loadscreen_mp_black_gold.iwi",
+      "sha256": "b14205660e96527f5f63d8ba60bd9f3c60afd156686e5141c3b81f83289e5cb4",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_blue": {
+      "archive": "mp_blue/mp_blue.iwd",
+      "member": "images/loadscreen_mp_blue.iwi",
+      "sha256": "98403adba78dedd3c9715927cbddca1fc751390d9d545df0ed2883c373417601",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_blue2": {
+      "archive": "mp_blue2/mp_blue2.iwd",
+      "member": "images/loadscreen_mp_blue2.iwi",
+      "sha256": "7ec41f1ec81fd924f619df60397a1200bb8fe090fbcfe19664ec8bb4210323bd",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_bouncebuilder": {
+      "archive": "mp_bouncebuilder/mp_bouncebuilder.iwd",
+      "member": "images/loadscreen_mp_bouncebuilder.iwi",
+      "sha256": "8c371d3b61d4805cf23baa2394f5a5df34f079788fb67b1f5c9d1d80c6e0910a",
+      "crop": [
+        0,
+        0.35,
+        1,
+        1
+      ]
+    },
+    "mp_bouncer_training": {
+      "archive": "mp_bouncer_training/mp_bouncer_training.iwd",
+      "member": "images/loadscreen_mp_bouncer_training.iwi",
+      "sha256": "98a34c192636d4d3d573c56c0025df7f43f77377c5434772f892757a908f4676",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_boxes": {
+      "archive": "mp_boxes/mp_boxes.iwd",
+      "member": "images/loadscreen_mp_boxes.iwi",
+      "sha256": "2d777195479f524c9741616bfc228f217d049b46a67f09af92d1f93a3a5cb746",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_boxes_v2": {
+      "archive": "mp_boxes_v2/mp_boxes_v2.iwd",
+      "member": "images/loadscreen_mp_boxes_v2.iwi",
+      "sha256": "e004a55030464c8cd992f1f921eeac04c36c719a2309853218649273a456644e",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_boxes_v3": {
+      "archive": "mp_boxes_v3/mp_boxes_v3.iwd",
+      "member": "images/loadscreen_mp_boxes_v3.iwi",
+      "sha256": "ca30728a963c2bdf82f6293c1bf45c7b2567d9020b8ea3aae92f8119d0d463b3",
+      "crop": [
+        0,
+        0,
+        1,
+        0.45
+      ]
+    },
+    "mp_brainwash": {
+      "archive": "mp_brainwash/mp_brainwash.iwd",
+      "member": "images/loadscreen_mp_brainwash.iwi",
+      "sha256": "b8b11e8bf4fb5652aaa65af6402ea3bf6d70dbae36c2d04011b2081265a0a184",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_brainwash_3": {
+      "archive": "mp_brainwash_3/mp_brainwash_3.iwd",
+      "member": "images/loadscreen_mp_brainwash_3.iwi",
+      "sha256": "0e69968e62174f251f75e59300e8ab8537583ea5759f2b57b04277fcdc0d0798",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_brainwash_4": {
+      "archive": "mp_brainwash_4/mp_brainwash_4.iwd",
+      "member": "images/loadscreen_mp_brainwash_4.iwi",
+      "sha256": "8520c20ed134fae7e80703da4ad2d9d0d203817007ce09dd75b948ea4f72570b",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_brainwash_5": {
+      "archive": "mp_brainwash_5/mp_brainwash_5.iwd",
+      "member": "images/loadscreen_mp_brainwash_5.iwi",
+      "sha256": "ec92c26a6c361f5fae55dc231fdfbb784a5f9e0b30cb85619943b61d7eebc85b",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_brainwash_rpg": {
+      "archive": "mp_brainwash_rpg/mp_brainwash_rpg.iwd",
+      "member": "images/loadscreen_mp_brainwash_rpg.iwi",
+      "sha256": "27483cc4770e2944124befdeac53cb61260cd98c36ca1b16d8b6d2825d963f80",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_breeze_v2": {
+      "archive": "mp_breeze_v2/mp_breeze_v2.iwd",
+      "member": "images/loadscreen_mp_breeze_v2.iwi",
+      "sha256": "22aaf31742be9f4f9716ac74f88477663825528ab39eed79b1d797fde47fa60c",
+      "crop": [
+        0,
+        0,
+        1,
+        0.54
+      ]
+    },
+    "mp_bridge": {
+      "archive": "mp_bridge/mp_bridge.iwd",
+      "member": "images/loadscreen_mp_bridge.iwi",
+      "sha256": "f6956dcb432af0f215106d4dd5ad5bc79762e2bc0926c6911ae029549aa4f9a0",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_brocode": {
+      "archive": "mp_brocode/mp_brocode.iwd",
+      "member": "images/loadscreen_mp_brocode.iwi",
+      "sha256": "fe13c73e61afe86107910378cf058a79c360a4477b1af9480b3c5e58565389c6",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_canyon": {
+      "archive": "mp_canyon/mp_canyon.iwd",
+      "member": "images/loadscreen_mp_canyon.iwi",
+      "sha256": "9f5732693eff5db427ca97624957b0951bb0217e46fa847744f5c63e2aa5fcd0",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_cave": {
+      "archive": "mp_cave/mp_cave.iwd",
+      "member": "images/loadscreen_mp_cave.iwi",
+      "sha256": "7b1e79545c40c871277723ee31af27896afb3dd55a8ab2cb8dbfcb9364537e75",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_cheops": {
+      "archive": "mp_cheops/mp_cheops.iwd",
+      "member": "images/loadscreen_mp_cheops.iwi",
+      "sha256": "a12b370880ecae30de01e14b3d3752f106fa9fa400288e7a06e98883361c0a19",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_chloe": {
+      "archive": "mp_chloe/mp_chloe.iwd",
+      "member": "images/loadscreen_mp_chloe.iwi",
+      "sha256": "68cd42a6c3a0795812128fae8a5cbd71f3cb74536ab0c18c74e81d5122db3cd7",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_city_125": {
+      "archive": "mp_city_125/mp_city_125.iwd",
+      "member": "images/loadscreen_mp_city_125.iwi",
+      "sha256": "fb35e5840514c7ed2c49d0564308cd859a61a79d9a6d8955b10e06982d8d2011",
+      "crop": [
+        0.45,
+        0.25,
+        1,
+        1
+      ]
+    },
+    "mp_cj_sky_bounce": {
+      "archive": "mp_cj_sky_bounce/mp_cj_sky_bounce.iwd",
+      "member": "images/loadscreen_mp_cj_sky_bounce.iwi",
+      "sha256": "43b5c804d92b72df0e7372732a5d2558f30bac06fbd30a85c1617651fea5a019",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_cjmg1": {
+      "archive": "mp_cjmg1/mp_cjmg1.iwd",
+      "member": "images/loadscreen_mp_cjmg1.iwi",
+      "sha256": "c457046e7c8564e1956be64c11d6bb0239ad0590eeb4ce603dccc53f8d79ca10",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_cjmg2": {
+      "archive": "mp_cjmg2/mp_cjmg2.iwd",
+      "member": "images/loadscreen_mp_cjmg2.iwi",
+      "sha256": "59d4ac9c3461ca24bd873d931650e512243672c94af7ef85dc728880fdb65976",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_cjmg3": {
+      "archive": "mp_cjmg3/mp_cjmg3.iwd",
+      "member": "images/loadscreen_mp_cjmg3.iwi",
+      "sha256": "972717b6064276e660aec68a0688c32310a4d453a7e3d6e3087d8605dff08397",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_cleopatra": {
+      "archive": "mp_cleopatra/mp_cleopatra.iwd",
+      "member": "images/loadscreen_mp_cleopatra.iwi",
+      "sha256": "bde77247cd997b665228ea229e4d623e4148b8a0aa4245076fd91ce82c3defbe",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_climbing": {
+      "archive": "mp_climbing/mp_climbing.iwd",
+      "member": "images/loadscreen_mp_climbing.iwi",
+      "sha256": "b9f6bfdffb361b80414a55c35c9e60ae124cfca52a1db1e7bb18ee4301500c86",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_colour": {
+      "archive": "mp_colour/mp_colour.iwd",
+      "member": "images/loadscreen_mp_colour.iwi",
+      "sha256": "0d9989c3bfeddde4b0a95d4269604035c3b8677d824e58f40cb931efb756b70a",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_combo": {
+      "archive": "mp_combo/mp_combo.iwd",
+      "member": "images/loadscreen_mp_combo.iwi",
+      "sha256": "370b3b85ae356e55e16de5c1c639fde97ae0b7e72ea4ab1a9a7cdc1f8b99b19b",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_crade": {
+      "archive": "mp_crade/mp_crade.iwd",
+      "member": "images/loadscreen_mp_crade.iwi",
+      "sha256": "d5509bde7f60515c8a19ec901f3c4c8540c91c048f4d815a5d17d13990d21651",
+      "crop": [
+        0,
+        0.25,
+        1,
+        1
+      ]
+    },
+    "mp_craft_v1": {
+      "archive": "mp_craft_v1/mp_craft_v1.iwd",
+      "member": "images/loadscreen_mp_craft_v1.iwi",
+      "sha256": "9ba8323b854246c4f49d87e2e8b43efcdc865bcd93bbeec3fbfaeff11b2a55e4",
+      "crop": [
+        0,
+        0,
+        0.9,
+        1
+      ]
+    },
+    "mp_dawn": {
+      "archive": "mp_dawn/mp_dawn.iwd",
+      "member": "images/loadscreen_mp_dawn.iwi",
+      "sha256": "a261d9e9eac925ef798327f2deb5d5e27c4a632870fce99aa8b1220d77b71a5f",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_dawn_v2": {
+      "archive": "mp_dawn_v2/mp_dawn_v2.iwd",
+      "member": "images/loadscreen_mp_dawn_v2.iwi",
+      "sha256": "fbbab14dbaba982414a5cb2d9a622594b3b3fe2ecca927efee683849cc50bb85",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_dependence_v2": {
+      "archive": "mp_dependence_v2/mp_dependence_v2.iwd",
+      "member": "images/loadscreen_mp_dependence_v2.iwi",
+      "sha256": "2013c79c75d0db6df815ecf8e3cc1c10e1283d2afca8591e463b9ec2568f61ee",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_descent": {
+      "archive": "mp_descent/mp_descent.iwd",
+      "member": "images/loadscreen_mp_descent.iwi",
+      "sha256": "1ea43963a7cbc57ada6c013833cb7fa98f8e88e5225b56750533c9f69388e713",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_descent_v2": {
+      "archive": "mp_descent_v2/mp_descent_v2.iwd",
+      "member": "images/loadscreen_mp_descent_v2.iwi",
+      "sha256": "1fac0bd25a330afb587f30a1d7d15aaed25e625462efa1b03334e8dee09fcdc7",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_descent_v3": {
+      "archive": "mp_descent_v3/mp_descent_v3.iwd",
+      "member": "Images/descent_v3_loadscreen.iwi",
+      "sha256": "1b283c15e8e1fadb2169a1579e94e5510b814659b9e2116308b99b83e1a0666f",
+      "crop": [
+        0.3,
+        0,
+        1,
+        0.9
+      ]
+    },
+    "mp_destroyed": {
+      "archive": "mp_destroyed/mp_destroyed.iwd",
+      "member": "images/loadscreen_mp_destroyed.iwi",
+      "sha256": "dd5f35b14466ccd35ba4d26e4822e71c67fee44f92cf211f5c6cc862e475e2cc",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_devilsyard": {
+      "archive": "mp_devilsyard/mp_devilsyard.iwd",
+      "member": "images/loadscreen_mp_devilsyard.iwi",
+      "sha256": "5998db67b854f9ddd476bea06497acd5a3ed67866b9bbe0724a9f56cbc8291b8",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_devine": {
+      "archive": "mp_devine/mp_devine.iwd",
+      "member": "images/loadscreen_mp_devine.iwi",
+      "sha256": "38693701c35806898677f29998a3ec5bcb81e7d6626a2471042d7c18400b492d",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_digital": {
+      "archive": "mp_digital/mp_digital.iwd",
+      "member": "images/loadscreen_mp_digital.iwi",
+      "sha256": "4d68d369873d682252f4e45fdf02d89f47a774efccb704b39819adc437caf19e",
+      "crop": [
+        0,
+        0,
+        1,
+        0.75
+      ]
+    },
+    "mp_dragonball": {
+      "archive": "mp_dragonball/mp_dragonball.iwd",
+      "member": "images/loadscreen_mp_dragonball.iwi",
+      "sha256": "cd2f3b1af57c9b4223df7a3be1f05a8416c724ff3295160fdfe3263ef8c2b493",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_dream": {
+      "archive": "mp_dream/mp_dream.iwd",
+      "member": "images/loadscreen_mp_dream.iwi",
+      "sha256": "a0ee161a153590d01777354ab941e162722af9951d983c70a03703dca097fdd3",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_eb_3kx1": {
+      "archive": "mp_eb_3kx1/mp_eb_3kx1.iwd",
+      "member": "images/loadscreen_mp_eb_3kx1.iwi",
+      "sha256": "31fb98c02c18735a4743d1b74bd52b1c4dd16d5fb96aad8e092fdf15bef66369",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_eb_adrenaline": {
+      "archive": "mp_eb_adrenaline/mp_eb_adrenaline.iwd",
+      "member": "images/loadscreen_mp_eb_adrenaline.iwi",
+      "sha256": "adc5c49efc72e6093e2c5b34bcc63801ec60c2498906fac6f4ab6b9a246c9f5e",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_eb_cliffjump_v2": {
+      "archive": "mp_eb_cliffjump_v2/mp_eb_cliffjump_v2.iwd",
+      "member": "images/loadscreen_mp_cliffjump_v2.iwi",
+      "sha256": "e47db1caf4297c77c74abd3fe4f4dbc9aae14dd157e0093fa51b5fd2d3506751",
+      "crop": [
+        0,
+        0.18,
+        1,
+        0.5
+      ]
+    },
+    "mp_eb_crazy": {
+      "archive": "mp_eb_crazy/mp_eb_crazy.iwd",
+      "member": "images/loadscreen_mp_eb_crazy.iwi",
+      "sha256": "aee5212e3034c1dd6a3ec586a8bd250e0d5911c83b30220a0a7baa18a6009d39",
+      "crop": [
+        0.3,
+        0.3,
+        1,
+        1
+      ]
+    },
+    "mp_eb_explicitbouncers": {
+      "archive": "mp_eb_explicitbouncers/mp_eb_explicitbouncers.iwd",
+      "member": "images/loadscreen_mp_eb_explicitbouncers.iwi",
+      "sha256": "68520945e878761b031d80b4f330dbc11ffbb65214fdbf6b71c559fc8a3e63af",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_eb_jump": {
+      "archive": "mp_eb_jump/mp_eb_jump.iwd",
+      "member": "images/loadscreen_mp_eb_jump.iwi",
+      "sha256": "78cd06b921cde178ba1162cc72aeca362c24bfbda74408485d0c7ca10a2217bc",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_eb_lavajump": {
+      "archive": "mp_eb_lavajump/mp_eb_lavajump.iwd",
+      "member": "images/loadscreen_mp_eb_lavajump.iwi",
+      "sha256": "3189171063b84539076a173ba3eeedb6e955c58277013d0d96b5ea2ae041cd70",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_eb_merkzz": {
+      "archive": "mp_eb_merkzz/mp_eb_merkzz.iwd",
+      "member": "images/loadscreen_mp_eb_merkzz.iwi",
+      "sha256": "ce8403c21d8efd34c9e0b23da7be5a3ebc4b47d64621c2f566267190f4009321",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_eb_unknown": {
+      "archive": "mp_eb_unknown/mp_eb_unknown.iwd",
+      "member": "images/loadscreen_mp_eb_unknown.iwi",
+      "sha256": "71890e484eb986936f2f11836a863911eaab1e60f41bb5664c3439477d0100ac",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_edge": {
+      "archive": "mp_edge/mp_edge.iwd",
+      "member": "images/loadscreen_mp_edge.iwi",
+      "sha256": "17dc904e9aebfac311fae4ba3b94578213a87d308e74079fcc1202766227aa4d",
+      "crop": [
+        0.32,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_empyreal": {
+      "archive": "mp_empyreal/mp_empyreal.iwd",
+      "member": "images/loadscreen_mp_empyreal.iwi",
+      "sha256": "d8ac2b8c12ee4b241581befcfe13fdc48c9e92ff726d99c011279e6133997ed0",
+      "crop": [
+        0,
+        0,
+        1,
+        0.66
+      ]
+    },
+    "mp_ev": {
+      "archive": "mp_ev/mp_ev.iwd",
+      "member": "images/loadscreen_mp_ev.iwi",
+      "sha256": "bed1be459b262e83add6fd7b2acfe0a02caea96a1f4e54098a4ce52f2c8c5bb9",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_evacuate_v2": {
+      "archive": "mp_evacuate_v2/mp_evacuate_v2.iwd",
+      "member": "images/loadscreen_mp_evacuate_v2.iwi",
+      "sha256": "ca1275d80fbdab5d1f23b40440a1f93d11cac89d2139c052056714a49b2f7dfe",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_event": {
+      "archive": "mp_event/mp_event.iwd",
+      "member": "images/loadscreen_mp_event.iwi",
+      "sha256": "61618c6319c726cbde1429f33581c5d7eaf3f4ceb387be7541838e1b4c53cdde",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_explicit": {
+      "archive": "mp_explicit/mp_explicit.iwd",
+      "member": "images/loadscreen_mp_explicit.iwi",
+      "sha256": "1e1eb606b85c8977a8083c95b4ab329404ef27a6e826184f5a7c31550426989f",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_factory": {
+      "archive": "mp_factory/mp_factory.iwd",
+      "member": "images/loadscreen_mp_factory.iwi",
+      "sha256": "1c67cf3c3983b5eb1f5cfede195852f1850a26d0c40526f953a4706a9f991318",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_fortress": {
+      "archive": "mp_fortress/mp_fortress.iwd",
+      "member": "images/loadscreen_mp_fortress.iwi",
+      "sha256": "59195149ff0100a95a7cca84f74ec5138cfe5426710e001f614fe5e17e924d4a",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_freakjump_ext": {
+      "archive": "mp_freakjump_ext/mp_freakjump_ext.iwd",
+      "member": "images/loadscreen_mp_freakjump_ext.iwi",
+      "sha256": "5f378b6b1913fbf662d8d32793f63c2fca62e1b93e06bcd753a050bf2ea0aeda",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_funny": {
+      "archive": "mp_funny/mp_funny.iwd",
+      "member": "images/loadscreen_mp_funny.iwi",
+      "sha256": "b2641aa63b27b53692451499cfd80725b7c2ada6e6796dc2cd751e0e904eaff7",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_fussaids_v1": {
+      "archive": "mp_fussaids_v1/mp_fussaids_v1.iwd",
+      "member": "images/loadscreen_mp_fussaids_v1.iwi",
+      "sha256": "a048cc7085e9b06d512e9e4751a3c1c676ebf67235518b64a0910e959e8d040a",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_galaxy": {
+      "archive": "mp_galaxy/mp_galaxy.iwd",
+      "member": "images/loadscreen_mp_galaxy.iwi",
+      "sha256": "aa64aad7367c3a9d9f805ee56e61d0e9eebf3fa2c81b18c0a332412fce22517b",
+      "crop": [
+        0.05,
+        0.16,
+        0.64,
+        0.7
+      ]
+    },
+    "mp_gamejump": {
+      "archive": "mp_gamejump/mp_gamejump.iwd",
+      "member": "images/loadscreen_mp_gamejump.iwi",
+      "sha256": "ea391df8c40689f7d6617ea149cb6ac87eb82738ce48d240c925401d48912384",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_gap_training": {
+      "archive": "mp_gap_training/mp_gap_training.iwd",
+      "member": "images/loadscreen_mp_gap_training.iwi",
+      "sha256": "855359dce7d5217cfe58def46d9a757e55e2434b69f133e5877c824026cc1973",
+      "crop": [
+        0,
+        0,
+        1,
+        0.7
+      ]
+    },
+    "mp_go_home_v2": {
+      "archive": "mp_go_home_v2/mp_go_home_v2.iwd",
+      "member": "images/loadscreen_mp_go_home_v2.iwi",
+      "sha256": "dd2b17f6716a8d3c3dd45da8611e6c4e68c0ccfc18ad78f5d1281ae068076e4e",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_gravy": {
+      "archive": "mp_gravy/mp_gravy.iwd",
+      "member": "images/loadscreen_mp_gravy.iwi",
+      "sha256": "2a1bb915ff12579103f75784724048837ba3b60579fbef921942d77952676cf1",
+      "crop": [
+        0.04,
+        0.04,
+        0.96,
+        0.96
+      ]
+    },
+    "mp_greenery": {
+      "archive": "mp_greenery/mp_greenery.iwd",
+      "member": "images/loadscreen_mp_greenery.iwi",
+      "sha256": "ebd3192648980c224d7e6ba30a1164e4c4d640aee15c895649c03747b020dcbb",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_grey": {
+      "archive": "mp_grey/mp_grey.iwd",
+      "member": "images/loadscreen_mp_grey.iwi",
+      "sha256": "21c007db019044b382d9c3b5018b4773b99172ae9f5df7c836083406a16b5633",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_hazard": {
+      "archive": "mp_hazard/mp_hazard.iwd",
+      "member": "images/loadscreen_mp_hazard.iwi",
+      "sha256": "b5ab879b5bc0708eada542d0fde438807dce33c527d617e03699f5e685e87470",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_heaven": {
+      "archive": "mp_heaven/mp_heaven.iwd",
+      "member": "images/loadscreen_mp_heaven.iwi",
+      "sha256": "663103ee1a0bf185db9ba70eb5c145b6d01b559df2213535f9cd5546739a186d",
+      "crop": [
+        0,
+        0.45,
+        1,
+        1
+      ]
+    },
+    "mp_heaven_v3": {
+      "archive": "mp_heaven_v3/mp_heaven_v3.iwd",
+      "member": "images/loadscreen_mp_heaven_v3.iwi",
+      "sha256": "2594178f63e167b52a99e455f56ca081ec7d184326ac915cf39ed00f43ddee13",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_herba": {
+      "archive": "mp_herba/mp_herba.iwd",
+      "member": "images/loadscreen_mp_herba.iwi",
+      "sha256": "473d361be30d6830d2ec896496ce060b318be2586594126a39695c3691a9792b",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_house_jump_beta": {
+      "archive": "mp_house_jump_beta/mp_house_jump_beta.iwd",
+      "member": "images/loadscreen_mp_house_jump_beta.iwi",
+      "sha256": "86095958b8346455781fc517e4db0bcb09dfaefa6c2f6de82a04670a78fa5a50",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_hurgile": {
+      "archive": "mp_hurgile/mp_hurgile.iwd",
+      "member": "images/loadscreen_mp_hurgile.iwi",
+      "sha256": "bc2390cbcce7786d9cf3e0683bb3ecbde62f13b93ca650dcb1868da79488c121",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_hybrid": {
+      "archive": "mp_hybrid/mp_hybrid.iwd",
+      "member": "images/loadscreen_mp_hybrid.iwi",
+      "sha256": "827ec07242ba2911ae1966a3f72acd6d0c9aa9b712ceea33c8eef43b62f19749",
+      "crop": [
+        0,
+        0,
+        1,
+        0.4
+      ]
+    },
+    "mp_infinite": {
+      "archive": "mp_infinite/mp_infinite.iwd",
+      "member": "images/loadscreen_mp_infinite.iwi",
+      "sha256": "d6e75ef04799e7ebcd2034fbfc13b32f125f46e907bef131b143e195236511b6",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_insane": {
+      "archive": "mp_insane/mp_insane.iwd",
+      "member": "images/loadscreen_mp_insane.iwi",
+      "sha256": "9972750c2ee66e1c4c40c894ed92436cfece68d42fb27cac40c17755ba2c0323",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_inspiration": {
+      "archive": "mp_inspiration/mp_inspiration.iwd",
+      "member": "images/loadscreen_mp_inspiration.iwi",
+      "sha256": "fabb557e720e2f9e7b0cffd057abc3a39770ee8541b300f4006e783bff9f5e6b",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_into_the_blue": {
+      "archive": "mp_into_the_blue/mp_into_the_blue.iwd",
+      "member": "images/loadscreen_mp_into_the_blue.iwi",
+      "sha256": "ddfba5c9e1b1c6cc4b2d189b1ff47007c6cb79a18f979f823e4e686a17af83b0",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_invjump": {
+      "archive": "mp_invjump/mp_invjump.iwd",
+      "member": "images/loadscreen_mp_invjump.iwi",
+      "sha256": "ab4e7f3eb760871af4922110e0b077ffffe1334df716d50876730acb796a21cb",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_iridescent": {
+      "archive": "mp_iridescent/mp_iridescent.iwd",
+      "member": "images/loadscreen_mp_iridescent.iwi",
+      "sha256": "985bf66688f7e9781f1b72132352ee167ba80cddee4dcb38b7bf52e9b51c2af3",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_islands": {
+      "archive": "mp_islands/mp_islands.iwd",
+      "member": "images/loadscreen_mp_islands.iwi",
+      "sha256": "a302128ef478d15eedc2b6fd24513dcfa66f8bc92892a6902f4d5452ef463a12",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_islands_v2": {
+      "archive": "mp_islands_v2/mp_islands_v2.iwd",
+      "member": "images/loadscreen_mp_islands_v2.iwi",
+      "sha256": "3aa99d262dc7e93a1820ccc2eeb66409c716139d414e74033890557b04beeaa7",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_jump_camp": {
+      "archive": "mp_jump_camp/mp_jump_camp.iwd",
+      "member": "images/loadscreen_mp_jump_camp.iwi",
+      "sha256": "d3df0f9fdc56be9f96203cd0a302ba32bdae3967a7da75a8dfba2bc4881c3023",
+      "crop": [
+        0,
+        0.3,
+        1,
+        1
+      ]
+    },
+    "mp_jump_team_2": {
+      "archive": "mp_jump_team_2/mp_jump_team_2.iwd",
+      "member": "images/loadscreen_mp_jump_team_2.iwi",
+      "sha256": "7501b1b36bc11246d60b8dfe58352e407e8004b1c1d62d221d3b1d2f708a4efd",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_jumper_1": {
+      "archive": "mp_jumper_1/mp_jumper_1.iwd",
+      "member": "images/loadscreen_mp_jumper_1.iwi",
+      "sha256": "60aeba9254c581c3bb0eba745265af8bde9523809db1ba468694383c3715b2eb",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_jumperpro_125": {
+      "archive": "mp_jumperpro_125/mp_jumperpro_125.iwd",
+      "member": "images/loadscreen_mp_jumperpro_125.iwi",
+      "sha256": "41d93cc4c1eb9e0a0a9637e5759925464a421580f2d23f40f9c42db9a8116662",
+      "crop": [
+        0.4,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_jumpsensation": {
+      "archive": "mp_jumpsensation/mp_jumpsensation.iwd",
+      "member": "images/loadscreen_mp_jumpsensation.iwi",
+      "sha256": "5904798c417162c00cc5cb9af469af1adda001edd71310d32c1dfa8358fcc3d4",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_jumpure": {
+      "archive": "mp_jumpure/mp_jumpure.iwd",
+      "member": "images/loadscreen_mp_jumpure.iwi",
+      "sha256": "d90418029a94c542e007f45a5f9c5d377760c9becf2c6710dab1819daa4b8438",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_jumpzone": {
+      "archive": "mp_jumpzone/mp_jumpzone.iwd",
+      "member": "images/loadscreen_mp_jumpzone.iwi",
+      "sha256": "bcabfa8a9fe9c58f698d38d026f631c88a17dc293798472b854ea60515ee996c",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_jumpzor": {
+      "archive": "mp_jumpzor/mp_jumpzor.iwd",
+      "member": "images/loadscreen_mp_jumpzor.iwi",
+      "sha256": "4597d6c8af7c5cb790605a1dd4c34c7e1a66e09f2e5cce225aba2c5460583312",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_khaos": {
+      "archive": "mp_khaos/mp_khaos.iwd",
+      "member": "images/loadscreen_mp_khaos.iwi",
+      "sha256": "b9c47f19920b2451b20c10c240282b04403a54a4b0d2ea2a65d2259550de510b",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_ko_jump": {
+      "archive": "mp_ko_jump/mp_ko_jump.iwd",
+      "member": "images/loadscreen_mp_ko_jump.iwi",
+      "sha256": "de8c0866715bd0555c776d618b534bf2c91f9e6fb5230b3f7d11cfd10f92534a",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_lawless_v2": {
+      "archive": "mp_lawless_v2/mp_lawless_v2.iwd",
+      "member": "images/loadscreen_mp_lawless_v2.iwi",
+      "sha256": "b02d3caaabc7f13d564ea24705fd45c52be10e8d2c964ab01880936898f53c1a",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_lawless_v3": {
+      "archive": "mp_lawless_v3/mp_lawless_v3.iwd",
+      "member": "images/loadscreen_mp_lawless_v3.iwi",
+      "sha256": "9ed704c2b27fac3bbfbf4dfd1cb7244944b533a87ccf7f46a3d45ba47ec01c34",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_levels": {
+      "archive": "mp_levels/mp_levels.iwd",
+      "member": "images/loadscreen_mp_levels.iwi",
+      "sha256": "97b5a0f2a00fa53c6f95b5195a876e45576430c106f8fc3d0170461dc3928d71",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_lighthouse": {
+      "archive": "mp_lighthouse/mp_lighthouse.iwd",
+      "member": "images/loadscreen_mp_lighthouse.iwi",
+      "sha256": "34e0b7d4433b3f561287112b2cb3f310885496acb23d2206fd1e904d5d5c1b9e",
+      "crop": [
+        0,
+        0,
+        1,
+        0.84
+      ]
+    },
+    "mp_lockup": {
+      "archive": "mp_lockup/mp_lockup.iwd",
+      "member": "images/loadscreen_mp_lockup.iwi",
+      "sha256": "a8593ce9065a472e27e552a1d68b0a44726d055730319da2bdd25914c2ac89e2",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_lol": {
+      "archive": "mp_lol/mp_lol.iwd",
+      "member": "images/loadscreen_mp_lol.iwi",
+      "sha256": "2b84a8e5b9cb2ba72ffe1c44bc489d756c5106e1f122e4b8f3b487a9f7b291df",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_lost_parts": {
+      "archive": "mp_lost_parts/mp_lost_parts.iwd",
+      "member": "images/loadscreen_mp_lost_parts.iwi",
+      "sha256": "5180d3979aa66b16a47453da1800fc7052649df195a42900c4e79f1a6bee3714",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_lost_world": {
+      "archive": "mp_lost_world/mp_lost_world.iwd",
+      "member": "images/loadscreen_mp_lost_world.iwi",
+      "sha256": "fb353a34a6808f5ed0687726b1bc3a61461b85914155bf5e656060ac76524953",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_lucid": {
+      "archive": "mp_lucid/mp_lucid.iwd",
+      "member": "images/loadscreen_mp_lucid.iwi",
+      "sha256": "cc1a8961b52defe911a9cd496b65a5e8d6ff0dda71b6d4fd8075102f3277a76e",
+      "crop": [
+        0,
+        0,
+        1,
+        0.46
+      ]
+    },
+    "mp_lucky": {
+      "archive": "mp_lucky/mp_lucky.iwd",
+      "member": "images/loadscreen_mp_lucky.iwi",
+      "sha256": "75ab0913e8bcdc76c17f120f216c7c0a5a7da2d3969bd713720acccc5d7ca201",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_luxi": {
+      "archive": "mp_luxi/mp_luxi.iwd",
+      "member": "images/loadscreen_mp_luxi.iwi",
+      "sha256": "5bc992b92c2eaec9a0bc2a327d86c243306542291006b5e5e83b1a5014c94da7",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_mad_v1": {
+      "archive": "mp_mad_v1/mp_mad_v1.iwd",
+      "member": "images/loadscreen_mp_mad_v1.iwi",
+      "sha256": "e827161b4cbc0a43784a02f32b21bc6852aac3250207a24dc19f80a1b55acb7c",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_mads_curve": {
+      "archive": "mp_mads_curve/mp_mads_curve.iwd",
+      "member": "images/loadscreen_mp_mads_curve.iwi",
+      "sha256": "93aceed0e9362deba2571a6e9a7c15e4b0ce13c883c89b89a308be56be1bdcf7",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_mads_hospital_v1": {
+      "archive": "mp_mads_hospital_v1/mp_mads_hospital_v1.iwd",
+      "member": "images/loadscreen_mp_mads_hospital_v1.iwi",
+      "sha256": "f17f78403e29bea0c6ec045a0d86030303f3b5bc7fa09eab4010bd6690fca871",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_man": {
+      "archive": "mp_man/mp_man.iwd",
+      "member": "images/loadscreen_mp_man.iwi",
+      "sha256": "e0438e9929ca6dba2020850a68c0521cf7bcc3766b78d6657b12bded6f220fa9",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_mars": {
+      "archive": "mp_mars/mp_mars.iwd",
+      "member": "images/loadscreen_mp_mars.iwi",
+      "sha256": "744faa094606547e24d54dbb69a812ae1f5c0366957130901a2d819d7bfe2f0d",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_meadow": {
+      "archive": "mp_meadow/mp_meadow.iwd",
+      "member": "images/loadscreen_mp_meadow.iwi",
+      "sha256": "47ee0ad5455cf1189ad4db2ea002d1076db69957a0893f6cc433eb2ee93fd474",
+      "crop": [
+        0.2,
+        0.2,
+        1,
+        1
+      ]
+    },
+    "mp_mega": {
+      "archive": "mp_mega/mp_mega.iwd",
+      "member": "images/loadscreen_mp_mega.iwi",
+      "sha256": "2801a536cef3cd4c4ecad9279987b2ab0f267816ca7fc5e78adb7874504d334f",
+      "crop": [
+        0,
+        0,
+        1,
+        0.75
+      ]
+    },
+    "mp_meh": {
+      "archive": "mp_meh/mp_meh.iwd",
+      "member": "images/loadscreen_mp_meh.iwi",
+      "sha256": "4bbd64cdcdd473d0970801be8d9e83b271fe652774a57518a36f273fd5749f9b",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_mix_v2": {
+      "archive": "mp_mix_v2/mp_mix_v2.iwd",
+      "member": "images/loadscreen_mp_mix_v2.iwi",
+      "sha256": "2ed5cb05475776ff06f1b9e156fbb419a76f85440577dfdab3de02bec6be44b9",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_mody_v4": {
+      "archive": "mp_mody_v4/mp_mody_v4.iwd",
+      "member": "images/loadscreen_mp_mody_v4.iwi",
+      "sha256": "1475984ce269d5f4e3b5ec36c4cbf79d6a26601f8fd43cdfca700c95dc251cd8",
+      "crop": [
+        0.05,
+        0.34,
+        1,
+        1
+      ]
+    },
+    "mp_monster": {
+      "archive": "mp_monster/mp_monster.iwd",
+      "member": "images/loadscreen_mp_monster.iwi",
+      "sha256": "aa748472320b521243fb497d76bf8f75e20548e6dd630a6e361f4736dc78b907",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_more_backlot_fun": {
+      "archive": "mp_more_backlot_fun/mp_more_backlot_fun.iwd",
+      "member": "images/loadscreen_mp_more_backlot_fun.iwi",
+      "sha256": "4e9f095c6968fdc93b2321664d9fe4b79a87b86cb3ca7bdf74a053a4b991356c",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_mosaic": {
+      "archive": "mp_mosaic/mp_mosaic.iwd",
+      "member": "images/loadscreen_mp_mosaic.iwi",
+      "sha256": "bbf29e850150e42e1b0fdc244c0a1ef54d58eacd344cf2b45f4b8741b45d0c53",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_mountain_jump": {
+      "archive": "mp_mountain_jump/mp_mountain_jump.iwd",
+      "member": "images/loadscreen_mp_mountain_jump.iwi",
+      "sha256": "130d5139de9e83d6983467b602f4ddbdb5c8e0f089c0e5e257ae73251420ec20",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_mountainbase": {
+      "archive": "mp_mountainbase/mp_mountainbase.iwd",
+      "member": "images/loadscreen_mp_mountainbase.iwi",
+      "sha256": "7863a6b353b6a957b5778021b5f5f6923a4891b88e715b20e2c4f9af13376f7a",
+      "crop": [
+        0,
+        0.1,
+        1,
+        0.9
+      ]
+    },
+    "mp_mushroom": {
+      "archive": "mp_mushroom/mp_mushroom.iwd",
+      "member": "images/loadscreen_mp_mushroom.iwi",
+      "sha256": "4dcd2440a104e31a70de5d7270d3bcdd76649f4ba71937c39c9df683f07d0968",
+      "crop": [
+        0.18,
+        0,
+        1,
+        0.9
+      ]
+    },
+    "mp_mystic": {
+      "archive": "mp_mystic/mp_mystic.iwd",
+      "member": "images/loadscreen_mp_mystic.iwi",
+      "sha256": "35a13fe9bc4244fbfee208fed7a7344e9a68b1b3b326846eb458cfaba5aee8d7",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_mystic_v2": {
+      "archive": "mp_mystic_v2/mp_mystic_v2.iwd",
+      "member": "images/loadscreen_mp_mystic_v2.iwi",
+      "sha256": "a9e73a7b6a66e512cf4dec5fa86aa3e0e5ac76674dc036bbc79b1711c48525e0",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_mystic_v3": {
+      "archive": "mp_mystic_v3/mp_mystic_v3.iwd",
+      "member": "images/loadscreen_mp_mystic_v3.iwi",
+      "sha256": "533fa0621dea22bce3310c94f2853b546a29e6163c03f890a630153374498ce6",
+      "crop": [
+        0,
+        0,
+        1,
+        0.72
+      ]
+    },
+    "mp_narcotic": {
+      "archive": "mp_narcotic/mp_narcotic.iwd",
+      "member": "images/loadscreen_mp_narcotic.iwi",
+      "sha256": "9d02605b615e2098fed3f2fb9679312a30b4228290c54a241d791109a0eaca69",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_natural_jump": {
+      "archive": "mp_natural_jump/mp_natural_jump.iwd",
+      "member": "images/loadscreen_mp_natural_jump.iwi",
+      "sha256": "35bad00df195e9a86aeb6e5a7a1bf5a6c1484c74682c0b04966871d95d6a10e3",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_neophyte": {
+      "archive": "mp_neophyte/mp_neophyte.iwd",
+      "member": "images/loadscreen_mp_neophyte.iwi",
+      "sha256": "26cc1688485883f50d53933603724895d0ee2afa96306dec1477840035e7b24b",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_nevada": {
+      "archive": "mp_nevada/mp_nevada.iwd",
+      "member": "images/loadscreen_mp_nevada.iwi",
+      "sha256": "7e98411005cd9af5d83b89296b3d0e5728591392d8b21f4e9439b48b294f82c7",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_nowville": {
+      "archive": "mp_nowville/mp_nowville.iwd",
+      "member": "images/loadscreen_mp_nowville.iwi",
+      "sha256": "236f6f8048664140c1f5424eae7d1bdabf6bfab94f6a0c8b4a36970ac2088c02",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_oerba": {
+      "archive": "mp_oerba/mp_oerba.iwd",
+      "member": "images/loadscreen_mp_oerba.iwi",
+      "sha256": "5ba49f7122d3949e14ff0eee872a15d95845de80b5fea707b4015e49586cf8a6",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_office": {
+      "archive": "mp_office/mp_office.iwd",
+      "member": "images/loadscreen_mp_office.iwi",
+      "sha256": "255f1df86101aac977be28b0aab20fdd684e98730a53afe918ff476fa7e70176",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_oldschool": {
+      "archive": "mp_oldschool/mp_oldschool.iwd",
+      "member": "images/loadscreen_mp_oldschool.iwi",
+      "sha256": "aa8f798bc49682c5c0c2980db0074882ec5379b0f42ef10e22900dec3729a629",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_on_the_sky": {
+      "archive": "mp_on_the_sky/mp_on_the_sky.iwd",
+      "member": "images/loadscreen_mp_on_the_sky.iwi",
+      "sha256": "1b6bf9237ae331a06a1f168af8cb2d746a4d02104e1a1787ad15762d3dd45309",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_organic_future": {
+      "archive": "mp_organic_future/mp_organic_future.iwd",
+      "member": "images/loadscreen_mp_organic_future.iwi",
+      "sha256": "260e20f952d0299d4dd0a6692f2e8640ac5f0c606069a683caec184f6eaf1f4a",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_osg_worlds": {
+      "archive": "mp_osg_worlds/mp_osg_worlds.iwd",
+      "member": "images/loadscreen_mp_osg_worlds.iwi",
+      "sha256": "7d8a287f3c4e159112c49fe253f255c919599a75586776c858b167311650ba44",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_ostrov": {
+      "archive": "mp_ostrov/mp_ostrov.iwd",
+      "member": "images/loadscreen_mp_ostrov.iwi",
+      "sha256": "43524140195f983f72067f22c1735126c1e332df05b33b0f13716eb79802b0db",
+      "crop": [
+        0.05,
+        0.05,
+        0.95,
+        0.7
+      ]
+    },
+    "mp_palm_v3": {
+      "archive": "mp_palm_v3/mp_palm_v3.iwd",
+      "member": "images/loadscreen_mp_palm_v3.iwi",
+      "sha256": "aa86cdd5c87515e24f9a681004d4b9b26d2622af36afdf62257c1dac62abe57f",
+      "crop": [
+        0,
+        0,
+        1,
+        0.29
+      ]
+    },
+    "mp_pcbank": {
+      "archive": "mp_pcbank/mp_pcbank.iwd",
+      "member": "images/loadscreen_mp_pcbank.iwi",
+      "sha256": "ad79e6523e8b6f04610885d31e889a2b6429bae365609f00090f64527e6805ad",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_peds_propel": {
+      "archive": "mp_peds_propel/mp_peds_propel.iwd",
+      "member": "images/loadscreen_mp_peds_propel.iwi",
+      "sha256": "21cb84d59e2523a7620237476bacb2c6314c4c4f259314bf82aec9d2a58e521d",
+      "crop": [
+        0.05,
+        0.05,
+        0.95,
+        0.75
+      ]
+    },
+    "mp_penton": {
+      "archive": "mp_penton/mp_penton.iwd",
+      "member": "images/loadscreen_mp_penton.iwi",
+      "sha256": "c786f93500502235ef1302f9bac9a9626f1370d285a212f54944e07fba5e114d",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_pfx_evacuate": {
+      "archive": "mp_pfx_evacuate/mp_pfx_evacuate.iwd",
+      "member": "images/loadscreen_mp_pfx_evacuate.iwi",
+      "sha256": "1a723e46f6379fad57f970a6103173317aed23d27eb125433a61503a92abe99f",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_phoenix": {
+      "archive": "mp_phoenix/mp_phoenix.iwd",
+      "member": "images/loadscreen_mp_phoenix.iwi",
+      "sha256": "b97388ca03abdb2bec08bb074563a8be04fc7aceafe6032931088e397e81c38b",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_piece": {
+      "archive": "mp_piece/mp_piece.iwd",
+      "member": "images/loadscreen_mp_piece.iwi",
+      "sha256": "3acd4c3c3df32566322660571975440856666221c8e6d34b207d6cba3e0d846e",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_pigi": {
+      "archive": "mp_pigi/mp_pigi.iwd",
+      "member": "images/loadscreen_mp_pigi.iwi",
+      "sha256": "6e7eb9788b8b944ffde19553607e452ad7487802ba6f5e37d938acb6e5ab48ca",
+      "crop": [
+        0,
+        0,
+        1,
+        0.35
+      ]
+    },
+    "mp_pj_airstrip": {
+      "archive": "mp_pj_airstrip/mp_pj_airstrip.iwd",
+      "member": "images/loadscreen_mp_pj_airstrip.iwi",
+      "sha256": "f61dfc0df3131997f8375274316bd7eae9b5e9418ee93550fb83138bf1de12b5",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_pj_intelligence": {
+      "archive": "mp_pj_intelligence/mp_pj_intelligence.iwd",
+      "member": "images/loadscreen_mp_pj_intelligence.iwi",
+      "sha256": "0cdde9280703e54da1dd431211c596f3b7e34dbbb3ed049eaed35e01a966f9d2",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_planets": {
+      "archive": "mp_planets/mp_planets.iwd",
+      "member": "images/loadscreen_mp_planets.iwi",
+      "sha256": "680afd9712132b43bfd9872fe77fa21bd03009fdf4faa012e14db7f9a7255e62",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_polar": {
+      "archive": "mp_polar/mp_polar.iwd",
+      "member": "images/loadscreen_mp_polar.iwi",
+      "sha256": "d1af483299f89a5fdeae4e4a75f98edbf395d1df36f42640366218d72bbfb4e7",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_prison_jump": {
+      "archive": "mp_prison_jump/mp_prison_jump.iwd",
+      "member": "images/loadscreen_mp_prison_jump.iwi",
+      "sha256": "05ba2a7fcd27f28fbf62b11ee4623f661dc88bf09514efdf4eda47b4d155008b",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_prisonbreak": {
+      "archive": "mp_prisonbreak/mp_prisonbreak.iwd",
+      "member": "images/loadscreen_mp_prisonbreak.iwi",
+      "sha256": "b02e69495d9547a0209e836860927062f94e19f9f66b3ea9edb462a12469242a",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_qube_v2": {
+      "archive": "mp_qube_v2/mp_qube_v2.iwd",
+      "member": "images/loadscreen_mp_qube_v2.iwi",
+      "sha256": "1979c3e4b63ad3730ac290952737f7c0005611fe81fe0d8967db8b2faa7aeef5",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_qube_v3": {
+      "archive": "mp_qube_v3/mp_qube_v3.iwd",
+      "member": "images/qube3_load.iwi",
+      "sha256": "2259e46c2e5704432b93fe4e250ee12326e258218752ab3264b5a7d349c39c53",
+      "crop": [
+        0.22,
+        0.28,
+        0.9,
+        0.86
+      ]
+    },
+    "mp_race": {
+      "archive": "mp_race/mp_race.iwd",
+      "member": "images/race_loadscreen.iwi",
+      "sha256": "aace24e9b1946c7abcf9dad9cd00ec61e4be98c8b6446064fbbb40caf20870ba",
+      "crop": [
+        0,
+        0,
+        0.55,
+        1
+      ]
+    },
+    "mp_ramp": {
+      "archive": "mp_ramp/mp_ramp.iwd",
+      "member": "images/loadscreen_mp_ramp.iwi",
+      "sha256": "5126e4786b7f533647c625fa1f2d2dde31f1a434fdde0d49ecd0de3b3a456058",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_rayman": {
+      "archive": "mp_rayman/mp_rayman.iwd",
+      "member": "images/loadscreen_mp_rayman.iwi",
+      "sha256": "3d92ebef130279a44b64694b4dfe6a0c098a0775612aaf1ec4c4d93c2b25a2e7",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_raymanadventure": {
+      "archive": "mp_raymanadventure/mp_raymanadventure.iwd",
+      "member": "images/loadscreen_mp_raymanadventure.iwi",
+      "sha256": "5f7bce6fe93fdb80f500e930c605dda4116c6c5e24e36600521467cf3d6b1845",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_rbliam": {
+      "archive": "mp_rbliam/mp_rbliam.iwd",
+      "member": "images/loadscreen_mp_rbliam.iwi",
+      "sha256": "b721b35145b6b3cbe4708f73ad9c8f108434e11de4cd2963a719005c0b0901bb",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_rbliam_v2": {
+      "archive": "mp_rbliam_v2/mp_rbliam_v2.iwd",
+      "member": "images/loadscreen_mp_rbliam_v2.iwi",
+      "sha256": "9f2c92d962aa84d9246ef8f35dcdad440929fe6a7c18473f7137a2997a766c2b",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_rbliamv3": {
+      "archive": "mp_rbliamv3/mp_rbliamv3.iwd",
+      "member": "images/loadscreen_mp_rbliamv3.iwi",
+      "sha256": "4e333247dd58c8e4961766c043e3f3b894785d2c7cae59b7dedda2906d122b01",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_reizen": {
+      "archive": "mp_reizen/mp_reizen.iwd",
+      "member": "images/loadscreen_mp_reizen.iwi",
+      "sha256": "b4bf6acc1f563944933bc66d940fcb5739b90e1d2652e9692a4df7027e981ae6",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_remain": {
+      "archive": "mp_remain/mp_remain.iwd",
+      "member": "images/loadscreen_mp_remain.iwi",
+      "sha256": "29036289b86ab70e5f67b015adae94cc99733f35d405488f7d4cdf946da6a045",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_rift": {
+      "archive": "mp_rift/mp_rift.iwd",
+      "member": "images/loadscreen_mp_rift.iwi",
+      "sha256": "2f39f7ac1aa383268c073e12f8bde9f6c7aecd4e060ab3795178b1c602cfec25",
+      "crop": [
+        0,
+        0,
+        0.24,
+        1
+      ]
+    },
+    "mp_rocket": {
+      "archive": "mp_rocket/mp_rocket.iwd",
+      "member": "images/loadscreen_mp_rocket.iwi",
+      "sha256": "8ba359ef3ca1a3df409763ce873f7ea9597d830bd089e386dfd32ff9b07ee13f",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_rooftops": {
+      "archive": "mp_rooftops/mp_rooftops.iwd",
+      "member": "images/loadscreen_mp_rooftops.iwi",
+      "sha256": "1ace9916374e5adb9655ab3742f7d64be4cf2303a330612b6cd68d745f87ca25",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_rotant": {
+      "archive": "mp_rotant/mp_rotant.iwd",
+      "member": "images/loadscreen_mp_rotant.iwi",
+      "sha256": "6d6dea6e20f04b340f3d0cd029cb58b8ce32c8675605c5c5f10d6e562b8ee722",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_s1ckbounce": {
+      "archive": "mp_s1ckbounce/mp_s1ckbounce.iwd",
+      "member": "images/loadscreen_mp_s1ckbounce.iwi",
+      "sha256": "001014e2218ff152f1fd7d7863fe29bd895a05b6d095888c4ac96be61bb9beeb",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_sb10": {
+      "archive": "mp_sb10/mp_sb10.iwd",
+      "member": "images/loadscreen_mp_sb10.iwi",
+      "sha256": "0c4dd5a9efd9837ec9d72ea0a3bb2241282733cc337bacf07aa6573e5fa35555",
+      "crop": [
+        0,
+        0,
+        1,
+        0.7
+      ]
+    },
+    "mp_shade": {
+      "archive": "mp_shade/mp_shade.iwd",
+      "member": "images/loadscreen_mp_shade.iwi",
+      "sha256": "dafc73f5cdc693c51c0421e58d38b7373acbfca788cba1154959e6a14a5ad1b1",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_shockwave": {
+      "archive": "mp_shockwave/mp_shockwave.iwd",
+      "member": "images/loadscreen_mp_shockwave.iwi",
+      "sha256": "aeac6a4603bf90fc0b821b41edd57d6b5f2673bd60197c60fcb528370f84bb84",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_sierra": {
+      "archive": "mp_sierra/mp_sierra.iwd",
+      "member": "images/loadscreen_mp_sierra.iwi",
+      "sha256": "7c171467c217faac6ac3e872fb6078e9fd5e0dcdf5a1dc1ed1880c85e0f00249",
+      "crop": [
+        0,
+        0,
+        1,
+        0.3
+      ]
+    },
+    "mp_skipper": {
+      "archive": "mp_skipper/mp_skipper.iwd",
+      "member": "images/loadscreen_mp_skipper.iwi",
+      "sha256": "a5c191ff9adbc85dae1d1ed025ab325f3715877e0657927857306fae8b1bc93d",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_skybound": {
+      "archive": "mp_skybound/mp_skybound.iwd",
+      "member": "images/loadscreen_mp_skybound.iwi",
+      "sha256": "dcf380dcd0bb43b0826d6406dbdf4a06015e8035cf6a4a01f60cafa8a0f0ed41",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_skyline": {
+      "archive": "mp_skyline/mp_skyline.iwd",
+      "member": "images/loadscreen_mp_skyline.iwi",
+      "sha256": "274f9f6e0378c03bf46a509d9b0a37b4f5295e2d827639c1759345ba16d8dbae",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_skypia_v1": {
+      "archive": "mp_skypia_v1/mp_skypia_v1.iwd",
+      "member": "images/loadscreen_mp_skypia_v1.iwi",
+      "sha256": "3c9883bf620e4b285b22ead5014ff5a967141fdb84af8bed9b42a7a9f623d909",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_space": {
+      "archive": "mp_space/mp_space.iwd",
+      "member": "images/loadscreen_mp_space.iwi",
+      "sha256": "bfa2b640d3d734bf9e186b7edde523d319a32a97986260b21bec627f129c5aee",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_spectrum": {
+      "archive": "mp_spectrum/mp_spectrum.iwd",
+      "member": "images/loadscreen_mp_spectrum.iwi",
+      "sha256": "e09db2aeb72437b036f3ac8709a36e97924bb4671b01e7f458a4c276b6bf7051",
+      "crop": [
+        0,
+        0,
+        1,
+        0.36
+      ]
+    },
+    "mp_spirits": {
+      "archive": "mp_spirits/mp_spirits.iwd",
+      "member": "images/loadscreen_mp_spirits.iwi",
+      "sha256": "492ca2a75c8e7a3246a19f5c39b6d58a804ccc58d82299f5cd881f96dfc6043b",
+      "crop": [
+        0,
+        0.26,
+        1,
+        1
+      ]
+    },
+    "mp_splinter": {
+      "archive": "mp_splinter/mp_splinter.iwd",
+      "member": "images/loadscreen_mp_splinter.iwi",
+      "sha256": "24fa86387f36a0be85f0866bad41b3c67f73b56fa89c88ad4e0f02a9951512ba",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_stairs": {
+      "archive": "mp_stairs/mp_stairs.iwd",
+      "member": "images/loadscreen_mp_stairs.iwi",
+      "sha256": "edd7ed7700b8e25cf442a189dc5c34f157561f105ac1b6e2ab960e2537771a94",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_stalker": {
+      "archive": "mp_stalker/mp_stalker.iwd",
+      "member": "images/loadscreen_stalker.iwi",
+      "sha256": "b113e5bb034cfad1d9a76f639558f032c13b26dcaa5d5309f21835dc80db0de9",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_stars": {
+      "archive": "mp_stars/mp_stars.iwd",
+      "member": "images/loadscreen_mp_stars.iwi",
+      "sha256": "00fc0942052e56a7b74e0d8ddbf37b3e52da1b0ea25118d7febdbfef55f735fa",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_strafe_jumps": {
+      "archive": "mp_strafe_jumps/mp_strafe_jumps.iwd",
+      "member": "images/loadscreen_mp_strafe_jumps.iwi",
+      "sha256": "60dab95ef96d8f129ff884f0b8b1bd0687d1ae43daa79dc96273f7459806f667",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_strafers": {
+      "archive": "mp_strafers/mp_strafers.iwd",
+      "member": "images/loadscreen_mp_strafers.iwi",
+      "sha256": "ae91c621557c85e9912d8056e418aaa1ad15f2b2cfa95d24a3bfe88cf12aa85e",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_styx_jump": {
+      "archive": "mp_styx_jump/mp_styx_jump.iwd",
+      "member": "images/loadscreen_mp_styx_jump.iwi",
+      "sha256": "7048b2c7d94c37aa55931330afaf700785f02c2310b0fd643ff4499e592d0015",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_swirl": {
+      "archive": "mp_swirl/mp_swirl.iwd",
+      "member": "images/loadscreen_mp_swirl.iwi",
+      "sha256": "6c59f2fbb098a175791e6ca9af8a1db44a6b5aa91abc2c88c96c41b80f6fd14e",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_talent": {
+      "archive": "mp_talent/mp_talent.iwd",
+      "member": "images/loadscreen_mp_talent.iwi",
+      "sha256": "6e230c52e020e7e9825bdb0192f696b1649340da356576cea806fd8d758f71c4",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_teliport_v4": {
+      "archive": "mp_teliport_v4/mp_teliport_v4.iwd",
+      "member": "images/loadscreen_mp_teliport_v4.iwi",
+      "sha256": "f6731e048c6a7f18d243f0a6a191c051d9d3bf5fc04e036d73be83420f00c214",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_territory": {
+      "archive": "mp_territory/mp_territory.iwd",
+      "member": "images/loadscreen_mp_territory.iwi",
+      "sha256": "4e0f8c99d52394cc679275abf71509d508a577dd862c3e46e08e7d710aab0ac7",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_testart": {
+      "archive": "mp_testart/mp_testart.iwd",
+      "member": "images/loadscreen_mp_testart.iwi",
+      "sha256": "5e9a4056cfec19b1035c0737e1a96ba71716c169c59cf944cd70b9c000a9e701",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_testart_2": {
+      "archive": "mp_testart_2/mp_testart_2.iwd",
+      "member": "images/loadscreen_mp_testart_2.iwi",
+      "sha256": "1b73ecdb13f4bd05d245075c0101c96dfc2fcc7141cc477316a2285fd00e465b",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_tetrapack": {
+      "archive": "mp_tetrapack/mp_tetrapack.iwd",
+      "member": "images/loadscreen_mp_tetrapack.iwi",
+      "sha256": "0097a9b129f257429afe34cea4b7f797fa27fecc9531cc2f52e1baff09203faa",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_the_extreme_v2": {
+      "archive": "mp_the_extreme_v2/mp_the_extreme_v2.iwd",
+      "member": "images/loadscreen_mp_the_extreme_v2.iwi",
+      "sha256": "5718fa4cc3ef3583647f74c9de86eb25e0cd6ea52db2781481f77e0b546cdf26",
+      "crop": [
+        0.5,
+        0,
+        1,
+        0.35
+      ]
+    },
+    "mp_the_island_v2": {
+      "archive": "mp_the_island_v2/mp_the_island_v2.iwd",
+      "member": "images/loadscreen_mp_the_island_v2.iwi",
+      "sha256": "db2238eeccce098978a6619684cff85f2703dee5bacef46cedd8f743d695b7d4",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_think": {
+      "archive": "mp_think/mp_think.iwd",
+      "member": "images/loadscreen_mp_think.iwi",
+      "sha256": "e40608c2f9ac4a7ac278049d5d4b4bbc9db7c3b7b4336f045705c38b34d292d0",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_thought_v1": {
+      "archive": "mp_thought_v1/mp_thought_v1.iwd",
+      "member": "images/loadscreen_mp_thought_v1.iwi",
+      "sha256": "d21cd44b0a29a85853a01dbf66de51c4187fcc530e4edeb766ee108bce0515af",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_three": {
+      "archive": "mp_three/mp_three.iwd",
+      "member": "images/loadscreen_mp_three.iwi",
+      "sha256": "3e5ae8684dda23b9ced9843ff5ef2e6bda8cc2fee5835df8806906a56b93ac9a",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_to_the_moon": {
+      "archive": "mp_to_the_moon/mp_to_the_moon.iwd",
+      "member": "images/loadscreen_mp_to_the_moon.iwi",
+      "sha256": "2fe41deef2cdde4a6923c2113d705831ff37b138eeb5ac33ee61a749b3d303c3",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_to_the_moon_v2": {
+      "archive": "mp_to_the_moon_v2/mp_to_the_moon_v2.iwd",
+      "member": "images/loadscreen_mp_to_the_moon_v2.iwi",
+      "sha256": "8611e5f67a5a8f1374c88536813ee503fb8cab73e7e7c75887c447813a440987",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_to_the_sky": {
+      "archive": "mp_to_the_sky/mp_to_the_sky.iwd",
+      "member": "images/loadscreen_mp_to_the_sky.iwi",
+      "sha256": "1ec73f1305c8bdc80531810f1a03133fce82bde93ed40970bb341a981f719eef",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_tower": {
+      "archive": "mp_tower/mp_tower.iwd",
+      "member": "images/loadscreen_mp_tower.iwi",
+      "sha256": "50225ee78eecba77ca3fe22329edfb3813e8ce1aca2d84730c1905b79719b397",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_trauma": {
+      "archive": "mp_trauma/mp_trauma.iwd",
+      "member": "images/loadscreen_mp_trauma.iwi",
+      "sha256": "e3d6ef4c7f5331ff85c808c12b5601dc233bc2b17c4162c12e0f577ae28ef97c",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_trial": {
+      "archive": "mp_trial/mp_trial.iwd",
+      "member": "images/loadscreen_mp_trial.iwi",
+      "sha256": "ab09ee1e45fe25d9f5d6b8d4b46144bd8115297278cec12551717ee21133b6fb",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_trix": {
+      "archive": "mp_trix/mp_trix.iwd",
+      "member": "images/loadscreen_mp_trix.iwi",
+      "sha256": "af0b81bd7118864aa22638c326e633e2693dc9700609437069f779c7f2d71959",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_troll": {
+      "archive": "mp_troll/mp_troll.iwd",
+      "member": "images/loadscreen_mp_troll.iwi",
+      "sha256": "6669686a1ce82dd074a386388f87fa281e1e579ddafbec8ae5508f57ac10c84a",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_tunnel": {
+      "archive": "mp_tunnel/mp_tunnel.iwd",
+      "member": "images/loadscreen_mp_tunnel.iwi",
+      "sha256": "3848a4194704be207de72b5609bc3b204c4bb9f557341b1a03b6aa9b07ca865d",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_tunnel_v2": {
+      "archive": "mp_tunnel_v2/mp_tunnel_v2.iwd",
+      "member": "images/loadscreen_mp_tunnel_v2.iwi",
+      "sha256": "bdef9ebbb3538c76eaa25340db4ed21c41c342ca2232f73d5df5e5911aac3cdd",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_two": {
+      "archive": "mp_two/mp_two.iwd",
+      "member": "images/loadscreen_mp_two.iwi",
+      "sha256": "3c03c186adb0990ef2d6e0f5bab8e828b5eeaa0f00e248f10c5eecdbd967afbe",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_up_high": {
+      "archive": "mp_up_high/mp_up_high.iwd",
+      "member": "images/loadscreen_mp_up_high.iwi",
+      "sha256": "38db8500c545135859c9e10846fa968be146d1a3ae2d6d2c5184d3e40624a853",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_uriq": {
+      "archive": "mp_uriq/mp_uriq.iwd",
+      "member": "images/loadscreen_mp_uriq.iwi",
+      "sha256": "b353abef6e313772cd6614753ea22f9833be67c46880ad33524225fe7d97c8e9",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_vertigo": {
+      "archive": "mp_vertigo/mp_vertigo.iwd",
+      "member": "images/loadscreen_mp_vertigo.iwi",
+      "sha256": "bc22e98489cc48f2882df3b43f376f8277aae063ae48229695eb0d83689eb99d",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_vrikery": {
+      "archive": "mp_vrikery/mp_vrikery.iwd",
+      "member": "images/loadscreen_mp_vrikery.iwi",
+      "sha256": "11b4d87053306ca58d2b31f08b5def498ab9547ed538c60f10174080d628d278",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_vs_gaps_v4": {
+      "archive": "mp_vs_gaps_v4/mp_vs_gaps_v4.iwd",
+      "member": "images/loadscreen_mp_vs_gaps_v4.iwi",
+      "sha256": "14721e7b555016af1f899e663923df59241e2f099acb2d8c8e887bcb7cffa550",
+      "crop": [
+        0,
+        0.15,
+        1,
+        1
+      ]
+    },
+    "mp_wazaaaa": {
+      "archive": "mp_wazaaaa/mp_wazaaaa.iwd",
+      "member": "images/loadscreen_mp_wazaaaa.iwi",
+      "sha256": "3a4faee4d368ac6652d85eca47417c58cfaed14f613904e0e699062727ce14e4",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_windsor_bay": {
+      "archive": "mp_windsor_bay/mp_windsor_bay.iwd",
+      "member": "images/loadscreen_mp_windsor_bay.iwi",
+      "sha256": "a13f3af8d1582740c6a64ff95bb77fe1bf8bc20a5cdddf3e7e6eb595adc70169",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_windsor_p": {
+      "archive": "mp_windsor_p/mp_windsor_p.iwd",
+      "member": "images/loadscreen_mp_windsor_p.iwi",
+      "sha256": "eea5c8da4b0ac0c7d4a7eb93fc01167ea8075d007d9f5a2eff51cab3573581a0",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_wireframe_r4": {
+      "archive": "mp_wireframe_r4/mp_wireframe_r4.iwd",
+      "member": "images/loadscreen_mp_wireframe_r4.iwi",
+      "sha256": "d705c77c2248d91a61e685cd0664f994507c2f1e3306b83871d95d41f4d33cc9",
+      "crop": [
+        0,
+        0.22,
+        1,
+        1
+      ]
+    },
+    "mp_woodland": {
+      "archive": "mp_woodland/mp_woodland.iwd",
+      "member": "images/loadscreen_mp_woodland.iwi",
+      "sha256": "e53f5d529b0f54c825917650c70527cb4a422025fd3c8e99eff778648e3886d5",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_wtf": {
+      "archive": "mp_wtf/mp_wtf.iwd",
+      "member": "images/loadscreen_mp_wtf.iwi",
+      "sha256": "addf2092911d834a761e13e7f7377cb9ef845256b27f6593290c94633fd8c25a",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    },
+    "mp_zone": {
+      "archive": "mp_zone/mp_zone.iwd",
+      "member": "images/loadscreen_mp_zone.iwi",
+      "sha256": "d8406cd62669000ecb2107f6690d5cd1aaa118b41863a0915b9d579d4b8e0570",
+      "crop": [
+        0,
+        0,
+        1,
+        1
+      ]
+    }
+  }
+}

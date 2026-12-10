@@ -67,5 +67,6 @@ main(checkpoint, timeOffsetMs, routeName)
     self openCJ\showRecords::onRunFinished(checkpoint);
     self openCJ\huds\hudProgressBar::onRunFinished(checkpoint);
     self openCJ\statistics::onRunFinished();
+    openCJ\loadingScreen::onRunFinished();
     self openCJ\elevate::onRunFinished();
 }

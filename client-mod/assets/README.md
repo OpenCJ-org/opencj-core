@@ -15,6 +15,7 @@ to edit or regenerate it here and under `source/`; do not add brainstorm preview
 | Flags | `source/build_flag_atlas.py`, `source/flag_atlas_manifest.json` | `flags/flag-icons-v7.5.0/` |
 | FPS wheel | `source/build_fps_wheel.py` with `source/fps_wheel_zones.json` (zones measured with the engine by `dev-tools/tests/run-fps-wheel-zones.py`) | `fps-wheel/` |
 | Map previews | `source/build_map_previews.py`, `source/map_previews.json` | `map-previews/` |
+| Loading screen backgrounds | `source/build_loading_backgrounds.py`, `source/loading_backgrounds.json` (needs the installed maps) | `loading-backgrounds/` |
 | Replacement map artwork | source and instructions alongside each map | `map-replacements/` |
 | Beta weapon skins and player models | `source/build_beta_skins.py` with stock inputs, see `beta-skins/README.md` | `beta-skins/` |
 

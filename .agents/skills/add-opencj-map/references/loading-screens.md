@@ -22,6 +22,18 @@ staging folder with the existing Windows Mod Tools installation. Deploy only
 hashes. Replacing a loading fastfile that a running server has loaded needs a
 full server restart (see `docs/operations/client-assets.md`).
 
+## OpenCJ loading screen backgrounds
+
+OpenCJ's own loading screen shows five shard collages of maps' loading images
+(`client-mod/source/build_loading_backgrounds.py`, manifest
+`client-mod/source/loading_backgrounds.json`); every map appears once. When a new
+map has a good loading image in its IWD, add it: check a text-free crop with
+`--add-map <map> --crop LEFT TOP RIGHT BOTTOM --preview <png>`, then run the same
+command without `--preview`. It records the source hash, adds the map to the
+background with the fewest maps and rebuilds the five images, their previews and
+the map list. Skip plain, dated or text-only screens. Like any client-mod change
+it ships with the next client build.
+
 ## Map-list and vote preview
 
 The map list and end-map votes show a `loadscreen_<map>` 2D material bundled in

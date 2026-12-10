@@ -5,6 +5,7 @@
 extern "C" {
 void Gsc_Cod4_GetAscii();
 void Gsc_Cod4_ForceDownloadCvars();
+void Gsc_Cod4_SetLoadingScreenText();
 void Gsc_Cod4_FindConfigstringIndex();
 void Gsc_Cod4_AddVelocity(int clientNum);
 void Gsc_Cod4_GetIP(int clientNum);

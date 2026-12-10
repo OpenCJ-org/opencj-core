@@ -323,10 +323,28 @@ The game opens the menus in `ui_mp/code.txt` itself. OpenCJ ships its own
 [code.txt](../../client-mod/cod4/ui_mp/code.txt) so its
 [connect.menu](../../client-mod/cod4/ui_mp/connect.menu) replaces the stock
 loading screen; the stock list's `ui/error.menu` stays. The compiled list has
-10 menu entries: nine stock error popups and `connect`, which has 2 items (the
-load bar and its background) instead of the stock 6. It adds no script-menu
-names, materials, images or fonts; `$levelBriefing` is still the map's own
-loading image.
+10 menu entries: nine stock error popups and `connect`. Before compilation
+`connect` defines 73 items, against the stock 6: five backgrounds (one visible),
+the header band and its accent, three totals with labels, a notice, the mapper
+label and name, the route panel and its accent, 42 route-column texts and 10
+separators (one layout per column count, only one visible), the overflow column
+and the load bar with its background. It adds no script-menu names or fonts. The
+map's own `$levelBriefing` image is no longer drawn.
+
+The backgrounds add five materials (`opencj_loading_1` to `_5`, copies of the 2D
+preview material) and five 2048x1024 DXT1 images with one level (1 MB each, 5 MB in
+the IWD); each image covers only the band between the header and the route panel. They load with `mod.ff`, so all five stay resident whichever one shows.
+Source count on the December 2026 development build: images 2,088 to 2,093 of 2,400
+(87.2%), materials 1,618 to 1,623 of 2,048 (79.2%).
+
+The values come from `server-gsc/opencj/loadingscreen.gsc` as 21 systeminfo
+cvars: `opencj_load_map`, `_mapper`, `_notice`, `_players`, `_finishes`, `_record`,
+`_name1` to `_name4`, `_time1` to `_time4`, `_holder1` to `_holder4`, `_more`,
+`_columns` and `_variant` (the background number). Each is at most 255 characters
+and in practice under 30, about 0.6 KB together with their names. Systeminfo is one info
+string in an 8192-byte buffer that also carries the engine's own entries (about
+1.1 KB on the development server in December 2026), so these values at most
+double it. Clients receive them as external dvars.
 
 ## Disconnected main menu
 
