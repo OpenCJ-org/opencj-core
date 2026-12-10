@@ -251,6 +251,9 @@ chooses the FPS, with no setting of its own.
   fits the strafe that actually happens.
 - A normal run turns autostrafe off at once, in the same call that sets the
   run mode, not at the next 50 ms check. It never applies outside tutorial runs.
+- Noclip and UFO turn the tutorial's assists off, autostrafe and client
+  turning included, and hide the FPS wheel until the next takeoff after
+  leaving them.
 
 Limits: the server learns of a key switch half a ping late, and a new turn rate
 reaches the client half a ping after that and takes effect at its next

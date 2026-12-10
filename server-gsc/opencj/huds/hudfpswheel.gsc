@@ -95,9 +95,10 @@ onOnGround(isOnGround)
         return;
     }
     inAir = !isOnGround;
-    // The strip describes the player's own strafe; demos and the checkpoint editor move them.
+    // The strip describes the player's own strafe; demos, the checkpoint editor, noclip and UFO
+    // move them.
     if (self.sessionState != "playing" || self openCJ\demos::isPlayingDemo() ||
-        self openCJ\checkpointCreation::isEditing())
+        self openCJ\checkpointCreation::isEditing() || self openCJ\noclip::hasNoclip())
     {
         inAir = false;
     }
@@ -113,6 +114,12 @@ whileAlive()
 {
     if (!self.fpsWheelShown)
     {
+        return;
+    }
+    // Noclip and UFO start in the air without a landing; hide the strip until the next takeoff.
+    if (self openCJ\noclip::hasNoclip())
+    {
+        self _setStripShown(false);
         return;
     }
     self _showStrip(self _wantedStrip());
