@@ -1,11 +1,11 @@
 #include openCJ\util;
 
 // FPS wheel, drawn as a strip like other CJ tools: a band across the screen, shown in the air,
-// coloured by the frame rate (333, 250, 200 in hax runs, 125) that gains the most horizontal
+// coloured by the frame rate (333, 250, 200 with !hax on, 125) that gains the most horizontal
 // speed in an air strafe when looking in each direction. 250 shows as 250+ (orange, all new
 // speed) and 250- (light orange, where 250 also starts giving speed away). The client's compass ticker tape draws the strip and scrolls it by the view
-// every frame, so the server only chooses which strip to show (by held keys and whether the run
-// allows hax FPS) and how many degrees it spans (the player's field of view, so each sector sits
+// every frame, so the server only chooses which strip to show (by held keys and the player's
+// allowhax setting) and how many degrees it spans (the player's field of view, so each sector sits
 // over the direction it describes).
 // It shows information only and never changes FPS or movement, so runs with it on stay normal
 // runs: injected visual tools cannot be detected either (agreed 2026-12-09).
@@ -18,7 +18,7 @@ onInit()
     level.fpsWheelEnabledDvar = "opencj_fpswheel";
     level.fpsWheelShownDvar = "opencj_fpswheel_shown";
     level.fpsWheelStripDvar = "opencj_fpswheel_strip";
-    // Strip index: key mode, plus four in runs that allow hax FPS (with 200). The order matches
+    // Strip index: key mode, plus four while the allowhax setting is on (with 200). The order matches
     // the strip items in hud.menu.
     level.fpsWheelKeyModeStrips = [];
     level.fpsWheelKeyModeStrips["wa"] = 0;
@@ -119,7 +119,8 @@ whileAlive()
 }
 
 // The strip for the held keys: W+A, W+D, A alone or D alone; with neither A nor D the last key
-// mode stays. Runs that allow hax FPS get the strips with 200.
+// mode stays. With the allowhax setting on (!hax), the strips include 200; with it off they do
+// not, whatever FPS the run has already used.
 _wantedStrip()
 {
     forwardHeld = self forwardButtonPressed();
@@ -140,9 +141,9 @@ _wantedStrip()
         }
     }
     strip = level.fpsWheelKeyModeStrips[self.fpsWheelKeyMode];
-    // Settings apply at login, before the first run sets the FPS mode; getCurrentFPSMode handles
-    // that, while isHaxAllowed would compare an undefined mode and stop the script.
-    if (self openCJ\fps::getCurrentFPSMode() == "hax")
+    // The setting can still be unloaded right after login.
+    allowHax = self openCJ\settings::getSetting(level.allowHaxStr);
+    if (isDefined(allowHax) && allowHax)
     {
         strip += level.fpsWheelHaxStripOffset;
     }

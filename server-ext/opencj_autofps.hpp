@@ -13,6 +13,14 @@ enum AutoFpsSteering
     AUTO_FPS_STEERING_AUTOSTRAFE = 1,
 };
 
+// Which frame rates the choice may use: 333, 250 and 125, or also hax 200 for a
+// player who allows hax FPS (setting allowhax).
+enum AutoFpsRates
+{
+    AUTO_FPS_RATES_STANDARD = 0,
+    AUTO_FPS_RATES_WITH_200 = 1,
+};
+
 // Pure controller state, independent of client slots and network delivery. Zero
 // initialization is valid; reset it whenever tutorial control starts or stops.
 struct AutoFpsController
@@ -55,11 +63,13 @@ extern "C"
     // command clock resets stale prediction/confirmation. The rise after an RPG
     // push stays at 333; inPushRise is set by the RPG observer. With autostrafe
     // steering, W+A and W+D predictions use autostrafe's wish direction and the
-    // view's turning is not treated as the player's steering.
+    // view's turning is not treated as the player's steering. With
+    // AUTO_FPS_RATES_WITH_200, hax 200 competes with the other rates.
     int opencj_autoFpsUpdateController(AutoFpsController *controller,
                                       const playerState_t *playerState,
                                       const usercmd_t *movementCommand,
-                                      int switchLeadMs, AutoFpsSteering steering);
+                                      int switchLeadMs, AutoFpsSteering steering,
+                                      AutoFpsRates rates);
 
     // True when a command ended rising, at least 50 units/s faster upward than the
     // previous command ended. Such a gain is a bounce or a push.
@@ -86,6 +96,10 @@ extern "C"
 
     // GSC: self getAutoFPS(). The last com_maxfps sent, or 0 when none is active.
     void Gsc_AutoFps_GetCurrent(int clientNum);
+
+    // GSC: self setAutoFPSHaxRates(enabled). Lets the choice use hax 200 (for a
+    // player who allows hax FPS). Returns true for a valid client.
+    void Gsc_AutoFps_SetHaxRates(int clientNum);
 }
 
 #endif

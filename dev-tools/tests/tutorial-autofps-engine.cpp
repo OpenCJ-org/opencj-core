@@ -176,12 +176,13 @@ static playerState_t makeStrafeState(float speed, float headingDegrees, float wi
 }
 
 static int updateController(AutoFpsController &controller, playerState_t &state,
-                            usercmd_t &command, int commandTime, int deliveryLeadMs)
+                            usercmd_t &command, int commandTime, int deliveryLeadMs,
+                            AutoFpsRates rates = AUTO_FPS_RATES_STANDARD)
 {
     state.commandTime = commandTime;
     command.serverTime = commandTime;
     return opencj_autoFpsUpdateController(&controller, &state, &command, deliveryLeadMs,
-                                          AUTO_FPS_STEERING_VIEW);
+                                          AUTO_FPS_STEERING_VIEW, rates);
 }
 
 static void checkDirectionalChoices()
@@ -522,7 +523,8 @@ static void checkSameKeyBrakingTurns()
                 collisionFree = stepOraclePlayer(turning, previous, 3, turnedYaw, false,
                                                    rightMove) && collisionFree;
                 chosen = opencj_autoFpsUpdateController(&controller, &turning, &previous, 0,
-                                                        AUTO_FPS_STEERING_VIEW);
+                                                        AUTO_FPS_STEERING_VIEW,
+                                                        AUTO_FPS_RATES_STANDARD);
                 kept333 = kept333 && chosen == 333;
             }
             check(kept333, "held steering stays on 333 while crossing the velocity axis", int(kept333));
@@ -858,6 +860,10 @@ static OracleResult fullMovementSpeed(const playerState_t &start, int weapon,
     {
         frameMs = 4;
     }
+    else if (frameRate == 200)
+    {
+        frameMs = 5;
+    }
     bool collisionFree = true;
     for (int elapsedMs = 0; elapsedMs < 48; elapsedMs += frameMs)
     {
@@ -1092,6 +1098,93 @@ static void checkFullMovementOracle()
           int(mouseSummary.totalLoss - mouseSummary.legacyTotalLoss));
 }
 
+// Full Pmove speed gain per millisecond over the 48 ms horizon, holding the strafe
+// angle. 200's 5 ms frames run ten frames (50 ms), so gains compare per time.
+static float oracleGainPerMs(const playerState_t &start, int weapon, int frameRate,
+                             bool *collisionFree)
+{
+    int frameMs = 1000 / frameRate;
+    int simulatedMs = (48 + frameMs - 1) / frameMs * frameMs;
+    OracleResult oracle = fullMovementSpeed(start, weapon, frameRate, true, 0);
+    *collisionFree = *collisionFree && oracle.collisionFree;
+    float startSpeed = hypotf(start.velocity[0], start.velocity[1]);
+    return (oracle.speed - startSpeed) / simulatedMs;
+}
+
+// With hax rates the choice includes 200 and matches the full-Pmove best rate
+// wherever that best is clear; with standard rates it never chooses 200.
+static void checkHaxRateChoices()
+{
+    int weapon = G_GetWeaponIndexForName("deserteagle_mp");
+    const int frameRates[] = {333, 250, 200, 125};
+    const float speeds[] = {300, 450, 700};
+    // A clear best gains 1 u/s more than the runner-up over 48 ms.
+    const float clearMarginPerMs = 1.0f / 48;
+    int clearCases = 0;
+    int clearAgreements = 0;
+    int chosen200 = 0;
+    int standard200 = 0;
+    bool collisionFree = true;
+    usercmd_t command = makeMovementCommand(127, -127);
+    for (float speed : speeds)
+    {
+        // Held strafe: textbook angle plus the 7 degrees players lead it by.
+        float wishOffset = acosf((190 - 0.57f) / speed) * float(180.0 / M_PI) + 7;
+        for (int heading = 0; heading < 90; ++heading)
+        {
+            playerState_t state = makeStrafeState(speed, float(heading), wishOffset);
+            float gains[4];
+            int bestIndex = 0;
+            for (int index = 0; index < 4; ++index)
+            {
+                gains[index] = oracleGainPerMs(state, weapon, frameRates[index], &collisionFree);
+                if (gains[index] > gains[bestIndex])
+                {
+                    bestIndex = index;
+                }
+            }
+            float runnerUp = -1e9f;
+            for (int index = 0; index < 4; ++index)
+            {
+                if (index != bestIndex)
+                {
+                    runnerUp = fmaxf(runnerUp, gains[index]);
+                }
+            }
+            AutoFpsController haxController = {};
+            int haxChoice = updateController(haxController, state, command, 1000, 0,
+                                             AUTO_FPS_RATES_WITH_200);
+            AutoFpsController standardController = {};
+            int standardChoice = updateController(standardController, state, command, 1000, 0);
+            if (standardChoice == 200)
+            {
+                ++standard200;
+            }
+            if (gains[bestIndex] - runnerUp < clearMarginPerMs)
+            {
+                continue;
+            }
+            ++clearCases;
+            if (haxChoice == frameRates[bestIndex])
+            {
+                ++clearAgreements;
+            }
+            if (haxChoice == 200)
+            {
+                ++chosen200;
+            }
+        }
+    }
+    Plugin_Printf("TUTORIAL AUTOFPS hax rates: clear cases %d, agreed %d, chose 200 %d\n",
+                  clearCases, clearAgreements, chosen200);
+    check(collisionFree, "hax-rate oracle trajectories stay collision-free", 1);
+    check(standard200 == 0, "standard rates never choose 200", standard200);
+    check(chosen200 > 0, "hax rates choose 200 where full Pmove finds it clearly best", chosen200);
+    check(clearCases > 0 && clearAgreements * 100 >= clearCases * 95,
+          "hax-rate choices match the clear full-Pmove best in at least 95% of cases",
+          clearAgreements);
+}
+
 static void runTests()
 {
     checkMovementChoices();
@@ -1108,6 +1201,7 @@ static void runTests()
     checkOrdinaryJumpFollowsSpeed();
     checkSameKeyBrakingTurns();
     checkFullMovementOracle();
+    checkHaxRateChoices();
     Plugin_Printf("TUTORIAL AUTOFPS COMPLETE failures=%d checks=%d\n", failures, checks);
 }
 

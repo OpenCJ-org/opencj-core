@@ -220,9 +220,11 @@ at textbook + 7 degrees and a 60 ms horizon, the view-space zones barely move wi
 speed: one zone map drawn for 350 u/s stays within 0.6 u/s per second of the best
 gain from 250 to 2000 u/s. Against two demos it matched the best rate in 67-89% of
 airborne samples per speed range, losing at most 0.5 u/s per second on average;
-the rest are near-ties. AutoFPS chose the same rate 57-76% of the time: it also
-weighs direction to the next checkpoint, flight time, height and a per-strafe
-policy, which a fixed map cannot show.
+the rest are near-ties. Since AutoFPS compares speed only (2026-12-10), it
+chooses the same rate as the zone map for about 86% of airborne time in replayed
+demo flights (81% with 50 ms ping); most of the rest is the map showing 333 where
+AutoFPS keeps 250, from its near-tie threshold, its 24 ms confirmation before
+returning to 333, its measured mouse turn and its shorter 48 ms horizon.
 
 The two 250 zones, 250+ and 250- (other CJ tools call them 250 and 251): at 250 FPS each frame adds
 0.76 u/s, and each world axis only changes when its share rounds to a whole step

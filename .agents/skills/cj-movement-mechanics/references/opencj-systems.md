@@ -92,7 +92,8 @@ Behavior and limits: [tutorial mode reference](../../../../docs/reference/gamepl
 `server-ext/opencj_autofps.cpp` sends `com_maxfps` per command in tutorial
 runs: 333 on the ground, then the highest horizontal speed after a 48 ms
 comparison using the engine's acceleration and rounding (250 on near-ties and
-without movement keys). Ordinary jumps follow the same comparison; there is no
+without movement keys). With the `allowhax` setting on, hax 200 competes too, its
+50 ms of frames scaled to 48 ms. Ordinary jumps follow the same comparison; there is no
 opening-strafe restriction, and no checkpoint or landing position is used, so
 333's longer air time is not part of the choice (removed 2026-12-09 after an
 in-game comparison; old version on branch `claude/autofps-checkpoint-inputs`).
@@ -149,7 +150,8 @@ allowances: [checkpoint editor](../../../../docs/reference/checkpoints/editor.md
   the shot pitch.
 - `fpswheel` setting (HUD settings, default off; called a wheel after other
   CJ tools, drawn as a strip): in the air a band across the screen shows, per
-  direction, the rate among 333/250/125 (and 200 in runs that allow hax FPS)
+  direction, the rate among 333/250/125 (and 200 while the `allowhax` setting
+  is on, whatever FPS the run has used)
   that gains the most speed with the strafe held at textbook + 7 degrees, for
   the held keys (W+A, W+D, A alone, D alone). 250 shows as 250+ (orange) and
   250- (light orange), where 250 also takes speed off the axis the velocity is

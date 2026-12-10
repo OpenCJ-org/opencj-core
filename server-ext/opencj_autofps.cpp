@@ -37,6 +37,7 @@ enum AutoFrameRate
 {
     AUTO_FPS_NONE = 0,
     AUTO_FPS_125 = 125,
+    AUTO_FPS_200 = 200,
     AUTO_FPS_250 = 250,
     AUTO_FPS_333 = 333,
 };
@@ -117,6 +118,8 @@ struct AutoFpsClient
     int lastRPGFiredTime;
     bool hasUnexplainedGain;
     int lastUnexplainedGainTime;
+    // Whether the choice may use hax 200, set by script from the allowhax setting.
+    AutoFpsRates rates;
     // Server time (svs.time) of the last snapshot sent right after a change.
     bool hasImmediateSnapshot;
     int lastImmediateSnapshotTime;
@@ -142,6 +145,10 @@ static int frameDurationMs(int frameRate)
     if (frameRate == AUTO_FPS_250)
     {
         return 4;
+    }
+    if (frameRate == AUTO_FPS_200)
+    {
+        return 5;
     }
     return 8;
 }
@@ -207,45 +214,69 @@ static double horizontalSpeedAfterHorizon(const playerState_t *playerState, floa
     frame.msec = frameDurationMs(frameRate);
     frame.frametime = frame.msec * 0.001f;
     float startVelocityYawRadians = atan2f(playerState->velocity[1], playerState->velocity[0]);
-    for (int elapsedMs = 0; elapsedMs < SPEED_COMPARISON_HORIZON_MS; elapsedMs += frame.msec)
+    int simulatedMs = 0;
+    while (simulatedMs < SPEED_COMPARISON_HORIZON_MS)
     {
         float velocityYawRadians = atan2f(candidate.velocity[1], candidate.velocity[0]);
         float frameYawRadians = yawRadians + velocityYawRadians - startVelocityYawRadians;
         if (measuredTurnRate)
         {
-            frameYawRadians = yawRadians + *measuredTurnRate * (elapsedMs + frame.msec);
+            frameYawRadians = yawRadians + *measuredTurnRate * (simulatedMs + frame.msec);
         }
         accelerateAirFrame(candidate, frame, frameYawRadians, forwardMove, rightMove, wishSpeed,
                            steering);
         Sys_SnapVector(candidate.velocity);
+        simulatedMs += frame.msec;
     }
+    // 200's 5 ms frames do not divide the horizon: its ten frames take 50 ms, so
+    // its change is scaled to the 48 ms the other rates get. The other rates
+    // divide it exactly and keep their unscaled results.
+    double timeScale = double(SPEED_COMPARISON_HORIZON_MS) / simulatedMs;
     if (velocityChange)
     {
-        velocityChange[0] = candidate.velocity[0] - playerState->velocity[0];
-        velocityChange[1] = candidate.velocity[1] - playerState->velocity[1];
+        velocityChange[0] = float((candidate.velocity[0] - playerState->velocity[0]) * timeScale);
+        velocityChange[1] = float((candidate.velocity[1] - playerState->velocity[1]) * timeScale);
     }
-    return hypot(double(candidate.velocity[0]), double(candidate.velocity[1]));
+    double endSpeed = hypot(double(candidate.velocity[0]), double(candidate.velocity[1]));
+    if (simulatedMs == SPEED_COMPARISON_HORIZON_MS)
+    {
+        return endSpeed;
+    }
+    double startSpeed = hypot(double(playerState->velocity[0]), double(playerState->velocity[1]));
+    return startSpeed + (endSpeed - startSpeed) * timeScale;
 }
 
 // A stronger push along the same axis follows the player's steering even while
 // it initially reduces speed. A speed-only score otherwise favors the weaker
 // turn until the velocity has crossed the axis. Require identical push directions
 // for every candidate; different directions remain a speed comparison.
-static double sameAxisSteeringAdvantage(const float *changeAt333,
-                                        const float *changeAt250, const float *changeAt125)
+// changeAt200 is NULL when 200 is not a candidate.
+static double sameAxisSteeringAdvantage(const float *changeAt333, const float *changeAt250,
+                                        const float *changeAt125, const float *changeAt200)
 {
+    const float *lowerChanges[3] = {changeAt250, changeAt125, changeAt200};
+    int lowerCount = 2;
+    if (changeAt200)
+    {
+        lowerCount = 3;
+    }
     for (int axis = 0; axis < 2; ++axis)
     {
         int otherAxis = 1 - axis;
-        bool sameAxis = changeAt333[otherAxis] == 0 && changeAt250[otherAxis] == 0 &&
-                        changeAt125[otherAxis] == 0;
-        bool sameDirection = changeAt333[axis] * changeAt250[axis] >= 0 &&
-                             changeAt333[axis] * changeAt125[axis] >= 0;
+        bool sameAxis = changeAt333[otherAxis] == 0;
+        bool sameDirection = true;
+        double lowerPush = 0;
+        for (int index = 0; index < lowerCount; ++index)
+        {
+            const float *change = lowerChanges[index];
+            sameAxis = sameAxis && change[otherAxis] == 0;
+            sameDirection = sameDirection && changeAt333[axis] * change[axis] >= 0;
+            lowerPush = fmax(lowerPush, fabs(change[axis]));
+        }
         if (!sameAxis || !sameDirection)
         {
             continue;
         }
-        double lowerPush = fmax(fabs(changeAt250[axis]), fabs(changeAt125[axis]));
         return fabs(changeAt333[axis]) - lowerPush;
     }
     return 0;
@@ -257,6 +288,9 @@ struct SpeedComparison
     double speedAt333;
     double speedAt250;
     double speedAt125;
+    // Only with AUTO_FPS_RATES_WITH_200.
+    bool includes200;
+    double speedAt200;
     double steeringAdvantageAt333;
     bool hasMovement;
 };
@@ -264,7 +298,8 @@ struct SpeedComparison
 static SpeedComparison compareFrameRates(const playerState_t *playerState,
                                           const usercmd_t *movementCommand,
                                           AutoFpsSteering steering,
-                                          const float *measuredTurnRate = NULL)
+                                          const float *measuredTurnRate = NULL,
+                                          AutoFpsRates rates = AUTO_FPS_RATES_STANDARD)
 {
     SpeedComparison comparison = {};
     comparison.hasMovement = movementCommand->forwardmove != 0 || movementCommand->rightmove != 0;
@@ -291,8 +326,18 @@ static SpeedComparison compareFrameRates(const playerState_t *playerState,
     comparison.speedAt333 = horizontalSpeedAfterHorizon(
         playerState, yawRadians, movementCommand->forwardmove, movementCommand->rightmove,
         wishSpeed, AUTO_FPS_333, steering, measuredTurnRate, changeAt333);
+    float changeAt200[2];
+    const float *changeAt200IfIncluded = NULL;
+    if (rates == AUTO_FPS_RATES_WITH_200)
+    {
+        comparison.includes200 = true;
+        comparison.speedAt200 = horizontalSpeedAfterHorizon(
+            playerState, yawRadians, movementCommand->forwardmove, movementCommand->rightmove,
+            wishSpeed, AUTO_FPS_200, steering, measuredTurnRate, changeAt200);
+        changeAt200IfIncluded = changeAt200;
+    }
     comparison.steeringAdvantageAt333 = sameAxisSteeringAdvantage(
-        changeAt333, changeAt250, changeAt125);
+        changeAt333, changeAt250, changeAt125, changeAt200IfIncluded);
     return comparison;
 }
 
@@ -306,6 +351,10 @@ static double horizonSpeed(const SpeedComparison &comparison, int frameRate)
     if (frameRate == AUTO_FPS_125)
     {
         return comparison.speedAt125;
+    }
+    if (frameRate == AUTO_FPS_200)
+    {
+        return comparison.speedAt200;
     }
     return comparison.speedAt250;
 }
@@ -323,6 +372,12 @@ static int fastestFrameRate(const SpeedComparison &comparison)
     if (horizonSpeed(comparison, AUTO_FPS_125) > bestSpeed + MIN_SPEED_ADVANTAGE)
     {
         bestFrameRate = AUTO_FPS_125;
+        bestSpeed = horizonSpeed(comparison, AUTO_FPS_125);
+    }
+    if (comparison.includes200 &&
+        horizonSpeed(comparison, AUTO_FPS_200) > bestSpeed + MIN_SPEED_ADVANTAGE)
+    {
+        bestFrameRate = AUTO_FPS_200;
     }
     return bestFrameRate;
 }
@@ -496,13 +551,18 @@ extern "C" void opencj_autoFpsResetController(AutoFpsController *controller)
 }
 
 // Two matching durations distinguish a cap switch from one clock-correction
-// frame. Rounded neighbouring durations cover normal snapshot jitter.
-static void observeFrameRate(AutoFpsController &controller, int frameMs)
+// frame. Rounded neighbouring durations cover normal snapshot jitter; a 5 ms
+// frame means 200 when 200 is a candidate, otherwise a jittered 250 frame.
+static void observeFrameRate(AutoFpsController &controller, int frameMs, AutoFpsRates rates)
 {
     int observed = AUTO_FPS_NONE;
     if (frameMs == 2 || frameMs == 3)
     {
         observed = AUTO_FPS_333;
+    }
+    else if (frameMs == 5 && rates == AUTO_FPS_RATES_WITH_200)
+    {
+        observed = AUTO_FPS_200;
     }
     else if (frameMs == 4 || frameMs == 5)
     {
@@ -547,7 +607,8 @@ static void rememberMovement(AutoFpsController &controller, const playerState_t 
 // Returns true for a new phase, where old turn prediction and 333 confirmation
 // cannot describe the player's new input. The supplied time is simulated time.
 static bool updateMovementHistory(AutoFpsController &controller, const playerState_t *playerState,
-                                   const usercmd_t *movementCommand, bool viewSteers)
+                                   const usercmd_t *movementCommand, bool viewSteers,
+                                   AutoFpsRates rates)
 {
     float yawRadians = playerState->viewangles[1] * float(M_PI / 180.0);
     long long elapsedMs = static_cast<long long>(playerState->commandTime) -
@@ -564,7 +625,7 @@ static bool updateMovementHistory(AutoFpsController &controller, const playerSta
         return true;
     }
 
-    observeFrameRate(controller, int(elapsedMs));
+    observeFrameRate(controller, int(elapsedMs), rates);
     float yawChange = remainderf(yawRadians - controller.lastYawRadians, float(2 * M_PI));
     bool changedKeys = controller.lastForwardMove != movementCommand->forwardmove ||
                        controller.lastRightMove != movementCommand->rightmove;
@@ -707,7 +768,8 @@ static int stableSpeedChoice(AutoFpsController &controller, const SpeedCompariso
     {
         advantage = fmax(advantage, comparison.steeringAdvantageAt333);
     }
-    bool lowerIncumbent = incumbent == AUTO_FPS_250 || incumbent == AUTO_FPS_125;
+    bool lowerIncumbent = incumbent == AUTO_FPS_250 || incumbent == AUTO_FPS_125 ||
+                          incumbent == AUTO_FPS_200;
     if (lowerIncumbent && best != incumbent && advantage <= MIN_SPEED_ADVANTAGE)
     {
         best = incumbent;
@@ -768,7 +830,8 @@ static int applyPushRise(AutoFpsController &controller, const playerState_t *obs
 extern "C" int opencj_autoFpsUpdateController(AutoFpsController *controller,
                                               const playerState_t *playerState,
                                               const usercmd_t *movementCommand,
-                                              int switchLeadMs, AutoFpsSteering steering)
+                                              int switchLeadMs, AutoFpsSteering steering,
+                                              AutoFpsRates rates)
 {
     if (playerState->groundEntityNum != GROUND_ENTITY_NONE)
     {
@@ -784,7 +847,7 @@ extern "C" int opencj_autoFpsUpdateController(AutoFpsController *controller,
         opencj_autoStrafeSide(movementCommand->forwardmove, movementCommand->rightmove) !=
             AUTOSTRAFE_NONE;
     bool changedPhase = updateMovementHistory(*controller, playerState, movementCommand,
-                                              !autoStrafeSteers);
+                                              !autoStrafeSteers, rates);
     playerState_t predicted = predictAtDelivery(*controller, playerState, movementCommand,
                                                 switchLeadMs, steering);
     float turnRate = boundedTurnRate(*controller, SPEED_COMPARISON_HORIZON_MS);
@@ -794,7 +857,7 @@ extern "C" int opencj_autoFpsUpdateController(AutoFpsController *controller,
         measuredTurnRate = &turnRate;
     }
     SpeedComparison comparison = compareFrameRates(&predicted, movementCommand, steering,
-                                                   measuredTurnRate);
+                                                   measuredTurnRate, rates);
     int frameRate = stableSpeedChoice(*controller, comparison, playerState->commandTime, changedPhase);
     frameRate = applyPushRise(*controller, playerState, frameRate, switchLeadMs);
     if (frameRate == AUTO_FPS_333)
@@ -840,7 +903,7 @@ extern "C" void opencj_autoFpsObserve(const playerState_t *playerState,
     }
     const int frameRate = opencj_autoFpsUpdateController(
         &state.controller, playerState, movementCommand,
-        clientSwitchLeadMs(playerState->clientNum), steering);
+        clientSwitchLeadMs(playerState->clientNum), steering, state.rates);
     if (frameRate == state.sentFrameRate)
     {
         return;
@@ -896,6 +959,29 @@ extern "C" void Gsc_AutoFps_SetEnabled(int clientNum)
     state.hasPreviousEnd = false;
     state.hasRPGFired = false;
     state.hasUnexplainedGain = false;
+    stackPushBool(qtrue);
+}
+
+extern "C" void Gsc_AutoFps_SetHaxRates(int clientNum)
+{
+    int enabled = 0;
+    if (!stackGetParams("i", &enabled))
+    {
+        stackError("setAutoFPSHaxRates(enabled) argument is undefined or has a wrong type");
+        stackPushUndefined();
+        return;
+    }
+    if (!isValidClientNum(clientNum))
+    {
+        stackPushBool(qfalse);
+        return;
+    }
+    AutoFpsRates rates = AUTO_FPS_RATES_STANDARD;
+    if (enabled)
+    {
+        rates = AUTO_FPS_RATES_WITH_200;
+    }
+    autoFpsClients[clientNum].rates = rates;
     stackPushBool(qtrue);
 }
 

@@ -1053,10 +1053,12 @@ static void checkAutoFpsUsesAutostrafe()
                 command.serverTime = start.commandTime;
                 AutoFpsController controller = {};
                 int chosen = opencj_autoFpsUpdateController(&controller, &start, &command, 0,
-                                                            AUTO_FPS_STEERING_AUTOSTRAFE);
+                                                            AUTO_FPS_STEERING_AUTOSTRAFE,
+                                                            AUTO_FPS_RATES_STANDARD);
                 AutoFpsController viewController = {};
                 int viewChoice = opencj_autoFpsUpdateController(&viewController, &start, &command,
-                                                                0, AUTO_FPS_STEERING_VIEW);
+                                                                0, AUTO_FPS_STEERING_VIEW,
+                                                                AUTO_FPS_RATES_STANDARD);
                 float chosenSpeed = 0;
                 for (int index = 0; index < 3; ++index)
                 {
@@ -1127,7 +1129,7 @@ static void checkCost()
         command.serverTime = state.commandTime;
         state.velocity[0] = float(300 + call % 300);
         opencj_autoFpsUpdateController(&controller, &state, &command, 100,
-                                       AUTO_FPS_STEERING_AUTOSTRAFE);
+                                       AUTO_FPS_STEERING_AUTOSTRAFE, AUTO_FPS_RATES_STANDARD);
     }
     clock_gettime(CLOCK_MONOTONIC, &end);
     double controllerMicroseconds = elapsedMicroseconds(start, end) / controllerCalls;
