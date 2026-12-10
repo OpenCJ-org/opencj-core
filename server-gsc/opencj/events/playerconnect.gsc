@@ -42,6 +42,7 @@ main() // Threaded
     self openCJ\tutorial::onPlayerConnect();
 
     level thread openCJ\discord::onPlayerConnect();
+    openCJ\loadingScreen::onPlayerConnect();
 
     self player_onconnect();
 

@@ -7,7 +7,8 @@ is unchanged, and dedicated test probe plugins can still be used.
 ## Native interface
 
 server-ext/gsc_cod4_helpers.cpp supplies getAscii, forceDLCvars,
-G_FindConfigstringIndex, addVelocity, getIP and isSprinting under COD4 only.
+setLoadingScreenText, G_FindConfigstringIndex, addVelocity, getIP and isSprinting
+under COD4 only.
 The GSC names remain compatible with existing callers.
 
 - getAscii preserves the old signed first-byte result, including zero for an
@@ -18,6 +19,12 @@ The GSC names remain compatible with existing callers.
 - isSprinting retains the same sprint-start/end state comparison.
 - forceDLCvars registers both client download switches with SYSTEMINFO | ROM,
   preserving the #200 initialization behavior.
+- setLoadingScreenText(name, text) registers a string cvar with SYSTEMINFO and
+  sets it, returning 1, so every client receives the value with the game state
+  before it loads the map. It returns 0 and changes nothing unless the name is
+  `opencj_load_` followed by lower-case letters, digits or underscores (at most
+  31 characters) and the text has at most 255 characters and no backslash, quote
+  or semicolon. Scripts therefore cannot set other client dvars through it.
 - Invalid non-player entities return the former plugin's safe empty/zero result.
 
 The existing native getQueuedReliableMessages is reused with a client-index

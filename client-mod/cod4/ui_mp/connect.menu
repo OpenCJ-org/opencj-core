@@ -1,10 +1,135 @@
 #include "ui/menudef.h"
 
 // Map loading screen, opened by the game while connecting and loading a map.
-// OpenCJ keeps the stock map picture and load bar and leaves out the stock
-// "Intel" box with its gameplay tips.
+// OpenCJ shows one of its own backgrounds instead of the map's picture, keeps the
+// stock load bar and leaves out the stock "Intel" box with its gameplay tips. The
+// game draws the gametype, map name and mod itself, centred in the upper part of
+// the screen, over this menu; the backgrounds leave a dark window there.
+//
+// The backgrounds are shard collages of the maps' own loading images
+// (client-mod/source/build_loading_backgrounds.py). Each texture holds only the
+// band between the header and the route records. The server picks one at random
+// for each map load and each player joining, and publishes its number as
+// opencj_load_variant; until that arrives, the first background shows.
+//
+// The header shows the map's totals and the mapper; the route records stand in
+// columns above the load bar. The server publishes them as systeminfo dvars
+// (server-gsc/opencj/loadingscreen.gsc), which arrive with the game state before
+// the map loads. They name their map, so values for another map stay hidden.
 
 #define WIDESCREEN_OFFSET 107 0
+
+#define BASE_COLOR .02 .035 .043 1
+#define PANEL_COLOR .024 .043 .051 1
+#define ACCENT_COLOR 0 .8 .85 1
+#define LABEL_COLOR .66 .72 .75 1
+#define SEPARATOR_COLOR 1 1 1 .12
+
+#define FOR_THIS_MAP (dvarString("opencj_load_map") == dvarString("mapname"))
+#define VARIANT_IS(_number) (dvarString("opencj_load_variant") == #_number)
+#define COLUMNS_ARE(_count) (dvarString("opencj_load_columns") == #_count)
+// The server sends "-" for an empty value, because systeminfo drops empty keys and the
+// client would keep the old value; "" only appears before the first value arrives.
+#define HAS_TEXT(_field) (dvarString("opencj_load_"#_field) != "" && dvarString("opencj_load_"#_field) != "-")
+// A negated comparison compiles ambiguously; test for the empty values instead.
+#define NO_TEXT(_field) (dvarString("opencj_load_"#_field) == "" || dvarString("opencj_load_"#_field) == "-")
+
+// The header ends at 62 of 480 and the route panel starts at 371.333 (557 of 720);
+// build_loading_backgrounds.py uses the same band, so the shards meet both cyan lines.
+#define HEADER_HEIGHT 62
+#define ACCENT_HEIGHT 2
+#define BAND_HEIGHT 309.333
+#define ROUTE_PANEL_HEIGHT 108.667
+
+// Header: three totals around the centre, mapper on the right.
+#define TOTAL_WIDTH 100
+#define TOTAL_HALF_WIDTH 50
+#define TOTAL_SPACING 100
+#define MAPPER_RIGHT_MARGIN 12
+#define MAPPER_WIDTH 150
+
+// Route columns, centred as a group; a fifth column counts the routes that do not fit.
+#define COLUMN_WIDTH 118
+#define COLUMN_HALF_WIDTH 59
+#define COLUMN_PADDING 8
+#define COLUMN_LEFT(_count, _slot) (((_slot) - 1) * COLUMN_WIDTH - (_count) * COLUMN_HALF_WIDTH)
+#define ROUTE_NAME_Y -98
+#define ROUTE_TIME_Y -84
+#define ROUTE_HOLDER_Y -62
+
+#define BACKGROUND(_number, _condition) \
+    itemDef \
+    { \
+        style WINDOW_STYLE_SHADER \
+        rect 0 HEADER_HEIGHT 640 BAND_HEIGHT HORIZONTAL_ALIGN_FULLSCREEN VERTICAL_ALIGN_FULLSCREEN \
+        origin WIDESCREEN_OFFSET \
+        background "opencj_loading_"#_number \
+        visible when (_condition) \
+        decoration \
+    }
+
+// One header total: the value, with its label underneath.
+#define TOTAL(_field, _label, _offset) \
+    itemDef \
+    { \
+        rect ((_offset) - TOTAL_HALF_WIDTH) 12 TOTAL_WIDTH 22 HORIZONTAL_ALIGN_CENTER VERTICAL_ALIGN_TOP \
+        origin WIDESCREEN_OFFSET \
+        forecolor 1 1 1 1 \
+        dvar "opencj_load_"#_field \
+        textfont UI_FONT_NORMAL \
+        textscale 0.36 \
+        textalign ITEM_ALIGN_CENTER \
+        textaligny 18 \
+        visible when (FOR_THIS_MAP && NO_TEXT(notice) && HAS_TEXT(_field)) \
+        decoration \
+    } \
+    itemDef \
+    { \
+        rect ((_offset) - TOTAL_HALF_WIDTH) 36 TOTAL_WIDTH 12 HORIZONTAL_ALIGN_CENTER VERTICAL_ALIGN_TOP \
+        origin WIDESCREEN_OFFSET \
+        forecolor LABEL_COLOR \
+        text _label \
+        textfont UI_FONT_NORMAL \
+        textscale 0.2 \
+        textalign ITEM_ALIGN_CENTER \
+        textaligny 10 \
+        visible when (FOR_THIS_MAP && NO_TEXT(notice) && HAS_TEXT(_field)) \
+        decoration \
+    }
+
+// One line of a route column; _field is the dvar name after opencj_load_, such as time2.
+#define COLUMN_TEXT(_count, _slot, _field, _y, _height, _baseline, _scale, _color) \
+    itemDef \
+    { \
+        rect COLUMN_LEFT(_count, _slot) _y COLUMN_WIDTH _height HORIZONTAL_ALIGN_CENTER VERTICAL_ALIGN_BOTTOM \
+        origin WIDESCREEN_OFFSET \
+        forecolor _color \
+        dvar "opencj_load_"#_field \
+        textfont UI_FONT_NORMAL \
+        textscale _scale \
+        textalign ITEM_ALIGN_LEFT \
+        textalignx COLUMN_PADDING \
+        textaligny _baseline \
+        visible when (FOR_THIS_MAP && COLUMNS_ARE(_count) && HAS_TEXT(name##_slot) && HAS_TEXT(_field)) \
+        decoration \
+    }
+
+#define ROUTE_COLUMN(_count, _slot) \
+    COLUMN_TEXT(_count, _slot, name##_slot, ROUTE_NAME_Y, 12, 10, 0.25, 1 1 1 1) \
+    COLUMN_TEXT(_count, _slot, time##_slot, ROUTE_TIME_Y, 20, 17, 0.36, 1 1 1 1) \
+    COLUMN_TEXT(_count, _slot, holder##_slot, ROUTE_HOLDER_Y, 12, 10, 0.19, LABEL_COLOR)
+
+// A thin line on the left edge of a column after the first.
+#define COLUMN_SEPARATOR(_count, _slot) \
+    itemDef \
+    { \
+        style WINDOW_STYLE_FILLED \
+        rect COLUMN_LEFT(_count, _slot) (ROUTE_NAME_Y + 2) 1 44 HORIZONTAL_ALIGN_CENTER VERTICAL_ALIGN_BOTTOM \
+        origin WIDESCREEN_OFFSET \
+        backcolor SEPARATOR_COLOR \
+        visible when (FOR_THIS_MAP && COLUMNS_ARE(_count)) \
+        decoration \
+    }
 
 {
     menuDef
@@ -14,9 +139,146 @@
         fullScreen MENU_FALSE
         focusColor COLOR_FOCUSED
         visible MENU_FALSE
-        backcolor 1 1 1 1
-        background "$levelBriefing"
+        backcolor BASE_COLOR
         rect FULLSCREEN_WIDE
+
+        // Background picked by the server; the first one also covers the time before it arrives.
+        BACKGROUND(1, VARIANT_IS(1) || dvarString("opencj_load_variant") == "")
+        BACKGROUND(2, VARIANT_IS(2))
+        BACKGROUND(3, VARIANT_IS(3))
+        BACKGROUND(4, VARIANT_IS(4))
+        BACKGROUND(5, VARIANT_IS(5))
+
+        // Header band; its accent is the line the shards start under.
+        itemDef
+        {
+            style WINDOW_STYLE_FILLED
+            rect 0 0 640 HEADER_HEIGHT HORIZONTAL_ALIGN_FULLSCREEN VERTICAL_ALIGN_TOP
+            origin WIDESCREEN_OFFSET
+            backcolor PANEL_COLOR
+            visible 1
+            decoration
+        }
+        itemDef
+        {
+            style WINDOW_STYLE_FILLED
+            rect 0 (HEADER_HEIGHT - ACCENT_HEIGHT) 640 ACCENT_HEIGHT HORIZONTAL_ALIGN_FULLSCREEN VERTICAL_ALIGN_TOP
+            origin WIDESCREEN_OFFSET
+            backcolor ACCENT_COLOR
+            visible 1
+            decoration
+        }
+
+        // Map totals, or one notice when there is nothing to count yet
+        TOTAL(players, "PLAYERS FINISHED", (0 - TOTAL_SPACING))
+        TOTAL(finishes, "FINISHES", 0)
+        TOTAL(record, "NEWEST RECORD", TOTAL_SPACING)
+        itemDef
+        {
+            rect -200 18 400 24 HORIZONTAL_ALIGN_CENTER VERTICAL_ALIGN_TOP
+            origin WIDESCREEN_OFFSET
+            forecolor LABEL_COLOR
+            dvar "opencj_load_notice"
+            textfont UI_FONT_NORMAL
+            textscale 0.33
+            textalign ITEM_ALIGN_CENTER
+            textaligny 18
+            visible when (FOR_THIS_MAP && HAS_TEXT(notice))
+            decoration
+        }
+
+        // Mapper credit on the right
+        itemDef
+        {
+            rect (0 - MAPPER_RIGHT_MARGIN - MAPPER_WIDTH) 14 MAPPER_WIDTH 12 HORIZONTAL_ALIGN_RIGHT VERTICAL_ALIGN_TOP
+            origin WIDESCREEN_OFFSET
+            forecolor LABEL_COLOR
+            text "map by"
+            textfont UI_FONT_NORMAL
+            textscale 0.22
+            textalign ITEM_ALIGN_RIGHT
+            textaligny 10
+            visible when (FOR_THIS_MAP && HAS_TEXT(mapper))
+            decoration
+        }
+        itemDef
+        {
+            rect (0 - MAPPER_RIGHT_MARGIN - MAPPER_WIDTH) 26 MAPPER_WIDTH 20 HORIZONTAL_ALIGN_RIGHT VERTICAL_ALIGN_TOP
+            origin WIDESCREEN_OFFSET
+            forecolor 1 1 1 1
+            dvar "opencj_load_mapper"
+            textfont UI_FONT_NORMAL
+            textscale 0.33
+            textalign ITEM_ALIGN_RIGHT
+            textaligny 16
+            visible when (FOR_THIS_MAP && HAS_TEXT(mapper))
+            decoration
+        }
+
+        // Route panel and its accent, the line the shards end on
+        itemDef
+        {
+            style WINDOW_STYLE_FILLED
+            rect 0 (0 - ROUTE_PANEL_HEIGHT) 640 ROUTE_PANEL_HEIGHT HORIZONTAL_ALIGN_FULLSCREEN VERTICAL_ALIGN_BOTTOM
+            origin WIDESCREEN_OFFSET
+            backcolor PANEL_COLOR
+            visible 1
+            decoration
+        }
+        itemDef
+        {
+            style WINDOW_STYLE_FILLED
+            rect 0 (0 - ROUTE_PANEL_HEIGHT) 640 ACCENT_HEIGHT HORIZONTAL_ALIGN_FULLSCREEN VERTICAL_ALIGN_BOTTOM
+            origin WIDESCREEN_OFFSET
+            backcolor ACCENT_COLOR
+            visible 1
+            decoration
+        }
+
+        // One layout per column count; only the one the server named is visible.
+        ROUTE_COLUMN(1, 1)
+
+        ROUTE_COLUMN(2, 1)
+        ROUTE_COLUMN(2, 2)
+        COLUMN_SEPARATOR(2, 2)
+
+        ROUTE_COLUMN(3, 1)
+        ROUTE_COLUMN(3, 2)
+        ROUTE_COLUMN(3, 3)
+        COLUMN_SEPARATOR(3, 2)
+        COLUMN_SEPARATOR(3, 3)
+
+        ROUTE_COLUMN(4, 1)
+        ROUTE_COLUMN(4, 2)
+        ROUTE_COLUMN(4, 3)
+        ROUTE_COLUMN(4, 4)
+        COLUMN_SEPARATOR(4, 2)
+        COLUMN_SEPARATOR(4, 3)
+        COLUMN_SEPARATOR(4, 4)
+
+        ROUTE_COLUMN(5, 1)
+        ROUTE_COLUMN(5, 2)
+        ROUTE_COLUMN(5, 3)
+        ROUTE_COLUMN(5, 4)
+        COLUMN_SEPARATOR(5, 2)
+        COLUMN_SEPARATOR(5, 3)
+        COLUMN_SEPARATOR(5, 4)
+        COLUMN_SEPARATOR(5, 5)
+        // Five columns only happen with more routes than the four columns hold.
+        itemDef
+        {
+            rect COLUMN_LEFT(5, 5) ROUTE_TIME_Y COLUMN_WIDTH 20 HORIZONTAL_ALIGN_CENTER VERTICAL_ALIGN_BOTTOM
+            origin WIDESCREEN_OFFSET
+            forecolor LABEL_COLOR
+            dvar "opencj_load_more"
+            textfont UI_FONT_NORMAL
+            textscale 0.25
+            textalign ITEM_ALIGN_LEFT
+            textalignx COLUMN_PADDING
+            textaligny 15
+            visible when (FOR_THIS_MAP && COLUMNS_ARE(5) && HAS_TEXT(more))
+            decoration
+        }
 
         // Load bar background
         itemDef
@@ -44,3 +306,4 @@
         #include "ui/safearea.menu"
     }
 }
+

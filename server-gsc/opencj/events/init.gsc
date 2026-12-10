@@ -42,6 +42,7 @@ main()
     openCJ\showRecords::onInit();
     openCJ\mapPatches::onInit();
     openCJ\statistics::onInit();
+    openCJ\loadingScreen::onInit();
     openCJ\huds\infiniteHuds::onInit();
     openCJ\huds\hudFps::onInit();
     openCJ\huds\hudFpsHistory::onInit();
