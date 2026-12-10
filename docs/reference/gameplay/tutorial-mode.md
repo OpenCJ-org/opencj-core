@@ -175,7 +175,10 @@ chooses the FPS, with no setting of its own.
   gains, and each snapshot would jump its speed forward. Speed does not
   depend on any of this: the server accelerates along its own choice
   whenever the view's direction is not among the fastest.
-- From takeoff to landing the client turns its own view (client turning).
+- From the first command in a jump with W+A or W+D held until the landing,
+  the client turns its own view (client turning). A jump without those keys
+  keeps the mouse free; changing keys in the air keeps it locked until the
+  landing.
   `tutorial.gsc` runs console commands through the client command menu: they
   save the player's `m_yaw` and `cl_yawspeed` in archived dvars, set `m_yaw 0`
   (the mouse no longer turns left or right; looking up and down still works),

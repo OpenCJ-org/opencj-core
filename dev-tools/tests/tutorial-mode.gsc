@@ -238,6 +238,13 @@ checkClientTurnRequests(player)
     check(!player isOnGround(), "the test client is in the air");
     player openCJ\tutorial::_syncClientTurn();
     check(player.tutorialClientTurnPrepared, "the first check prepares the client's commands");
+    // The test client holds no keys: a jump without W+A or W+D keeps the mouse free.
+    player.tutorialClientTurnRequestTime = -1000000;
+    player openCJ\tutorial::_syncClientTurn();
+    check(player.tutorialClientTurnUnansweredStarts == 0,
+          "a jump without W+A or W+D does not lock the mouse");
+    // As once W+A or W+D was held in this jump.
+    player.tutorialClientTurnThisJump = true;
     maxUnansweredStarts = 5;
     for (i = 0; i < maxUnansweredStarts + 3; i++)
     {
@@ -259,6 +266,8 @@ checkClientTurnRequests(player)
 checkClientTurnWaitsForChat(player)
 {
     player openCJ\tutorial::onPlayerConnect();
+    // As if W+A or W+D were held in these jumps; the test client holds no keys.
+    player.tutorialClientTurnThisJump = true;
     player.fixtureClientTurnCommands = 0;
     player.tutorialAssisting = true;
     player openCJ\tutorial::setTutorialRun(true);
@@ -303,6 +312,7 @@ checkClientTurnWaitsForChat(player)
     player openCJ\tutorial::setTutorialRun(true);
     player setTestClientChatOpen(false);
     player setOrigin((0, 0, 2000));
+    player.tutorialClientTurnThisJump = true;
     check(waitForChatState(player, false), "the server sees the chat closed for the start");
     check(!player isOnGround(), "the test client is in the air for the start");
     player.tutorialClientTurnRequestTime = -1000000;
