@@ -80,6 +80,7 @@ onPlayerConnect()
     self.tutorialRestoreFPS = undefined;
     self.tutorialRestoreMaxPackets = undefined;
     self.tutorialClientTurnPrepared = false;
+    self.tutorialClientTurnThisJump = false;
     self.tutorialClientTurnNative = false;
     self.tutorialClientTurnRequested = undefined;
     self.tutorialClientTurnRequestTime = 0;
@@ -733,8 +734,22 @@ _syncClientTurn()
     }
     reported = self getUserInfo("opencj_turn");
     turning = isDefined(reported) && reported == "2";
-    wanted = self isAutoStrafeEnabled() && self.sessionState == "playing" &&
-             !self isOnGround();
+    // Client turning locks the mouse's yaw, so a jump starts it only once W+A or
+    // W+D is held (autostrafe has nothing to turn otherwise) and keeps it until
+    // the landing, so changing keys in the air does not lock and free the mouse
+    // again and again. A jump without those keys keeps the mouse free (user
+    // request, 2026-12-10).
+    inAir = self.sessionState == "playing" && !self isOnGround();
+    if (!inAir)
+    {
+        self.tutorialClientTurnThisJump = false;
+    }
+    else if (self forwardButtonPressed() &&
+             (self moveLeftButtonPressed() || self moveRightButtonPressed()))
+    {
+        self.tutorialClientTurnThisJump = true;
+    }
+    wanted = self isAutoStrafeEnabled() && inAir && self.tutorialClientTurnThisJump;
     if (turning)
     {
         self.tutorialClientTurnUnansweredStarts = 0;
