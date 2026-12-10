@@ -190,8 +190,10 @@ growing by a fixed step per slot and slowing down in time to arrive, with
 part of a slot in reserve for a late rate. Easing into the target with a
 time constant leaves a long tail; a player's 60 degree switch takes about
 150 ms, peaking at 550-710 degrees per second (demo).
-A client-turned view should follow the textbook angle (the server still
-accelerates along the fastest direction when the view's is not among them),
+A client-turned view should follow the textbook angle plus a margin as large
+as the error it leaves uncorrected (just inside the angle the client predicts
+no gain; the server still accelerates along the fastest direction when the
+view's is not among them),
 leave differences under half a degree alone and correct small ones slowly,
 so a rate landing a snapshot early or late does not swing the turn. With the mouse's yaw off the view change between two
 commands is exactly the turn rate (to 0.0055 degrees, the angle resolution),

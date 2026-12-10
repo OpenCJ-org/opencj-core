@@ -160,19 +160,28 @@ chooses the FPS, with no setting of its own.
   same result; then the command uses the player's own view direction if that
   is one of them, otherwise the one closest to the textbook angle
   `acos((wishspeed - step) / speed)` with a quarter-degree margin from the
-  angles where the result changes.
+  angles where the result changes. Where no direction gains (along a map axis
+  at speed every push rounds away), an equally fast direction that turns the
+  velocity towards the held side is taken instead, with losses under 0.01
+  units/s counted as equal; otherwise the player stopped curving for good.
 - The server-turned view turns with it: 45 degrees beside the chosen
   direction, led by the velocity's turn in that command. The client-turned
   view instead follows the textbook angle from the velocity after the
   command, which changes smoothly; the chosen direction can lie a degree or
-  more to either side and moves from command to command. Speed does not
-  depend on which: the server accelerates along its own choice whenever the
-  view's direction is not among the fastest.
+  more to either side and moves from command to command. It aims a degree
+  further out than the quarter-degree margin: the view is left up to a degree
+  off its target, and just inside the textbook angle the step is shortened
+  and rounds away, so the client would predict no gain while the server
+  gains, and each snapshot would jump its speed forward. Speed does not
+  depend on any of this: the server accelerates along its own choice
+  whenever the view's direction is not among the fastest.
 - From takeoff to landing the client turns its own view (client turning).
   `tutorial.gsc` runs console commands through the client command menu: they
   save the player's `m_yaw` and `cl_yawspeed` in archived dvars, set `m_yaw 0`
-  (the mouse no longer turns left or right; looking up and down still works)
-  and hold `+left`. The server then sets `cl_yawspeed` to the target's own
+  (the mouse no longer turns left or right; looking up and down still works),
+  start `cl_yawspeed` at the strafe's measured turn rate (`opencj_turn_rate`,
+  set before each start request) so the view keeps turning once the mouse is
+  locked, and hold `+left`. The server then sets `cl_yawspeed` to the target's own
   turn rate plus a correction, aimed at where the target will be when the
   change takes effect. The target's rate is measured from the target,
   averaged over up to 150 ms because the rounded velocity moves it by about
@@ -188,7 +197,10 @@ chooses the FPS, with no setting of its own.
   the server moves the view straight to the new side's target through
   `delta_angles`, aimed at where the target will be when its snapshot takes
   effect and sent with the last command that still makes that snapshot,
-  together with the new side's turn rate. The new side starts without a turn
+  together with the new side's turn rate. The other strafe key pressed within
+  250 ms of releasing one still counts as a switch: players hold W alone for
+  75-100 ms in between (demo `overstrafe`), which otherwise read as a new
+  takeoff and swung. The new side starts without a turn
   and measures its own within a few commands. A view set directly cannot
   overshoot; it can only land a little behind a target that turns. Until
   2026-12-10 a switch swung like a hand on a mouse (about 400, 520 and 230
@@ -204,7 +216,8 @@ chooses the FPS, with no setting of its own.
   target's rate instead of stopping, since a stop and restart reads as a
   jerk; before that (a switch that overshot) it stops until the target
   catches up. At takeoff the mouse keeps turning the view until client
-  turning starts: a view up to 15 degrees ahead waits for the target there,
+  turning starts: a view up to 15 degrees ahead slows down to 30% of the
+  target's rate until the target catches up instead of standing still,
   and one further ahead turns back at most 60 degrees per second. A client acts on a new `cl_yawspeed` only when its clock
   reaches the next snapshot time, so rates take effect every 50 ms at a fixed
   phase (every change in the demos `mismatch` and `mismatch2` did). The

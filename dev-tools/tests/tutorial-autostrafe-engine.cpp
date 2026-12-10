@@ -519,7 +519,7 @@ static void checkClientTurnTargetIsSmooth()
             bool chosen = opencj_autoStrafeChooseWishDirection(
                 &state, &frame, PLAYER_SPEED, AUTOSTRAFE_LEFT, NULL, wishDirection,
                 steeringDirection);
-            bool textbook = opencj_autoStrafeTextbookOffset(&state, &frame, PLAYER_SPEED, &offset);
+            bool textbook = opencj_autoStrafeClientViewOffset(&state, &frame, PLAYER_SPEED, &offset);
             float headingBefore = velocityYawDegrees(state);
             runCommand(state, previous, FULL_KEY_INPUT, -FULL_KEY_INPUT, frameMs, 0);
             float headingAfter = velocityYawDegrees(state);
@@ -611,6 +611,8 @@ struct TurnSimulation
     float largestBackRate;
     int firstStoppedFrames;
     float errorBeforeSwitch;
+    // Milliseconds of the first 400 in which the client's view stood still.
+    int takeoffStoppedMs;
 };
 
 // A first strafe whose turn slows from 80 to 15 degrees per second when the
@@ -627,6 +629,11 @@ static float s_switchJumpDegrees = 40.0f;
 // The rate sent this many rates after the switch reaches the client one
 // snapshot later than the others (0: none).
 static int s_lateRateNumber = 0;
+// The keys hold no side for this long before the switch (W alone between
+// releasing one strafe key and pressing the other); 0: none.
+static int s_keyGapMs = 0;
+// The rate the client's turn starts at (its start commands' cl_yawspeed).
+static float s_startTurnRate = 0;
 
 static float simulatedTarget(int timeMs, int *side)
 {
@@ -689,7 +696,7 @@ static TurnSimulation simulateClientTurn(int pingMs, int frameMs, int lateApplyM
     const int maxDeliveries = 256;
     const int maxCommands = 1024;
     AutoStrafeTurnController controller;
-    opencj_autoStrafeStartTurnRate(&controller, 0, 0);
+    opencj_autoStrafeStartTurnRate(&controller, s_startTurnRate, 0);
     controller.applyDelayMs = float(pingMs);
     controller.slotLeadMs = pingMs + 8.0f;
     // The client acts on a rate at its next snapshot time, at some phase of
@@ -709,7 +716,7 @@ static TurnSimulation simulateClientTurn(int pingMs, int frameMs, int lateApplyM
     int commandCount = 0;
     int nextCommand = 0;
     int ratesAfterSwitch = 0;
-    float clientRate = 0;
+    float clientRate = s_startTurnRate;
     float view = 30.0f + startViewOffset;
     int frameStart = 0;
     int frameEnd = frameMs;
@@ -756,7 +763,8 @@ static TurnSimulation simulateClientTurn(int pingMs, int frameMs, int lateApplyM
             int side = 0;
             float target = simulatedTarget(commandTime, &side) + targetRoundingNoise(commandTime);
             float rate = 0;
-            bool sent = opencj_autoStrafeUpdateTurnRate(&controller, true, side, target,
+            bool hasTarget = !(s_keyGapMs > 0 && commandTime >= 1000 - s_keyGapMs && commandTime < 1000);
+            bool sent = opencj_autoStrafeUpdateTurnRate(&controller, hasTarget, side, target,
                                                         commandViews[nextCommand] + serverDelta,
                                                         commandTime, commandTime, &rate);
             float snap = opencj_autoStrafeTakeSnap(&controller);
@@ -809,6 +817,7 @@ static TurnSimulation simulateClientTurn(int pingMs, int frameMs, int lateApplyM
             result.firstStoppedFrames += firstTurnStarted && clientRate == 0;
             result.errorBeforeSwitch = fabsf(error);
         }
+        result.takeoffStoppedMs += timeMs < 400 && clientRate == 0;
         // No turn can start before a change has gone to the server and back.
         int settleMs = pingMs + (lateApplyMs > 0 ? lateApplyMs : 0) + 300;
         bool settled = (timeMs >= settleMs && timeMs < 1000) || timeMs >= 1000 + settleMs;
@@ -896,6 +905,202 @@ static void checkSwitchWithLateRate()
     check(largestOvershoot < 10.0f,
           "a switch whose rates reach the client a snapshot late overshoots by under 10 degrees",
           largestOvershoot);
+}
+
+
+// Demo "overstrafe" (2026-12-10): every switch went through 75-100 ms of W
+// alone, and the controller took the new side for a new takeoff: no snap, a
+// swing, and one switch overshot 15 degrees.
+static void checkSwitchAfterKeyGap()
+{
+    s_keyGapMs = 100;
+    const int pings[] = {0, 50, 100};
+    int switchesWithoutSnap = 0;
+    float largestOvershoot = 0;
+    for (int pingMs : pings)
+    {
+        TurnSimulation run = simulateClientTurn(pingMs, 3, 0, 20);
+        Plugin_Printf("TUTORIAL AUTOSTRAFE key gap ping=%d: snaps=%d snap=%.1f overshoot=%.2f "
+                      "switch_ms=%d\n",
+                      pingMs, run.snaps, run.largestSnap, run.overshoot, run.switchMs);
+        switchesWithoutSnap += run.snaps == 0;
+        largestOvershoot = fmaxf(largestOvershoot, run.overshoot);
+    }
+    s_keyGapMs = 0;
+    check(switchesWithoutSnap == 0 && largestOvershoot < 3.0f,
+          "a switch through 100 ms of W alone still snaps and overshoots by under 3 degrees",
+          largestOvershoot + 100.0f * switchesWithoutSnap);
+}
+
+// Demo "overstrafe" (2026-12-10): at every takeoff the mouse had turned the
+// view a few degrees past the target, and the client-turned view then stood
+// still for 75-180 ms. Started at the strafe's own rate, it must keep turning
+// (slower, until the target catches up) and never turn back.
+static void checkTakeoffKeepsTurning()
+{
+    s_startTurnRate = 50.0f;
+    const int pings[] = {0, 50, 100};
+    int largestStoppedMs = 0;
+    int reversedFrames = 0;
+    for (int pingMs : pings)
+    {
+        TurnSimulation run = simulateClientTurn(pingMs, 3, 0, 0, 8);
+        Plugin_Printf("TUTORIAL AUTOSTRAFE takeoff 8 ahead ping=%d: stopped_ms=%d reversed=%d "
+                      "settled_error=%.2f\n",
+                      pingMs, run.takeoffStoppedMs, run.firstReversedFrames, run.firstSettledError);
+        largestStoppedMs = largestStoppedMs > run.takeoffStoppedMs ? largestStoppedMs
+                                                                   : run.takeoffStoppedMs;
+        reversedFrames += run.firstReversedFrames;
+    }
+    s_startTurnRate = 0;
+    check(largestStoppedMs == 0 && reversedFrames == 0,
+          "a takeoff with the view 8 degrees ahead keeps turning without stopping or turning back",
+          largestStoppedMs + reversedFrames);
+}
+
+static int frameMsForFrameRate(int frameRate)
+{
+    if (frameRate == 125)
+    {
+        return 8;
+    }
+    if (frameRate == 200)
+    {
+        return 5;
+    }
+    if (frameRate == 250)
+    {
+        return 4;
+    }
+    return 3;
+}
+
+// A friend's report (2026-12-10): with AutoFPS on 125 the strafe stopped
+// curving and never went on to 333. Running along a map axis at speed no
+// direction gains anything, and autostrafe kept the direction that changed
+// nothing. It must still turn towards the held side, losing no more than a
+// rounding crumb.
+// The client-turned view is left up to a degree off its target. From there
+// the client's own direction must still gain whenever the server's does: just
+// inside the textbook angle the step is shortened and rounds away, so the
+// client predicts no gain and each snapshot jumps its speed forward (demos
+// "bestdirection" and "textbookangle", 2026-12-10). 125 FPS is left out: its
+// coarse rounding stalls a share of commands at any view.
+static void checkClientViewStaysOffTheEdge()
+{
+    const int frameRates[] = {250, 333};
+    const float viewErrors[] = {-1.0f, -0.5f, 0.5f, 1.0f};
+    int samples = 0;
+    int stalls = 0;
+    opencj_initMovement(TEST_CLIENT_NUM);
+    for (int frameRate : frameRates)
+    {
+        int frameMs = frameMsForFrameRate(frameRate);
+        pml_t frame;
+        memset(&frame, 0, sizeof(frame));
+        frame.msec = frameMs;
+        frame.frametime = frameMs * 0.001f;
+        for (float speed = 350; speed <= 1300; speed += 50)
+        {
+            for (float heading = 1.3f; heading < 360; heading += 12.2f)
+            {
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    playerState_t start = makeFlyingState(speed, heading, 0);
+                    float offset = 0;
+                    if (!opencj_autoStrafeClientViewOffset(&start, &frame, PLAYER_SPEED, &offset))
+                    {
+                        continue;
+                    }
+                    float startSpeed = horizontalSpeed(start);
+                    float target = velocityYawDegrees(start) +
+                                   side * (offset * DEGREES_PER_RADIAN - 45.0f);
+                    for (float error : viewErrors)
+                    {
+                        opencj_autoStrafeSetEnabled(TEST_CLIENT_NUM, false);
+                        float predicted = horizontalSpeed(commandResult(
+                            start, FULL_KEY_INPUT, -side * FULL_KEY_INPUT, frameMs, target + error));
+                        opencj_autoStrafeSetEnabled(TEST_CLIENT_NUM, true);
+                        float server = horizontalSpeed(commandResult(
+                            start, FULL_KEY_INPUT, -side * FULL_KEY_INPUT, frameMs, target + error));
+                        ++samples;
+                        stalls += predicted <= startSpeed && server > startSpeed;
+                    }
+                }
+            }
+        }
+    }
+    opencj_initMovement(TEST_CLIENT_NUM);
+    float stallShare = samples > 0 ? float(stalls) / samples : 1.0f;
+    Plugin_Printf("TUTORIAL AUTOSTRAFE client view off target: %d of %d commands predict no gain\n",
+                  stalls, samples);
+    // 2026-12-10: 1% with the edge margin, 25-36% with the view's target a
+    // quarter degree from the edge.
+    check(samples > 0 && stallShare < 0.03f,
+          "a client view up to a degree off its target predicts a gain whenever the server gains "
+          "(under 3% of commands at 250 and 333 FPS)",
+          stallShare);
+}
+
+static void checkStrafeTurnsPastAxis()
+{
+    const int frameRates[] = {125, 250, 333};
+    int stuckRates = 0;
+    for (int frameRate : frameRates)
+    {
+        playerState_t state = makeFlyingState(576, 0, 0);
+        state.velocity[0] = 576;
+        state.velocity[1] = 1;
+        opencj_initMovement(TEST_CLIENT_NUM);
+        opencj_autoStrafeSetEnabled(TEST_CLIENT_NUM, true);
+        usercmd_t previous;
+        memset(&previous, 0, sizeof(previous));
+        previous.serverTime = state.commandTime;
+        float speedBefore = horizontalSpeed(state);
+        // W+D turns right (towards negative y); the view points along the axis.
+        runCommand(state, previous, FULL_KEY_INPUT, FULL_KEY_INPUT, frameMsForFrameRate(frameRate), 0.0f);
+        bool turned = state.velocity[1] < 1.0f;
+        // At most a rounding crumb (0.0009 units/s at 250 and 333).
+        bool keptSpeed = horizontalSpeed(state) >= speedBefore - 0.01f;
+        Plugin_Printf("TUTORIAL AUTOSTRAFE along axis at %d: v=(%.0f %.0f)\n", frameRate,
+                      state.velocity[0], state.velocity[1]);
+        stuckRates += !(turned && keptSpeed);
+    }
+    check(stuckRates == 0,
+          "along a map axis where nothing gains, W+D still turns the velocity at 125, 250 and 333",
+          stuckRates);
+
+    // The whole strafe with AutoFPS choosing the frame rate: from 20 degrees it
+    // used to stop on the axis after about 20 degrees of turn.
+    playerState_t state = makeFlyingState(450, 20, 20);
+    opencj_initMovement(TEST_CLIENT_NUM);
+    opencj_autoStrafeSetEnabled(TEST_CLIENT_NUM, true);
+    AutoFpsController controller;
+    memset(&controller, 0, sizeof(controller));
+    usercmd_t previous;
+    memset(&previous, 0, sizeof(previous));
+    previous.serverTime = state.commandTime;
+    int frameRate = 333;
+    float turned = 0;
+    float lastYaw = velocityYawDegrees(state);
+    for (int elapsedMs = 0; elapsedMs < 2500;)
+    {
+        int frameMs = frameMsForFrameRate(frameRate);
+        runCommand(state, previous, FULL_KEY_INPUT, FULL_KEY_INPUT, frameMs, 0.0f);
+        elapsedMs += frameMs;
+        float yaw = velocityYawDegrees(state);
+        turned -= wrapDegrees(yaw - lastYaw);
+        lastYaw = yaw;
+        int next = opencj_autoFpsUpdateController(&controller, &state, &previous, 0,
+                                                  AUTO_FPS_STEERING_AUTOSTRAFE,
+                                                  AUTO_FPS_RATES_STANDARD);
+        frameRate = next > 0 ? next : 333;
+    }
+    opencj_initMovement(TEST_CLIENT_NUM);
+    Plugin_Printf("TUTORIAL AUTOSTRAFE held W+D from 20 degrees with AutoFPS turned %.1f degrees\n",
+                  turned);
+    check(turned > 30.0f,
+          "a held W+D strafe with AutoFPS keeps curving past the map axis", turned);
 }
 
 // A client without the client mod never turns: the controller must notice
@@ -1234,8 +1439,12 @@ static void runTests()
         checkAutoFpsUsesAutostrafe();
         checkClientTurnKeepsDeltaAngles();
         checkClientTurnTargetIsSmooth();
+        checkClientViewStaysOffTheEdge();
+        checkStrafeTurnsPastAxis();
         checkClientTurnTracking();
         checkSwitchWithLateRate();
+        checkSwitchAfterKeyGap();
+        checkTakeoffKeepsTurning();
         checkClientTurnTransitions();
         checkUnresponsiveClient();
         checkCost();

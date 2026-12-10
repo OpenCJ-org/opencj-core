@@ -90,6 +90,11 @@ sweep, above it in 9 cells whose winning window is narrower than the sweep.
   from a view that turned with it, falls into the shortened band.
 - The angle that adds nothing is a valid candidate: when every real step
   rounds to a loss, no step is best.
+- A view just inside `theta*` is a prediction cliff at 250 and 333: the
+  shortened step rounds away, so a client predicting from that view gains
+  nothing while a server steering along a better direction gains, and the
+  client's speed stands still between snapshots and jumps with each. Aim a
+  view that can be off by up to x degrees at least x beyond `theta*`.
 - The velocity turns by about 0.17 degrees per command at 250 and 320 u/s, so
   a view that should give the next command the same angle relative to the
   velocity must lead the choice by that turn.

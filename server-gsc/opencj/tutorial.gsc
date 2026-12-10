@@ -689,7 +689,7 @@ _clientTurnStartCommand()
         "seta opencj_turn_restore 0; " +
         "setfromdvar opencj_turn_restore opencj_turn_stop; " +
         "set m_yaw 0; " +
-        "set cl_yawspeed 0; " +
+        "setfromdvar cl_yawspeed opencj_turn_rate; " +
         "+left; " +
         "setu opencj_turn 2";
 }
@@ -720,6 +720,7 @@ _syncClientTurn()
         self setClientCvar("opencj_turn_idle", _clientTurnIdleCommand());
         self setClientCvar("opencj_turn_stop", _clientTurnStopCommand());
         self setClientCvar("opencj_turn_start", _clientTurnStartCommand());
+        self setClientCvar("opencj_turn_rate", 0);
         self execClientCmd("vstr opencj_turn_restore");
         self.tutorialClientTurnPrepared = true;
         return;
@@ -734,7 +735,7 @@ _syncClientTurn()
     }
     if (wanted && turning && !self.tutorialClientTurnNative)
     {
-        // The start commands have set cl_yawspeed 0 and hold +left.
+        // The start commands have set cl_yawspeed to opencj_turn_rate and hold +left.
         self setAutoStrafeClientTurn(true);
         self.tutorialClientTurnNative = true;
     }
@@ -773,6 +774,10 @@ _syncClientTurn()
     if (wanted)
     {
         self.tutorialClientTurnUnansweredStarts++;
+        // The turn starts with the strafe's own turn rate, so the view keeps
+        // turning when the mouse is locked instead of standing still until the
+        // first rate arrives.
+        self setClientCvar("opencj_turn_rate", self getAutoStrafeStartTurnRate());
         self execClientCmd("vstr opencj_turn_start");
     }
     else

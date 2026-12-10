@@ -128,14 +128,16 @@ extern "C"
                                               const float *viewWishDirection,
                                               float *wishDirection, float *steeringDirection);
 
-    // The textbook angle's offset from the velocity towards the held side, in
-    // radians: acos((wishspeed - step) / speed), the direction that adds the
-    // whole step with the least loss of angle, plus the quarter-degree rounding
-    // margin. Unlike the steering choice it changes smoothly with speed and
-    // frame time; the client-turned view follows it. Returns false under the
-    // same conditions as opencj_autoStrafeChooseWishDirection (side aside).
-    bool opencj_autoStrafeTextbookOffset(playerState_t *playerState, const pml_t *movementFrame,
-                                         float wishSpeed, float *offsetRadians);
+    // The client-turned view's wish offset from the velocity towards the held
+    // side, in radians: the textbook angle acos((wishspeed - step) / speed),
+    // the direction that adds the whole step with the least loss of angle,
+    // plus the quarter-degree rounding margin and the edge margin that keeps a
+    // view left slightly off it from predicting no gain. Unlike the steering
+    // choice it changes smoothly with speed and frame time. Returns false
+    // under the same conditions as opencj_autoStrafeChooseWishDirection (side
+    // aside).
+    bool opencj_autoStrafeClientViewOffset(playerState_t *playerState, const pml_t *movementFrame,
+                                           float wishSpeed, float *offsetRadians);
 
     // Called from the PM_AirMove acceleration hook for a free-flight frame.
     // Applies the chosen acceleration and returns true when autostrafe is
@@ -182,6 +184,8 @@ extern "C"
     void Gsc_AutoStrafe_SetEnabled(int clientNum);
     void Gsc_AutoStrafe_SetClientTurn(int clientNum);
     void Gsc_AutoStrafe_IsEnabled(int clientNum);
+    // GSC: self getAutoStrafeStartTurnRate(), the cl_yawspeed a client turn starts at.
+    void Gsc_AutoStrafe_GetStartTurnRate(int clientNum);
 }
 
 #endif
