@@ -52,6 +52,7 @@
 {"isChatOrMenuOpen", Gsc_Player_IsChatOrMenuOpen, 0},
 {"setAutoFPSEnabled", Gsc_AutoFps_SetEnabled, 0},
 {"getAutoFPS", Gsc_AutoFps_GetCurrent, 0},
+{"setAutoFPSHaxRates", Gsc_AutoFps_SetHaxRates, 0},
 {"notifyAutoFPSRPGFired", Gsc_AutoFps_NotifyRPGFired, 0},
 {"setAutoStrafeEnabled", Gsc_AutoStrafe_SetEnabled, 0},
 {"isAutoStrafeEnabled", Gsc_AutoStrafe_IsEnabled, 0},

@@ -25,6 +25,8 @@ main()
         finish();
         return;
     }
+    // openCJ\fps::onInit names the allowhax setting in the game; this fixture skips it.
+    level.allowHaxStr = "allowhax";
     player.fixtureCvars = [];
     player.fixtureCvarWrites = [];
     player openCJ\settings::onPlayerConnect();
@@ -143,17 +145,20 @@ verifyHaxStrips()
 {
     self openCJ\huds\hudFpsWheel::onOnGround(false);
     wait 0.15;
-    self.FPSMode = "hax";
+    // The allowhax setting decides, not the FPS the run has used.
+    self.FPSMode = "mix";
+    self.settingValues["allowhax"] = true;
     self.fixtureHeldKey = "a";
     self.fixtureForwardHeld = true;
     self openCJ\huds\hudFpsWheel::whileAlive();
     check(self.fixtureCvars["opencj_fpswheel_strip"] == "4",
-          "a run that allows hax FPS gets the W+A strip with 200");
+          "allowhax on gets the W+A strip with 200 even in a standard run");
     wait 0.15;
-    self.FPSMode = "mix";
+    self.FPSMode = "hax";
+    self.settingValues["allowhax"] = false;
     self openCJ\huds\hudFpsWheel::whileAlive();
     check(self.fixtureCvars["opencj_fpswheel_strip"] == "0",
-          "a standard run gets the strip without 200");
+          "allowhax off gets the strip without 200 even after hax FPS was used");
     self.fixtureHeldKey = undefined;
     self openCJ\huds\hudFpsWheel::onOnGround(true);
 }

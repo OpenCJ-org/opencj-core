@@ -240,7 +240,7 @@ HUD-settings row (two items); **no script-menu names, script shaders, HUD
 elements, entities or configstring changes**, and it leaves the minimap alone.
 Its traffic is per player and reliable client dvars: turning it on sends three;
 each jump sends one at takeoff and one at landing; in the air the strip changes
-when the held keys or the run's FPS mode change, at most ten times per second.
+when the held keys or the `allowhax` setting change, at most ten times per second.
 That stays far below the 128-command reliable ring, which the client acknowledges
 with every packet.
 

@@ -85,6 +85,11 @@ Implemented in `server-ext/opencj_autofps.cpp`:
   movement keys the choice is 250. An ordinary jump is no exception: it leaves
   333 as soon as a lower cap is faster and may return to 333 later in the same
   strafe.
+- With the `allowhax` setting on (`!hax`), hax 200 also competes. Its 5 ms
+  frames do not divide 48 ms, so its ten frames (50 ms) are scaled to the same
+  48 ms. A 5 ms command then counts as 200 rather than a jittered 250 frame when
+  the controller infers the applied cap. Changing the setting applies within a
+  server frame.
 - A turn can initially reduce horizontal speed while redirecting movement.
   When all three candidates push along the same world axis, 333 can supply the
   strongest steering. That steering advantage can request 333 during the turn
@@ -345,7 +350,7 @@ a clip recording already running stops when a tutorial run is played.
 
 The `tutorial-mode` catalogue group checks the composed controller on synthetic
 movement states: immediate takeoff switches, heading bands, a long rise that
-keeps the 48 ms speed choice, the RPG rise hold, short and sustained returns to
+keeps the 48 ms speed choice, hax 200 choices against the full-`Pmove` best rate, the RPG rise hold, short and sustained returns to
 333, new strafes, command-clock resets and observed frame rates. A synthetic
 delivery queue checks requested and applied switch times. A complete
 free-flight jump must keep 333 past the apex measured by full `Pmove` while

@@ -648,6 +648,10 @@ _syncAssistsLoop()
                 self _stopAutoFPS();
             }
         }
+        if (self.tutorialAutoFPSActive)
+        {
+            self _syncAutoFPSHaxRates();
+        }
         self _syncClientTurn();
         wait 0.05;
     }
@@ -777,12 +781,28 @@ _syncClientTurn()
     }
 }
 
+// Hax 200 joins auto-FPS's choice while the player allows hax FPS (!hax), so a
+// change of that setting applies within a server frame.
+_syncAutoFPSHaxRates()
+{
+    allowHax = self openCJ\settings::getSetting(level.allowHaxStr);
+    useHaxRates = isDefined(allowHax) && allowHax;
+    if (isDefined(self.tutorialAutoFPSHaxRates) && self.tutorialAutoFPSHaxRates == useHaxRates)
+    {
+        return;
+    }
+    self.tutorialAutoFPSHaxRates = useHaxRates;
+    self setAutoFPSHaxRates(useHaxRates);
+}
+
 _startAutoFPS()
 {
     // Remember the player's own FPS before the server starts changing it.
     self.tutorialRestoreFPS = intOrUndefined(self getUserInfo("com_maxfps"));
     self setAutoFPSEnabled(true);
     self.tutorialAutoFPSActive = true;
+    self.tutorialAutoFPSHaxRates = undefined;
+    self _syncAutoFPSHaxRates();
 
     // More packets per second let the server see strafe switches sooner, so FPS
     // changes arrive earlier. Only for clients that report their own value (the
