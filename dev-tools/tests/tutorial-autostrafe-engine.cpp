@@ -242,7 +242,10 @@ static float bestSpeedFromAnyView(const playerState_t &start, int side, int fram
 }
 
 // Each autostrafe command must gain at least as much as the best view the
-// oracle finds, and never turn the velocity towards the other side.
+// oracle finds, and never turn the velocity towards the other side. The one
+// exception: close to an axis where no view gains, autostrafe keeps turning
+// onto it instead of standing still, giving up at most the sideways part of
+// the speed (see checkStrafeCrossesAxisAtSpeed).
 static void checkBestAngleAgainstFullMovement()
 {
     const float speeds[] = {250, 320, 450, 600, 900};
@@ -251,6 +254,7 @@ static void checkBestAngleAgainstFullMovement()
     const int sides[] = {AUTOSTRAFE_LEFT, AUTOSTRAFE_RIGHT};
     int cells = 0;
     int belowOracle = 0;
+    int crossings = 0;
     int aboveOracle = 0;
     int wrongTurns = 0;
     int collisions = 0;
@@ -280,7 +284,16 @@ static void checkBestAngleAgainstFullMovement()
                     collisions += !collisionFree;
                     wrongTurns += turnTowardsSide < 0;
                     totalGain += autoSpeed - horizontalSpeed(start);
-                    if (autoSpeed < oracleSpeed)
+                    float startSpeed = horizontalSpeed(start);
+                    float sidewaysSpeed = startSpeed - fmaxf(fabsf(start.velocity[0]),
+                                                             fabsf(start.velocity[1]));
+                    bool crossingInstead = oracleSpeed <= startSpeed && turnTowardsSide > 0 &&
+                                           oracleSpeed - autoSpeed <= sidewaysSpeed;
+                    if (autoSpeed < oracleSpeed && crossingInstead)
+                    {
+                        ++crossings;
+                    }
+                    else if (autoSpeed < oracleSpeed)
                     {
                         ++belowOracle;
                         largestDeficit = fmaxf(largestDeficit, oracleSpeed - autoSpeed);
@@ -294,11 +307,14 @@ static void checkBestAngleAgainstFullMovement()
         }
     }
     opencj_initMovement(TEST_CLIENT_NUM);
-    Plugin_Printf("TUTORIAL AUTOSTRAFE oracle cells=%d below=%d above=%d largest_deficit=%.3f "
-                  "mean_gain=%.4f\n",
-                  cells, belowOracle, aboveOracle, largestDeficit, totalGain / cells);
+    Plugin_Printf("TUTORIAL AUTOSTRAFE oracle cells=%d below=%d crossings=%d above=%d "
+                  "largest_deficit=%.3f mean_gain=%.4f\n",
+                  cells, belowOracle, crossings, aboveOracle, largestDeficit, totalGain / cells);
     check(collisions == 0, "oracle cells fly free of the map", collisions);
-    check(belowOracle == 0, "every command gains at least the best sampled view", belowOracle);
+    check(belowOracle == 0,
+          "every command gains at least the best sampled view, except turning onto a near axis "
+          "where no view gains",
+          belowOracle);
     check(wrongTurns == 0, "no command turns the velocity towards the other side", wrongTurns);
 }
 
@@ -1103,6 +1119,110 @@ static void checkStrafeTurnsPastAxis()
           "a held W+D strafe with AutoFPS keeps curving past the map axis", turned);
 }
 
+// The user's demo "fpswheelstuck" (2026-12-10): at about 750 units/s with W+A
+// the velocity reached 2 degrees before the +y axis (21, 756). There every
+// direction that keeps turning takes one unit off the x component, a loss of
+// 0.03-0.07 units/s per command, so none counted as equal to the direction
+// that changed nothing; autostrafe kept that one and the strafe stopped for
+// good, with the mouse locked by client turning. It must keep turning past the
+// axis, where speed rises again. Crossing gives up the sideways part of the
+// velocity (51 to 0 at 744: 745.75 to 744 units/s), but no more.
+static void checkStrafeCrossesAxisAtSpeed()
+{
+    struct DemoState
+    {
+        float velocityX;
+        float velocityY;
+        float viewYawDegrees;
+    };
+    // Velocity and view from the demo, 0.4 s apart.
+    const DemoState demoStates[] = {{51, 744, 118.6f}, {21, 756, 120.8f}};
+    const int frameRates[] = {125, 250, 333};
+    const int MAX_CROSSING_MS = 1000;
+    // Rounding can cost a little more than the sideways part on the way.
+    const float CROSSING_LOSS_MARGIN = 0.5f;
+    int stuck = 0;
+    for (const DemoState &demo : demoStates)
+    {
+        for (int frameRate : frameRates)
+        {
+            int frameMs = frameMsForFrameRate(frameRate);
+            playerState_t state = makeFlyingState(0, 0, demo.viewYawDegrees);
+            state.velocity[0] = demo.velocityX;
+            state.velocity[1] = demo.velocityY;
+            opencj_initMovement(TEST_CLIENT_NUM);
+            opencj_autoStrafeSetEnabled(TEST_CLIENT_NUM, true);
+            usercmd_t previous;
+            memset(&previous, 0, sizeof(previous));
+            previous.serverTime = state.commandTime;
+            float speedBefore = horizontalSpeed(state);
+            float lowestSpeed = speedBefore;
+            int crossedAtMs = -1;
+            for (int elapsedMs = 0; elapsedMs < MAX_CROSSING_MS && crossedAtMs < 0;)
+            {
+                runCommand(state, previous, FULL_KEY_INPUT, -FULL_KEY_INPUT, frameMs,
+                           demo.viewYawDegrees);
+                elapsedMs += frameMs;
+                lowestSpeed = fminf(lowestSpeed, horizontalSpeed(state));
+                if (state.velocity[0] < 0)
+                {
+                    crossedAtMs = elapsedMs;
+                }
+            }
+            Plugin_Printf("TUTORIAL AUTOSTRAFE W+A from (%.0f %.0f) at %d: crossed the axis after "
+                          "%d ms, lowest speed %.2f of %.2f\n",
+                          demo.velocityX, demo.velocityY, frameRate, crossedAtMs, lowestSpeed,
+                          speedBefore);
+            bool crossed = crossedAtMs >= 0;
+            bool smallLoss = lowestSpeed >= fabsf(demo.velocityY) - CROSSING_LOSS_MARGIN;
+            stuck += !(crossed && smallLoss);
+        }
+    }
+    opencj_initMovement(TEST_CLIENT_NUM);
+    check(stuck == 0,
+          "at 750 units/s, 2-4 degrees before a map axis where nothing gains, W+A keeps turning "
+          "past the axis at 125, 250 and 333, giving up no more than its sideways speed",
+          stuck);
+
+    // The rest of that strafe with AutoFPS choosing the frame rate: it must
+    // curve on and gain speed again.
+    playerState_t state = makeFlyingState(0, 0, 118.6f);
+    state.velocity[0] = 51;
+    state.velocity[1] = 744;
+    opencj_initMovement(TEST_CLIENT_NUM);
+    opencj_autoStrafeSetEnabled(TEST_CLIENT_NUM, true);
+    AutoFpsController controller;
+    memset(&controller, 0, sizeof(controller));
+    usercmd_t previous;
+    memset(&previous, 0, sizeof(previous));
+    previous.serverTime = state.commandTime;
+    float speedBefore = horizontalSpeed(state);
+    int frameRate = 125;
+    float turned = 0;
+    float lastYaw = velocityYawDegrees(state);
+    for (int elapsedMs = 0; elapsedMs < 2000;)
+    {
+        int frameMs = frameMsForFrameRate(frameRate);
+        runCommand(state, previous, FULL_KEY_INPUT, -FULL_KEY_INPUT, frameMs, 118.6f);
+        elapsedMs += frameMs;
+        float yaw = velocityYawDegrees(state);
+        turned += wrapDegrees(yaw - lastYaw);
+        lastYaw = yaw;
+        int next = opencj_autoFpsUpdateController(&controller, &state, &previous, 0,
+                                                  AUTO_FPS_STEERING_AUTOSTRAFE,
+                                                  AUTO_FPS_RATES_STANDARD);
+        frameRate = next > 0 ? next : 125;
+    }
+    opencj_initMovement(TEST_CLIENT_NUM);
+    float gained = horizontalSpeed(state) - speedBefore;
+    Plugin_Printf("TUTORIAL AUTOSTRAFE held W+A from 744 units/s with AutoFPS turned %.1f degrees, "
+                  "speed %+.1f\n",
+                  turned, gained);
+    check(turned > 10.0f && gained > 0,
+          "a held W+A strafe at 750 units/s with AutoFPS curves past the axis and gains speed again",
+          turned);
+}
+
 // A client without the client mod never turns: the controller must notice
 // within a second, so the server turns the view instead.
 static void checkUnresponsiveClient()
@@ -1441,6 +1561,7 @@ static void runTests()
         checkClientTurnTargetIsSmooth();
         checkClientViewStaysOffTheEdge();
         checkStrafeTurnsPastAxis();
+        checkStrafeCrossesAxisAtSpeed();
         checkClientTurnTracking();
         checkSwitchWithLateRate();
         checkSwitchAfterKeyGap();

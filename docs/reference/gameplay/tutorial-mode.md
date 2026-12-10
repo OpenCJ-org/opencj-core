@@ -164,6 +164,13 @@ chooses the FPS, with no setting of its own.
   at speed every push rounds away), an equally fast direction that turns the
   velocity towards the held side is taken instead, with losses under 0.01
   units/s counted as equal; otherwise the player stopped curving for good.
+  Close to an axis even that can be missing: at 750 units/s two degrees before
+  it every turning direction takes a unit off the sideways velocity (0.03-0.07
+  units/s per command). Then the least costly turning direction is taken, up
+  to 0.5 units/s per command, while the sideways part of the speed is at most
+  3 units/s (about five degrees off the axis at 750 units/s): crossing gives up
+  only that part, and speed rises again past the axis. Further from an axis a
+  no-gain command keeps its speed; AutoFPS gains there with another frame rate.
 - The server-turned view turns with it: 45 degrees beside the chosen
   direction, led by the velocity's turn in that command. The client-turned
   view instead follows the textbook angle from the velocity after the
