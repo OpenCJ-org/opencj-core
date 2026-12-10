@@ -618,6 +618,12 @@ _canAssist()
     {
         return false;
     }
+    // Noclip and UFO fly the player: there is no strafe to assist, and client
+    // turning would keep spinning the view.
+    if (self openCJ\noclip::hasNoclip())
+    {
+        return false;
+    }
     return true;
 }
 

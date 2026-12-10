@@ -97,9 +97,10 @@ _configureNoclip(args)
     }
 }
 
+// False until noclip was first enabled for this player (test clients skip the connect step).
 hasNoclip()
 {
-    return self.noclip;
+    return isDefined(self.noclip) && self.noclip;
 }
 
 disableNoclip()

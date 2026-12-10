@@ -90,6 +90,16 @@ verifyHiddenOutsideOwnStrafe()
     self openCJ\huds\hudFpsWheel::onOnGround(false);
     check(!self.fpsWheelShown, "demo playback keeps the strip hidden");
     self.playingDemo = undefined;
+    self.noclip = true;
+    self openCJ\huds\hudFpsWheel::onOnGround(false);
+    check(!self.fpsWheelShown, "noclip and UFO keep the strip hidden");
+    self.noclip = false;
+    self openCJ\huds\hudFpsWheel::onOnGround(false);
+    check(self.fpsWheelShown, "leaving noclip, a takeoff shows the strip again");
+    self.noclip = true;
+    self openCJ\huds\hudFpsWheel::whileAlive();
+    check(!self.fpsWheelShown, "starting noclip in the air hides a shown strip");
+    self.noclip = false;
     self openCJ\huds\hudFpsWheel::onOnGround(false);
     self openCJ\huds\hudFpsWheel::onSpawnSpectator();
     check(!self.fpsWheelShown && self.fixtureCvars["opencj_fpswheel_shown"] == "0",
