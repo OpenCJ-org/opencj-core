@@ -392,6 +392,10 @@ def install_observation_hooks(mod, fixture_name):
                     r"self openCJ\platformTest::fixtureForwardPressed(",
                 ),
                 (
+                    r"\bself\s+jumpButtonPressed\s*\(",
+                    r"self openCJ\platformTest::fixtureJumpPressed(",
+                ),
+                (
                     r"\bself\s+getVelocity\s*\(",
                     r"self openCJ\platformTest::fixtureVelocity(",
                 ),
