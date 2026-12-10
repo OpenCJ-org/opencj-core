@@ -1,7 +1,8 @@
 // FPS wheel strip setting in the engine's GSC VM, with a synthetic client and no database.
 // gsc_fixture.py wraps the strip's client cvars so they can be read here, and replaces its three
 // movement-key checks with fixtureMoveLeftPressed / fixtureMoveRightPressed /
-// fixtureForwardPressed, because a test client presses no keys, its getVelocity with
+// fixtureForwardPressed and its jump check with fixtureJumpPressed, because a test client presses
+// no keys, its getVelocity with
 // fixtureVelocity, because a test client does not move, and its getUserInfo with fixtureUserInfo,
 // because a test client has no client game to report cg_fov and its screen. This checks what the
 // server sends and when, not that the client draws and scrolls the strip or registers userinfo.
@@ -32,6 +33,8 @@ main()
     player.fixtureCvars = [];
     player.fixtureCvarWrites = [];
     player.fixtureUserInfo = [];
+    // Takeoffs below are jumps unless a check says otherwise.
+    player.fixtureJumpHeld = true;
     player openCJ\settings::onPlayerConnect();
     player.settingsLoaded = true;
     player openCJ\huds\hudFpsWheel::onPlayerConnect();
@@ -44,6 +47,7 @@ main()
     player verifyShownOnlyInAir();
     player verifyHiddenOutsideOwnStrafe();
     player verifyTeleports();
+    player verifyJumpAfterTeleport();
     player verifyKeyModes();
     player verifyHaxStrips();
     player verifySpeedRanges();
@@ -138,6 +142,33 @@ verifyTeleports()
     self openCJ\huds\hudFpsWheel::onOnGround(true);
     self openCJ\huds\hudFpsWheel::onOnGround(false);
     check(self.fpsWheelShown, "a real takeoff 250 ms after a load or spawn shows the strip");
+    self openCJ\huds\hudFpsWheel::onOnGround(true);
+}
+
+// After a load or spawn the strip waits for a jump: G+G against a wall and falling down is no
+// strafe. Once jumped, walk-offs, slides and bhops show it again until the next load.
+verifyJumpAfterTeleport()
+{
+    self openCJ\huds\hudFpsWheel::onLoadPosition();
+    wait 0.25;
+    self.fixtureJumpHeld = false;
+    self openCJ\huds\hudFpsWheel::onOnGround(false);
+    check(!self.fpsWheelShown, "falling after a load without jumping does not show the strip");
+    self openCJ\huds\hudFpsWheel::onOnGround(true);
+    self.fixtureJumpHeld = true;
+    self openCJ\huds\hudFpsWheel::whileAlive();
+    self.fixtureJumpHeld = false;
+    self openCJ\huds\hudFpsWheel::onOnGround(false);
+    check(self.fpsWheelShown, "after a jump since the load, a walk-off or slide shows the strip");
+    self openCJ\huds\hudFpsWheel::onOnGround(true);
+    self openCJ\huds\hudFpsWheel::onOnGround(false);
+    check(self.fpsWheelShown, "later takeoffs (bhops) keep showing it until the next load");
+    self openCJ\huds\hudFpsWheel::onOnGround(true);
+    self openCJ\huds\hudFpsWheel::onSpawnPlayer();
+    wait 0.25;
+    self.fixtureJumpHeld = true;
+    self openCJ\huds\hudFpsWheel::onOnGround(false);
+    check(self.fpsWheelShown, "the first jump after a spawn shows the strip at its own takeoff");
     self openCJ\huds\hudFpsWheel::onOnGround(true);
 }
 
@@ -348,6 +379,11 @@ fixtureMoveLeftPressed()
 fixtureMoveRightPressed()
 {
     return isDefined(self.fixtureHeldKey) && self.fixtureHeldKey == "d";
+}
+
+fixtureJumpPressed()
+{
+    return isDefined(self.fixtureJumpHeld) && self.fixtureJumpHeld;
 }
 
 fixtureForwardPressed()

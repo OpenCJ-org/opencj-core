@@ -71,6 +71,7 @@ onPlayerConnect()
     self.fpsWheelSwapTime = 0;
     self.fpsWheelTickerStretch = undefined;
     self.fpsWheelHiddenUntil = 0;
+    self.fpsWheelJumpedSinceTeleport = false;
 }
 
 // Setting callback, also run when settings load and after a vid_restart with the same value.
@@ -139,6 +140,16 @@ onOnGround(isOnGround)
     {
         inAir = false;
     }
+    // After a spawn or load the strip waits for a jump: falling or sliding off a wall after a load
+    // is not a strafe. A jump held at this takeoff counts too, since whileAlive samples less often.
+    if (inAir && self jumpButtonPressed())
+    {
+        self.fpsWheelJumpedSinceTeleport = true;
+    }
+    if (!self.fpsWheelJumpedSinceTeleport)
+    {
+        inAir = false;
+    }
     if (inAir)
     {
         // Every takeoff picks up a cg_fov or screen change the client has reported since.
@@ -152,6 +163,10 @@ onOnGround(isOnGround)
 // is shown.
 whileAlive()
 {
+    if (self.fpsWheelEnabled && !self.fpsWheelJumpedSinceTeleport && self jumpButtonPressed())
+    {
+        self.fpsWheelJumpedSinceTeleport = true;
+    }
     if (!self.fpsWheelShown)
     {
         return;
@@ -331,6 +346,7 @@ _nearestScreenAspect(resolutionAspect)
 _hideAfterTeleport()
 {
     self.fpsWheelHiddenUntil = getTime() + level.fpsWheelTeleportSettleMs;
+    self.fpsWheelJumpedSinceTeleport = false;
     if (self.fpsWheelEnabled)
     {
         self _forceStripHidden();
