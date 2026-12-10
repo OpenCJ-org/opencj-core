@@ -609,30 +609,67 @@ extern "C" bool opencj_autoStrafeChooseWishDirection(playerState_t *playerState,
     // axis, where it gains again. At 250 and 333 that turn costs a rounding
     // crumb (576 and 1 to 576 and 0: 0.0009 units/s), so losses this small
     // count as equal here; elsewhere the fastest result still wins.
+    //
+    // Near an axis at higher speed even that crumb is not enough: at 750 units/s
+    // two degrees before the axis every turning direction takes a whole unit off
+    // the sideways component, 0.03-0.07 units/s per command, and the strafe
+    // stopped for good with the mouse locked by client turning (the user's demo
+    // fpswheelstuck, 2026-12-10). When no direction gains, the velocity would
+    // stay exactly as it is, command after command; turning on gives up only
+    // the sideways part of the speed, and past the axis speed rises again, so
+    // the least costly turning direction is taken, up to MAX_TURNING_LOSS per
+    // command. Only close to an axis: further away the sideways part is large
+    // (21 degrees off at 557 units/s it is 38 units/s), and AutoFPS, which
+    // autostrafe always runs with, gains there with another frame rate. A
+    // choice that still gains does not stall and keeps its speed.
     float chosenTurn = roundedTurnForWishYaw(playerState, movementFrame, wishSpeed,
                                              velocityYaw + side * chosenOffset, side);
     bool needsTurn = !(chosenTurn > 0);
     if (needsTurn)
     {
         const float NEGLIGIBLE_SPEED_LOSS = 0.01f;
+        // A unit off one component changes the speed by at most a unit; half of
+        // that keeps to steps mostly across the velocity.
+        const float MAX_TURNING_LOSS = 0.5f;
+        // The speed given up to reach the axis: 1.75 units/s four degrees off at
+        // 744 units/s (the demo), 3 is about five degrees there.
+        const float MAX_CROSSING_LOSS = 3.0f;
         float bestTurn = chosenTurn;
+        float costlyOffset = chosenOffset;
+        float costlyTurnSpeed = -1;
         for (int index = 0; index < rangeCount; ++index)
         {
-            if (ranges[index].roundedSpeed < bestSpeed - NEGLIGIBLE_SPEED_LOSS)
+            if (ranges[index].roundedSpeed < bestSpeed - MAX_TURNING_LOSS)
             {
                 continue;
             }
             float middleOffset = 0.5f * (ranges[index].lowerOffset + ranges[index].upperOffset);
             float turn = roundedTurnForWishYaw(playerState, movementFrame, wishSpeed,
                                                velocityYaw + side * middleOffset, side);
-            bool sameSpeed = roundedSpeedForWishYaw(playerState, movementFrame, wishSpeed,
-                                                    velocityYaw + side * middleOffset) >=
-                             bestSpeed - NEGLIGIBLE_SPEED_LOSS;
+            if (!(turn > 0))
+            {
+                continue;
+            }
+            float speed = roundedSpeedForWishYaw(playerState, movementFrame, wishSpeed,
+                                                 velocityYaw + side * middleOffset);
+            bool sameSpeed = speed >= bestSpeed - NEGLIGIBLE_SPEED_LOSS;
             if (sameSpeed && turn > bestTurn)
             {
                 bestTurn = turn;
                 chosenOffset = middleOffset;
             }
+            if (speed >= bestSpeed - MAX_TURNING_LOSS && speed > costlyTurnSpeed)
+            {
+                costlyTurnSpeed = speed;
+                costlyOffset = middleOffset;
+            }
+        }
+        bool nothingGains = !(bestSpeed > horizontalSpeed);
+        float crossingLoss = horizontalSpeed - fmaxf(fabsf(velocityX), fabsf(velocityY));
+        bool nearAxis = crossingLoss <= MAX_CROSSING_LOSS;
+        if (nothingGains && nearAxis && !(bestTurn > 0) && costlyTurnSpeed >= 0)
+        {
+            chosenOffset = costlyOffset;
         }
     }
 
