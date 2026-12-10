@@ -80,6 +80,12 @@ struct AutoStrafeTurnController
     bool hasLastSlotStart;
     int lastSlotStart;
     int commandIntervalMs;
+    // A side switch's view change, for the caller to add to delta_angles now
+    // (opencj_autoStrafeTakeSnap); it reaches the client with the new rate.
+    float pendingSnapDegrees;
+    // A side switch waits to snap until the command whose snapshot is the
+    // last to make the client's next snapshot time, like a planned rate.
+    bool snapWaiting;
 };
 
 extern "C"
@@ -92,6 +98,11 @@ extern "C"
 
     // Forgets the view smoothing, for example after a load moved the player.
     void opencj_autoStrafeResetView(int clientNum);
+
+    // The view change a side switch asked for since the last call, in degrees
+    // (0 for none). The caller must add it to delta_angles and the view yaw in
+    // the same command, before the snapshot carrying the new rate is sent.
+    float opencj_autoStrafeTakeSnap(AutoStrafeTurnController *controller);
 
     // W+A gives AUTOSTRAFE_LEFT, W+D AUTOSTRAFE_RIGHT; every other key
     // combination, including A or D without W, gives AUTOSTRAFE_NONE.

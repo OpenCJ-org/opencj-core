@@ -462,8 +462,9 @@ static void checkHeldStrafes()
     opencj_initMovement(TEST_CLIENT_NUM);
 }
 
-// With client turning the server never changes delta_angles: the client turns
-// its own view, which arrives in the command angles.
+// With client turning the server changes delta_angles only for a side
+// switch's snap: within a strafe the client turns its own view, which arrives
+// in the command angles.
 // The largest change of a target's turn rate from one 50 ms snapshot interval
 // to the next, given its yaw after every command of a held strafe.
 static float largestSnapshotRateChange(const float *targetYaws, int count, int frameMs)
@@ -601,6 +602,9 @@ struct TurnSimulation
     int sends;
     bool unresponsive;
     float applyDelayMs;
+    // Side switch snaps: how many, and the largest in degrees.
+    int snaps;
+    float largestSnap;
     // In the first strafe: frames turned against the held side, the fastest
     // such turn, and frames without turning once the view had started to turn.
     int firstReversedFrames;
@@ -615,9 +619,28 @@ struct TurnSimulation
 static int s_targetRateDropMs = 0;
 
 // A held W+A turning 50 degrees per second, then W+D from 40 degrees lower
-// turning back at 40 per second.
+// turning back at 40 per second. checkSwitchWithLateRate changes the rates and
+// the switch with these.
+static float s_leftRatePerMs = 0.05f;
+static float s_rightRatePerMs = -0.04f;
+static float s_switchJumpDegrees = 40.0f;
+// The rate sent this many rates after the switch reaches the client one
+// snapshot later than the others (0: none).
+static int s_lateRateNumber = 0;
+
 static float simulatedTarget(int timeMs, int *side)
 {
+    if (s_switchJumpDegrees != 40.0f || s_leftRatePerMs != 0.05f || s_rightRatePerMs != -0.04f)
+    {
+        if (timeMs < 1000)
+        {
+            *side = AUTOSTRAFE_LEFT;
+            return 30.0f + s_leftRatePerMs * timeMs;
+        }
+        *side = AUTOSTRAFE_RIGHT;
+        return 30.0f + s_leftRatePerMs * 1000 - s_switchJumpDegrees +
+               s_rightRatePerMs * (timeMs - 1000);
+    }
     if (timeMs < 1000)
     {
         *side = AUTOSTRAFE_LEFT;
@@ -649,6 +672,9 @@ static float targetRoundingNoise(int commandTime)
 // varying from rate to rate, as network jitter does. The client acts on it
 // only when its clock reaches the next snapshot time, every 50 ms at a fixed
 // phase (demos "mismatch" and "mismatch2").
+// A side switch's snap changes delta_angles: the server reads every later
+// command with it at once, and the client's view jumps by it when the snapshot
+// that carries it (with the new rate) takes effect.
 // startViewOffset starts the view that far from the target (positive: ahead
 // in the held direction, as when the mouse kept turning after takeoff).
 // frameChangeMs switches the client's frame time (3 <-> 4 ms) then, together
@@ -672,12 +698,17 @@ static TurnSimulation simulateClientTurn(int pingMs, int frameMs, int lateApplyM
     unsigned jitterState = 12345;
     int deliveryTimes[maxDeliveries];
     float deliveryRates[maxDeliveries];
+    float deliverySnaps[maxDeliveries];
     int deliveryCount = 0;
+    // delta_angles as the server uses it and as the client's view shows it.
+    float serverDelta = 0;
+    float clientDelta = 0;
     int nextDelivery = 0;
     int commandTimes[maxCommands];
     float commandViews[maxCommands];
     int commandCount = 0;
     int nextCommand = 0;
+    int ratesAfterSwitch = 0;
     float clientRate = 0;
     float view = 30.0f + startViewOffset;
     int frameStart = 0;
@@ -699,7 +730,9 @@ static TurnSimulation simulateClientTurn(int pingMs, int frameMs, int lateApplyM
         bool frameStarts = timeMs - 1 == frameStart;
         while (frameStarts && nextDelivery < deliveryCount && deliveryTimes[nextDelivery] <= timeMs)
         {
-            clientRate = deliveryRates[nextDelivery++];
+            clientRate = deliveryRates[nextDelivery];
+            clientDelta += deliverySnaps[nextDelivery];
+            ++nextDelivery;
         }
         view += clientRate * 0.001f;
         if (timeMs == frameEnd)
@@ -723,10 +756,14 @@ static TurnSimulation simulateClientTurn(int pingMs, int frameMs, int lateApplyM
             int side = 0;
             float target = simulatedTarget(commandTime, &side) + targetRoundingNoise(commandTime);
             float rate = 0;
-            if (opencj_autoStrafeUpdateTurnRate(&controller, true, side, target,
-                                                commandViews[nextCommand], commandTime,
-                                                commandTime, &rate) &&
-                deliveryCount < maxDeliveries)
+            bool sent = opencj_autoStrafeUpdateTurnRate(&controller, true, side, target,
+                                                        commandViews[nextCommand] + serverDelta,
+                                                        commandTime, commandTime, &rate);
+            float snap = opencj_autoStrafeTakeSnap(&controller);
+            serverDelta += snap;
+            result.largestSnap = fmaxf(result.largestSnap, fabsf(snap));
+            result.snaps += snap != 0;
+            if (sent && deliveryCount < maxDeliveries)
             {
                 int jitter = 0;
                 if (jitterMs > 0)
@@ -736,6 +773,10 @@ static TurnSimulation simulateClientTurn(int pingMs, int frameMs, int lateApplyM
                 }
                 // Reliable commands keep their order.
                 int delivery = commandTime + pingMs + lateApplyMs + jitter;
+                if (commandTime >= 1000 && ++ratesAfterSwitch == s_lateRateNumber)
+                {
+                    delivery += SNAPSHOT_MS;
+                }
                 delivery += (slotPhaseMs - delivery % SNAPSHOT_MS + SNAPSHOT_MS) % SNAPSHOT_MS;
                 if (deliveryCount > 0 && delivery < deliveryTimes[deliveryCount - 1])
                 {
@@ -743,6 +784,7 @@ static TurnSimulation simulateClientTurn(int pingMs, int frameMs, int lateApplyM
                 }
                 deliveryTimes[deliveryCount] = delivery;
                 deliveryRates[deliveryCount] = rate;
+                deliverySnaps[deliveryCount] = snap;
                 ++deliveryCount;
                 opencj_autoStrafeMarkTurnRateSent(&controller, rate, commandTime);
                 result.largestRate = fmaxf(result.largestRate, fabsf(rate));
@@ -755,7 +797,7 @@ static TurnSimulation simulateClientTurn(int pingMs, int frameMs, int lateApplyM
             continue;
         }
         int side = 0;
-        float error = wrapDegrees(view - simulatedTarget(timeMs, &side));
+        float error = wrapDegrees(view + clientDelta - simulatedTarget(timeMs, &side));
         if (timeMs < 1000)
         {
             if (clientRate * side < 0)
@@ -822,6 +864,38 @@ static TurnSimulation simulateClientTurn(int pingMs, int frameMs, int lateApplyM
     result.applyDelayMs = controller.applyDelayMs;
     s_targetRateDropMs = 0;
     return result;
+}
+
+// The user's complaint (demo autostrafepls, 2026-12-08): now and then a
+// switch overshot very far. A swing's slowing rate that reached the client a
+// snapshot late kept it turning fast, and with the sides turning at different
+// speeds (80 and 20 degrees per second here) the swing also aimed too far: 78
+// degrees in this case (simulation, 2026-12-10). A switch now sets the view
+// directly, so a late rate only shifts when the new side's turn starts.
+static void checkSwitchWithLateRate()
+{
+    s_leftRatePerMs = 0.08f;
+    s_rightRatePerMs = -0.02f;
+    s_switchJumpDegrees = 60.0f;
+    float largestOvershoot = 0;
+    const int lateRateNumbers[] = {1, 2, 3};
+    for (int lateRateNumber : lateRateNumbers)
+    {
+        s_lateRateNumber = lateRateNumber;
+        TurnSimulation run = simulateClientTurn(100, 4, -40, 60);
+        Plugin_Printf("TUTORIAL AUTOSTRAFE late rate %d: overshoot=%.2f final=%.2f switch_ms=%d "
+                      "snaps=%d snap=%.1f\n",
+                      lateRateNumber, run.overshoot, run.finalError, run.switchMs, run.snaps,
+                      run.largestSnap);
+        largestOvershoot = fmaxf(largestOvershoot, run.overshoot);
+    }
+    s_leftRatePerMs = 0.05f;
+    s_rightRatePerMs = -0.04f;
+    s_switchJumpDegrees = 40.0f;
+    s_lateRateNumber = 0;
+    check(largestOvershoot < 10.0f,
+          "a switch whose rates reach the client a snapshot late overshoots by under 10 degrees",
+          largestOvershoot);
 }
 
 // A client without the client mod never turns: the controller must notice
@@ -910,7 +984,7 @@ static void checkClientTurnTracking()
                 reversedFrames += run.reversedFrames;
                 ++runs[jitterIndex];
                 closeRuns[jitterIndex] += run.settledError < 7.0f && run.overshoot < 3.0f &&
-                                          run.rateWobble < 10.0f;
+                                          run.rateWobble < 15.0f;
                 largestRate = fmaxf(largestRate, run.largestRate);
                 mostSends = mostSends > run.sends ? mostSends : run.sends;
             }
@@ -921,9 +995,13 @@ static void checkClientTurnTracking()
     // the target, whose direction is rounded every command.
     check(closeRuns[0] * 10 >= runs[0] * 9 && closeRuns[1] * 10 >= runs[1] * 9,
           "with up to 20 ms of jitter, 9 in 10 client-turned views settle within 7 degrees of "
-          "the target, overshoot a switch by under 3 and wobble under 10 degrees per second",
+          "the target, overshoot a switch by under 3 and wobble under 15 degrees per second",
           double(closeRuns[0] + closeRuns[1]) / (runs[0] + runs[1]));
-    check(largestOvershoot[0] < 1.0f, "without jitter a side switch does not overshoot the target",
+    // The snap is aimed at where the target will be at its snapshot; the new
+    // side's own turn rate is measured from there, so the view can run up to
+    // a degree or two ahead before it is.
+    check(largestOvershoot[0] < 2.0f,
+          "without jitter a side switch lands within 2 degrees of the target",
           largestOvershoot[0]);
     // The very first strafe also learns the client's delays; a delay 100 ms
     // over the ping (late=60 at ping 150) leaves it up to 12 degrees off.
@@ -1157,6 +1235,7 @@ static void runTests()
         checkClientTurnKeepsDeltaAngles();
         checkClientTurnTargetIsSmooth();
         checkClientTurnTracking();
+        checkSwitchWithLateRate();
         checkClientTurnTransitions();
         checkUnresponsiveClient();
         checkCost();

@@ -35,6 +35,15 @@
 // with each snapshot, so the client sees it in snapshot-sized steps.
 // Following the target's smooth turn and limiting the correction rate keeps
 // those steps small, including when the held side switches.
+//
+// With client turning a side switch does not swing: the server moves the
+// view straight to the new side's target through delta_angles, sent in the
+// same snapshot as the new side's turn rate, and the client turning carries
+// on from there. A swing was a fast rate, a slower one and a stop sent a
+// snapshot apart; when the slowing rate reached the client a snapshot late
+// (network jitter), the view kept turning fast and overshot by 30 degrees and
+// more, up to 80 in simulation (demo autostrafepls, 2026-12-08). A view set
+// directly cannot overshoot.
 
 #include "opencj_autostrafe.hpp"
 #ifdef COD4
@@ -178,9 +187,6 @@ static const float SWING_LATE_SLOT_SHARE = 0.3f;
 // three snapshot intervals. A strafe's own turn rate changes far slower.
 static const float MAX_TRACKED_TARGET_RATE_DEGREES_PER_SECOND = 150.0f;
 static const float TARGET_RATE_SMOOTHING_MS = 150.0f;
-// A new side's rate starts as the last side's, mirrored, counted as this much
-// measured turn.
-static const float MIRRORED_TARGET_RATE_WEIGHT_MS = 50.0f;
 // On a side with no rate to start from, the first rate waits until the
 // target's turn has been measured this long: sent at once, it would carry no
 // turn, and until the client's snapshot phase is known the next rate waits
@@ -706,9 +712,11 @@ static bool sendClientTurnRate(int clientNum, float rate)
     return true;
 }
 
-static void steerClientTurn(AutoStrafeClient &state, int clientNum, bool hasTarget,
-                            float targetYawDegrees, float viewYawDegrees, int commandTime)
+static void steerClientTurn(AutoStrafeClient &state, playerState_t *playerState, bool hasTarget,
+                            float targetYawDegrees, int commandTime)
 {
+    int clientNum = playerState->clientNum;
+    float viewYawDegrees = playerState->viewangles[1];
     if (state.turnControllerPending)
     {
         // A client's delays and snapshot phase barely change between jumps,
@@ -746,6 +754,15 @@ static void steerClientTurn(AutoStrafeClient &state, int clientNum, bool hasTarg
         // The client mod's menus did not take effect: turn the view here.
         state.clientTurns = false;
         return;
+    }
+    float snapDegrees = opencj_autoStrafeTakeSnap(&state.turnController);
+    if (snapDegrees != 0)
+    {
+        // Before the snapshot below is sent, so it carries the snap with the
+        // new rate. The engine computes each command's view as its command
+        // angles plus delta_angles, so both change together.
+        playerState->delta_angles[1] = wrapDegrees(playerState->delta_angles[1] + snapDegrees);
+        playerState->viewangles[1] = wrapDegrees(playerState->viewangles[1] + snapDegrees);
     }
     if (send && sendClientTurnRate(clientNum, rate))
     {
@@ -831,6 +848,20 @@ static void learnSlot(AutoStrafeTurnController *controller, int index, double ap
         controller->slotLeadMs = fmaxf(controller->slotLeadMs - 0.5f * float(slotMs),
                                        fminf(controller->slotLeadMs, madeLeadMs));
     }
+}
+
+// Whether this is the last command before the next one would plan for a
+// later slot start: a rate (or snap) sent with it makes the slot with the most
+// recent view and target. Before the slots are known, any command is.
+static bool isLastCommandForSlot(const AutoStrafeTurnController *controller, int commandTime)
+{
+    if (!controller->hasSlotPhase)
+    {
+        return true;
+    }
+    int slotStart = slotStartAtOrAfter(controller, double(commandTime) + controller->slotLeadMs);
+    int nextCommandTime = commandTime + controller->commandIntervalMs;
+    return slotStartAtOrAfter(controller, double(nextCommandTime) + controller->slotLeadMs) != slotStart;
 }
 
 // The client's view turn from fromTime to toTime under the rates sent; a rate
@@ -1049,6 +1080,8 @@ extern "C" bool opencj_autoStrafeUpdateTurnRate(AutoStrafeTurnController *contro
     float sentRate = controller->sentRates[controller->sentCount - 1];
     float desiredRate = 0;
     bool measuringTarget = false;
+    bool switchedSide = false;
+    bool snapping = false;
     bool validInput = isfinite(targetYawDegrees) && isfinite(viewYawDegrees);
     if (isfinite(viewYawDegrees))
     {
@@ -1084,13 +1117,17 @@ extern "C" bool opencj_autoStrafeUpdateTurnRate(AutoStrafeTurnController *contro
         }
         else if (controller->hasTarget && controller->targetSide == -side)
         {
-            // W+A and W+D at about the same speed turn about as fast: the new
-            // side starts from the last one's measured rate, mirrored. The
-            // textbook turn rate is no start: rounding at 333 FPS turns the
-            // velocity far slower (engine test).
-            controller->targetRateDegreesPerSecond =
-                side * fabsf(controller->targetRateDegreesPerSecond);
-            controller->targetRateWeightMs = MIRRORED_TARGET_RATE_WEIGHT_MS;
+            switchedSide = true;
+            // The new side starts from no turn and measures its own. The
+            // switch's snap is aimed with this rate, and so was the swing it
+            // replaced: the last side's rate, mirrored, aimed it past the
+            // target when the sides turned at different speeds (80 and 20
+            // degrees per second: a 60 degree switch snapped 80, simulation
+            // 2026-12-10). Without a turn the snap can only land behind the
+            // target, never past it. Counted as just enough history to send at
+            // once, the measured turn takes over within a few commands.
+            controller->targetRateDegreesPerSecond = 0;
+            controller->targetRateWeightMs = MIN_MEASURED_TARGET_RATE_MS;
             controller->targetIntervalMs = 0;
             controller->handover = false;
             controller->tracked = false;
@@ -1131,7 +1168,34 @@ extern "C" bool opencj_autoStrafeUpdateTurnRate(AutoStrafeTurnController *contro
                              CLIENT_TURN_TIME_CONSTANT_SECONDS;
             correctionRate = copysignf(fmaxf(gentleRate, fastRate), remainingDegrees);
         }
-        if (fabsf(remainingDegrees) > SWING_START_DEGREES)
+        bool wantsSnap = (switchedSide || controller->snapWaiting) &&
+                         fabsf(remainingDegrees) > SWING_START_DEGREES;
+        if (wantsSnap && !isLastCommandForSlot(controller, commandTime))
+        {
+            // Aimed at the slot a rate sent now would be planned for, the snap
+            // must leave with the last command that still makes it, as such a
+            // rate does. Sent at once, it reached the client a slot before the
+            // learned lead assumed and landed 5-8 degrees past the target
+            // (simulation).
+            controller->snapWaiting = true;
+            return false;
+        }
+        controller->snapWaiting = false;
+        if (wantsSnap)
+        {
+            // Set the view where the new side's target will be when this
+            // snapshot takes effect. The server's view changes now, so the
+            // next command's view already includes the snap and is not a turn.
+            snapping = true;
+            controller->pendingSnapDegrees += remainingDegrees;
+            controller->lastViewYawDegrees =
+                wrapDegrees(controller->lastViewYawDegrees + remainingDegrees);
+            remainingDegrees = 0;
+            correctionRate = 0;
+            controller->swinging = false;
+            controller->tracked = true;
+        }
+        else if (fabsf(remainingDegrees) > SWING_START_DEGREES)
         {
             controller->swinging = true;
         }
@@ -1196,10 +1260,24 @@ extern "C" bool opencj_autoStrafeUpdateTurnRate(AutoStrafeTurnController *contro
     {
         controller->hasTarget = false;
         controller->targetRateDegreesPerSecond = 0;
+        controller->snapWaiting = false;
     }
     // cl_yawspeed is sent with one decimal.
     desiredRate = roundf(desiredRate * 10.0f) * 0.1f;
 
+    if (snapping)
+    {
+        // The new side's rate leaves at once, in the snapshot that carries
+        // the snap, so both take effect at the same client snapshot.
+        if (controller->hasSlotPhase)
+        {
+            controller->hasPlannedSlot = true;
+            controller->plannedSlotStart =
+                slotStartAtOrAfter(controller, double(commandTime) + controller->slotLeadMs);
+        }
+        *rateToSend = desiredRate;
+        return true;
+    }
     if (measuringTarget)
     {
         return false;
@@ -1246,6 +1324,13 @@ extern "C" bool opencj_autoStrafeUpdateTurnRate(AutoStrafeTurnController *contro
     return true;
 }
 
+extern "C" float opencj_autoStrafeTakeSnap(AutoStrafeTurnController *controller)
+{
+    float snapDegrees = controller->pendingSnapDegrees;
+    controller->pendingSnapDegrees = 0;
+    return snapDegrees;
+}
+
 extern "C" void opencj_autoStrafeMarkTurnRateSent(AutoStrafeTurnController *controller,
                                                   float rate, int nowMs)
 {
@@ -1283,11 +1368,12 @@ extern "C" void opencj_autoStrafeTurnView(playerState_t *playerState,
     bool hasTarget = state.enabled && choseThisCommand && isfinite(playerState->viewangles[1]);
     if (state.enabled && state.clientTurns)
     {
-        // The client turns its own view; delta_angles stays as it is.
+        // The client turns its own view; delta_angles changes only for a
+        // side switch's snap.
         hasTarget = hasTarget && state.hasTextbookOffset;
         float targetYawDegrees = hasTarget ? clientViewTargetYawDegrees(state, playerState) : 0;
-        steerClientTurn(state, playerState->clientNum, hasTarget, targetYawDegrees,
-                        playerState->viewangles[1], movementCommand->serverTime);
+        steerClientTurn(state, playerState, hasTarget, targetYawDegrees,
+                        movementCommand->serverTime);
         state.hasViewTarget = false;
         return;
     }

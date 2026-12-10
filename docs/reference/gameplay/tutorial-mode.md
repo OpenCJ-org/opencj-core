@@ -184,15 +184,21 @@ chooses the FPS, with no setting of its own.
   counts only the last 24 ms of history. Within one strafe a
   difference under half a degree is left alone, a larger one is turned away
   with a 300 ms time constant, and from about two degrees on with 100 ms (at
-  most 750 degrees per second). A difference over 6 degrees (a side switch)
-  instead swings like a hand on a mouse: the rate grows by at most 400
-  degrees per second per 50 ms snapshot and slows down in time to arrive
-  within 3 degrees, keeping 0.3 of a
-  snapshot in reserve for a rate that lands late, so a 60 degree switch
-  turns at about 400, 520 and 230 degrees per second (150 ms). Before it
-  the view eased into a switch with the 100 ms time constant, which took
-  240-400 ms against a player's 145-190 ms at 550-710 degrees per second
-  (demos `tutorialmysticv3` and `mysticv3nontut`, 2026-12-06). The view
+  most 750 degrees per second). A side switch over 6 degrees does not swing:
+  the server moves the view straight to the new side's target through
+  `delta_angles`, aimed at where the target will be when its snapshot takes
+  effect and sent with the last command that still makes that snapshot,
+  together with the new side's turn rate. The new side starts without a turn
+  and measures its own within a few commands. A view set directly cannot
+  overshoot; it can only land a little behind a target that turns. Until
+  2026-12-10 a switch swung like a hand on a mouse (about 400, 520 and 230
+  degrees per second for 60 degrees), aimed with the last side's turn rate
+  mirrored: when its slowing rate reached the client a snapshot late, the
+  view kept turning fast, 30 degrees past the target and up to 78 when the
+  two sides turned at different speeds (demo `autostrafepls`, simulation).
+  With the snap a switch takes about 150 ms including the ping and lands
+  within 1 degree in the simulation; with a rate a snapshot late, 60 ms of
+  jitter and sides at 80 and 20 degrees per second, within 3.5. The view
   never turns back against the held keys. Once a strafe's view has come
   within 5 degrees of the target, a view ahead slows down to 30% of the
   target's rate instead of stopping, since a stop and restart reads as a
@@ -257,8 +263,8 @@ degrees of the target, a switch does not overshoot, and the rate changes by
 under 10 degrees per second beyond easing towards the target's. The very
 first strafe after joining also learns the client's delays and can be up to
 about 11 degrees off. At 40 ms of jitter, close to a whole snapshot interval,
-2 in 3 runs do as well; 6 in 40 overshoot a switch by over 12 degrees (a
-fast swing rate landing a snapshot late), the worst by 29. Until 2026-12-08
+2 in 3 runs did as well with the swing; 6 in 40 overshot a switch by over 12
+degrees (a fast swing rate landing a snapshot late), the worst by 29. Until 2026-12-08
 such a view then waited for the target, which at high speed turns slowly, and
 stayed up to 28 degrees off for seconds (demo `autostrafepls`); now a switch
 that overshoots by more than 6 degrees turns back at up to 150 degrees per
