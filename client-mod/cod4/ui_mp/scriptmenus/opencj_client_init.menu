@@ -15,6 +15,7 @@
             OPENCJ_SETUP_SCOREBOARD(execNowOnDvarIntValue opencj_init_once 1)
             OPENCJ_REGISTER_FPS(execNowOnDvarIntValue opencj_init_fps 1)
             OPENCJ_REGISTER_MAXPACKETS(execNowOnDvarIntValue opencj_init_fps 1)
+            OPENCJ_REGISTER_VIEW(execNow)
             // Compact minimap, without the stock compass ticker.
             setDvar hud_fade_compass 0;
             setDvar compassSize 0.65;

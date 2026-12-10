@@ -1,4 +1,4 @@
-"""Build the FPS wheel strips: one strip per strafe key mode, with and without hax rates.
+"""Build the FPS wheel strips: one per strafe key mode, rate set and speed range (16 in all).
 
 The strip is drawn by the client's compass ticker tape, which scrolls its picture by the view
 yaw every frame: the centre of the visible part is texture position (north - view yaw) / 360,
@@ -6,15 +6,15 @@ with north 90 (graphics.gsc). So texture column u shows world yaw 90 - 360 u, an
 at the screen position of the direction it describes. Each sector shows the frame rate that
 gains the most horizontal speed in an air strafe while looking that way.
 
-Physics: air acceleration (PM_Accelerate with wish speed 190 and acceleration 1) followed by the
-engine's per-axis velocity rounding after every frame; that model matches the measured engine gain
-tables in cj-movement-mechanics (references/strafing.md). A player holds one view angle and only
-switches the frame rate, so all rates are compared at the same strafe: the wish direction leads
-the velocity by the textbook angle acos((190 - a) / speed) plus a margin, held for 60 ms. At the
-textbook angle itself the step is cut short and the gain collapses; players hold 4-9 degrees
-more (measured from demos), and 5-10 degrees gives the same zones. With that model the zones
-barely move with speed: a strip drawn for 350 u/s stays within 0.6 u/s per second of the best
-gain from 250 to 2000 u/s. Against two demos it lost 0.2-0.6 u/s per second on average.
+Zones: measured with the engine's own movement code (dev-tools/tests/run-fps-wheel-zones.py,
+which writes fps_wheel_zones.json and checks it still matches the engine). A player holds one
+strafe angle and only switches the frame rate, so the rates are compared at the same strafe:
+the wish direction leads the velocity by the textbook angle acos((190 - a) / speed) plus 2
+degrees (measured from demos), held for 48 ms. The angle barely matters; speed does: above about
+700 u/s 125 stays best up to 10 degrees longer. Each strip is drawn for one speed (450 or 1000
+u/s) and the server shows the one for the player's speed; each matches the engine's best rate
+within 0.6 u/s per second over its range (engine sweep, 2026-12-10). Above about 600 u/s a
+range of directions gains nothing at any rate; it is drawn dark, so players keep turning through it.
 
 250+ and 250-: both are 250 zones. In 250+ (orange) each frame's push only steps the velocity
 component the strafe is turning towards: all new speed. In 250- (light orange) it also takes a
@@ -25,11 +25,12 @@ Labels: each zone wide enough carries its name (333, 250+, 250-, 200, 125). The 
 stretches the strip sideways to the field of view, so labels are drawn pre-squeezed for a 16:9
 screen at field of view 90 (OpenCJ's default) and look slightly wider or narrower at others.
 
-Requires Pillow and the DejaVu Sans Bold font (as build_mode_icons.py). Writes cod4/images/<name>.iwi (uncompressed, one level), cod4/materials/<name>
-and review PNGs in assets/fps-wheel. This script is the editable source; there are no separate
-texture inputs.
+Requires Pillow and the DejaVu Sans Bold font (as build_mode_icons.py). Writes
+cod4/images/<name>.iwi (uncompressed, one level), cod4/materials/<name> and review PNGs in
+assets/fps-wheel. This script and the zone table are the editable sources.
 """
 
+import json
 import math
 from pathlib import Path
 
@@ -42,22 +43,25 @@ from iwi_texture import encode_iwi
 
 CLIENT_ROOT = Path(__file__).resolve().parents[1]
 
-STANDARD_RATES = (333, 250, 125)
-HAX_RATES = (333, 250, 200, 125)
+ZONE_TABLE = Path(__file__).resolve().with_name("fps_wheel_zones.json")
 AIR_WISH_SPEED_UPS = 190
-COMPARISON_HORIZON_MS = 60
-# Below this gain (u/s per second) a direction counts as "no useful gain".
-MIN_USEFUL_GAIN = 15
-STRIP_SPEED_UPS = 350
 # 333 FPS adds 0.57 u/s per frame (190 x 3 ms); the textbook angle uses it.
 TEXTBOOK_FRAME_GAIN_UPS = 0.57
-STRAFE_ANGLE_MARGIN_DEGREES = 7
+# The held strafe angle and draw speeds of dev-tools/tests/fps-wheel-zones-engine.cpp, which
+# measured the table; 250- is worked out here for the same strafe.
+STRAFE_ANGLE_MARGIN_DEGREES = 2
+SPEED_RANGES = {"slow": 450, "fast": 1000}
+TRANSFER_FRAME_MS = 4
 TRANSFER_ZONE = 251  # 250-: 250 that also takes speed off the axis being left
 NORTH_YAW_DEGREES = 90
 # Key mode: wish direction relative to the view, in degrees (W+A wishes 45 degrees left of the
-# view, A alone 90). Names keep the 16 characters of the material template.
+# view, A alone 90).
 KEY_MODES = {"wa": 45, "wd": -45, "a_": 90, "d_": -90}
-RATE_SETS = {"s": STANDARD_RATES, "h": HAX_RATES}
+# s: 333, 250 and 125; h: with hax 200 as well.
+RATE_SETS = ("s", "h")
+# Material names keep the 16 characters of the template: ocj_fpsstrip<mode><set><range>, the
+# range as a digit in this order.
+SPEED_RANGE_DIGITS = {"slow": "0", "fast": "1"}
 
 STRIP_WIDTH_PX = 8192  # 360 degrees: about 1 screen pixel per column at 1440p and FOV 90, so text is sharp
 STRIP_HEIGHT_PX = 32
@@ -81,6 +85,9 @@ COLOURS = {
     200: (237, 147, 177),
     125: (175, 169, 236),
 }
+# Where no rate gains speed (above about 600 u/s, roughly 26-35 degrees past an axis): dark and
+# unlabelled, so the strip says to keep turning rather than to settle on the rate losing least.
+NO_GAIN_ZONE = 0
 NO_GAIN_COLOUR = (25, 25, 25)
 
 # Sampler flags: no picmip, no mipmaps (the material filters without them), clamp V only; the
@@ -94,36 +101,15 @@ def engine_round(component):
     return math.floor(component + 0.5)
 
 
-def strafe_gain(speed_ups, heading_degrees, frame_rate, wish_offset_degrees):
-    """Horizontal speed gained per second over the horizon, with the view turning with velocity."""
-    frame_ms = round(1000 / frame_rate)
-    frame_seconds = frame_ms / 1000
-    frame_count = max(1, round(COMPARISON_HORIZON_MS / frame_ms))
-    velocity_x = engine_round(speed_ups * math.cos(math.radians(heading_degrees)))
-    velocity_y = engine_round(speed_ups * math.sin(math.radians(heading_degrees)))
-    start_speed = math.hypot(velocity_x, velocity_y)
-    for _ in range(frame_count):
-        wish_radians = math.atan2(velocity_y, velocity_x) + math.radians(wish_offset_degrees)
-        wish_x = math.cos(wish_radians)
-        wish_y = math.sin(wish_radians)
-        speed_along_wish = velocity_x * wish_x + velocity_y * wish_y
-        speed_to_add = AIR_WISH_SPEED_UPS - speed_along_wish
-        if speed_to_add > 0:
-            step = min(frame_seconds * AIR_WISH_SPEED_UPS, speed_to_add)
-            velocity_x = engine_round(velocity_x + step * wish_x)
-            velocity_y = engine_round(velocity_y + step * wish_y)
-    return (math.hypot(velocity_x, velocity_y) - start_speed) / (frame_count * frame_seconds)
-
-
 def held_strafe_angle_degrees(speed_ups):
     """Angle from the velocity to the wish direction in a held strafe: textbook plus the margin."""
     textbook = math.degrees(math.acos((AIR_WISH_SPEED_UPS - TEXTBOOK_FRAME_GAIN_UPS) / speed_ups))
     return textbook + STRAFE_ANGLE_MARGIN_DEGREES
 
 
-def steps_both_axes(speed_ups, heading_degrees, wish_degrees, frame_rate):
-    """Whether one frame's push rounds to a step on both world axes (the transfer zone)."""
-    frame_seconds = round(1000 / frame_rate) / 1000
+def steps_both_axes(speed_ups, heading_degrees, wish_degrees):
+    """Whether one 250 FPS frame's push rounds to a step on both world axes (250-)."""
+    frame_seconds = TRANSFER_FRAME_MS / 1000
     velocity_x = engine_round(speed_ups * math.cos(math.radians(heading_degrees)))
     velocity_y = engine_round(speed_ups * math.sin(math.radians(heading_degrees)))
     wish_x = math.cos(math.radians(wish_degrees))
@@ -135,28 +121,39 @@ def steps_both_axes(speed_ups, heading_degrees, wish_degrees, frame_rate):
     return engine_round(step * wish_x) != 0 and engine_round(step * wish_y) != 0
 
 
-def best_zone(view_degrees, wish_from_view_degrees, rates):
-    """The zone to show when looking at this world yaw: a rate, TRANSFER_ZONE or 0 (no gain)."""
-    strafe_angle = held_strafe_angle_degrees(STRIP_SPEED_UPS)
+def column_view_yaw(column):
+    """Texture column u (as a fraction, column + 0.5 over the width) shows world yaw NORTH - 360 u."""
+    return NORTH_YAW_DEGREES - 360 * (column + 0.5) / STRIP_WIDTH_PX
+
+
+def measured_rates(runs):
+    """Fastest rate per column from the table's [first column, rate] runs, which wrap around."""
+    if not runs or runs[0][0] != 0:
+        raise ValueError("a strip's runs must start at column 0")
+    rates = []
+    for index, (first_column, rate) in enumerate(runs):
+        if rate not in COLOURS and rate != NO_GAIN_ZONE:
+            raise ValueError(f"unknown rate {rate} in the zone table")
+        end_column = STRIP_WIDTH_PX
+        if index + 1 < len(runs):
+            end_column = runs[index + 1][0]
+        if not first_column < end_column <= STRIP_WIDTH_PX:
+            raise ValueError("a strip's runs must be in column order within the strip")
+        rates.extend([rate] * (end_column - first_column))
+    return rates
+
+
+def strip_zones(runs, wish_from_view_degrees, draw_speed_ups):
+    """Zone per column: the measured rate, with 250 split into 250+ and 250- (TRANSFER_ZONE)."""
+    strafe_angle = held_strafe_angle_degrees(draw_speed_ups)
     if wish_from_view_degrees < 0:
         strafe_angle = -strafe_angle
-    wish = view_degrees + wish_from_view_degrees
-    heading = wish - strafe_angle
-    gains = {rate: strafe_gain(STRIP_SPEED_UPS, heading, rate, strafe_angle) for rate in rates}
-    best_rate = max(gains, key=gains.get)
-    if gains[best_rate] <= MIN_USEFUL_GAIN:
-        return 0
-    if best_rate == 250 and steps_both_axes(STRIP_SPEED_UPS, heading, wish, 250):
-        return TRANSFER_ZONE
-    return best_rate
-
-
-def strip_zones(wish_from_view_degrees, rates):
-    """Zone per texture column; column u shows world yaw NORTH - 360 u."""
     zones = []
-    for column in range(STRIP_WIDTH_PX):
-        world_yaw = NORTH_YAW_DEGREES - 360 * (column + 0.5) / STRIP_WIDTH_PX
-        zones.append(best_zone(world_yaw, wish_from_view_degrees, rates))
+    for column, rate in enumerate(measured_rates(runs)):
+        wish = column_view_yaw(column) + wish_from_view_degrees
+        if rate == 250 and steps_both_axes(draw_speed_ups, wish - strafe_angle, wish):
+            rate = TRANSFER_ZONE
+        zones.append(rate)
     return zones
 
 
@@ -248,20 +245,23 @@ def write_material(name):
 
 
 def build():
+    table = json.loads(ZONE_TABLE.read_text())["strips"]
     review_folder = CLIENT_ROOT / "assets/fps-wheel"
     review_folder.mkdir(exist_ok=True)
     for key_mode, wish_from_view in KEY_MODES.items():
-        for rate_set, rates in RATE_SETS.items():
-            name = f"ocj_fpsstrip_{key_mode}{rate_set}"
-            strip = draw_strip(strip_zones(wish_from_view, rates))
-            texture = encode_iwi(
-                STRIP_WIDTH_PX, STRIP_HEIGHT_PX, [strip.tobytes("raw", "BGRA")], IWI_FORMAT_RGBA,
-                flags=IWI_STRIP_FLAGS,
-            )
-            (CLIENT_ROOT / "cod4/images" / f"{name}.iwi").write_bytes(texture)
-            screen_preview(strip).save(review_folder / f"{name}.png")
-            write_material(name)
-            print(f"{name}: drawn for {STRIP_SPEED_UPS} u/s")
+        for rate_set in RATE_SETS:
+            for speed_range, draw_speed in SPEED_RANGES.items():
+                runs = table[f"{key_mode}{rate_set}_{speed_range}"]
+                name = f"ocj_fpsstrip{key_mode}{rate_set}{SPEED_RANGE_DIGITS[speed_range]}"
+                strip = draw_strip(strip_zones(runs, wish_from_view, draw_speed))
+                texture = encode_iwi(
+                    STRIP_WIDTH_PX, STRIP_HEIGHT_PX, [strip.tobytes("raw", "BGRA")],
+                    IWI_FORMAT_RGBA, flags=IWI_STRIP_FLAGS,
+                )
+                (CLIENT_ROOT / "cod4/images" / f"{name}.iwi").write_bytes(texture)
+                screen_preview(strip).save(review_folder / f"{name}.png")
+                write_material(name)
+                print(f"{name}: drawn for {draw_speed} u/s")
 
 
 if __name__ == "__main__":

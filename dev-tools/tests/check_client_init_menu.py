@@ -42,11 +42,14 @@ def read_open_actions(menu_root, menu_name):
 class Client:
     """Model only the console and menu operations used by startup registration."""
 
-    def __init__(self, menu_root, fps="333", max_packets="100", register=True):
+    def __init__(self, menu_root, fps="333", max_packets="100", register=True, fov="80"):
         self.menu_root = menu_root
         self.cvars = dict(
             com_maxfps=fps,
             cl_maxpackets=max_packets,
+            cg_fov=fov,
+            r_mode="2560x1440",
+            r_aspectRatio="wide 16:9",
             temp="user-owned",
             opencj_init_once="1",
             opencj_init_fps=str(int(register)),
@@ -170,6 +173,27 @@ def check_standalone_registration(menu_root):
     assert client.closed == ["opencj_fps_userinfo"] * STARTUP_REPETITIONS
 
 
+def check_view_report(menu_root):
+    """The FPS wheel's width needs cg_fov and the screen shape in userinfo, values unchanged."""
+    for fov in ("65", "72.5", "80"):
+        for register in (True, False):
+            client = Client(menu_root, fov=fov, register=register)
+            for _ in range(STARTUP_REPETITIONS):
+                client.open("opencj_client_init")
+                assert client.cvars["cg_fov"] == fov, f"Registration changed cg_fov {fov}"
+            assert {"cg_fov", "opencj_screen_mode", "opencj_screen_aspect"} <= client.userinfo
+            assert client.cvars["opencj_screen_mode"] == "2560x1440"
+            assert client.cvars["opencj_screen_aspect"] == "wide 16:9"
+    # A resolution changed after connecting reaches the server when HUD settings open.
+    client = Client(menu_root)
+    client.open("opencj_client_init")
+    client.cvars.update(r_mode="1680x1050", r_aspectRatio="auto")
+    client.open("opencj_hudsettings")
+    assert client.cvars["opencj_screen_mode"] == "1680x1050"
+    assert client.cvars["opencj_screen_aspect"] == "auto"
+    assert client.cvars["cg_fov"] == "80", "HUD settings must not touch cg_fov"
+
+
 def check_shared_scoreboard_bindings(menu_root):
     scoreboard_client = Client(menu_root)
     scoreboard_client.open("opencj_scoreboard_setup")
@@ -226,13 +250,14 @@ def main():
         check_late_retry,
         check_registration_disabled,
         check_standalone_registration,
+        check_view_report,
         check_shared_scoreboard_bindings,
         check_idle_tab_on_any_server,
     ]
     for scenario in scenarios:
         scenario(menu_root)
         print("PASS: " + scenario.__name__.removeprefix("check_").replace("_", " "))
-    print("PASS: 6 linked startup scenarios; 32 FPS/max-packets combinations")
+    print("PASS: 7 linked startup scenarios; 32 FPS/max-packets combinations; 6 view reports")
 
 
 if __name__ == "__main__":

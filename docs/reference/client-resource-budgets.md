@@ -229,18 +229,21 @@ The model pool has the least headroom: the stock `mp_citystreets` inventory was
 ### FPS wheel
 
 The `fpswheel` setting ([HUD module](../../server-gsc/opencj/huds/hudfpswheel.gsc))
-draws a strip with the compass ticker tape. It adds eight materials
-(`ocj_fpsstrip_<keys><s|h>`, copies of the minimap background material) and eight
-uncompressed 8192x32 RGBA images with one level (1 MB each, 8 MB in all;
-the size keeps the zone labels readable),
+draws a strip with the compass ticker tape. It adds sixteen materials
+(`ocj_fpsstrip<keys><s|h><speed range>`, copies of the minimap background
+material) and sixteen uncompressed 8192x32 RGBA images with one level (1 MB each,
+16 MB in all; the size keeps the zone labels readable),
 loaded with `mod.ff` by every client. On the fullest screened map this raises
-images from 2,080 to 2,088 of 2,400 (87.0%) and materials from 1,610 to 1,618 of
-2,048 (79.0%). It adds one `hud.menu` menu definition with fourteen items and one
+images from 2,080 to 2,096 of 2,400 (87.3%) and materials from 1,610 to 1,626 of
+2,048 (79.4%). It adds one `hud.menu` menu definition with twenty-two items and one
 HUD-settings row (two items); **no script-menu names, script shaders, HUD
 elements, entities or configstring changes**, and it leaves the minimap alone.
+The client adds three short userinfo fields (`cg_fov`, `opencj_screen_mode`,
+`opencj_screen_aspect`).
 Its traffic is per player and reliable client dvars: turning it on sends three;
-each jump sends one at takeoff and one at landing; in the air the strip changes
-when the held keys or the `allowhax` setting change, at most ten times per second.
+each jump sends one at takeoff and one at landing, plus the strip's width when the
+reported view changed; in the air the strip changes when the held keys, the
+`allowhax` setting or the speed range change, at most ten times per second.
 That stays far below the 128-command reliable ring, which the client acknowledges
 with every packet.
 

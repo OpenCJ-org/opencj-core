@@ -162,11 +162,14 @@ allowances: [checkpoint editor](../../../../docs/reference/checkpoints/editor.md
   CJ tools, drawn as a strip): in the air a band across the screen shows, per
   direction, the rate among 333/250/125 (and 200 while the `allowhax` setting
   is on, whatever FPS the run has used)
-  that gains the most speed with the strafe held at textbook + 7 degrees, for
-  the held keys (W+A, W+D, A alone, D alone). 250 shows as 250+ (orange) and
+  that gains the most speed in a held strafe, measured with the engine's own
+  movement code, for the held keys (W+A, W+D, A alone, D alone), with separate
+  strips below and above 700 u/s; directions where no rate gains are dark. 250 shows as 250+ (orange) and
   250- (light orange), where 250 also takes speed off the axis the velocity is
   leaving. The compass ticker tape
-  scrolls it on the client and its span follows the field of view, so sectors sit
+  scrolls it on the client and its span follows the player's real horizontal
+  field of view (cg_fov reported in userinfo, the FOV setting's cg_fovScale and
+  the reported screen shape), so sectors sit
   over their directions, each zone labelled; a centre line marks the aim and the player's own FPS is
   shown above it in its colour. Display only: runs with it on are normal runs.
 - Demo playback can convert keys between Fullbeat, Halfbeat and Invert for

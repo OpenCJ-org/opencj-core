@@ -214,22 +214,38 @@ how OpenCJ classifies them. Community advice ("125 for straight axis jumps,
 250 when 10-40 degrees off") matches the leaving-an-axis rows at moderate
 speed but misses how strong 333 is mid-turn.
 
-Best rate by view direction (the FPS wheel's model, checked against demos): a
-player holds one view angle and only switches the frame rate, so compare the rates
-at the same strafe, not each at its own best angle. Comparing each rate at its own
-best angle overstates the rates whose best angle the player is not holding.
-Players lead the textbook angle by about 4-9 degrees (measured view lead minus
-`theta* - 45` in demos at 300-800 u/s); at the textbook angle itself the step is
-cut short and gains collapse, so comparisons there are misleading. With the lead
-at textbook + 7 degrees and a 60 ms horizon, the view-space zones barely move with
-speed: one zone map drawn for 350 u/s stays within 0.6 u/s per second of the best
-gain from 250 to 2000 u/s. Against two demos it matched the best rate in 67-89% of
-airborne samples per speed range, losing at most 0.5 u/s per second on average;
-the rest are near-ties. Since AutoFPS compares speed only (2026-12-10), it
-chooses the same rate as the zone map for about 86% of airborne time in replayed
-demo flights (81% with 50 ms ping); most of the rest is the map showing 333 where
-AutoFPS keeps 250, from its near-tie threshold, its 24 ms confirmation before
-returning to 333, its measured mouse turn and its shorter 48 ms horizon.
+Best rate by view direction (the FPS wheel's zones, measured with the engine's
+own `Pmove` by `dev-tools/tests/run-fps-wheel-zones.py`): a player holds one
+strafe angle and only switches the frame rate, so compare the rates at the same
+strafe, not each at its own best angle, which overstates the rates whose best
+angle the player is not holding. Exactly at the textbook angle `theta*` the step
+is cut short and comparisons mislead; players hold 0-4 degrees outside it (demos,
+less at higher speed). Measured over 48 ms with the strafe held 0.5, 2, 4 and 7
+degrees outside `theta*`, for W+A in view degrees past the map axis just turned
+past:
+
+| Edge | 350-450 u/s | 600 u/s | 800 u/s | 1000 u/s | 1300 u/s |
+| --- | --- | --- | --- | --- | --- |
+| 250 to 125 | 2.5-3 | 3 | 3 | 3.5 | 3.5 |
+| 125 to 333 | 26 | 26-32.5 | 31-36 | 34-36 | 36, then 250 to 36.5-43 |
+| 333 to 250 | 73 | 73 | 73.5 | 73.5 | 73.5 |
+
+Edges set by the rounding of the push itself depend on the view alone. The 125
+to 333 edge depends on how much each rounded step adds to speed, which depends on
+the velocity's direction relative to the view; that angle grows with speed
+(`theta*` is 57 degrees at 350 u/s and 79 at 1000), so the edge moves about 10
+degrees and, at 600-1000 u/s, a few degrees with the strafe angle as well.
+Between about 26 and 35 degrees at 800-1000 u/s no rate gains: every rate loses
+a little (125 least) and the speed only rises again once the turn reaches 333's
+zone, so a strafe must keep turning through it; holding the view still there
+stalls at every rate. The FPS wheel draws that range dark rather than as 125,
+and tutorial autostrafe keeps turning onto a near axis there
+([tutorial mode](../../../../docs/reference/gameplay/tutorial-mode.md)). A zone map measured at 450 u/s matches the engine's best rate
+within 0.1 u/s per second from 350 to 600 u/s and one measured at 1000 u/s within
+0.2 from 800 to 1300 u/s; a single map for all speeds loses 2-4 u/s per second
+above 800 u/s. A per-axis rounding model in Python reproduces the engine up to
+about 600 u/s but agrees with it on only 86-89% of directions above that, so the
+strip is drawn from engine measurements.
 
 The two 250 zones, 250+ and 250- (other CJ tools call them 250 and 251): at 250 FPS each frame adds
 0.76 u/s, and each world axis only changes when its share rounds to a whole step

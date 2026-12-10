@@ -12,3 +12,20 @@
     RUN "setfromdvar opencj_maxpackets_saved cl_maxpackets"; \
     RUN "setu cl_maxpackets 15"; \
     RUN "setfromdvar cl_maxpackets opencj_maxpackets_saved";
+
+// The FPS wheel strip spans the player's horizontal field of view, which needs cg_fov (players
+// may change it, 65-80), the server-set cg_fovScale and the screen shape. cg_fov becomes a
+// userinfo field like com_maxfps, so later changes reach the server too. The screen settings are
+// copied into new userinfo fields instead, because a temporary r_mode would be latched for the
+// next vid_restart; the copies refresh at every connection and when HUD settings open.
+#define OPENCJ_REGISTER_VIEW(RUN) \
+    RUN "setfromdvar opencj_fov_saved cg_fov"; \
+    RUN "setu cg_fov 80"; \
+    RUN "setfromdvar cg_fov opencj_fov_saved"; \
+    OPENCJ_REPORT_SCREEN(RUN)
+
+#define OPENCJ_REPORT_SCREEN(RUN) \
+    RUN "setu opencj_screen_mode 0"; \
+    RUN "setfromdvar opencj_screen_mode r_mode"; \
+    RUN "setu opencj_screen_aspect 0"; \
+    RUN "setfromdvar opencj_screen_aspect r_aspectRatio";

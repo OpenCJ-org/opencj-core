@@ -16,7 +16,7 @@ slowreload,-,bool,false,[true/false yes/no on/off],Reloading your weapons become
 fpshud,-,bool,true,[true/false yes/no on/off],"Enable custom FPS HUD, which will disable your default FPS HUD",-,0,,,,,,,,,
 speedometer,speedo,bool,false,[true/false yes/no on/off],"Show your current speed: green while it rises, red while it holds or drops",-,0,Also in HUD settings,,,,,,,,
 maxspeed,,bool,false,[true/false yes/no on/off],"Show your highest speed since you last spawned, saved or loaded",-,0,Also in HUD settings,,,,,,,,
-fpswheel,,bool,false,[true/false yes/no on/off],In the air a strip across the screen shows the best FPS (333/250/125; 200 in hax runs) for each direction; light orange (250-) marks where 250 starts giving speed away.,cod4,0,Also in HUD settings,,,,,,,,
+fpswheel,,bool,false,[true/false yes/no on/off],In the air a strip across the screen shows the best FPS (333/250/125; 200 in hax runs) for each direction at your speed; light orange (250-) marks where 250 starts giving speed away.,cod4,0,Also in HUD settings,,,,,,,,
 showdemos,showclips,bool,false,[true/false yes/no on/off],Show holograms where this map's clips start; walk into one to play that clip. Spectators see the holograms of the player they follow.,cod4,0,Also in HUD settings,,,,,,,,
 prefdemotype,prefdemo / demotype,string,walkthrough,wt / sr / rpg (or the full names),Demo type that !demo starts with. Choosing a type in the playback bar also sets it.,cod4,0,,,,,,,,,
 ,,,,,,,,,,,,,,,,
