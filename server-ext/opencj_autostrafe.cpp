@@ -201,6 +201,19 @@ static const float MIN_MEASURED_TARGET_RATE_MS = 24.0f;
 static const float CLIENT_TURN_DEAD_BAND_DEGREES = 0.5f;
 static const float CLIENT_TURN_GENTLE_RANGE_DEGREES = 1.0f;
 static const float CLIENT_TURN_GENTLE_TIME_CONSTANT_SECONDS = 0.30f;
+// The client-turned view aims this much further from the velocity than the
+// textbook angle with its rounding margin. Just inside the textbook angle the
+// speed limit shortens the step and the engine's rounding leaves the velocity
+// as it was: a client whose view sits there predicts no gain while the server,
+// steering along its own choice, gains, and each snapshot then jumps the
+// client's speed forward (demos "bestdirection" and "textbookangle",
+// 2026-12-10: no gain predicted in 67-92% of the frames whose view was more
+// than half a degree inside). The view is left up to the gentle range off its
+// target, so the target keeps that much distance. In full Pmove at 250 and 333
+// FPS with the view a degree off either way, the client then predicts no gain
+// in 1% of commands instead of 25-36%. The server's speed does not depend on
+// it; each further degree costs a few percent of the gain the client predicts.
+static const float CLIENT_VIEW_EDGE_MARGIN_DEGREES = CLIENT_TURN_GENTLE_RANGE_DEGREES;
 // The velocity's own turn rate changes at once when the frame rate does
 // (rounding: at 250 FPS it can turn several times slower than at 333). The
 // target's measured rate then counts only this much of its history, so it
@@ -226,6 +239,11 @@ static const float MAX_OVERSHOOT_BACK_TURN_DEGREES_PER_SECOND = 150.0f;
 static const float TRACKED_DEGREES = 5.0f;
 // The takeoff handover ends once the view is this close to the target.
 static const float HANDOVER_DONE_DEGREES = 2.0f;
+// Players release one strafe key before pressing the other: in demo
+// "overstrafe" (2026-12-10) every switch went through 75-100 ms of W alone.
+// The other side within this long after the last one is still a switch (and
+// snaps); started as a new takeoff it swung instead, and overshot 15 degrees.
+static const int MAX_SWITCH_KEY_GAP_MS = 250;
 // Until the client's snapshot phase is known, one rate (and snapshot) per
 // 50 ms at most, so that each change can be seen on its own; none for
 // differences too small to see.
@@ -249,10 +267,10 @@ struct AutoStrafeClient
     int chosenSide;
     float steeringWishYawDegrees;
     float velocityYawBeforeDegrees;
-    // The textbook angle's offset from the velocity (opencj_autoStrafeTextbookOffset);
-    // the client-turned view follows it.
-    bool hasTextbookOffset;
-    float textbookOffsetDegrees;
+    // The client-turned view's offset from the velocity
+    // (opencj_autoStrafeClientViewOffset).
+    bool hasClientViewOffset;
+    float clientViewOffsetDegrees;
     // The previous command's view target while autostrafe keeps turning the view.
     bool hasViewTarget;
     int viewTargetSide;
@@ -263,6 +281,14 @@ struct AutoStrafeClient
     bool clientTurns;
     bool turnControllerPending;
     AutoStrafeTurnController turnController;
+    // The velocity's smoothed turn rate while autostrafe steers one side, and
+    // the rate the client's start commands set (getAutoStrafeStartTurnRate):
+    // the client's turn then starts turning with the strafe instead of
+    // standing still until the first rate arrives (a ping and a snapshot).
+    int velocityTurnSide;
+    float velocityTurnRate;
+    float velocityTurnWeightMs;
+    float startTurnRate;
 };
 
 static AutoStrafeClient autoStrafeClients[MAX_CLIENTS];
@@ -280,6 +306,26 @@ static float wrapDegrees(float angleDegrees)
 /**************************************************************************
  * Wish direction                                                         *
  **************************************************************************/
+
+// Accelerates with the engine along yawRadians and returns how far the
+// velocity's direction turns towards side (radians, negative: the other way)
+// after the end-of-command rounding. The velocity is restored.
+static float roundedTurnForWishYaw(playerState_t *playerState, const pml_t *movementFrame,
+                                   float wishSpeed, float yawRadians, int side)
+{
+    float startVelocity[3] = {playerState->velocity[0], playerState->velocity[1],
+                              playerState->velocity[2]};
+    float wishDirection[3] = {cosf(yawRadians), sinf(yawRadians), 0};
+    OpenCJ_PM_Accelerate(playerState, movementFrame, wishDirection, wishSpeed, AIR_ACCELERATION);
+    float roundedVelocity[3] = {playerState->velocity[0], playerState->velocity[1],
+                                playerState->velocity[2]};
+    Sys_SnapVector(roundedVelocity);
+    playerState->velocity[0] = startVelocity[0];
+    playerState->velocity[1] = startVelocity[1];
+    playerState->velocity[2] = startVelocity[2];
+    float turn = atan2f(roundedVelocity[1], roundedVelocity[0]) - atan2f(startVelocity[1], startVelocity[0]);
+    return side * remainderf(turn, float(2 * M_PI));
+}
 
 // Accelerates with the engine along yawRadians and returns the horizontal speed
 // after the end-of-command rounding. The velocity is restored.
@@ -408,9 +454,9 @@ static float fullStepOffsetFor(float horizontalSpeed, float wishSpeed, float ste
     return acosf(fullStepRatio);
 }
 
-extern "C" bool opencj_autoStrafeTextbookOffset(playerState_t *playerState,
-                                                const pml_t *movementFrame, float wishSpeed,
-                                                float *offsetRadians)
+extern "C" bool opencj_autoStrafeClientViewOffset(playerState_t *playerState,
+                                                  const pml_t *movementFrame, float wishSpeed,
+                                                  float *offsetRadians)
 {
     if (!playerState || !movementFrame || !offsetRadians)
     {
@@ -428,8 +474,9 @@ extern "C" bool opencj_autoStrafeTextbookOffset(playerState_t *playerState,
     {
         return false;
     }
-    *offsetRadians =
-        fullStepOffsetFor(horizontalSpeed, wishSpeed, stepLength) + ROUNDING_MARGIN_RADIANS;
+    *offsetRadians = fullStepOffsetFor(horizontalSpeed, wishSpeed, stepLength) +
+                     ROUNDING_MARGIN_RADIANS +
+                     CLIENT_VIEW_EDGE_MARGIN_DEGREES / DEGREES_PER_RADIAN;
     return true;
 }
 
@@ -553,6 +600,42 @@ extern "C" bool opencj_autoStrafeChooseWishDirection(playerState_t *playerState,
         chosenOffset = 0.5f * (ranges[chosenRange].lowerOffset + ranges[chosenRange].upperOffset);
     }
 
+    // When no direction gains speed, the textbook-side choice can leave the
+    // velocity exactly as it is: running along a map axis at speed, every push
+    // rounds away, and the player stopped curving for good while AutoFPS had
+    // nothing to choose between (a friend's report, 2026-12-10; 576 units/s
+    // along the x axis stayed there at every frame rate). An equally fast range
+    // that turns the velocity towards the held side is taken instead, past the
+    // axis, where it gains again. At 250 and 333 that turn costs a rounding
+    // crumb (576 and 1 to 576 and 0: 0.0009 units/s), so losses this small
+    // count as equal here; elsewhere the fastest result still wins.
+    float chosenTurn = roundedTurnForWishYaw(playerState, movementFrame, wishSpeed,
+                                             velocityYaw + side * chosenOffset, side);
+    bool needsTurn = !(chosenTurn > 0);
+    if (needsTurn)
+    {
+        const float NEGLIGIBLE_SPEED_LOSS = 0.01f;
+        float bestTurn = chosenTurn;
+        for (int index = 0; index < rangeCount; ++index)
+        {
+            if (ranges[index].roundedSpeed < bestSpeed - NEGLIGIBLE_SPEED_LOSS)
+            {
+                continue;
+            }
+            float middleOffset = 0.5f * (ranges[index].lowerOffset + ranges[index].upperOffset);
+            float turn = roundedTurnForWishYaw(playerState, movementFrame, wishSpeed,
+                                               velocityYaw + side * middleOffset, side);
+            bool sameSpeed = roundedSpeedForWishYaw(playerState, movementFrame, wishSpeed,
+                                                    velocityYaw + side * middleOffset) >=
+                             bestSpeed - NEGLIGIBLE_SPEED_LOSS;
+            if (sameSpeed && turn > bestTurn)
+            {
+                bestTurn = turn;
+                chosenOffset = middleOffset;
+            }
+        }
+    }
+
     float chosenYaw = velocityYaw + side * chosenOffset;
     if (steeringDirection)
     {
@@ -572,7 +655,12 @@ extern "C" bool opencj_autoStrafeChooseWishDirection(playerState_t *playerState,
         float viewYaw = atan2f(viewWishDirection[1], viewWishDirection[0]);
         float viewOffset = remainderf(side * (viewYaw - velocityYaw), float(2 * M_PI));
         bool onHeldSide = viewOffset > 0;
-        if (onHeldSide &&
+        // Where nothing gains, the view's direction must also turn, or it
+        // would undo the turn chosen above.
+        bool turnsIfNeeded =
+            !needsTurn ||
+            roundedTurnForWishYaw(playerState, movementFrame, wishSpeed, viewYaw, side) > 0;
+        if (onHeldSide && turnsIfNeeded &&
             roundedSpeedForWishYaw(playerState, movementFrame, wishSpeed, viewYaw) == bestSpeed)
         {
             wishDirection[0] = viewWishDirection[0];
@@ -615,11 +703,11 @@ extern "C" bool opencj_autoStrafeAccelerate(pmove_t *movementContext, pml_t *mov
         return false;
     }
     float velocityYawBefore = atan2f(playerState->velocity[1], playerState->velocity[0]);
-    float textbookOffset = 0;
-    state.hasTextbookOffset = state.clientTurns &&
-                              opencj_autoStrafeTextbookOffset(playerState, movementFrame, wishSpeed,
-                                                              &textbookOffset);
-    state.textbookOffsetDegrees = textbookOffset * DEGREES_PER_RADIAN;
+    float clientViewOffset = 0;
+    state.hasClientViewOffset =
+        state.clientTurns &&
+        opencj_autoStrafeClientViewOffset(playerState, movementFrame, wishSpeed, &clientViewOffset);
+    state.clientViewOffsetDegrees = clientViewOffset * DEGREES_PER_RADIAN;
     OpenCJ_PM_Accelerate(playerState, movementFrame, wishDirection, wishSpeed, AIR_ACCELERATION);
     state.hasChosenWish = true;
     state.chosenCommandTime = movementContext->cmd.serverTime;
@@ -675,8 +763,9 @@ static float viewTargetYawDegrees(const AutoStrafeClient &state, const playerSta
                        state.chosenSide * WISH_OFFSET_FROM_VIEW_DEGREES);
 }
 
-// The view yaw for the keys to point along the textbook angle from the
-// velocity after the command. The client turns its view at one rate per
+// The view yaw for the keys to point along the textbook angle, plus the edge
+// margin (opencj_autoStrafeClientViewOffset), from the velocity after the
+// command. The client turns its view at one rate per
 // snapshot interval, so it follows this smooth angle rather than the
 // steering choice: the fastest rounded range can lie a degree or more to
 // either side and changes from command to command, and chasing it turned the
@@ -690,7 +779,7 @@ static float clientViewTargetYawDegrees(const AutoStrafeClient &state,
         atan2f(playerState->velocity[1], playerState->velocity[0]) * DEGREES_PER_RADIAN;
     return wrapDegrees(velocityYawAfterDegrees +
                        state.chosenSide *
-                           (state.textbookOffsetDegrees - WISH_OFFSET_FROM_VIEW_DEGREES));
+                           (state.clientViewOffsetDegrees - WISH_OFFSET_FROM_VIEW_DEGREES));
 }
 
 // Sends cl_yawspeed like GSC setClientDvar. False when it must wait or the
@@ -723,8 +812,8 @@ static void steerClientTurn(AutoStrafeClient &state, playerState_t *playerState,
         // so those learned in an earlier jump are kept (and keep being
         // learned); the first jump starts from the ping.
         AutoStrafeTurnController learned = state.turnController;
-        // The client mod's start menu set cl_yawspeed to 0.
-        opencj_autoStrafeStartTurnRate(&state.turnController, 0, commandTime);
+        // The client mod's start commands set cl_yawspeed to this rate.
+        opencj_autoStrafeStartTurnRate(&state.turnController, state.startTurnRate, commandTime);
         state.turnController.slotMs = sv.frameusec >= 1000 ? sv.frameusec / 1000 : 50;
         if (learned.applyDelaySamples > 0)
         {
@@ -1115,7 +1204,9 @@ extern "C" bool opencj_autoStrafeUpdateTurnRate(AutoStrafeTurnController *contro
                     (targetRate - controller->targetRateDegreesPerSecond) * share;
             }
         }
-        else if (controller->hasTarget && controller->targetSide == -side)
+        else if (controller->targetSide == -side &&
+                 (controller->hasTarget ||
+                  commandTime - controller->targetCommandTime <= MAX_SWITCH_KEY_GAP_MS))
         {
             switchedSide = true;
             // The new side starts from no turn and measures its own. The
@@ -1226,7 +1317,11 @@ extern "C" bool opencj_autoStrafeUpdateTurnRate(AutoStrafeTurnController *contro
             // target instead of stopping or turning back.
             float leadDegrees = -remainingDegrees * side;
             float slowestRate = MIN_AHEAD_TURN_RATE_SHARE * controller->targetRateDegreesPerSecond;
-            if (slowestRate * side < 0 || !controller->tracked)
+            // The takeoff handover slows down too: the mouse usually turned
+            // the view a few degrees past the target before client turning
+            // locked it, and stopping there for the target (75-180 ms in demo
+            // "overstrafe") read as a jerk at every takeoff.
+            if (slowestRate * side < 0 || (!controller->tracked && !controller->handover))
             {
                 slowestRate = 0;
             }
@@ -1354,6 +1449,35 @@ extern "C" void opencj_autoStrafeMarkTurnRateSent(AutoStrafeTurnController *cont
     controller->lastSendTime = nowMs;
 }
 
+// The velocity's turn rate while one side is held, smoothed like the turn
+// controller's target rate; the view's target turns with it.
+static void updateVelocityTurnRate(AutoStrafeClient &state, const playerState_t *playerState,
+                                   bool hasTarget)
+{
+    if (!hasTarget || state.chosenFrameMs <= 0 || state.velocityTurnSide != state.chosenSide)
+    {
+        state.velocityTurnSide = hasTarget ? state.chosenSide : 0;
+        state.velocityTurnRate = 0;
+        state.velocityTurnWeightMs = 0;
+        if (!hasTarget || state.chosenFrameMs <= 0)
+        {
+            return;
+        }
+    }
+    float velocityYawAfterDegrees =
+        atan2f(playerState->velocity[1], playerState->velocity[0]) * DEGREES_PER_RADIAN;
+    float elapsedMs = float(state.chosenFrameMs);
+    float rate = wrapDegrees(velocityYawAfterDegrees - state.velocityYawBeforeDegrees) /
+                 (elapsedMs * 0.001f);
+    if (fabsf(rate) > MAX_TRACKED_TARGET_RATE_DEGREES_PER_SECOND)
+    {
+        return;
+    }
+    state.velocityTurnWeightMs = fminf(TARGET_RATE_SMOOTHING_MS, state.velocityTurnWeightMs + elapsedMs);
+    float share = fminf(1.0f, elapsedMs / state.velocityTurnWeightMs);
+    state.velocityTurnRate += (rate - state.velocityTurnRate) * share;
+}
+
 extern "C" void opencj_autoStrafeTurnView(playerState_t *playerState,
                                           const usercmd_t *movementCommand)
 {
@@ -1366,11 +1490,12 @@ extern "C" void opencj_autoStrafeTurnView(playerState_t *playerState,
                             state.chosenCommandTime == movementCommand->serverTime;
     state.hasChosenWish = false;
     bool hasTarget = state.enabled && choseThisCommand && isfinite(playerState->viewangles[1]);
+    updateVelocityTurnRate(state, playerState, hasTarget);
     if (state.enabled && state.clientTurns)
     {
         // The client turns its own view; delta_angles changes only for a
         // side switch's snap.
-        hasTarget = hasTarget && state.hasTextbookOffset;
+        hasTarget = hasTarget && state.hasClientViewOffset;
         float targetYawDegrees = hasTarget ? clientViewTargetYawDegrees(state, playerState) : 0;
         steerClientTurn(state, playerState, hasTarget, targetYawDegrees,
                         movementCommand->serverTime);
@@ -1446,6 +1571,10 @@ extern "C" void opencj_autoStrafeSetClientTurn(int clientNum, bool clientTurns)
     opencj_autoStrafeResetView(clientNum);
     AutoStrafeClient &state = autoStrafeClients[clientNum];
     state.clientTurns = clientTurns;
+    if (!clientTurns)
+    {
+        state.startTurnRate = 0;
+    }
     // Started by the next command, in its clock (steerClientTurn).
     state.turnControllerPending = clientTurns;
     state.turnController.unresponsive = false;
@@ -1500,6 +1629,26 @@ extern "C" void Gsc_AutoStrafe_SetClientTurn(int clientNum)
 extern "C" void Gsc_AutoStrafe_IsEnabled(int clientNum)
 {
     stackPushBool(opencj_autoStrafeIsEnabled(clientNum) ? qtrue : qfalse);
+}
+
+// The cl_yawspeed for the client's start commands: the strafe's current turn
+// rate, once measured, else 0. The next client turn starts from it.
+extern "C" void Gsc_AutoStrafe_GetStartTurnRate(int clientNum)
+{
+    if (!isValidClientNum(clientNum))
+    {
+        stackPushFloat(0);
+        return;
+    }
+    AutoStrafeClient &state = autoStrafeClients[clientNum];
+    float rate = 0;
+    if (state.enabled && state.velocityTurnWeightMs >= MIN_MEASURED_TARGET_RATE_MS)
+    {
+        // cl_yawspeed is sent with one decimal.
+        rate = roundf(state.velocityTurnRate * 10.0f) * 0.1f;
+    }
+    state.startTurnRate = rate;
+    stackPushFloat(rate);
 }
 
 #endif

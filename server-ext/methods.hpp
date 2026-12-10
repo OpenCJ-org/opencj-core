@@ -57,6 +57,7 @@
 {"setAutoStrafeEnabled", Gsc_AutoStrafe_SetEnabled, 0},
 {"isAutoStrafeEnabled", Gsc_AutoStrafe_IsEnabled, 0},
 {"setAutoStrafeClientTurn", Gsc_AutoStrafe_SetClientTurn, 0},
+{"getAutoStrafeStartTurnRate", Gsc_AutoStrafe_GetStartTurnRate, 0},
 {"setBounceBoost", Gsc_Bounce_SetBoost, 0},
 {"getBounceBoost", Gsc_Bounce_GetBoost, 0},
 {"setEasierBounce", Gsc_Bounce_SetEasier, 0},
