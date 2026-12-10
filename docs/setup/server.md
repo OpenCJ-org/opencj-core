@@ -1025,6 +1025,12 @@ applied and all separate game/website grants are refreshed before services resum
 This maintenance window includes building the release. Previously stopped services
 stay stopped; running servers return to their captured maps where available.
 
+`upgrade` does not build or replace the compiled client files (`mod.ff` and the
+OpenCJ IWD) in the shared asset folder. When a release changes `client-mod/`,
+build them from the same commit, install them and fully restart the game servers
+as described in [Deploy client assets](../operations/client-assets.md); otherwise
+players keep the previous menus and images.
+
 A failed database operation remains stopped and fenced, including across reboots;
 fix the reported problem and rerun the same command. The watchdog, scheduled backup
 and pruning jobs respect this state. A partially applied migration still requires

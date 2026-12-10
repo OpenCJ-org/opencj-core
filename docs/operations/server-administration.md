@@ -306,6 +306,9 @@ runs, then each server restarts on the new release (a short interruption). If a
 server does not come back and the database was not changed, it returns to the old
 release by itself. Otherwise the command stops and names the backup to restore.
 Rerun the same command after fixing a problem; it continues where it stopped.
+The upgrade does not rebuild the compiled client files (`mod.ff` and the OpenCJ
+IWD). When the release changes `client-mod/`, also
+[deploy the matching client assets](client-assets.md) and restart the servers.
 Upgrade the machine that owns a shared database before machines that use it.
 To try a release on one server first (for example acceptance), see
 [Try a release on one server first](../setup/server.md#try-a-release-on-one-server-first).

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Upgrade OpenCJ Server"
+  short_description: "Upgrade a server completely, including the compiled client mod"
+  default_prompt: "Use $upgrade-opencj-server to upgrade the named OpenCJ server to the latest published main, including its client mod."

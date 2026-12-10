@@ -63,6 +63,9 @@ The maintained set is:
   chat limits.
 - `opencj-discord`: the chat bridge, announcements, moderation channel, host
   alerts and the rule that hidden servers stay silent.
+- `upgrade-opencj-server`: upgrade an installed server completely, including
+  building and installing the matching client mod, restart, map restoration
+  and checks.
 
 Skills follow the code: the coding guidelines require updating a skill in the
 same change as the behaviour it describes.
