@@ -391,6 +391,14 @@ def install_observation_hooks(mod, fixture_name):
                     r"\bself\s+forwardButtonPressed\s*\(",
                     r"self openCJ\platformTest::fixtureForwardPressed(",
                 ),
+                (
+                    r"\bself\s+getVelocity\s*\(",
+                    r"self openCJ\platformTest::fixtureVelocity(",
+                ),
+                (
+                    r"\bself\s+getUserInfo\s*\(",
+                    r"self openCJ\platformTest::fixtureUserInfo(",
+                ),
             ),
         ),
         "hud-settings.gsc": (

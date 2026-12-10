@@ -367,86 +367,35 @@
         fullScreen 0
         visible when (dvarInt("opencj_fpswheel") && dvarInt("opencj_fpswheel_shown") &&
             !inkillcam() && !flashbanged() && NO_MENU_EXCEPT_SCOREBOARD && !scoped());
-        itemDef
-        {
-            name "fpsWheelStrip0"
-            rect 0 60 984.62 15.38 HORIZONTAL_ALIGN_FULLSCREEN VERTICAL_ALIGN_CENTER
-            forecolor 1 1 1 1
-            background "ocj_fpsstrip_was"
-            ownerdraw CG_PLAYER_COMPASS_TICKERTAPE_NO_OBJ
-            visible when (dvarInt("opencj_fpswheel_strip") == 0);
-            decoration
+        // Strip index (opencj_fpswheel_strip): key mode W+A, W+D, A, D (0-3), plus 4 with hax 200,
+        // plus 8 above 700 u/s; huds/hudfpswheel.gsc picks it, build_fps_wheel.py draws them.
+#define FPS_WHEEL_STRIP(INDEX, NAME, MATERIAL) \
+        itemDef \
+        { \
+            name NAME \
+            rect 0 60 984.62 15.38 HORIZONTAL_ALIGN_FULLSCREEN VERTICAL_ALIGN_CENTER \
+            forecolor 1 1 1 1 \
+            background MATERIAL \
+            ownerdraw CG_PLAYER_COMPASS_TICKERTAPE_NO_OBJ \
+            visible when (dvarInt("opencj_fpswheel_strip") == INDEX); \
+            decoration \
         }
-        itemDef
-        {
-            name "fpsWheelStrip1"
-            rect 0 60 984.62 15.38 HORIZONTAL_ALIGN_FULLSCREEN VERTICAL_ALIGN_CENTER
-            forecolor 1 1 1 1
-            background "ocj_fpsstrip_wds"
-            ownerdraw CG_PLAYER_COMPASS_TICKERTAPE_NO_OBJ
-            visible when (dvarInt("opencj_fpswheel_strip") == 1);
-            decoration
-        }
-        itemDef
-        {
-            name "fpsWheelStrip2"
-            rect 0 60 984.62 15.38 HORIZONTAL_ALIGN_FULLSCREEN VERTICAL_ALIGN_CENTER
-            forecolor 1 1 1 1
-            background "ocj_fpsstrip_a_s"
-            ownerdraw CG_PLAYER_COMPASS_TICKERTAPE_NO_OBJ
-            visible when (dvarInt("opencj_fpswheel_strip") == 2);
-            decoration
-        }
-        itemDef
-        {
-            name "fpsWheelStrip3"
-            rect 0 60 984.62 15.38 HORIZONTAL_ALIGN_FULLSCREEN VERTICAL_ALIGN_CENTER
-            forecolor 1 1 1 1
-            background "ocj_fpsstrip_d_s"
-            ownerdraw CG_PLAYER_COMPASS_TICKERTAPE_NO_OBJ
-            visible when (dvarInt("opencj_fpswheel_strip") == 3);
-            decoration
-        }
-        itemDef
-        {
-            name "fpsWheelStrip4"
-            rect 0 60 984.62 15.38 HORIZONTAL_ALIGN_FULLSCREEN VERTICAL_ALIGN_CENTER
-            forecolor 1 1 1 1
-            background "ocj_fpsstrip_wah"
-            ownerdraw CG_PLAYER_COMPASS_TICKERTAPE_NO_OBJ
-            visible when (dvarInt("opencj_fpswheel_strip") == 4);
-            decoration
-        }
-        itemDef
-        {
-            name "fpsWheelStrip5"
-            rect 0 60 984.62 15.38 HORIZONTAL_ALIGN_FULLSCREEN VERTICAL_ALIGN_CENTER
-            forecolor 1 1 1 1
-            background "ocj_fpsstrip_wdh"
-            ownerdraw CG_PLAYER_COMPASS_TICKERTAPE_NO_OBJ
-            visible when (dvarInt("opencj_fpswheel_strip") == 5);
-            decoration
-        }
-        itemDef
-        {
-            name "fpsWheelStrip6"
-            rect 0 60 984.62 15.38 HORIZONTAL_ALIGN_FULLSCREEN VERTICAL_ALIGN_CENTER
-            forecolor 1 1 1 1
-            background "ocj_fpsstrip_a_h"
-            ownerdraw CG_PLAYER_COMPASS_TICKERTAPE_NO_OBJ
-            visible when (dvarInt("opencj_fpswheel_strip") == 6);
-            decoration
-        }
-        itemDef
-        {
-            name "fpsWheelStrip7"
-            rect 0 60 984.62 15.38 HORIZONTAL_ALIGN_FULLSCREEN VERTICAL_ALIGN_CENTER
-            forecolor 1 1 1 1
-            background "ocj_fpsstrip_d_h"
-            ownerdraw CG_PLAYER_COMPASS_TICKERTAPE_NO_OBJ
-            visible when (dvarInt("opencj_fpswheel_strip") == 7);
-            decoration
-        }
+        FPS_WHEEL_STRIP(0, "fpsWheelStrip0", "ocj_fpsstripwas0")
+        FPS_WHEEL_STRIP(1, "fpsWheelStrip1", "ocj_fpsstripwds0")
+        FPS_WHEEL_STRIP(2, "fpsWheelStrip2", "ocj_fpsstripa_s0")
+        FPS_WHEEL_STRIP(3, "fpsWheelStrip3", "ocj_fpsstripd_s0")
+        FPS_WHEEL_STRIP(4, "fpsWheelStrip4", "ocj_fpsstripwah0")
+        FPS_WHEEL_STRIP(5, "fpsWheelStrip5", "ocj_fpsstripwdh0")
+        FPS_WHEEL_STRIP(6, "fpsWheelStrip6", "ocj_fpsstripa_h0")
+        FPS_WHEEL_STRIP(7, "fpsWheelStrip7", "ocj_fpsstripd_h0")
+        FPS_WHEEL_STRIP(8, "fpsWheelStrip8", "ocj_fpsstripwas1")
+        FPS_WHEEL_STRIP(9, "fpsWheelStrip9", "ocj_fpsstripwds1")
+        FPS_WHEEL_STRIP(10, "fpsWheelStrip10", "ocj_fpsstripa_s1")
+        FPS_WHEEL_STRIP(11, "fpsWheelStrip11", "ocj_fpsstripd_s1")
+        FPS_WHEEL_STRIP(12, "fpsWheelStrip12", "ocj_fpsstripwah1")
+        FPS_WHEEL_STRIP(13, "fpsWheelStrip13", "ocj_fpsstripwdh1")
+        FPS_WHEEL_STRIP(14, "fpsWheelStrip14", "ocj_fpsstripa_h1")
+        FPS_WHEEL_STRIP(15, "fpsWheelStrip15", "ocj_fpsstripd_h1")
         itemDef
         {
             name "fpsWheelAim"

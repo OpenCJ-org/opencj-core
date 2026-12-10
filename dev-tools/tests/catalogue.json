@@ -468,6 +468,20 @@
       ]
     },
     {
+      "id": "fps-wheel-zones",
+      "category": "integration",
+      "description": "FPS wheel strip zones: measures, with the engine's own Pmove, which frame rate gains most at every strip column for each key mode, rate set and speed range, and fails when client-mod/source/fps_wheel_zones.json (what build_fps_wheel.py draws) no longer matches.",
+      "requires": "Initialized Compose, current engine, licensed game/compiled mod and mp_killhouse.",
+      "effects": "An isolated server and a compiled test plugin; private logs, no players or gameplay database. Pass --write to replace the zone table instead of comparing.",
+      "files": [
+        "dev-tools/tests/run-fps-wheel-zones.py",
+        "dev-tools/tests/fps-wheel-zones-engine.cpp"
+      ],
+      "commands": [
+        "python3 -B dev-tools/tests/run-fps-wheel-zones.py /workspace/cod4x-server/bin/cod4x18_dedrun"
+      ]
+    },
+    {
       "id": "end-map-vote-hold",
       "category": "integration",
       "description": "End-of-map vote: playing players are kept frozen, a player who connects during the vote is shown it, a closed vote menu is shown again at most once per second, and only logged-in players' ballots count.",

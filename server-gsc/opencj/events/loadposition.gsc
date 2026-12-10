@@ -75,6 +75,7 @@ main(backwardsCount)
     self openCJ\checkpoints::onLoadPosition();
     self openCJ\halfBeat::onLoadPosition();
     self openCJ\huds\hudSpeedometer::onLoadPosition();
+    self openCJ\huds\hudFpsWheel::onLoadPosition();
 
     // Set FPSMode. If save had non-hax non-mix, then the FPS mode should depend on the user's current FPS instead`
     currFPS = self openCJ\fps::getCurrentFPS();

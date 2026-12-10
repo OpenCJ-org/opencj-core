@@ -1,8 +1,10 @@
 // FPS wheel strip setting in the engine's GSC VM, with a synthetic client and no database.
 // gsc_fixture.py wraps the strip's client cvars so they can be read here, and replaces its three
 // movement-key checks with fixtureMoveLeftPressed / fixtureMoveRightPressed /
-// fixtureForwardPressed, because a test client presses no keys. This checks what the server sends
-// and when, not that the client draws and scrolls the strip.
+// fixtureForwardPressed, because a test client presses no keys, its getVelocity with
+// fixtureVelocity, because a test client does not move, and its getUserInfo with fixtureUserInfo,
+// because a test client has no client game to report cg_fov and its screen. This checks what the
+// server sends and when, not that the client draws and scrolls the strip or registers userinfo.
 main()
 {
     level.failures = 0;
@@ -29,6 +31,7 @@ main()
     level.allowHaxStr = "allowhax";
     player.fixtureCvars = [];
     player.fixtureCvarWrites = [];
+    player.fixtureUserInfo = [];
     player openCJ\settings::onPlayerConnect();
     player.settingsLoaded = true;
     player openCJ\huds\hudFpsWheel::onPlayerConnect();
@@ -40,9 +43,12 @@ main()
     player.FPSMode = "mix";
     player verifyShownOnlyInAir();
     player verifyHiddenOutsideOwnStrafe();
+    player verifyTeleports();
     player verifyKeyModes();
     player verifyHaxStrips();
+    player verifySpeedRanges();
     player verifyFieldOfView();
+    player verifyReportedView();
     player verifyTurnOff();
     finish();
 }
@@ -57,7 +63,11 @@ verifyOffByDefault()
 
 verifyTurnOn()
 {
+    // The client kept "shown" from an earlier connection (a server restart while in the air).
+    self.fixtureCvars["opencj_fpswheel_shown"] = "1";
     self openCJ\settings::setSettingByScript("fpswheel", "1");
+    check(self.fixtureCvars["opencj_fpswheel_shown"] == "0",
+          "turning it on, as at login, hides a strip the client still shows from before");
     check(self.fixtureCvars["opencj_fpswheel"] == "1", "turning it on enables the HUD");
     check(self.fixtureCvars["opencj_fpswheel_strip"] == "0",
           "turning it on selects the W+A strip");
@@ -104,6 +114,31 @@ verifyHiddenOutsideOwnStrafe()
     self openCJ\huds\hudFpsWheel::onSpawnSpectator();
     check(!self.fpsWheelShown && self.fixtureCvars["opencj_fpswheel_shown"] == "0",
           "spectating hides a shown strip");
+}
+
+// A load (G+G) or spawn moves the player, and the ground check reads the first frames after the
+// move as airborne; neither may show the strip.
+verifyTeleports()
+{
+    self openCJ\huds\hudFpsWheel::onOnGround(false);
+    check(self.fpsWheelShown, "a takeoff shows the strip before a load");
+    self openCJ\huds\hudFpsWheel::onLoadPosition();
+    check(!self.fpsWheelShown && self.fixtureCvars["opencj_fpswheel_shown"] == "0",
+          "a load hides the strip");
+    self openCJ\huds\hudFpsWheel::onOnGround(false);
+    check(!self.fpsWheelShown, "the airborne reading right after a load does not show the strip");
+    self openCJ\huds\hudFpsWheel::onOnGround(true);
+    self.fixtureCvars["opencj_fpswheel_shown"] = "1";
+    self openCJ\huds\hudFpsWheel::onSpawnPlayer();
+    check(self.fixtureCvars["opencj_fpswheel_shown"] == "0",
+          "a spawn sends hidden even when the server already thinks it is hidden");
+    self openCJ\huds\hudFpsWheel::onOnGround(false);
+    check(!self.fpsWheelShown, "the airborne reading right after a spawn does not show the strip");
+    wait 0.25;
+    self openCJ\huds\hudFpsWheel::onOnGround(true);
+    self openCJ\huds\hudFpsWheel::onOnGround(false);
+    check(self.fpsWheelShown, "a real takeoff 250 ms after a load or spawn shows the strip");
+    self openCJ\huds\hudFpsWheel::onOnGround(true);
 }
 
 // Held keys go through the real per-frame step (whileAlive), as in play.
@@ -173,7 +208,47 @@ verifyHaxStrips()
     self openCJ\huds\hudFpsWheel::onOnGround(true);
 }
 
-// 16:9 horizontal field of view from cg_fov (4:3): 2 x atan(tan(fov / 2) x 4 / 3).
+// The fast strips (index + 8) from 725 u/s until the speed drops below 675 u/s.
+verifySpeedRanges()
+{
+    self openCJ\huds\hudFpsWheel::onOnGround(false);
+    wait 0.15;
+    self.fixtureHeldKey = "a";
+    self.fixtureForwardHeld = true;
+    self.fixtureVelocity = (600, 500, -300);
+    self openCJ\huds\hudFpsWheel::whileAlive();
+    check(self.fixtureCvars["opencj_fpswheel_strip"] == "8",
+          "781 u/s horizontally (vertical speed ignored) selects the fast W+A strip (got " +
+          self.fixtureCvars["opencj_fpswheel_strip"] + ")");
+    wait 0.15;
+    self.fixtureVelocity = (700, 0, 0);
+    self openCJ\huds\hudFpsWheel::whileAlive();
+    check(self.fixtureCvars["opencj_fpswheel_strip"] == "8",
+          "slowing to 700 u/s keeps the fast strip");
+    wait 0.15;
+    self.fixtureVelocity = (670, 0, 0);
+    self openCJ\huds\hudFpsWheel::whileAlive();
+    check(self.fixtureCvars["opencj_fpswheel_strip"] == "0",
+          "below 675 u/s the slow strip returns");
+    wait 0.15;
+    self.fixtureVelocity = (720, 0, 0);
+    self openCJ\huds\hudFpsWheel::whileAlive();
+    check(self.fixtureCvars["opencj_fpswheel_strip"] == "0",
+          "speeding up to 720 u/s keeps the slow strip");
+    wait 0.15;
+    self.fixtureVelocity = (730, 0, 0);
+    self.settingValues["allowhax"] = true;
+    self openCJ\huds\hudFpsWheel::whileAlive();
+    check(self.fixtureCvars["opencj_fpswheel_strip"] == "12",
+          "at 730 u/s with allowhax the fast strip with 200");
+    self.settingValues["allowhax"] = false;
+    self.fixtureVelocity = undefined;
+    self.fixtureHeldKey = undefined;
+    self openCJ\huds\hudFpsWheel::onOnGround(true);
+}
+
+// Without a report from the client: the field of view setting on a 16:9 screen,
+// 2 x atan(tan(fov / 2) x (16 / 9) / (4 / 3)).
 verifyFieldOfView()
 {
     self openCJ\huds\hudFpsWheel::onFieldOfViewChanged(90);
@@ -184,6 +259,67 @@ verifyFieldOfView()
     stretch = float(self.fixtureCvars["compassTickertapeStretch"]);
     check(stretch > 0.2240 && stretch < 0.2244,
           "a 65 degree field of view spans 80.7 degrees of the strip (got " + stretch + ")");
+}
+
+// The client reports cg_fov and its screen shape; cg_fovScale comes from the setting (90: 1.125).
+verifyReportedView()
+{
+    self.settingValues["fov"] = 90;
+    self.fixtureUserInfo["cg_fov"] = "70";
+    self openCJ\huds\hudFpsWheel::onOnGround(false);
+    stretch = float(self.fixtureCvars["compassTickertapeStretch"]);
+    check(stretch > 0.2641 && stretch < 0.2645,
+          "a takeoff applies a reported cg_fov 70 at fov setting 90: 78.75, 95.2 degrees (got " +
+          stretch + ")");
+    writes = self.fixtureCvarWrites["compassTickertapeStretch"];
+    self openCJ\huds\hudFpsWheel::onOnGround(true);
+    self openCJ\huds\hudFpsWheel::onOnGround(false);
+    check(self.fixtureCvarWrites["compassTickertapeStretch"] == writes,
+          "a takeoff with an unchanged view sends no width");
+    self openCJ\huds\hudFpsWheel::onOnGround(true);
+
+    self.settingValues["fov"] = 80;
+    self.fixtureUserInfo["cg_fov"] = "abc";
+    self.fixtureUserInfo["opencj_screen_aspect"] = "wide 16:10";
+    self openCJ\huds\hudFpsWheel::onOnGround(false);
+    stretch = float(self.fixtureCvars["compassTickertapeStretch"]);
+    check(stretch > 0.2509 && stretch < 0.2513,
+          "an unreadable cg_fov falls back to the setting; 16:10 at 80 spans 90.4 degrees (got " +
+          stretch + ")");
+    self openCJ\huds\hudFpsWheel::onOnGround(true);
+
+    self.fixtureUserInfo["cg_fov"] = "120";
+    self.fixtureUserInfo["opencj_screen_aspect"] = "standard";
+    self openCJ\huds\hudFpsWheel::onOnGround(false);
+    stretch = float(self.fixtureCvars["compassTickertapeStretch"]);
+    check(stretch > 0.2220 && stretch < 0.2224,
+          "a cg_fov outside 65-80 is ignored; a 4:3 screen spans the field of view itself (got " +
+          stretch + ")");
+    self openCJ\huds\hudFpsWheel::onOnGround(true);
+
+    self.fixtureUserInfo["cg_fov"] = undefined;
+    self.fixtureUserInfo["opencj_screen_aspect"] = "auto";
+    self.fixtureUserInfo["opencj_screen_mode"] = "1680x1050";
+    self openCJ\huds\hudFpsWheel::onOnGround(false);
+    stretch = float(self.fixtureCvars["compassTickertapeStretch"]);
+    check(stretch > 0.2509 && stretch < 0.2513,
+          "aspect auto at 1680x1050 counts as 16:10 (got " + stretch + ")");
+    self openCJ\huds\hudFpsWheel::onOnGround(true);
+
+    self.fixtureUserInfo["opencj_screen_mode"] = "2560x1080";
+    self openCJ\huds\hudFpsWheel::onOnGround(false);
+    stretch = float(self.fixtureCvars["compassTickertapeStretch"]);
+    check(stretch > 0.2676 && stretch < 0.2680,
+          "aspect auto at 2560x1080 counts as the widest shape, 16:9 (got " + stretch + ")");
+    self openCJ\huds\hudFpsWheel::onOnGround(true);
+
+    self.fixtureUserInfo["opencj_screen_mode"] = "garbage";
+    self openCJ\huds\hudFpsWheel::onOnGround(false);
+    stretch = float(self.fixtureCvars["compassTickertapeStretch"]);
+    check(stretch > 0.2676 && stretch < 0.2680,
+          "an unreadable resolution counts as 16:9 (got " + stretch + ")");
+    self openCJ\huds\hudFpsWheel::onOnGround(true);
+    self.fixtureUserInfo = [];
 }
 
 verifyTurnOff()
@@ -217,6 +353,26 @@ fixtureMoveRightPressed()
 fixtureForwardPressed()
 {
     return isDefined(self.fixtureForwardHeld) && self.fixtureForwardHeld;
+}
+
+// Replaces getVelocity in the isolated copy of huds/hudfpswheel.gsc.
+fixtureVelocity()
+{
+    if (isDefined(self.fixtureVelocity))
+    {
+        return self.fixtureVelocity;
+    }
+    return (0, 0, 0);
+}
+
+// Replaces getUserInfo; like the engine, a missing field reads as "".
+fixtureUserInfo(key)
+{
+    if (isDefined(self.fixtureUserInfo[key]))
+    {
+        return self.fixtureUserInfo[key];
+    }
+    return "";
 }
 
 // Replaces setClientCvar in the isolated copy of huds/hudfpswheel.gsc.

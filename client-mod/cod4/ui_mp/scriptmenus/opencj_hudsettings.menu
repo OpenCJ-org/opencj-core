@@ -1,5 +1,6 @@
 #include "ui/menudef.h"
 #include "ui_mp/scriptmenus/opencj_common.inc"
+#include "ui_mp/scriptmenus/opencj_fps_registration.inc"
 
 // Server-published values; controls stay hidden until account settings are ready.
 #define HUD_ROW(_key, _label, _values, _action, _x, _y, _hint) \
@@ -48,6 +49,8 @@
         {
             setdvar opencj_hud_ready 0;
             setdvar opencj_hud_hint "";
+            // The FPS wheel's width follows a resolution changed since connecting.
+            OPENCJ_REPORT_SCREEN(execNow)
             scriptMenuResponse "begin";
         }
         onEsc
