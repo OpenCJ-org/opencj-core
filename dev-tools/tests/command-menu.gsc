@@ -28,6 +28,7 @@ main()
     checkPermissionChanges(player);
     checkHelpPages(player);
     checkExactAliasSelection(player);
+    checkOpenAtCommand(player);
     checkTeleportInputs(player);
     checkPlayerTeleport(player);
     checkChatNotifications(player);
@@ -205,7 +206,9 @@ checkPermissionChanges(player)
 checkHelpPages(player)
 {
     longHelpText = "";
-    for (i = 0; i < 100; i++)
+    // About 930 characters: two detail pages at the 80-character line budget, and
+    // under the GSC string length limit.
+    for (i = 0; i < 130; i++)
     {
         longHelpText += "word" + i + " ";
     }
@@ -215,7 +218,7 @@ checkHelpPages(player)
     check(player.commandMenu.maxDetailPage > 1, "long help gets extra detail pages");
     player openCJ\menus\commands::handleResponse("detail_next");
     check(player.commandMenu.detailPage == 2, "detail next page");
-    check(isSubStr(player.commandMenu.lines[player.commandMenu.lines.size - 1], "word99"),
+    check(isSubStr(player.commandMenu.lines[player.commandMenu.lines.size - 1], "word129"),
           "end of long help retained");
     player openCJ\menus\commands::handleResponse("detail_prev");
     check(player.commandMenu.detailPage == 1, "detail previous page");
@@ -243,6 +246,29 @@ checkExactAliasSelection(player)
     check(player.commandMenu.displayed[0].name == "restoreposition" &&
               player.commandMenu.selectedName == "restoreposition",
           "rp search selects exact alias result first in menu");
+    player openCJ\menus\commands::handleResponse("close_commands");
+}
+
+// !help <command> opens the browser at that command, on the page that lists it.
+checkOpenAtCommand(player)
+{
+    level.commands = [];
+    for (i = 0; i < 20; i++)
+    {
+        openCJ\commands_base::registerCommand("filler" + (100 + i), "Filler.", undefined, 0, 0);
+    }
+    targetCommand = openCJ\commands_base::registerCommand("zulu", "Target help.", undefined, 0, 0);
+    openCJ\commands_base::addAlias(targetCommand, "zz");
+    // What openAt leaves for the menu's open response; the test client opens no menu.
+    player.commandMenu.openAtName = "zulu";
+    player openCJ\menus\commands::handleResponse("open_commands");
+    check(player.commandMenu.selectedName == "zulu" && player.commandMenu.page == 2,
+          "opening at a command selects it on its own page");
+    check(!isDefined(player.commandMenu.openAtName), "the open request is used once");
+    player openCJ\menus\commands::handleResponse("close_commands");
+    player openCJ\menus\commands::handleResponse("open_commands");
+    check(player.commandMenu.selectedName == "filler100" && player.commandMenu.page == 1,
+          "a later plain open starts at the first command again");
     player openCJ\menus\commands::handleResponse("close_commands");
 }
 

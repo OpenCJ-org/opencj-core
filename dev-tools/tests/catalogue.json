@@ -889,6 +889,7 @@
         "dev-tools/tests/fps-wheel.gsc",
         "dev-tools/tests/loading-screen.gsc",
         "dev-tools/tests/mapcleanup.gsc",
+        "dev-tools/tests/jump-stats.gsc",
         "dev-tools/tests/native-helpers.gsc",
         "dev-tools/tests/notifications-opacity.gsc",
         "dev-tools/tests/progress-bar.gsc",
@@ -941,13 +942,14 @@
         "python3 -B dev-tools/tests/gsc_fixture.py mp_killhouse --fixture dev-tools/tests/chat-limits.gsc --completion-marker \"CHAT LIMITS COMPLETE\"",
         "python3 -B dev-tools/tests/gsc_fixture.py mp_killhouse --fixture dev-tools/tests/admin-unlock.gsc --completion-marker \"ADMIN UNLOCK COMPLETE\"",
         "python3 -B dev-tools/tests/gsc_fixture.py mp_killhouse --fixture dev-tools/tests/fps-fast-frames.gsc --completion-marker \"FPS FAST FRAMES COMPLETE\"",
+        "python3 -B dev-tools/tests/run-demo-viewing-24.py mp_killhouse --fixture dev-tools/tests/jump-stats.gsc --completion-marker \"JUMP STATS FIXTURE COMPLETE\"",
         "python3 -B dev-tools/tests/run-demo-viewing-24.py mp_killhouse --fixture dev-tools/tests/fps-settings-prevent.gsc --completion-marker \"FPS SETTINGS PREVENT COMPLETE\""
       ]
     },
     {
       "id": "native-unit",
       "category": "integration",
-      "description": "Current demo technique, wall geometry and collision source regressions. Native player visibility and FPS stability. Engine movement-input change and callback ownership checks. Brief fast-FPS rules and FPS stability rules on synthetic command times, and the fast-FPS engine callback.",
+      "description": "Current demo technique, wall geometry and collision source regressions. Native player visibility and FPS stability. Engine movement-input change and callback ownership checks. Brief fast-FPS rules and FPS stability rules on synthetic command times, and the fast-FPS engine callback. Jump stats rules on synthetic air frames, takeoffs and bounces.",
       "requires": "g++ with C++17 and 32-bit development libraries; initialized CoD4 headers, no game assets.",
       "effects": "Temporary binaries removed on success/failure; no application services.",
       "commands": [
@@ -961,7 +963,8 @@
         "dev-tools/tests/native-player.cpp",
         "dev-tools/tests/engine-input.cpp",
         "dev-tools/tests/fps-fast-frames.cpp",
-        "dev-tools/tests/fps-stability.cpp"
+        "dev-tools/tests/fps-stability.cpp",
+        "dev-tools/tests/jump-stats.cpp"
       ]
     },
     {

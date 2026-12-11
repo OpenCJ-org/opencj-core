@@ -20,6 +20,7 @@ def main():
         "engine-input.cpp",
         "fps-fast-frames.cpp",
         "fps-stability.cpp",
+        "jump-stats.cpp",
         "platform-wall-geometry.cpp",
         "platform-collision-sources.cpp",
     ]

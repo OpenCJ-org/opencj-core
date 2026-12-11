@@ -4,6 +4,7 @@
 #include "opencj_autofps.hpp"
 #include "opencj_autostrafe.hpp"
 #include "opencj_bounce.hpp"
+#include "opencj_jumpstats.hpp"
 static CJ_StrafeState strafeByClient[MAX_CLIENTS];
 static bool correctionEnabledByClient[MAX_CLIENTS];
 static unsigned correctionCountByClient[MAX_CLIENTS];
@@ -56,6 +57,7 @@ extern "C" void opencj_initMovement(int clientNum)
     opencj_autoFpsInitClient(clientNum);
     opencj_autoStrafeInitClient(clientNum);
     opencj_bounceInitClient(clientNum);
+    opencj_jumpStatsInitClient(clientNum);
     correctionCountByClient[clientNum] = 0;
     removedSpeedByClient[clientNum] = 0;
     limitedJumpCountByClient[clientNum] = 0;
@@ -123,9 +125,8 @@ static void opencj_recordHalfbeatCorrection(int clientNum, float removedSpeed)
 // bounce resolution. The engine owns these pointers for the duration of the call.
 // The reference uses the same engine function, player state, wish speed, view
 // basis, frame duration and inertia settings; only W/S is added to A/D.
-extern "C" void __attribute__((force_align_arg_pointer))
-opencj_airAccelerate(pmove_t *movementContext, pml_t *movementFrame, const float *wishDirection,
-                     float wishSpeed)
+static void accelerateAirFrame(pmove_t *movementContext, pml_t *movementFrame,
+                               const float *wishDirection, float wishSpeed)
 {
     playerState_t *playerState = movementContext->ps;
     const int clientNum = playerState->clientNum;
@@ -184,6 +185,17 @@ opencj_airAccelerate(pmove_t *movementContext, pml_t *movementFrame, const float
     if (removedSpeed > 0) {
         opencj_recordHalfbeatCorrection(clientNum, removedSpeed);
     }
+}
+
+// PM_AirMove's acceleration site. Jump stats read the speed before and after;
+// they never change the acceleration.
+extern "C" void __attribute__((force_align_arg_pointer))
+opencj_airAccelerate(pmove_t *movementContext, pml_t *movementFrame, const float *wishDirection,
+                     float wishSpeed)
+{
+    opencj_jumpStatsBeforeAirAccelerate(movementContext, movementFrame, wishSpeed);
+    accelerateAirFrame(movementContext, movementFrame, wishDirection, wishSpeed);
+    opencj_jumpStatsAfterAirAccelerate(movementContext);
 }
 
 extern "C" void opencj_setHalfbeatCorrection(int clientNum, bool enabled)

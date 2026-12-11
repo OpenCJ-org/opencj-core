@@ -84,6 +84,13 @@ static const float ROUNDING_MARGIN_RADIANS = float(0.25 * M_PI / 180.0);
 // crosses at most 20 half-unit boundaries, each giving two wish angles.
 static const int MAX_ROUNDING_BOUNDARIES = 96;
 
+// Every range one side of a frame can produce: the shortened-step samples plus
+// one per gap between the full-step edge, the boundaries and the half turn.
+static const int MAX_OFFSET_RANGES = SHORTENED_STEP_SAMPLES + MAX_ROUNDING_BOUNDARIES + 2;
+
+// Directions tried for the best result when the player is nearly standing still.
+static const int STANDSTILL_DIRECTIONS = 64;
+
 // W+A and W+D point 45 degrees to the side of the view.
 static const float WISH_OFFSET_FROM_VIEW_DEGREES = 45.0f;
 
@@ -480,43 +487,25 @@ extern "C" bool opencj_autoStrafeClientViewOffset(playerState_t *playerState,
     return true;
 }
 
-extern "C" bool opencj_autoStrafeChooseWishDirection(playerState_t *playerState,
-                                                     const pml_t *movementFrame, float wishSpeed,
-                                                     int side, const float *viewWishDirection,
-                                                     float *wishDirection,
-                                                     float *steeringDirection)
+// Scores every distinct rounded result of one air frame on the given side of
+// the velocity: samples where the speed limit shortens the step (the first
+// adds nothing), then one direction per range between rounding boundaries.
+// Fills ranges (room for MAX_OFFSET_RANGES) and returns their count;
+// fullStepOffsetOut receives the offset from which the whole step applies.
+static int collectOffsetRanges(playerState_t *playerState, const pml_t *movementFrame,
+                               float wishSpeed, int side, float velocityYaw,
+                               float horizontalSpeed, float stepLength, OffsetRange *ranges,
+                               float *fullStepOffsetOut)
 {
-    if (!playerState || !movementFrame || !wishDirection)
-    {
-        return false;
-    }
-    if (side != AUTOSTRAFE_LEFT && side != AUTOSTRAFE_RIGHT)
-    {
-        return false;
-    }
-    float velocityX = playerState->velocity[0];
-    float velocityY = playerState->velocity[1];
-    float horizontalSpeed = hypotf(velocityX, velocityY);
-    bool validInput = isfinite(horizontalSpeed) && isfinite(wishSpeed) && wishSpeed > 0;
-    if (!validInput || horizontalSpeed < MIN_STEERING_SPEED)
-    {
-        return false;
-    }
-
-    float velocityYaw = atan2f(velocityY, velocityX);
-    float stepLength = measureFullStep(playerState, movementFrame, wishSpeed, velocityYaw);
-    if (!(stepLength > 0))
-    {
-        return false;
-    }
-
+    const float velocityX = playerState->velocity[0];
+    const float velocityY = playerState->velocity[1];
     // Offsets from the velocity towards the held side: below noGainOffset the
     // engine adds nothing; from fullStepOffset on it adds the whole step.
     float noGainRatio = fminf(1.0f, wishSpeed / horizontalSpeed);
     float noGainOffset = acosf(noGainRatio);
     float fullStepOffset = fullStepOffsetFor(horizontalSpeed, wishSpeed, stepLength);
+    *fullStepOffsetOut = fullStepOffset;
 
-    OffsetRange ranges[SHORTENED_STEP_SAMPLES + MAX_ROUNDING_BOUNDARIES + 2];
     int rangeCount = 0;
     // Sample 0 adds nothing, so no command loses speed when every step would
     // round to a loss.
@@ -563,6 +552,95 @@ extern "C" bool opencj_autoStrafeChooseWishDirection(playerState_t *playerState,
         range.roundedSpeed = roundedSpeedForWishYaw(playerState, movementFrame, wishSpeed,
                                                     velocityYaw + side * middleOffset);
     }
+    return rangeCount;
+}
+
+extern "C" float opencj_autoStrafeBestRoundedSpeed(playerState_t *playerState,
+                                                   const pml_t *movementFrame, float wishSpeed)
+{
+    if (!playerState || !movementFrame)
+    {
+        return 0;
+    }
+    // Adding nothing leaves the velocity to the end-of-command rounding alone.
+    float unchanged[3] = {playerState->velocity[0], playerState->velocity[1],
+                          playerState->velocity[2]};
+    Sys_SnapVector(unchanged);
+    float bestSpeed = hypotf(unchanged[0], unchanged[1]);
+    float horizontalSpeed = hypotf(playerState->velocity[0], playerState->velocity[1]);
+    bool validInput = isfinite(horizontalSpeed) && isfinite(wishSpeed) && wishSpeed > 0;
+    if (!validInput)
+    {
+        return bestSpeed;
+    }
+    if (horizontalSpeed < MIN_STEERING_SPEED)
+    {
+        // Nearly standing still there is no velocity direction to search
+        // around; evenly spaced directions find the best rounding.
+        for (int direction = 0; direction < STANDSTILL_DIRECTIONS; ++direction)
+        {
+            float yaw = float(2 * M_PI) * float(direction) / STANDSTILL_DIRECTIONS;
+            bestSpeed = fmaxf(bestSpeed,
+                              roundedSpeedForWishYaw(playerState, movementFrame, wishSpeed, yaw));
+        }
+        return bestSpeed;
+    }
+    float velocityYaw = atan2f(playerState->velocity[1], playerState->velocity[0]);
+    float stepLength = measureFullStep(playerState, movementFrame, wishSpeed, velocityYaw);
+    if (!(stepLength > 0))
+    {
+        return bestSpeed;
+    }
+    const int sides[] = {AUTOSTRAFE_LEFT, AUTOSTRAFE_RIGHT};
+    for (int side : sides)
+    {
+        OffsetRange ranges[MAX_OFFSET_RANGES];
+        float fullStepOffset = 0;
+        int rangeCount = collectOffsetRanges(playerState, movementFrame, wishSpeed, side,
+                                             velocityYaw, horizontalSpeed, stepLength, ranges,
+                                             &fullStepOffset);
+        for (int index = 0; index < rangeCount; ++index)
+        {
+            bestSpeed = fmaxf(bestSpeed, ranges[index].roundedSpeed);
+        }
+    }
+    return bestSpeed;
+}
+
+extern "C" bool opencj_autoStrafeChooseWishDirection(playerState_t *playerState,
+                                                     const pml_t *movementFrame, float wishSpeed,
+                                                     int side, const float *viewWishDirection,
+                                                     float *wishDirection,
+                                                     float *steeringDirection)
+{
+    if (!playerState || !movementFrame || !wishDirection)
+    {
+        return false;
+    }
+    if (side != AUTOSTRAFE_LEFT && side != AUTOSTRAFE_RIGHT)
+    {
+        return false;
+    }
+    float velocityX = playerState->velocity[0];
+    float velocityY = playerState->velocity[1];
+    float horizontalSpeed = hypotf(velocityX, velocityY);
+    bool validInput = isfinite(horizontalSpeed) && isfinite(wishSpeed) && wishSpeed > 0;
+    if (!validInput || horizontalSpeed < MIN_STEERING_SPEED)
+    {
+        return false;
+    }
+
+    float velocityYaw = atan2f(velocityY, velocityX);
+    float stepLength = measureFullStep(playerState, movementFrame, wishSpeed, velocityYaw);
+    if (!(stepLength > 0))
+    {
+        return false;
+    }
+
+    OffsetRange ranges[MAX_OFFSET_RANGES];
+    float fullStepOffset = 0;
+    int rangeCount = collectOffsetRanges(playerState, movementFrame, wishSpeed, side, velocityYaw,
+                                         horizontalSpeed, stepLength, ranges, &fullStepOffset);
 
     float bestSpeed = ranges[0].roundedSpeed;
     for (int index = 1; index < rangeCount; ++index)

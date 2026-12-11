@@ -47,12 +47,13 @@
         visible when (dvarString(CMD_DVAR("row"#num)) != "" && dvarInt(CMD_DVAR("selected")) == num) \
     }
 
+// The 5-unit text offset matches the command title above the lines.
 #define DETAIL_LINE(num) \
     itemDef \
     { \
         FIXED_RECT_TEXT_BASE(UI_FONT_NORMAL, \
             ITEM_TEXTSTYLE_NORMAL, .24, ITEM_ALIGN_LEFT, \
-            0, 12, NO_COLOR, CMD_TEXT, 248, (182 + num * 16), 360, 16) \
+            5, 12, NO_COLOR, CMD_TEXT, 248, (182 + num * 16), 360, 16) \
         dvar CMD_DVAR("line"#num) \
         visible 1 \
     }

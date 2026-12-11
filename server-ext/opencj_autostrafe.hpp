@@ -128,6 +128,13 @@ extern "C"
                                               const float *viewWishDirection,
                                               float *wishDirection, float *steeringDirection);
 
+    // The highest horizontal speed one air frame can reach from the current
+    // velocity, rounding included, over every wish direction on either side and
+    // adding nothing. Scored like opencj_autoStrafeChooseWishDirection, with the
+    // velocity restored. Jump stats compare each frame's result with it.
+    float opencj_autoStrafeBestRoundedSpeed(playerState_t *playerState, const pml_t *movementFrame,
+                                            float wishSpeed);
+
     // The client-turned view's wish offset from the velocity towards the held
     // side, in radians: the textbook angle acos((wishspeed - step) / speed),
     // the direction that adds the whole step with the least loss of angle,
