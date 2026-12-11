@@ -115,6 +115,18 @@
       "mode": "unit"
     },
     {
+      "id": "dev-client-assets-unit",
+      "category": "portable",
+      "description": "Development client installs: content-named client IWDs, older IWDs removed or reported while the game holds them, mod.ff replaced with the previous kept, unchanged folders on missing outputs or a locked mod.ff.",
+      "requires": "Python 3 standard library; no Docker, game or network.",
+      "effects": "Temporary folders and synthetic files; mocked locks and sockets.",
+      "files": [
+        "dev-tools/tests/test_dev_client_assets.py"
+      ],
+      "commands": [],
+      "mode": "unit"
+    },
+    {
       "id": "geoip-unit",
       "category": "portable",
       "description": "GeoIP input parsing, overlaps, gzip integrity, country mapping and private credential handling.",

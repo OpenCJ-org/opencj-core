@@ -9,7 +9,10 @@ service, scheduled task or automatic restart policy; you control it with
 
 Development advertises `mods/opencj_dev` to game clients. Install the development
 `mod.ff` and IWD files in that client folder so public servers using
-`mods/opencj` can retain their own release. The development launcher keeps
+`mods/opencj` can retain their own release. Use
+`dev-tools/scripts/dev_client_assets.py` for this (see the
+[client deployment procedure](../operations/client-assets.md)); the development
+server advertises its OpenCJ IWD under a per-build name that the script matches. The development launcher keeps
 administrative files and script release pins under `runtime/mods/opencj` and
 creates `runtime/mods/opencj_dev` as a relative link to it. This preserves existing
 configuration, saves, checkpoint drafts and local deployment tools.
