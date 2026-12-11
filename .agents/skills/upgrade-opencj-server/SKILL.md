@@ -78,8 +78,11 @@ build from the target commit anyway and let the comparison decide.
 The server upgrade and the Windows build do not depend on each other. Start
 both, in the background, and review whichever finishes first.
 
-- **Upgrade:** on the server machine, in the release checkout, fetch and check
-  out the target commit, then run `sudo bash opencj.sh upgrade < /dev/null`
+- **Upgrade:** on the server machine, in the release checkout, fetch. When the
+  target is the published `main`, check out the branch `main` and fast-forward
+  it (`git merge --ff-only origin/main`), then confirm the commit; detach only
+  for an older target, because a detached checkout stops the operator from
+  pulling there. Then run `sudo bash opencj.sh upgrade < /dev/null`
   (or `upgrade NAME`) with its output saved to a log. Read the whole output.
   On failure, fix the problem and rerun the same command; it resumes. Never
   start an old release by hand against a database the upgrade left fenced.
@@ -114,7 +117,9 @@ both, in the background, and review whichever finishes first.
    - All compiled-menus checks must pass.
    - When the IWD entries have the same contents, keep the live IWD and install
      only `mod.ff` (pass the live IWD as `--iwd`), so players do not download
-     47 MB for nothing.
+     47 MB for nothing. The shared mod folder is readable only by root: copy
+     the live IWD from it into the staging folder with `sudo cp` and give the
+     copy to your own account.
 2. **Install.** Upload both files to a private staging folder on the server
    machine and run `sudo opencj client-mod install --mod-ff ... --iwd ...`. It
    asks before disconnecting players, so on rented servers apply the notes'
