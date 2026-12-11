@@ -305,14 +305,25 @@ nameBefore(firstName, secondName)
     return firstName.size < secondName.size;
 }
 
+// !help opens the command browser; !help <command> opens it with that command
+// selected, because a chat line cuts long help off. Unknown commands and ones the
+// player may not use are answered in chat as before.
 _showHelp(commandArguments)
 {
-    if (isDefined(commandArguments) && commandArguments.size > 0)
-    {
-        self sendLocalChatMessage(helpText(commandArguments[0], self.permissions));
-    }
-    else
+    if (!isDefined(commandArguments) || commandArguments.size == 0)
     {
         self openMenu("opencj_commands");
+        return;
     }
+    command = level.commands[toLower(commandArguments[0])];
+    if (isDefined(command) && isDefined(command.cmd))
+    {
+        command = command.cmd;
+    }
+    if (!isDefined(command) || !isCommandAllowed(command, self.permissions))
+    {
+        self sendLocalChatMessage(helpText(commandArguments[0], self.permissions));
+        return;
+    }
+    self openCJ\menus\commands::openAt(command.name);
 }

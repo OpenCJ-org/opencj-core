@@ -32,6 +32,7 @@ onInit()
     addRow("notify_strength", "1 2 3");
     addRow("checkpointicons", "0 1 2");
     addRow("showdemos", "0 1");
+    addRow("jumpstats", "0 1");
 }
 
 addRow(settingName, choiceValues)

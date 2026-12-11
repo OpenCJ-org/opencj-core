@@ -11,10 +11,11 @@ aliases, description and existing usage text. The left arrows page through
 commands; the right arrows page through long details. The red X or Escape
 closes the menu. List and detail panels have separate, lighter backgrounds.
 
-`!help <command>` stays a quick chat response. Aliases resolve to the primary
-command, with the requested alias and primary name both shown. Lookup is
-case-insensitive. Both help paths respect the same required permission used to
-execute commands (see [permissions](../permissions.md)).
+`!help <command>` opens the browser with that command selected, on the page that
+lists it, because a chat line cuts long help off. Aliases resolve to the primary
+command. Lookup is case-insensitive. An unknown command, or one the player may not
+use, is answered in chat instead. Both help paths respect the same required
+permission used to execute commands (see [permissions](../permissions.md)).
 
 ## Adding commands
 
@@ -30,7 +31,8 @@ existing `help` argument.
 when opened and on search/navigation. Newly registered commands and aliases
 appear on the next refresh, subject to the viewer's current permissions.
 Aliases share their primary entry. Missing descriptions get a placeholder;
-long help is wrapped and paginated without truncation. Changing permissions through
+long help is wrapped at 80 characters (measured to fit the 360-unit detail line
+at every resolution) and paginated without truncation. Changing permissions through
 `openCJ\permissions::setPermissions` refreshes an open command menu; responses also
 recheck permissions.
 

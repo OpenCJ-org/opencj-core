@@ -5,7 +5,10 @@ onInit()
     precacheMenu("opencj_commands");
     level.commandMenuRows = 12; // Must match opencj_commands.menu.
     level.commandDetailRows = 11;
-    level.commandHelpLineCharacters = 56; // Character budget for the existing detail panel.
+    // Character budget per detail line. Measured with the menu fonts: wrapping every
+    // registered help text at 80 characters gives lines of at most 313 units at text
+    // scale 0.24, inside the 355 units after the 5-unit text offset with a 10% margin at every resolution.
+    level.commandHelpLineCharacters = 80;
 }
 
 onPlayerConnected()
@@ -53,7 +56,13 @@ handleResponse(response)
     {
         self.currentMenu = "opencj_commands";
         self.searchText = "";
+        openAtName = self.commandMenu.openAtName;
+        self.commandMenu.openAtName = undefined;
         self refresh(true);
+        if (isDefined(openAtName))
+        {
+            self selectCommand(openAtName);
+        }
         return;
     }
     if (self.currentMenu != "opencj_commands")
@@ -116,6 +125,32 @@ handleResponse(response)
     }
     // Re-read the registry and current permissions even for old menu responses.
     self refresh(false);
+}
+
+// Open the browser with commandName (a primary command name) selected, on the page
+// that lists it. The menu's open response does the selection, after its reset.
+openAt(commandName)
+{
+    self.commandMenu.openAtName = commandName;
+    self openMenu("opencj_commands");
+}
+
+// Show commandName's page and details when the viewer may see it; otherwise keep
+// the browser as it is.
+selectCommand(commandName)
+{
+    entries = openCJ\commands_base::availableCommands(self.permissions, "");
+    for (i = 0; i < entries.size; i++)
+    {
+        if (entries[i].name == commandName)
+        {
+            self.commandMenu.page = int(i / level.commandMenuRows) + 1;
+            self.commandMenu.selectedName = commandName;
+            self.commandMenu.detailPage = 1;
+            self refresh(false);
+            return;
+        }
+    }
 }
 
 // Re-read permissions and registration before publishing either side of the browser.

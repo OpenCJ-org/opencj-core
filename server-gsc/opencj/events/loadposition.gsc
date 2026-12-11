@@ -35,6 +35,9 @@ main(backwardsCount)
         self openCJ\playTime::addTimeUntil(getTime() + (int(self getJumpSlowdownTimer() / 50) * 50)); //todo: make this flag-specific since disabling jump_slowdown should not give this delay, might already work baked-in to the function though
     }
 
+    // Before anything moves the player, so the jump shows as it was.
+    self openCJ\jumpStats::onLoadPosition();
+
     // Old school waits until the load has also moved the player's checkpoint
     self openCJ\oldSchool::beginLoad();
 

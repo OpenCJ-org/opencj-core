@@ -1,4 +1,5 @@
 #include "opencj_bounce.hpp"
+#include "opencj_jumpstats.hpp"
 #ifdef COD4
 // Tutorial bounce assists. See cj-movement-mechanics (references/surfaces.md)
 // for how a stock bounce works: during a jump, PM_StepSlideMove steps the hull
@@ -171,6 +172,7 @@ extern "C" void opencj_bounceResetClient(int clientNum)
 extern "C" void __attribute__((force_align_arg_pointer))
 OpenCJ_StepSlideMoveStart(pmove_t *movementContext)
 {
+    opencj_jumpStatsStepSlideMoveStart(movementContext);
     BounceAssistClient *state = assistedClient(movementContext->ps);
     if (!state)
     {
@@ -196,6 +198,13 @@ OpenCJ_StepProjectVelocity(const float *velocityIn, const float *planeNormal, fl
 {
     float velocityBefore[3] = {velocityIn[0], velocityIn[1], velocityIn[2]};
     PM_ProjectVelocity(velocityIn, planeNormal, velocityOut);
+    bool changedByProjection = velocityOut[0] != velocityBefore[0] ||
+                               velocityOut[1] != velocityBefore[1] ||
+                               velocityOut[2] != velocityBefore[2];
+    if (changedByProjection)
+    {
+        opencj_jumpStatsBounceRedirect(movementContext, velocityBefore, planeNormal);
+    }
 
     BounceAssistClient *state = assistedClient(movementContext->ps);
     if (!state || !isJumping(movementContext->ps) || !isBounceFace(planeNormal))
@@ -216,6 +225,7 @@ OpenCJ_StepProjectVelocity(const float *velocityIn, const float *planeNormal, fl
 extern "C" void __attribute__((force_align_arg_pointer))
 OpenCJ_SteppedJumpKept(pmove_t *movementContext)
 {
+    opencj_jumpStatsSteppedJumpKept(movementContext);
     BounceAssistClient *state = assistedClient(movementContext->ps);
     if (!state)
     {

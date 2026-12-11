@@ -73,6 +73,11 @@ The scoreboard's FPS stability (share of the last ten seconds in frames at most
 is display only; see
 [FPS modes](../../../../docs/reference/gameplay/fps-modes.md#fps-stability-on-the-scoreboard).
 
+Jump stats (`!jumpstats`) compare each air frame's gain with the best rounded
+result the frame allowed (`opencj_autoStrafeBestRoundedSpeed`) and a bounce's
+upward speed with the engine's cap; display only, see
+[jump stats](../../../../docs/reference/gameplay/jump-stats.md).
+
 ## Tutorial autostrafe
 
 `server-ext/opencj_autostrafe.cpp`, called from the `PM_AirMove` acceleration
