@@ -250,6 +250,31 @@ compared with the same fall without input, both faces:
   on the first ground frame while still crouched is refused (no bunny hop).
   Releasing crouch two frames before the landing hops normally.
 
+### Steep faces without a bounce: uncapped clipping (measured)
+
+When no bounce can fire, a steep face still turns speed into height through
+ordinary wall clipping (`PM_ClipVelocity`), which keeps no total speed but
+has no height cap. No bounce fires after a bounce (the jump flag is
+cleared), when the contact is above the jump line (identical results in all
+576 paired trials), or on faces steeper than about 72.5 degrees (normal z
+under 0.3, rejected by the step-down) even straight from a jump.
+
+Extra height over the same flight without the face, rising 250 u/s at
+contact (just after a jump), 8 ms frames, 17 faces on five maps:
+
+| Face | 300 u/s into it | 450 | 600 |
+| --- | --- | --- | --- |
+| 69 deg (after a bounce or above the line) | +24 | +45 | +70 |
+| 72 deg (after a bounce or above the line) | +20 | +37 | +56 |
+| 75 deg (always) | +18 | +32 | +48 |
+| 80 deg (always) | +13 | +22 | +32 |
+| 85 deg (always) | +7 | +11 | +15 |
+
+- 3 ms frames give about 10% more; rising 150 gives about two thirds;
+  contact while level or falling gives nothing.
+- It costs nearly all horizontal speed: the player peaks almost still,
+  against or over the face. Every contact phase tested worked.
+
 ### RPG on a bounce
 
 The RPG push is added after the movement of the command that fires, so in
