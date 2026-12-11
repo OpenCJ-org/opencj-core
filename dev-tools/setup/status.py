@@ -15,6 +15,8 @@ import ssl
 import subprocess
 import time
 
+from assets import sha256_file
+import client_mod
 import dns_guide
 import install
 import maintenance
@@ -280,6 +282,51 @@ def show_services(installations, report):
         print(f'  {name:13} {text}')
 
 
+def offered_mod_state(container, mod_bytes):
+    """('current' | 'older' | 'unknown', text) for the mod.ff a running server offers players."""
+    try:
+        offered_bytes = client_mod.advertised_mod_bytes(container)
+    except (RuntimeError, OSError, TimeoutError) as error:
+        return 'unknown', 'mod.ff offered to players is unknown (' + str(error) + ')'
+    if offered_bytes == mod_bytes:
+        return 'current', 'offers this mod.ff'
+    return 'older', 'offers an older mod.ff (' + str(offered_bytes) + ' bytes)'
+
+
+def show_client_mod(installations, report):
+    """The shared client mod files, and whether each running server offers the current mod.ff.
+
+    A server keeps offering the mod.ff size it read at its start, so after a new
+    client build is installed, every server that was not restarted still sends
+    players a download that no longer matches the file on disk.
+    """
+    print('\nClient mod')
+    if not installations:
+        return
+    mod_dir = Path(installations[0][2]['mod_dir'])
+    fastfile = mod_dir / client_mod.FASTFILE_NAME
+    for name in (client_mod.FASTFILE_NAME, client_mod.IWD_NAME):
+        path = mod_dir / name
+        if not path.exists():
+            report.check(False, 'the client mod folder has no ' + name + ': install one with sudo opencj client-mod install')
+            print(f'  {name:13} missing')
+            continue
+        print(f'  {name:13} {path.stat().st_size} bytes, sha256 {sha256_file(path)[:12]}')
+    if not fastfile.exists():
+        return
+    mod_bytes = fastfile.stat().st_size
+    for name, instance, settings in installations:
+        container = install.compose(instance, settings, 'ps', '--status', 'running', '--quiet', 'server')
+        if not container:
+            continue
+        state, text = offered_mod_state(container, mod_bytes)
+        if state == 'older':
+            report.check(False, name + ' ' + text + ': restart it with sudo opencj restart ' + name)
+        elif state == 'unknown':
+            report.check(False, name + ': ' + text)
+        print(f'  {name:13} {text}')
+
+
 def show_website(installations, report, now):
     for name, instance, settings in installations:
         website = settings.get('website')
@@ -390,6 +437,7 @@ def show_status(host):
     now = time.time()
     installations = show_servers(host, plan, report)
     show_services(installations, report)
+    show_client_mod(installations, report)
     show_website(installations, report, now)
     show_backups(installations, report, now)
     show_jobs(installations, report, now)

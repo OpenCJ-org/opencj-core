@@ -17,12 +17,15 @@ usage() {
         '  sudo opencj status                          Everything on this machine, then what needs attention' \
         '  sudo opencj start NAME | stop NAME          Switch a server on or off without alerts. Test servers:' \
         '                                              database too. Main servers: game only, until start/reboot' \
+        '  sudo opencj restart NAME                    Fully restart a running server and load the map it had' \
         '  sudo opencj configure NAME                  Name, address, port, access, passwords, on demand, map,' \
         '                                              downloads, Discord, backups, pruning, website domains' \
         '  sudo opencj alerts                          Discord channel for alerts (sends a test message)' \
         '  sudo opencj dns                             DNS records to create, and whether they point here' \
         '  sudo opencj add-server                      Add another server to this machine' \
         '  sudo opencj maps add SOURCE | maps list     Add or update a custom map' \
+        '  sudo opencj client-mod install --mod-ff FILE --iwd FILE' \
+        '                                              Install a client mod build; restarts running servers' \
         '  sudo opencj restore NAME BACKUP.sql.gz      Replace a server'"'"'s data with a backup' \
         '  sudo opencj recovery NAME --guide           Show vault items and download the last recovery export' \
         '  sudo opencj recovery NAME                   Encrypted credentials, configuration, drafts and SQL export' \
@@ -51,7 +54,7 @@ case "$command" in
         usage
         exit 0
         ;;
-    install|add-server|start|stop|status|configure|alerts|dns|maps|restore|refresh|upgrade|backup-receiver|monitor|export|resume-source|recovery)
+    install|add-server|start|stop|restart|status|configure|alerts|dns|maps|client-mod|restore|refresh|upgrade|backup-receiver|monitor|export|resume-source|recovery)
         ;;
     *)
         echo "Unknown command: $command" >&2
@@ -136,6 +139,9 @@ case "$command" in
         ;;
     maps)
         exec python3 -B "$setup/maps.py" "$@"
+        ;;
+    client-mod)
+        exec python3 -B "$setup/client_mod.py" "$@"
         ;;
     *)
         exec python3 -B "$setup/manage.py" "$@"

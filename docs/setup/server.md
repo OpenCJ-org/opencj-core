@@ -990,6 +990,7 @@ than 4 weeks.
 sudo opencj add-server         # add another server to this machine
 sudo opencj configure map-test # name, public/private, slots, port, on demand, map, downloads, Discord
 sudo opencj start map-test     # switch an on-demand server on; stop switches it off
+sudo opencj restart main       # fully restart a running server and load the map it had
 sudo bash opencj.sh upgrade            # from the new release's checkout (or a newer commit): this machine's servers
 sudo bash opencj.sh upgrade acceptance # the same, but only acceptance's database group
 sudo opencj refresh acceptance # replace acceptance's data with a fresh copy of main
@@ -1027,9 +1028,14 @@ stay stopped; running servers return to their captured maps where available.
 
 `upgrade` does not build or replace the compiled client files (`mod.ff` and the
 OpenCJ IWD) in the shared asset folder. When a release changes `client-mod/`,
-build them from the same commit, install them and fully restart the game servers
-as described in [Deploy client assets](../operations/client-assets.md); otherwise
-players keep the previous menus and images.
+build them from the same commit as described in
+[Deploy client assets](../operations/client-assets.md) and install them with
+`sudo opencj client-mod install --mod-ff FILE --iwd FILE`; otherwise players keep
+the previous menus and images. That command keeps the previous pair in a
+`mod-before-<time>` folder beside the asset folder and fully restarts each running
+server, because a server offers players the `mod.ff` size it read when it
+started. It asks before disconnecting players; a server it could not restart is
+named, and `sudo opencj status` keeps warning until it is restarted.
 
 A failed database operation remains stopped and fenced, including across reboots;
 fix the reported problem and rerun the same command. The watchdog, scheduled backup

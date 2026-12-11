@@ -148,6 +148,43 @@ def stop_instance(host, name, *, assume_yes):
           ' sent for it. It starts again with: sudo opencj start ' + name + ', or by itself after the next reboot.')
 
 
+def confirm_disconnect(players):
+    """Ask before disconnecting players; without a terminal to answer, nothing is changed."""
+    try:
+        return ask_yes_no(str(len(players)) + ' player(s) are connected and will be disconnected ('
+                          + ', '.join(players) + '). Restart anyway?', False)
+    except EOFError:
+        return False
+
+
+def restart_instance(host, name, *, assume_yes):
+    """Fully restart a running game server and load the map it had.
+
+    A server offers players the mod.ff size it read when its process started; a map
+    change keeps that old size. After the shared client mod changes, only this
+    restart (or a stop and start) makes the server offer the new file.
+    """
+    instance = host / name
+    settings = install.load_installation(instance)
+    service_control.require_available(instance)
+    with operation_lock(instance / '.setup.lock'):
+        install.silence_legacy_private_bridge(instance, settings)
+        if not install.server_is_running(instance, settings):
+            raise RuntimeError(name + ' is not running; start it with: sudo opencj start ' + name)
+        active = service_control.active_game(instance, settings)
+        if active['players'] and not assume_yes and not confirm_disconnect(active['players']):
+            raise SystemExit('Nothing was changed: ' + str(len(active['players'])) + ' player(s) connected ('
+                             + ', '.join(active['players']) + ').')
+        # Recorded first, so the watchdog never sees an unexplained stop.
+        save_json(instance / install.HOLD_RECORD, {'boot_id': install.current_boot(), 'stopped': timestamp()})
+        with ui.activity(restart_label(name, active['map'])):
+            stop_held(instance, settings)
+            start_services(instance, settings, active_map=active['map'])
+            install.check_ready(instance, settings)
+        (instance / install.HOLD_RECORD).unlink(missing_ok=True)
+    print(name + ' was restarted and runs ' + (active['map'] or 'its start map') + '.')
+
+
 def on_demand_allowed(plan, settings):
     """Whether this server may be switched off; prints why not (the website or another server needs it)."""
     others = [item for item in plan['instances'] if item['name'] != settings['name']]
@@ -876,6 +913,9 @@ def main():
     stop = commands.add_parser('stop', help='Switch an on-demand server off, its database included')
     stop.add_argument('name')
     stop.add_argument('--yes', action='store_true', help='Stop even when players are connected')
+    restart = commands.add_parser('restart', help='Fully restart a running server and load the map it had')
+    restart.add_argument('name')
+    restart.add_argument('--yes', action='store_true', help='Restart even when players are connected')
     commands.add_parser('status', help='Check everything on this machine, then list what needs attention')
     commands.add_parser('alerts', help='Set or change the Discord webhook for alerts and send a test alert')
     commands.add_parser('dns', help='DNS records to create for the website and servers, and whether they point here')
@@ -899,7 +939,7 @@ def main():
     host = args.host_dir.expanduser().resolve()
     # Membership and port allocation must not change while maintenance/configuration
     # coordinates several instances. Per-instance locks also exclude scheduled jobs.
-    mutations = ('configure', 'start', 'stop', 'upgrade', 'restore', 'refresh')
+    mutations = ('configure', 'start', 'stop', 'restart', 'upgrade', 'restore', 'refresh')
     lock = operation_lock(host / '.host-setup.lock') if args.command in mutations else nullcontext()
     with lock:
         if args.command == 'configure':
@@ -908,6 +948,8 @@ def main():
             start_instance(host, args.name)
         elif args.command == 'stop':
             stop_instance(host, args.name, assume_yes=args.yes)
+        elif args.command == 'restart':
+            restart_instance(host, args.name, assume_yes=args.yes)
         elif args.command == 'status':
             import status
             status.show_status(host)

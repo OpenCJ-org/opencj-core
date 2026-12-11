@@ -281,6 +281,10 @@ purpose and send no alerts. The outside check on the external backup server cann
 know this, so it reports the game server DOWN after about 6 minutes (and RECOVERED
 after you start it).
 
+**Restarting a running server:** `sudo opencj restart main-eu` stops and starts
+its game server and loads the map it had. It names connected players and asks
+first; without a terminal to answer, it changes nothing unless you add `--yes`.
+
 ## Look at a server
 
 ```sh
@@ -308,7 +312,10 @@ release by itself. Otherwise the command stops and names the backup to restore.
 Rerun the same command after fixing a problem; it continues where it stopped.
 The upgrade does not rebuild the compiled client files (`mod.ff` and the OpenCJ
 IWD). When the release changes `client-mod/`, also
-[deploy the matching client assets](client-assets.md) and restart the servers.
+[build the matching client assets](client-assets.md) and install them with
+`sudo opencj client-mod install --mod-ff FILE --iwd FILE`, which restarts the
+running servers. `sudo opencj status` lists the installed files and warns about a
+server that still offers players an older `mod.ff`.
 Upgrade the machine that owns a shared database before machines that use it.
 To try a release on one server first (for example acceptance), see
 [Try a release on one server first](../setup/server.md#try-a-release-on-one-server-first).
