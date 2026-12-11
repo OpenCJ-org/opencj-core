@@ -219,9 +219,15 @@ the checkpoint it starts from. The panel says so: "Allow ele to here".
 During a scored run the statistics HUD (bottom left) shows the allowances of the
 section the player is in under Route and Progress, for example
 `Allowed: ele, OS, 2x rpg`, and hides the line when there are none. At a route
-split the line stays hidden, because no branch's allowance applies yet. Instead,
-passing the checkpoint before the split prints once, in the middle of the screen,
-which branch's next checkpoint allows what.
+split it names each allowing branch, for example `Allowed (hard): ele`, and passing
+the checkpoint before the split (or starting a run at one) prints once, in the middle
+of the screen, which branch's next checkpoint allows what.
+
+At a route split an exception that one branch allows may be used, but it stays
+pending until the next checkpoint: reaching that branch keeps the run clean, while
+reaching another branch (or skipping past the split) gives the usual consequence,
+an ele run, an old school run, or cheating for a double RPG. Saves carry pending uses
+in save flags 2048 (ele), 4096 (old school) and 8192 (double RPG).
 
 For branches that share landings, use [split/merge editing](shared-sections.md)
 instead of confirming overlapping copies. The restrictions below concern small

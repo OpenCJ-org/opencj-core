@@ -55,6 +55,8 @@ main(backwardsCount)
 
     // Set elevator
     self openCJ\elevate::setUsedEle(openCJ\savePosition::getFlagUsedEle(save));
+    // Exceptions used at a route split and not yet decided
+    self openCJ\splitExceptions::onLoadPosition(save);
     // Set allow halfbeat. Don't want to put it back to non-halfbeat if player didn't save but still allows halfbeat
     self openCJ\halfBeat::setAllowHalfBeat(openCJ\savePosition::getFlagAllowHalfBeat(save) || self openCJ\settings::getSetting("allowhalfbeat"));
 

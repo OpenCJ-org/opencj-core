@@ -339,7 +339,7 @@
     {
       "id": "checkpoint-allowances",
       "category": "integration",
-      "description": "Checkpoint allowances on the run HUD: the Allowed line names the next section's ele, old school and double RPG exceptions in order, ignores the passed checkpoint's own allowance, keeps an alternative area's allowance, shows nothing at a route split, the route end or in paused, finished and demo play, follows section changes through the statistics poll, and the route split notice names a branch only by a route no other branch leads to.",
+      "description": "Checkpoint allowances: the run HUD's Allowed line for the next section (ele, old school, double RPG in order), ignoring the passed checkpoint's own allowance, keeping an alternative area's, naming allowing branches at a route split, hidden at the route end and in paused, finished and demo play, updated by the statistics poll; split labels by unique route name; pending uses at a split settled at the next checkpoint (allowing branch or its alternative area clean; other branch, unrelated checkpoint: ele run, old school run, cheating), save bits 2048/4096/8192 and loads, and the real elevator and !oldschool entry points at a split.",
       "requires": "Built engine; initialized Compose development checkout with licensed game/mod assets.",
       "effects": "One isolated server container and synthetic client; gameplay database callbacks disabled.",
       "files": [

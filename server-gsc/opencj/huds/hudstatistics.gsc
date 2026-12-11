@@ -186,7 +186,7 @@ _getStatisticsString()
     allowedExceptions = self openCJ\statistics::getAllowedExceptions();
     if (allowedExceptions != "")
     {
-        newstring += "Allowed: ^1" + allowedExceptions + "^7\n";
+        newstring += allowedExceptions + "\n";
     }
 
     return newstring;

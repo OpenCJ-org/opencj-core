@@ -130,8 +130,7 @@ whileAlive()
 
     // Exceptions of the next section. Polled rather than updated from events, because
     // a checkpoint pass, load, pause, resume, finish and the editor all change them.
-    allowedExceptions = openCJ\checkpoints::joinExceptionNames(
-        self openCJ\checkpoints::nextAllowedExceptionNames());
+    allowedExceptions = self openCJ\checkpoints::allowedExceptionsLine();
     if (self.statistics[level.statisticsStrings_allowedExceptions] != allowedExceptions)
     {
         self.statistics[level.statisticsStrings_allowedExceptions] = allowedExceptions;
@@ -306,7 +305,15 @@ onRPGFired(rpg, name)
             (self.statistics[level.statisticsStrings_lastExplosiveFiredTime] >= self.statistics[level.statisticsStrings_lastJumpTime]))
         {
             self.statistics[level.statisticsStrings_doubleExplosives]++;
-            if (!self openCJ\checkpoints::nextAllowsDoubleRPG())
+            if (self openCJ\checkpoints::nextAllowsDoubleRPG())
+            {
+                // Allowed on the way to the next checkpoint.
+            }
+            else if (self openCJ\checkpoints::splitAllowsException("rpg"))
+            {
+                self openCJ\splitExceptions::setPending("rpg");
+            }
+            else
             {
                 self iprintlnbold("^1Double rpg detected");
                 self openCJ\cheating::setCheating(true);
@@ -566,7 +573,7 @@ getFPSMode()
     return self.statistics[level.statisticsStrings_FPSMode];
 }
 
-// Comma-separated exceptions the next section allows; empty when there are none.
+// The run HUD's "Allowed" line for the current section; empty when there is none.
 getAllowedExceptions()
 {
     return self.statistics[level.statisticsStrings_allowedExceptions];

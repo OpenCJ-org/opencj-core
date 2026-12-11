@@ -78,6 +78,8 @@ storeCheckpointPassed(runID, checkpointId, elapsedMs)
 onRunStarted()
 {
     self.route = undefined;
+    // A map whose spawn leads straight into a route split has no checkpoint pass to tell it.
+    self announceSplitAllowances();
 }
 
 // Load a complete graph before advancing the layout epoch used by player caches.
@@ -875,48 +877,59 @@ nextAllowsOldSchool()
            nextCheckpoints[0].isOldSchoolAllowed;
 }
 
-// Short names of the exceptions to the normal run rules that the jump into this
-// checkpoint allows, in the order the run HUD shows them.
-allowedExceptionNames(checkpoint)
+// True when the jump into this checkpoint allows the named exception: "ele", "os"
+// (old school) or "rpg" (double RPG).
+allowsException(checkpoint, exceptionName)
+{
+    switch (exceptionName)
+    {
+    case "ele":
+        return isDefined(checkpoint.isEleAllowed) && checkpoint.isEleAllowed;
+    case "os":
+        // Old school exists only in CoD4; its command refuses on other versions.
+        return getCodVersion() == 4 && isDefined(checkpoint.isOldSchoolAllowed) &&
+               checkpoint.isOldSchoolAllowed;
+    case "rpg":
+        return isDefined(checkpoint.allowDoubleRPG) && checkpoint.allowDoubleRPG;
+    }
+    return false;
+}
+
+exceptionNames()
 {
     names = [];
-    if (isDefined(checkpoint.isEleAllowed) && checkpoint.isEleAllowed)
-    {
-        names[names.size] = "ele";
-    }
-    // Old school exists only in CoD4; its command refuses on other versions.
-    if (getCodVersion() == 4 && isDefined(checkpoint.isOldSchoolAllowed) &&
-        checkpoint.isOldSchoolAllowed)
-    {
-        names[names.size] = "OS";
-    }
-    if (isDefined(checkpoint.allowDoubleRPG) && checkpoint.allowDoubleRPG)
-    {
-        names[names.size] = "2x rpg";
-    }
+    names[0] = "ele";
+    names[1] = "os";
+    names[2] = "rpg";
     return names;
 }
 
-// The exceptions the player may use on the way to the next checkpoint. Empty while
-// the run is not scored (paused, finished, editing, demo), because nothing is
-// enforced then, and at a route split, where no branch's exception applies.
-nextAllowedExceptionNames()
+// How the run HUD and messages name an exception.
+exceptionDisplayName(exceptionName)
 {
-    if (!self openCJ\playerRuns::modeDetectionActive())
+    switch (exceptionName)
     {
-        return [];
+    case "os":
+        return "OS";
+    case "rpg":
+        return "2x rpg";
     }
-    nextCheckpoints = self getCurrentChildCheckpoints();
-    if (!isDefined(nextCheckpoints))
+    return exceptionName;
+}
+
+// Display names of the exceptions the jump into this checkpoint allows, in HUD order.
+allowedExceptionNames(checkpoint)
+{
+    allExceptions = exceptionNames();
+    names = [];
+    for (i = 0; i < allExceptions.size; i++)
     {
-        return [];
+        if (allowsException(checkpoint, allExceptions[i]))
+        {
+            names[names.size] = exceptionDisplayName(allExceptions[i]);
+        }
     }
-    nextCheckpoints = filterOutBrothers(nextCheckpoints);
-    if (nextCheckpoints.size != 1)
-    {
-        return [];
-    }
-    return allowedExceptionNames(nextCheckpoints[0]);
+    return names;
 }
 
 joinExceptionNames(names)
@@ -933,30 +946,119 @@ joinExceptionNames(names)
     return text;
 }
 
-// At a route split the run HUD shows no exceptions, because the run is judged as if
-// none applied until the player reaches one of the branches. Tell the player once,
-// when they pass the checkpoint, which branch's next checkpoint allows what.
+// The distinct checkpoints that can come next; alternative areas count once.
+_nextCheckpointGroups()
+{
+    nextCheckpoints = self getCurrentChildCheckpoints();
+    if (!isDefined(nextCheckpoints))
+    {
+        return [];
+    }
+    return filterOutBrothers(nextCheckpoints);
+}
+
+// True at a route split where at least one branch allows the exception. Its use there is
+// pending until the next checkpoint decides it (openCJ\splitExceptions).
+splitAllowsException(exceptionName)
+{
+    nextCheckpoints = self _nextCheckpointGroups();
+    if (nextCheckpoints.size < 2)
+    {
+        return false;
+    }
+    for (i = 0; i < nextCheckpoints.size; i++)
+    {
+        if (allowsException(nextCheckpoints[i], exceptionName))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+// The branches of the current split that allow the exception, by route name where each
+// branch has its own route, for the player's messages.
+splitBranchesAllowing(exceptionName)
+{
+    nextCheckpoints = self _nextCheckpointGroups();
+    routeNames = _routeNamesOf(nextCheckpoints);
+    text = "";
+    for (i = 0; i < nextCheckpoints.size; i++)
+    {
+        if (!allowsException(nextCheckpoints[i], exceptionName))
+        {
+            continue;
+        }
+        routeName = _uniqueRouteName(routeNames, i);
+        if (!isDefined(routeName))
+        {
+            return "one of the next checkpoints";
+        }
+        if (text != "")
+        {
+            text += " / ";
+        }
+        text += routeName;
+    }
+    return text;
+}
+
+// The run HUD's line for the section the player is in, or "" when nothing is allowed or
+// the run is not scored (paused, finished, editing, demo), because nothing is enforced then.
+// At a route split each allowing branch is named; its use there is pending.
+allowedExceptionsLine()
+{
+    if (!self openCJ\playerRuns::modeDetectionActive())
+    {
+        return "";
+    }
+    nextCheckpoints = self _nextCheckpointGroups();
+    if (nextCheckpoints.size == 1)
+    {
+        names = allowedExceptionNames(nextCheckpoints[0]);
+        if (names.size == 0)
+        {
+            return "";
+        }
+        return "Allowed: ^1" + joinExceptionNames(names) + "^7";
+    }
+    routeNames = _routeNamesOf(nextCheckpoints);
+    line = "";
+    for (i = 0; i < nextCheckpoints.size; i++)
+    {
+        names = allowedExceptionNames(nextCheckpoints[i]);
+        if (names.size == 0)
+        {
+            continue;
+        }
+        branchLabel = _uniqueRouteName(routeNames, i);
+        if (!isDefined(branchLabel))
+        {
+            branchLabel = "one branch";
+        }
+        if (line != "")
+        {
+            line += "  ";
+        }
+        line += "Allowed (" + branchLabel + "): ^1" + joinExceptionNames(names) + "^7";
+    }
+    return line;
+}
+
+// Tell the player once, at a route split, which branch's next checkpoint allows what.
+// Called when they pass the checkpoint before a split and when a run starts at one.
 announceSplitAllowances()
 {
     if (!self openCJ\playerRuns::modeDetectionActive())
     {
         return;
     }
-    nextCheckpoints = self getCurrentChildCheckpoints();
-    if (!isDefined(nextCheckpoints))
-    {
-        return;
-    }
-    nextCheckpoints = filterOutBrothers(nextCheckpoints);
+    nextCheckpoints = self _nextCheckpointGroups();
     if (nextCheckpoints.size < 2)
     {
         return;
     }
-    routeNames = [];
-    for (i = 0; i < nextCheckpoints.size; i++)
-    {
-        routeNames[i] = getRouteNameForCheckpoint(nextCheckpoints[i]);
-    }
+    routeNames = _routeNamesOf(nextCheckpoints);
     for (i = 0; i < nextCheckpoints.size; i++)
     {
         names = allowedExceptionNames(nextCheckpoints[i]);
@@ -969,23 +1071,63 @@ announceSplitAllowances()
     }
 }
 
-// Name a branch by its route only when no other branch of this split leads to the
-// same route (or to a shared section, which has no single route name).
-_splitBranchLabel(routeNames, branchIndex)
+_routeNamesOf(checkpoints)
+{
+    routeNames = [];
+    for (i = 0; i < checkpoints.size; i++)
+    {
+        routeNames[i] = getRouteNameForCheckpoint(checkpoints[i]);
+    }
+    return routeNames;
+}
+
+// A branch's route name, when no other branch of the split leads to the same route (or to
+// a shared section, which has no single route name); otherwise undefined.
+_uniqueRouteName(routeNames, branchIndex)
 {
     routeName = routeNames[branchIndex];
     if (!isDefined(routeName))
     {
-        return "One of the next checkpoints";
+        return undefined;
     }
     for (i = 0; i < routeNames.size; i++)
     {
         if (i != branchIndex && isDefined(routeNames[i]) && routeNames[i] == routeName)
         {
-            return "One of the next checkpoints";
+            return undefined;
         }
     }
+    return routeName;
+}
+
+_splitBranchLabel(routeNames, branchIndex)
+{
+    routeName = _uniqueRouteName(routeNames, branchIndex);
+    if (!isDefined(routeName))
+    {
+        return "One of the next checkpoints";
+    }
     return "The next " + routeName + " checkpoint";
+}
+
+// The checkpoint group the player reached, when it is one of previousCheckpoint's next
+// checkpoints; undefined for a skipped or unrelated checkpoint.
+nextCheckpointGroup(previousCheckpoint, reachedCheckpoint)
+{
+    if (!isDefined(previousCheckpoint) || !isDefined(previousCheckpoint.childs))
+    {
+        return undefined;
+    }
+    reachedGroup = reachedCheckpoint;
+    if (isDefined(reachedGroup.bigBrother))
+    {
+        reachedGroup = reachedGroup.bigBrother;
+    }
+    if (isInArray(reachedGroup, filterOutBrothers(previousCheckpoint.childs)))
+    {
+        return reachedGroup;
+    }
+    return undefined;
 }
 
 hasPassedCheckpoint(checkpoint)
@@ -1253,6 +1395,7 @@ markAnyPctIfSkipped(checkpoint, nextCheckpoints)
 // Keep the touched area's position for gameplay, but persist its canonical group's identity.
 recordCheckpointContact(checkpoint)
 {
+    previousCheckpoint = self.checkpoints_checkpoint;
     routeName = getRouteNameForCheckpoint(checkpoint);
     if (checkpoint.childs.size == 0 || self openCJ\anyPct::hasAnyPct())
     {
@@ -1268,6 +1411,8 @@ recordCheckpointContact(checkpoint)
         timeOffsetMs = getSubSVFPSPassedTiming(
             self.previousOrigin, self.origin, self.previousOnground, checkpoint);
     }
+    // Before the finish or progress is stored, so a pending use already marks the run.
+    self openCJ\splitExceptions::settle(checkpoint, previousCheckpoint);
     if (isDefined(checkpoint.bigBrother))
     {
         checkpoint = checkpoint.bigBrother;

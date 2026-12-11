@@ -25,6 +25,9 @@ onInit()
     level.saveFlagName_tas = "tas";
     level.saveFlagName_tutorial = "tutorial";
     level.saveFlagName_oldSchool = "oldSchool";
+    level.saveFlagName_pendingEle = "pendingEle";
+    level.saveFlagName_pendingOldSchool = "pendingOldSchool";
+    level.saveFlagName_pendingDoubleRPG = "pendingDoubleRPG";
 
     level.saveFlags = [];
 
@@ -41,6 +44,10 @@ onInit()
     level.saveFlags[level.saveFlagName_tas] = 256;
     level.saveFlags[level.saveFlagName_tutorial] = 512;
     level.saveFlags[level.saveFlagName_oldSchool] = 1024;
+    // Exceptions used at a route split and not yet decided (openCJ\splitExceptions).
+    level.saveFlags[level.saveFlagName_pendingEle] = 2048;
+    level.saveFlags[level.saveFlagName_pendingOldSchool] = 4096;
+    level.saveFlags[level.saveFlagName_pendingDoubleRPG] = 8192;
 }
 
 getFlagUsedEle(save)
@@ -136,6 +143,7 @@ createFlags()
     {
         flags |= level.saveFlags[level.saveFlagName_oldSchool];
     }
+    flags |= self openCJ\splitExceptions::saveFlags();
 
     return flags;
 }
