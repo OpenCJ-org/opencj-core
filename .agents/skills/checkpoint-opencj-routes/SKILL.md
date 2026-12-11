@@ -76,7 +76,7 @@ coordinate or guessed flag.
 ## Author and verify
 
 Open or continue a route with `!cpc open <route>`. `!cpc` owns draft lifecycle
-(open/list/save/stop/test/finalize/reset/rename/split/merge); `!cp` owns checkpoint
+(open/list/save/close/test/finalize/reset/rename/split/merge); `!cp` owns checkpoint
 operations. Bare commands show help, and a bare route name never opens a draft.
 Use `!cp select next` or `!cp select prev` (`previous` also works) to cycle the
 selection without teleporting. `!cp area next|prev|previous` cycles alternatives

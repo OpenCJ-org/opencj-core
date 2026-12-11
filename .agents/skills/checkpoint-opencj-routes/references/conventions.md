@@ -45,10 +45,18 @@ for bunnyhop settings. Without such a hint, retain ordinary landing defaults.
 When a hint says "next platform", identify that platform from the actual route.
 If that referent is unclear, ask about the platform; do not invent a requirement.
 
-Double RPG belongs to the approach to the destination checkpoint. Do not enable
-it merely because a reference spends two rockets at different points or because
-the jump looks difficult. Elevator permission and nondefault height likewise
-need an actual reason. Do not infer FPS exceptions; the editor has no FPS command.
+Double RPG, elevator and old school allowances all belong to the approach to the
+destination checkpoint: set them on the checkpoint the jump **lands on**, never on
+the checkpoint it starts from. The editor panel says "Allow ele to here", "Allow old
+school to here" and "Allow double RPG to here". An allowance on the first checkpoint
+covers the way from the spawn. At a route split no branch's allowance applies until
+the player reaches that branch's first checkpoint. During a scored run the statistics
+HUD shows the current section's allowances as `Allowed: ele, OS, 2x rpg`.
+
+Do not enable double RPG merely because a reference spends two rockets at different
+points or because the jump looks difficult. Elevator permission, old school and
+nondefault height likewise need an actual reason. Do not infer FPS exceptions; the
+editor has no FPS command.
 
 Ground contact is not an arbitrary waiting rule: current gameplay accepts an
 observed grounded contact at horizontal speed up to 350 units/second; faster
