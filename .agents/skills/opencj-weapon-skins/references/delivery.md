@@ -103,6 +103,8 @@ inspection. This checklist adds the skin-specific steps.
 4. Inspect the compiled fastfile and IWD: every referenced model, material and
    image must be present; stock images must not be repackaged.
 5. Deploy matching mod.ff, IWD and scripts together; fully restart the server so the
-   advertised fastfile checksum changes; follow the player/map guard.
+   advertised fastfile checksum changes; follow the player/map guard. On a server
+   installed with `opencj.sh`, `sudo opencj client-mod install` does the install,
+   restart and check.
 6. Verify in game with the user's own capture: stock map with reflection probes,
    a typical custom CJ map, first and third person, low texture setting.

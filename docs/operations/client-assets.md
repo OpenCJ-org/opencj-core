@@ -51,6 +51,15 @@ their own checks.
 7. Retain rollback copies privately. Keep source, scripts, native executable
    and client assets from compatible revisions.
 
+`dev-tools/scripts/client_release.py` covers the release steps around the
+Windows build. `export COMMIT` writes one commit's build inputs as a tar archive
+in the build folder layout: `stage/` holds `client-mod/cod4` and `source/` the
+helper with the shader and manifest names it expects. `compare` dumps the new
+build, the live build and optionally the development server's build with
+Unlinker, lists every compiled file that differs, runs the `compiled-menus`
+checks on the new build and compares IWD entries by content. It lists
+differences; explaining each one is still part of the review.
+
 The Windows helper requires explicit installation arguments:
 
 ```powershell
@@ -90,6 +99,12 @@ checks do not replace a real asset build and compiled-output comparison.
 
 Install matching compiled mod files into the server and client destinations
 configured for that deployment. Check hashes and preserve unrelated assets.
+
+On a server installed with `opencj.sh`, install with
+`sudo opencj client-mod install --mod-ff FILE --iwd FILE`. It refuses an empty
+file or a damaged IWD before changing anything, keeps the previous pair, replaces
+both files atomically, restarts each running server and checks that the server
+offers the new `mod.ff` size.
 
 On the development server and the developer's game, install with
 `dev-tools/scripts/dev_client_assets.py`, never by copying files by hand:
