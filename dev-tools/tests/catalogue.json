@@ -25,7 +25,8 @@
         "dev-tools/tests/test_recovery_export.py",
         "dev-tools/tests/test_backup_encryption.py",
         "dev-tools/tests/test_host_platform_setup.py",
-        "dev-tools/tests/test_release_groups.py"
+        "dev-tools/tests/test_release_groups.py",
+        "dev-tools/tests/test_client_mod_setup.py"
       ],
       "commands": [],
       "mode": "unit"
