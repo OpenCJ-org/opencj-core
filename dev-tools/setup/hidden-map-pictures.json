@@ -1,0 +1,1250 @@
+{
+  "version": 1,
+  "pictures": [
+    {
+      "sha256": "01379a221a4d3b38d51c0334db531bb2e28956a604bfc042de9bb9d6961b184c",
+      "reason": "mocking a real person",
+      "maps": [
+        "mp_12",
+        "mp_edge_v2"
+      ]
+    },
+    {
+      "sha256": "007e0205c01c7bb0f3a4d8e60430c0311ed99625e88de21dcf2e667c622d1c31",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_4gf_jump"
+      ]
+    },
+    {
+      "sha256": "3357518130e429f08fbfa9b562ea13886e7c11cbad2c7c5ec0187b989dbc5e72",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_4gf_jump"
+      ]
+    },
+    {
+      "sha256": "405af42a11a03ffc96ec8a6790138ae8f85db6510a808d60d2b2e3b47b99e8cf",
+      "reason": "mocking a real person",
+      "maps": [
+        "mp_4gf_jump"
+      ]
+    },
+    {
+      "sha256": "4d3fc1ef495696b6737827994222653788f57ae502f6945393103680a3b66f93",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_4gf_jump"
+      ]
+    },
+    {
+      "sha256": "818f247b2049579838eacc46ca7d38f29f826db493d9a4dff39bff4b5de720ab",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_4gf_jump"
+      ]
+    },
+    {
+      "sha256": "c111ba6e605d0c21ff8e6391708a97b86f43c29d46e0514f2ed537ed9d1f06ce",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_4gf_jump"
+      ]
+    },
+    {
+      "sha256": "eede1c3d3bfc2ca9b98f3f53a5d988f295e5b70ce2d054debf7229b511a1de59",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_4gf_jump"
+      ]
+    },
+    {
+      "sha256": "215046579c24632d87db19ffbcdb3c5b55000c10665430e47c6a577a5c679f45",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_all_in"
+      ]
+    },
+    {
+      "sha256": "42add37d1577cd9c1b22bee882cdf9c8f56fcf6ffa78e9d7264000bb65404a8b",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_all_in"
+      ]
+    },
+    {
+      "sha256": "a2da010ce993a1c36c7d9ab14f136cac2a55d673111353618f28ffb78282c41f",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_all_in"
+      ]
+    },
+    {
+      "sha256": "ba8f365ff4fbf8b5f5decdb13da3eb2cb4dd02457a6b9d3d5ff18b0344ef404b",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_all_in"
+      ]
+    },
+    {
+      "sha256": "cade7e61e9cc642e407e59add01287d98aa8b79a8ffc30b21f102e995f361fbd",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_all_in"
+      ]
+    },
+    {
+      "sha256": "dd619f474b512c4534bdd24347adc8c1bb4358e6661d85a361282a0f59827398",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_all_in"
+      ]
+    },
+    {
+      "sha256": "7c13bd3e1de960800dc97a8ca18bdbc045e17b1b3d72fa736c9147ea60e51970",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_apollo18",
+        "mp_gamejump",
+        "mp_kraftz"
+      ]
+    },
+    {
+      "sha256": "f01ba4a1918e7040e631dc2be4fb0858b26595baee740222737b036eea16c367",
+      "reason": "crude or suggestive",
+      "maps": [
+        "mp_boun1"
+      ]
+    },
+    {
+      "sha256": "eaf11ca442ca8f7e3c7dc4adc6af062dd3d29bab15ecda2655ec71b9cc8d1d42",
+      "reason": "crude or suggestive",
+      "maps": [
+        "mp_chance_v2"
+      ]
+    },
+    {
+      "sha256": "3ee77c6b7825d67c2800b0bcbcbb8f16dd4cbd1e54aff833e18475a8dcf9d7c2",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_christmas"
+      ]
+    },
+    {
+      "sha256": "8bf348c54a5200bee2ceb24898578d78b1adc69dbf7aca030b3100eb084bf46c",
+      "reason": "crude or suggestive",
+      "maps": [
+        "mp_christmas"
+      ]
+    },
+    {
+      "sha256": "fa270030669ea314f3f0a179e0d3140e6befb68b31bd720b6342bb0aa86ab2de",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_christmas"
+      ]
+    },
+    {
+      "sha256": "ce6287dee575a03e7159e710c76553d671bd6ee283cf34ae0a9e1cb953732663",
+      "reason": "mocking a real person",
+      "maps": [
+        "mp_dark_final",
+        "mp_mosaic",
+        "mp_restyled_v3",
+        "mp_toxic"
+      ]
+    },
+    {
+      "sha256": "19be88a8b49c0e8872eb043faaeea359e5d16a325e32dc6405fd917d36de8e15",
+      "reason": "drug promotion",
+      "maps": [
+        "mp_easy_jump"
+      ]
+    },
+    {
+      "sha256": "1f0ed712b672d6f47b9639ee09b4f531786ae9acb87bd4b4bcefe26b30bf1419",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_easy_jump"
+      ]
+    },
+    {
+      "sha256": "5235ba3572c448761ac87dd8212e3fc8bc5248dc1ea811d5292ddf4d4b8b43f0",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_easy_jump"
+      ]
+    },
+    {
+      "sha256": "a1a13b83c725b8ac6e032f9ff5b8ec209af1535fd8f5fdd14233303f08ae573c",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_easy_jump"
+      ]
+    },
+    {
+      "sha256": "f0f419dac1b2fb848215399bdb283b92556f986599eb19ffb883e4e2caf25f47",
+      "reason": "crude or suggestive",
+      "maps": [
+        "mp_easy_jump"
+      ]
+    },
+    {
+      "sha256": "f71de3c4e01c12fbba6877bea2e10699a3ad40ad744c41fc701fb0f9c0f9e7b5",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_easy_jump"
+      ]
+    },
+    {
+      "sha256": "141dd4abbe40513574f731a6c457a734b2707b22d535df537d58d284f274f2ae",
+      "reason": "crude or suggestive",
+      "maps": [
+        "mp_eb_fear",
+        "mp_eb_lavajump_v2",
+        "mp_eb_rudnik",
+        "mp_eb_xmas",
+        "mp_lavajump_v2_nos"
+      ]
+    },
+    {
+      "sha256": "838c28f346405133d7438f6ba7c3b546901c2e54768f96a8983724ea5f766938",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_eb_pugh",
+        "mp_styx_jump"
+      ]
+    },
+    {
+      "sha256": "2ca3fa9cac0e6cb5c028257d3de0b952061a002ae3031be562dd89eb4ea9181a",
+      "reason": "mocking a real person",
+      "maps": [
+        "mp_empyreal"
+      ]
+    },
+    {
+      "sha256": "726f75ea201a9859c640a90b5823abc2e2619fc553a9521db1efc882c0cebd4d",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_ev"
+      ]
+    },
+    {
+      "sha256": "9a7457886cc2cafb8ee271331660b8af9e8202758036e9b12f2a2e63db371711",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_ev",
+        "mp_sierra"
+      ]
+    },
+    {
+      "sha256": "300c33ce86c1585b690b866d06c9d16482bcaee0034f55f05fec00877532bda7",
+      "reason": "mocking a real person",
+      "maps": [
+        "mp_fortress"
+      ]
+    },
+    {
+      "sha256": "492dcc0f199afac59e024cf2c4b90dc794e3225be98e50ee9807a80e294c4c45",
+      "reason": "mocking a real person",
+      "maps": [
+        "mp_fortress"
+      ]
+    },
+    {
+      "sha256": "ca26dbc8d0dd38814abbf54c5f03a601fc87c3a2f2bb120061b836a770df226a",
+      "reason": "mocking a real person",
+      "maps": [
+        "mp_fortress"
+      ]
+    },
+    {
+      "sha256": "1e5925e85b1f70bac11a565480185d58abafbe0ce2863d2b13e489ce98da078f",
+      "reason": "mocking a real person",
+      "maps": [
+        "mp_full_tank",
+        "mp_newzik"
+      ]
+    },
+    {
+      "sha256": "b5c89d8fabcc6ed788c67388a4fd5d153f2547aba2e881d1ff983777f1c4c5a6",
+      "reason": "mocking a real person",
+      "maps": [
+        "mp_full_tank",
+        "mp_newzik"
+      ]
+    },
+    {
+      "sha256": "1378f7456d78814e8ec081c32a8cb4da5b7d249e62b3024a761e59e8029f3607",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_futurama"
+      ]
+    },
+    {
+      "sha256": "2660c036b10bb911c28951dd6755754f537fe75c82f33e45c37ccd4346a5c0f9",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_futurama"
+      ]
+    },
+    {
+      "sha256": "773a5eec979657c73b13bd72d1511b25b6cb767de6d6cda9d24ffe28178e1684",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_futurama"
+      ]
+    },
+    {
+      "sha256": "7a3cc77a69713dfd8d9c3d51a608bd59494bb6f4c368bbf2bc67e5bf4d7c678c",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_futurama"
+      ]
+    },
+    {
+      "sha256": "8a7a5b7d60b872bb67d7c65d92ab2c91c3588c0236539ad8f5c67292065a158e",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_futurama"
+      ]
+    },
+    {
+      "sha256": "98009b52ee00d90e8c44fbf02b452f3558bf4762642f207bff9fb2fc21eb7765",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_futurama"
+      ]
+    },
+    {
+      "sha256": "99c75de1b331baf82e918e5a28b0b98b3db3b28fc2052c0a2615f6a10b9dda07",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_futurama"
+      ]
+    },
+    {
+      "sha256": "b4ffea9d784198f293cc97c8c6cccec5ae511e629a7561595761221cd84e3eb6",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_futurama"
+      ]
+    },
+    {
+      "sha256": "fefdfa568538ded8afd1d5dd7a79f6539ce67e453a1070e002fd8985e555456a",
+      "reason": "crude or suggestive",
+      "maps": [
+        "mp_futurama"
+      ]
+    },
+    {
+      "sha256": "ac867a1878a7cf31cd4dfdb701c6fd8a8fab0b1b20f30c94eb539863d9843327",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_galaxy"
+      ]
+    },
+    {
+      "sha256": "c9bc0c5138e214fecd679992db31b71375e9cbbe456a7b2e72aa256b5a215520",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_galaxy"
+      ]
+    },
+    {
+      "sha256": "d066db53e1ce1470f6416eadd0135eabf76e1b5adaf9ae18e17c4a9a5af87af5",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_galaxy"
+      ]
+    },
+    {
+      "sha256": "e66b6f74b2d2386027fdedc494d155ccdc31bd19f1c9f9547c62ced4471abb20",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_galaxy"
+      ]
+    },
+    {
+      "sha256": "70fe716116637e5113c544147c3c98352ceb7f820081a888c49c741ca21f7886",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_genesis"
+      ]
+    },
+    {
+      "sha256": "bae555e0a61624646a5a86fa71ac4f196df95d4c2da356eb8cb0aa4ad90c3bac",
+      "reason": "mocking a real person",
+      "maps": [
+        "mp_genesis"
+      ]
+    },
+    {
+      "sha256": "e90a2a1f7e7c1110a15da82fa68a186f9c8069e34d27936be6268c6eabd6256e",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_genesis"
+      ]
+    },
+    {
+      "sha256": "14f217487d2082026f8ec117fd028d64595207d8863acbc73f48334a3ca972f6",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_go_home_v2"
+      ]
+    },
+    {
+      "sha256": "33ddf652f78e8d89bafc426faaf8b9b6c5d20f8bf88721046325ad165504b188",
+      "reason": "crude or suggestive",
+      "maps": [
+        "mp_go_home_v2"
+      ]
+    },
+    {
+      "sha256": "b92e915ff861e539953d99a3d5fa861ea0be631887aaa5c75bed2d07e7da2287",
+      "reason": "crude or suggestive",
+      "maps": [
+        "mp_go_home_v2"
+      ]
+    },
+    {
+      "sha256": "bce0438bf1825d48627f1d759aa299bc88240928c5660d76e0ad2cdd866f1d19",
+      "reason": "mocking a real person",
+      "maps": [
+        "mp_gravy"
+      ]
+    },
+    {
+      "sha256": "0b457e0203586b56ac688e0b8941404e6cf0fc5e135f805d58f0b97ac31f7d84",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_greenery"
+      ]
+    },
+    {
+      "sha256": "45dad1005697975c9d26c5068af658c5cda56e0ab7e1595ad40fdfbecff480e2",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_greenery"
+      ]
+    },
+    {
+      "sha256": "46127cbeae120e2915fe112f70bdba1cb9651472b458247229f9e7b6afc0309b",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_greenery"
+      ]
+    },
+    {
+      "sha256": "4d8ef27ba3691e4235ccfd7451e9ca007fc179759e951297dc28302ceecfe635",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_greenery"
+      ]
+    },
+    {
+      "sha256": "956c47afaf9981a55ba83d5ea7bca87ca02bcf0af55bba90bfd0eed3f71f04df",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_greenery"
+      ]
+    },
+    {
+      "sha256": "b5e3e1400034ba26daf00cd6f86c352036bad97b11e6fab5ff0514f559fbd3b6",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_greenery"
+      ]
+    },
+    {
+      "sha256": "ee3fe9bd992bedfa1f4e1bb5849b56092874633c384936da0b61958d868da6ba",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_greenery"
+      ]
+    },
+    {
+      "sha256": "f784f333818e10e6fd3c8ccbc330d96bbef6cffea6cbd827cfe99fdcbd56b34b",
+      "reason": "obscene gesture",
+      "maps": [
+        "mp_hnus"
+      ]
+    },
+    {
+      "sha256": "39ae8d3f05e9b0ec2ef764967de1fdb79d95f7d59e3fdbccc7abbaad3f9beb1d",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_ib_glass_v3"
+      ]
+    },
+    {
+      "sha256": "6f4f9cb9ab8defd932ad0f7e42f8039cd9ce843d12da3705f583d00a37eb2ab6",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_ib_glass_v3"
+      ]
+    },
+    {
+      "sha256": "b799f4e7eae58dfa2c4ed602b1039f1ebe39f45ae701178e046ebee3b7127787",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_ib_glass_v3"
+      ]
+    },
+    {
+      "sha256": "c377fc1ab304fe2925217adf0b610acf8477f2a381f8847d1d29659eab857567",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_ib_glass_v3"
+      ]
+    },
+    {
+      "sha256": "fe9ac5acf8a0416c2a84fffdc1ddedd698295b229d39c941bbe4bed9c9578bc8",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_ib_glass_v3"
+      ]
+    },
+    {
+      "sha256": "a408d00b02cc1188b0b317f7f933c0d4f6e8415c18a238ce26ac2d716ac25878",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_ib_glass_v3",
+        "mp_talent"
+      ]
+    },
+    {
+      "sha256": "17e8a1605fe33c82537e77294f35bbecd9e18680c15e3aea93b81ac27b58720b",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_inferno_paradiso"
+      ]
+    },
+    {
+      "sha256": "5610f21767dddeea181606f602a5ddc05406028946205c1b926f0b448bd67051",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_inferno_paradiso"
+      ]
+    },
+    {
+      "sha256": "e10b3cb054e122937ac06572047abbdd13cbab95ec240822d781f171119d844b",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_inferno_paradiso"
+      ]
+    },
+    {
+      "sha256": "325306c123de2eb3f1833ab1b4019397ccfe763b1cbbf668887e841330824a36",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_insane"
+      ]
+    },
+    {
+      "sha256": "4c810473e4932af7a82a927d5385d4190267abda3121c2893b242a5ff8929bf7",
+      "reason": "crude or suggestive",
+      "maps": [
+        "mp_jm_cruise"
+      ]
+    },
+    {
+      "sha256": "a04f121b2a293fa49b40cca795e300ef39ad2148606d2355fbf96b828b4219a5",
+      "reason": "hate or abuse joke",
+      "maps": [
+        "mp_jm_offices"
+      ]
+    },
+    {
+      "sha256": "8b2530a2528f378d880b956d5a63881c37569b5fd99024103455d853b778eda2",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_jump_masterz"
+      ]
+    },
+    {
+      "sha256": "d4dfeb540e4137d738e3ee4b8c0595beb88c1e8e099e17836b0ba5e1ed2bc1d4",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_jump_masterz"
+      ]
+    },
+    {
+      "sha256": "a2cadc4c6a330883e873ab4a02942c5ffad62fbbc6b50301e3becfed6a080941",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_jump_masterz",
+        "mp_needs_skill"
+      ]
+    },
+    {
+      "sha256": "516feab45c1dbd6b53d7e0d6f7e9076a9305e26f208d5d27666df9d1736698ee",
+      "reason": "obscene gesture",
+      "maps": [
+        "mp_jumping_season"
+      ]
+    },
+    {
+      "sha256": "51232a81b90f7bfbaa63da2954f95c900902e6925f4968e157ce73fe39b42a36",
+      "reason": "hate or abuse joke",
+      "maps": [
+        "mp_mega"
+      ]
+    },
+    {
+      "sha256": "406f88468e3afd3676258c371fe626b696e217ca02faa918807c3c2bf0ded427",
+      "reason": "crude or suggestive",
+      "maps": [
+        "mp_mike_jump"
+      ]
+    },
+    {
+      "sha256": "3a79809b8e928f71584bb0cf08c15c7a85106c56e92cb631c88ae5a7ac4f47b2",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_mike_jump",
+        "mp_mike_jump2"
+      ]
+    },
+    {
+      "sha256": "c04d8d1932b500a1af1b4859411da0e1eda4a578672943ec681aa90145e1a99a",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_mike_jump2"
+      ]
+    },
+    {
+      "sha256": "fed719c4879f873be8a255e3a77294adf9b15ea39135ecc86416e25576166cc7",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_mike_jump2"
+      ]
+    },
+    {
+      "sha256": "bb902dd9e15844a027cbb30caf5052455e640ff959347322dd6641ad204a62c0",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_mosaic"
+      ]
+    },
+    {
+      "sha256": "0c03f27d2a2780e581b849bb12504e1061abee4882373eed7cf00c0d62164e0b",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_needs_skill"
+      ]
+    },
+    {
+      "sha256": "1b9bb04a78e589824cbaee617107fc0c3e2cd12359fdd6f318a0eca517aa90ff",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_needs_skill"
+      ]
+    },
+    {
+      "sha256": "23a1785f853299f10057e590d5e08b82d3ce110cf879d4f3628e3dc6bf57cae9",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_needs_skill"
+      ]
+    },
+    {
+      "sha256": "7a8a86bda114d105f53b16b3d94eba6fa80bcff61b6a91adf5cce76f7b736d06",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_needs_skill"
+      ]
+    },
+    {
+      "sha256": "ac71b9ee196b5999969b123985ea9d1332478304c077994e16aa8c37420d0d4d",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_needs_skill"
+      ]
+    },
+    {
+      "sha256": "3a382f21703c9eeb58a365611a09bed31e55c25314126bde2539fff700d4b480",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_needs_skill",
+        "mp_needs_skills"
+      ]
+    },
+    {
+      "sha256": "70b16334917a9b5c9327f772a9be954b112870d29d31c9169df74bef45dfec34",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_needs_skills"
+      ]
+    },
+    {
+      "sha256": "a0ed193441ab56d54c8d84fcea2ba05f56b57104df2cb8e28a871882038ad7a8",
+      "reason": "mocking a real person",
+      "maps": [
+        "mp_newnyv"
+      ]
+    },
+    {
+      "sha256": "339a568ac5528473180bd507e884cc3665f410b69c50f5b18559855d6bbb82a3",
+      "reason": "mocking a real person",
+      "maps": [
+        "mp_newzik"
+      ]
+    },
+    {
+      "sha256": "3b8a5e51c8071d997bd5bec121d487073097b75b07f02da6b210003c66cec1dd",
+      "reason": "mocking a real person",
+      "maps": [
+        "mp_newzik"
+      ]
+    },
+    {
+      "sha256": "ff46c31b59a62bcb2f25999985e3b6387bafcdf7f3865c46aa439c37f5c48eec",
+      "reason": "mocking a real person",
+      "maps": [
+        "mp_newzik"
+      ]
+    },
+    {
+      "sha256": "3140ba2fa0d1c778ca635d4124d555535c571180e5aa6b2bdc345a1e4c209c90",
+      "reason": "drug promotion",
+      "maps": [
+        "mp_omnific"
+      ]
+    },
+    {
+      "sha256": "db3d46223a45fd9f9f0334246fcc728e4a9b642c59e6b64f1cad4d6dac2194ba",
+      "reason": "political or terror parody",
+      "maps": [
+        "mp_omnific"
+      ]
+    },
+    {
+      "sha256": "520573d6ac09f476a1e143fa59bfc5569215378cbba898f84a4d95797efa3f47",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_palm_v2"
+      ]
+    },
+    {
+      "sha256": "575a288030406be50a3bd47425f500b8ee2ed8f0ac1e63acce984a6503e8a438",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_palm_v2"
+      ]
+    },
+    {
+      "sha256": "57aa1710ee3ce6958cedf4fa40db328ac1ef79b59525b6eee677248add8bb8ec",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_palm_v2"
+      ]
+    },
+    {
+      "sha256": "a027d32d7873580752e57223ccca3459f64794b9a370c20ff1cb8d6e6527fa4b",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_palm_v2"
+      ]
+    },
+    {
+      "sha256": "cdd40a4e530e2a4da8ca7449fab1d00a1108fa296a04e8f53d88dafeba9db3c4",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_palm_v2"
+      ]
+    },
+    {
+      "sha256": "d1a90259cd1debbf4d972bc524bc9b4273cbf84651fab0c6be653d888227314e",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_palm_v2"
+      ]
+    },
+    {
+      "sha256": "241392ba9fd0c4307ebbc2ce89ed70312ca03af927096ce631beb2b4575784b6",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_phoenix"
+      ]
+    },
+    {
+      "sha256": "24c71145e42815c778571e1d326021396f48c8a360560f9579a26cd0a6bf148d",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_phoenix"
+      ]
+    },
+    {
+      "sha256": "511087afab4839bd721a1211bb53767052fcc512d2818b043c934afe2e3bd96a",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_phoenix"
+      ]
+    },
+    {
+      "sha256": "59091a0f17559ee1e8a837c236671916e43894033750118e895483c9170dc0a7",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_phoenix"
+      ]
+    },
+    {
+      "sha256": "8a23bb16753f54409ecc6176725796ebc63c11581e982f457f03be83b1770f29",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_phoenix"
+      ]
+    },
+    {
+      "sha256": "93b5038e1fa8dd41e1128800edafd33739ffee94e29427695c450aea9fd27127",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_phoenix"
+      ]
+    },
+    {
+      "sha256": "95dbafe16801c15ab5a7ec0272b70cbe28f9c14de0fcb55da633a62a39ea8a21",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_phoenix"
+      ]
+    },
+    {
+      "sha256": "98405df8cd18bb4dd848cafa8d93751e0a58c98eb09b720d844963e660d549aa",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_phoenix"
+      ]
+    },
+    {
+      "sha256": "a40109f23e0437eda98c9dc117a413e1c68acc33feb45c8196d3de878fb5d442",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_phoenix"
+      ]
+    },
+    {
+      "sha256": "a5ab9757bee8827c79f5acce150d5c7f372d0b478ff687c983dba6646476d599",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_phoenix"
+      ]
+    },
+    {
+      "sha256": "b7aedc78ebdea25c8774179fc09b5aced11f31d6b024fc169d578b8279336349",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_phoenix"
+      ]
+    },
+    {
+      "sha256": "b8256e3824870862be96036f7ca83cc31c6466bc2ea6cb8d07e8be5836e3a63b",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_phoenix"
+      ]
+    },
+    {
+      "sha256": "bd5f369652f5e83d763520e9c49f7cdc0b3a202c9ff21728ba13f3c6b5254305",
+      "reason": "crude or suggestive",
+      "maps": [
+        "mp_phoenix"
+      ]
+    },
+    {
+      "sha256": "c3031b6af534a1fad0bedbbd4e75a362c0a81c992639ff120e3068861c884412",
+      "reason": "crude or suggestive",
+      "maps": [
+        "mp_phoenix"
+      ]
+    },
+    {
+      "sha256": "cbe4ca46f2f5ce3dd76afd197ba74c8e6fde224a689d6d1b444acb95e01d3849",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_phoenix"
+      ]
+    },
+    {
+      "sha256": "d1999bcb6fdbc18637d1b208bf6a007c6b83d64a874791979378391dbe546e6f",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_phoenix"
+      ]
+    },
+    {
+      "sha256": "e2734867a925445d6965fafcc769a03a42d95cb25690d7180566de585f2beab6",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_phoenix"
+      ]
+    },
+    {
+      "sha256": "e9d9d268c0b5a7431bcbaff63d06edbbbb233390b504effc0dd7f460213d7a93",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_phoenix"
+      ]
+    },
+    {
+      "sha256": "7b541ba210b40418d285ccca9897a5f4e0f0a0e8e27d5c2c4e112ad1100f28ee",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_pizzahut"
+      ]
+    },
+    {
+      "sha256": "8436824bdc0e403b35846bf39e4f8f394fa824cb38ed09ab859cc9eb4afd4739",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_pizzahut"
+      ]
+    },
+    {
+      "sha256": "9f6ef4dbdc48130f4e3b4159e7cf9b0f0b70591859ca9cc860128f3cf0f92959",
+      "reason": "crude or suggestive",
+      "maps": [
+        "mp_pizzahut"
+      ]
+    },
+    {
+      "sha256": "77e4751911305291f6ef6391aacd5fafc66a84477028ffffcde78aef471ec00b",
+      "reason": "mocking a real person",
+      "maps": [
+        "mp_ruins"
+      ]
+    },
+    {
+      "sha256": "0892cfd37e9fe9396e53472805aa951076724f44a4be31b9ed3e899eacbb8e92",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_sierra"
+      ]
+    },
+    {
+      "sha256": "00028e34d73610108c75a15f5d8ed8cd7ba12be4d7d758b2b3f0d03672d11f6c",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_sphere"
+      ]
+    },
+    {
+      "sha256": "0cdddbde6b869429ce0ad537496dc554b7f670f5cf3e29d581f634d60e24cb07",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_sphere"
+      ]
+    },
+    {
+      "sha256": "3b5a6193b63cb90bef19980c160282b8e496184d6513c7690fd591a65b1e4874",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_sphere"
+      ]
+    },
+    {
+      "sha256": "570656ffd97922910011021ae53ddf6d65d44cd3e1d72c7052c56ccaadd6e169",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_sphere"
+      ]
+    },
+    {
+      "sha256": "60b252ce6f3522ed68ba73d9d98d775e882ad0f64268f471ae8927197b705b64",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_sphere"
+      ]
+    },
+    {
+      "sha256": "7010d7a35c5908196c7b5a69253c4438e13eb7f5d60ae235a3032d319ab7d282",
+      "reason": "political or terror parody",
+      "maps": [
+        "mp_sphere"
+      ]
+    },
+    {
+      "sha256": "71caa3fc58c1016533dc9d2657cfe51854aab3ec872a4ba3208726a0b27db3d0",
+      "reason": "crude or suggestive",
+      "maps": [
+        "mp_sphere"
+      ]
+    },
+    {
+      "sha256": "a9239113cdb82a36535b01bb3e72112cefb563b0450943e7710077a10fb21c34",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_sphere"
+      ]
+    },
+    {
+      "sha256": "b4e811cb417651e2f3ad373fbb8e4ed6fbcd9f9af17b652ad8346636844233c0",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_sphere"
+      ]
+    },
+    {
+      "sha256": "b7e6d1f9ed7179d85ee7337f253efb32ceb91c9798c43809462db4190ffe09dc",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_sphere"
+      ]
+    },
+    {
+      "sha256": "c6fd7dad60d949d92ce0503d3242aab0365a0071ab3779c4cbd58952ce61b110",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_sphere"
+      ]
+    },
+    {
+      "sha256": "d1c9cfae2eccad9d571bb83a398ddb0baea7b45c1e0ca23847a4b689234ec4e5",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_sphere"
+      ]
+    },
+    {
+      "sha256": "e7eefc1066d503b73cd273a449f6c4d98f25aafcb87f38cb837e5d52f5952a05",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_sphere"
+      ]
+    },
+    {
+      "sha256": "d39a1b5c9933cfd322833d2c8c05a7ac7890789f6ea7a27e40cee818fe4790aa",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_spirits_remake",
+        "mp_spirits_v2"
+      ]
+    },
+    {
+      "sha256": "71c29c8addec0f9333c2cbabe3836d81519caa6b07b74b087284ffad95543292",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_stars"
+      ]
+    },
+    {
+      "sha256": "b324f62813c22d4fa7a8b07a9438f1585d3dec80c7df5bcbf4c18a6ebc430db9",
+      "reason": "crude or suggestive",
+      "maps": [
+        "mp_stars"
+      ]
+    },
+    {
+      "sha256": "6a5a84dbfe2061bf84856860543ca4d3a4e38b1be827e70ae67c1db556d2d912",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_styx_jump"
+      ]
+    },
+    {
+      "sha256": "bde1a549b60a8ac5fdea52cc6c0d98fee009d1806f409b72bc94fd90f79f9687",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_styx_jump"
+      ]
+    },
+    {
+      "sha256": "616eb1761e03cace3ce0c7e8b86d787da35d0d198ad1e5454bf689b2b7ea7f5b",
+      "reason": "mocking a real person",
+      "maps": [
+        "mp_sunset_v2"
+      ]
+    },
+    {
+      "sha256": "ea30abdd7f68dc17ac874b0cef5c181bb8430a55a9a2f817d9efb2d5571852c5",
+      "reason": "political or terror parody",
+      "maps": [
+        "mp_tampl"
+      ]
+    },
+    {
+      "sha256": "0a65be6fab8d567c8788e1f955f23ccb4ccef5f518b75467b1041aa35a6521d9",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_tb_jump"
+      ]
+    },
+    {
+      "sha256": "163e1ff635ddaa4faac3a5fe561138787078c2a189c00319cdc30459bd8b14cc",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_tb_jump"
+      ]
+    },
+    {
+      "sha256": "4a2bb0730847680a8def4472315fae3f015f4056195e8e6111c9ac0ac7f1cd51",
+      "reason": "mocking a real person",
+      "maps": [
+        "mp_tb_jump"
+      ]
+    },
+    {
+      "sha256": "4f85b2e2f381400f51c245fe064845476d8dc5263e105fc057fd10ce663c3f8a",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_tb_jump"
+      ]
+    },
+    {
+      "sha256": "6c85f5118b8dff8a3b91213fc617cd7c0c2e2371e110173e9f7a1cd5339ed5ef",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_tb_jump"
+      ]
+    },
+    {
+      "sha256": "753c7c3ba8caf1a5adbff03f0c69b69a4c83a4be5ee4e46573a97178ba6bb7e7",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_tb_jump"
+      ]
+    },
+    {
+      "sha256": "ce01825e6bc54197a650a65f8be515df7ffc515455281eacd55620ac2f51c759",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_tb_jump"
+      ]
+    },
+    {
+      "sha256": "db76b6b60ce66e5299dd839d694c152e1ec6703ae010c3d4f795e7f8af03f002",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_tb_jump"
+      ]
+    },
+    {
+      "sha256": "e912809bc210ffaf36d9e329a939f56216d82d9c2916b12a171b8f920be64e16",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_tb_jump"
+      ]
+    },
+    {
+      "sha256": "4862c45615545f0679a9a0f92a3cf17095bf3d6ba14edacccba2003307291518",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_the_extreme"
+      ]
+    },
+    {
+      "sha256": "4e94dd53cf6c07e901e587725dff7888bcc761f2960277bd08205643437ab6a7",
+      "reason": "offensive text",
+      "maps": [
+        "mp_the_extreme"
+      ]
+    },
+    {
+      "sha256": "5a24c7fa15aa4a44e34001d8cb4fce3408c259722200e2a8ec0c85389ab4ba5d",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_the_extreme"
+      ]
+    },
+    {
+      "sha256": "864901d81bdbb432688c112986d41b1e02c74a350c0030349c074a23f13d35ff",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_the_extreme"
+      ]
+    },
+    {
+      "sha256": "8f1318d7b63da2f91334cdeb795238a70bb4491275cba959f042c9324f88d30a",
+      "reason": "crude or suggestive",
+      "maps": [
+        "mp_the_extreme"
+      ]
+    },
+    {
+      "sha256": "9a1375167d9fdc0ef7770700ce43c0fa92d8cc11434868db74a9d7f1aa07647e",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_the_extreme"
+      ]
+    },
+    {
+      "sha256": "b322e25399e60e4356a6fefc354868da8ca42c3452cce0637a65f41752d02be0",
+      "reason": "mocking a real person",
+      "maps": [
+        "mp_the_extreme"
+      ]
+    },
+    {
+      "sha256": "0f82a32efba6f0af2be55e1387fe892eb1aedd7d2d0e58efdbed7a5a04f82b60",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_the_extreme_v2"
+      ]
+    },
+    {
+      "sha256": "5d3d9861d8aeb2156391f9106c78865ba963ebc4d5420941f73c0f5087b178e5",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_the_extreme_v2"
+      ]
+    },
+    {
+      "sha256": "7d0efcd5949082149c22b30ab88fef50056cfa100e5bf7576b0e1e02798ec8a6",
+      "reason": "mocking a real person",
+      "maps": [
+        "mp_the_extreme_v2"
+      ]
+    },
+    {
+      "sha256": "b1ff91945fd90a9d0e02773727942cec05204dc94c6632883c1b316e722c718a",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_the_extreme_v2"
+      ]
+    },
+    {
+      "sha256": "d4253598e1964444455193642b77d6886c66ee8b3bcbbf986af7a062edb3b19d",
+      "reason": "mocking a real person",
+      "maps": [
+        "mp_the_extreme_v2"
+      ]
+    },
+    {
+      "sha256": "7f8d521d75302c0279e4909f9744f7936b097869c5332899fa01dac6f490f89c",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_unbelievable"
+      ]
+    },
+    {
+      "sha256": "07b4020e187560769499f3ff1c80eef810de9dfab78259a19fbfb167c60c9181",
+      "reason": "crude or suggestive",
+      "maps": [
+        "mp_void"
+      ]
+    },
+    {
+      "sha256": "c71549d00098440a28c687fd5d78678aa0b7794321c61f5f1045483b4a3c1fba",
+      "reason": "nudity or sexual content",
+      "maps": [
+        "mp_void",
+        "mp_void_v2"
+      ]
+    },
+    {
+      "sha256": "1270cd41d29cc919c47d4531edf71933ea48312a4aa25801313c0dc42db44968",
+      "reason": "crude or suggestive",
+      "maps": [
+        "mp_void_v2"
+      ]
+    },
+    {
+      "sha256": "2567e6e5eebc03773082085ad681cc0b53cb8cc93aa5147eae7f1d7b0855e4a8",
+      "reason": "political or terror parody",
+      "maps": [
+        "mp_wilderness"
+      ]
+    }
+  ]
+}

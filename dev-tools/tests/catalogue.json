@@ -978,6 +978,19 @@
       ]
     },
     {
+      "id": "map-pictures-unit",
+      "category": "manual",
+      "description": "Question-mark re-encoding in each texture layout and per-map override IWDs for hidden pictures, including version mismatch and reproducible output.",
+      "requires": "Linux host with dev-tools/requirements-art.txt installed; synthetic inputs, no game archive.",
+      "effects": "Temporary images and archives only.",
+      "files": [
+        "dev-tools/tests/test_map_pictures.py"
+      ],
+      "commands": [
+        "python3 -B -m unittest discover -s dev-tools/tests -p test_map_pictures.py -v"
+      ]
+    },
+    {
       "id": "map-routes",
       "category": "integration",
       "description": "Queued route-read cancellation, bounded running-read completion, stale replies and SQL pool cleanup.",

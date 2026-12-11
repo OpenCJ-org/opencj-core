@@ -1,12 +1,13 @@
 ---
 name: add-opencj-map
-description: Add a CoD4 CoDJumper map to OpenCJ gameplay servers and their map pools, from finding and checking the package through mapper and route details, loading screens, map-script cleanup, checkpoint status, installation and fast downloads. Also use for map-script cleanup of maps that are already installed.
+description: Add a CoD4 CoDJumper map to OpenCJ gameplay servers and their map pools, from finding and checking the package through mapper and route details, loading screens, hiding explicit pictures, map-script cleanup, checkpoint status, installation and fast downloads. Also use for map-script cleanup or picture review of maps that are already installed.
 ---
 
 # Add a map to OpenCJ
 
 **Status: developing workflow.** The result is a map that loads cleanly,
-credits its mappers, shows the right loading and preview images, runs
+credits its mappers, shows the right loading and preview images, shows no
+explicit pictures, runs
 OpenCJ-compatible scripts, is installed on the servers the user chose and, when
 the user agrees, is in those servers' map pools. The user decides which servers
 and pools. Own everything else, and ask focused questions only where this skill
@@ -34,12 +35,14 @@ Ask each one when its step is reached, not all at once:
 1. Where the map is on disk, only when no usable online source exists (step 1).
 2. Confirmation of mappers, release date and route names wherever the evidence
    is incomplete or conflicting (step 3).
-3. Whether the routes are already checkpointed, and if not, whether to
-   checkpoint them now (step 6).
-4. Which gameplay servers to install the map on, such as main, acceptance or
+3. Whether to hide a picture that the explicit-picture rules do not settle
+   (step 5).
+4. Whether the routes are already checkpointed, and if not, whether to
+   checkpoint them now (step 7).
+5. Which gameplay servers to install the map on, such as main, acceptance or
    map test. If a development server is known from the operator notes, offer
-   to install it there first (step 8).
-5. Whether to add the map to each selected server's map pool (step 9).
+   to install it there first (step 9).
+6. Whether to add the map to each selected server's map pool (step 10).
 
 Script cleanup can raise its own focused questions about uncertain mechanics.
 
@@ -77,7 +80,20 @@ Check the connection loading screen from `<map>_load.ff` and the client mod's
 following [loading screens](references/loading-screens.md). A preview change is a
 client-mod release. Ask whether to ship it now or with the next client release.
 
-### 5. Clean up the map scripts
+### 5. Hide explicit pictures
+
+Draw contact sheets of every picture the map ships, including its loading
+screen, and look at all of them. Add pictures in the hidden categories (sexual
+content, gore, hate, gestures, slurs or hate speech in text, drugs, mocking real
+people, crude jokes, political parodies) to the hidden-picture list. Build the
+map's `zzz_replaced_images.iwd` and add it to the checked folder. Mild swearing,
+clearly fake horror, offensive file names, stock game art and the recorded
+exemptions stay. Ask about stronger language and anything else unclear. The
+rules, commands and exemptions are in [explicit
+pictures](references/explicit-pictures.md). The map's own files are never
+modified.
+
+### 6. Clean up the map scripts
 
 Apply [script cleanup](references/script-cleanup.md) to the map's GSC dependency
 closure. Preserve every route, secret, mover and credit. Remove obsolete mod
@@ -86,7 +102,7 @@ changing, record that. Tracked overrides reach release servers only with an
 OpenCJ release. If the map needs a cleanup that is not yet released, ask
 whether to install it on those servers now or wait.
 
-### 6. Checkpoint status
+### 7. Checkpoint status
 
 Ask whether the routes are checkpointed. Verify it on each target database by
 counting the map's active checkpoints (`checkpoints` joined through `mapids`).
@@ -94,7 +110,7 @@ If they are not, ask whether to checkpoint now. If yes, use the
 `checkpoint-opencj-routes` skill with the route list from step 3. A map without
 checkpoints can still be installed and, if the user agrees, added to the pool.
 
-### 7. Load test
+### 8. Load test
 
 Before any live server, run the map in an isolated fixture
 (`dev-tools/tests/gsc_fixture.py`, no players, no gameplay database callbacks)
@@ -112,7 +128,7 @@ The private map recovery export (`create-codjumper-map` skill) helps review
 out-of-map areas and unintended bounce faces when needed. A fixture pass is
 not a playthrough.
 
-### 8. Install and fast downloads
+### 9. Install and fast downloads
 
 Ask which servers to install on. Install the checked folder with the
 installation's map command, or with the operator notes' procedure for older
@@ -121,7 +137,7 @@ Windows client for the final check. Fast downloads are automatic on current
 servers, so verify them rather than configure them. See
 [install and pool](references/install-and-pool.md).
 
-### 9. Map pool
+### 10. Map pool
 
 For each selected server whose pool the user wants the map in, update that
 server's database directly in one transaction. Create the `mapids` row if
@@ -129,7 +145,7 @@ needed. Set the release date and mapper links, then set `inRotation = 1` last.
 Servers sharing that database pick it up at their next map. The SQL and its
 checks are in [install and pool](references/install-and-pool.md).
 
-### 10. Hand over
+### 11. Hand over
 
 Restart only when a changed client or loading fastfile requires it, and follow
 the operator's restart rules. Report:

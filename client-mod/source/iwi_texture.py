@@ -13,6 +13,10 @@ IWI_FORMAT_DXT3 = 12
 IWI_FORMAT_DXT5 = 13
 IWI_HEADER_BYTES = 28
 IWI_RECORDED_MIP_OFFSETS = 4
+IWI_FORMAT_OFFSET = 4
+IWI_FLAGS_OFFSET = 5
+IWI_DIMENSIONS_OFFSET = 6
+IWI_FLAG_NO_MIPMAPS = 0x2
 
 DXT_FOURCC_BY_FORMAT = {
     IWI_FORMAT_DXT1: b"DXT1",
@@ -36,6 +40,10 @@ DDS_FLAG_PIXEL_FORMAT = 0x1000
 DDS_FLAG_LINEAR_SIZE = 0x80000
 DDS_PIXEL_FORMAT_FOURCC = 0x4
 DDS_CAPS_TEXTURE = 0x1000
+# A DDS file is the four-byte "DDS " magic, then the header; the pixel format's
+# FourCC sits 80 bytes into that header.
+DDS_FILE_HEADER_BYTES = 4 + DDS_HEADER_BYTES
+DDS_FOURCC_OFFSET = 84
 
 
 def mipmaps(image):
@@ -64,6 +72,61 @@ def encode_iwi(width, height, encoded_mips, format_code, flags=0):
         file_sizes.append(IWI_HEADER_BYTES + payload_bytes)
     header += struct.pack("<4I", *file_sizes)
     return header + b"".join(reversed(encoded_mips))
+
+
+def encode_like_original(image, original_iwi):
+    """Encode an image with an existing texture's format, size, flags and mip layout.
+
+    The original 28-byte header is kept unchanged, so the result is a drop-in
+    replacement for that texture. Raises ValueError for a texture this encoder cannot
+    reproduce, and when the result's length differs from the original's: that means
+    the layout was misread, and the game could misread the result too.
+    """
+    if len(original_iwi) < IWI_HEADER_BYTES or original_iwi[:3] != b"IWi":
+        raise ValueError("Not an IWI texture")
+    if original_iwi[3] != IWI_VERSION_COD4:
+        raise ValueError("Unsupported IWI version: " + str(original_iwi[3]))
+    format_code = original_iwi[IWI_FORMAT_OFFSET]
+    flags = original_iwi[IWI_FLAGS_OFFSET]
+    width, height = struct.unpack_from("<HH", original_iwi, IWI_DIMENSIONS_OFFSET)
+    if width == 0 or height == 0:
+        raise ValueError("IWI texture has no pixels")
+
+    full_size = image.resize((width, height), Image.Resampling.LANCZOS)
+    levels = [full_size]
+    if not flags & IWI_FLAG_NO_MIPMAPS:
+        levels = mipmaps(full_size)
+    payloads = []
+    for level in levels:
+        payloads.append(encode_mip_payload(level, format_code))
+
+    encoded = original_iwi[:IWI_HEADER_BYTES] + b"".join(reversed(payloads))
+    if len(encoded) != len(original_iwi):
+        raise ValueError(
+            "Re-encoded texture is " + str(len(encoded)) + " bytes, original is "
+            + str(len(original_iwi))
+        )
+    return encoded
+
+
+def encode_mip_payload(image, format_code):
+    """Return one mip level's pixel bytes in the given IWI format, without a header."""
+    if format_code == IWI_FORMAT_RGBA:
+        return image.convert("RGBA").tobytes("raw", "BGRA")
+    if format_code == IWI_FORMAT_RGB:
+        return image.convert("RGB").tobytes("raw", "BGR")
+    if format_code not in DXT_FOURCC_BY_FORMAT:
+        raise ValueError("Unsupported IWI format: " + str(format_code))
+
+    fourcc = DXT_FOURCC_BY_FORMAT[format_code]
+    # DXT1 gets opaque pixels so the encoder never chooses its one-bit alpha blocks.
+    source_mode = "RGB" if format_code == IWI_FORMAT_DXT1 else "RGBA"
+    output = io.BytesIO()
+    image.convert(source_mode).save(output, format="DDS", pixel_format=fourcc.decode("ascii"))
+    dds = output.getvalue()
+    if dds[DDS_FOURCC_OFFSET:DDS_FOURCC_OFFSET + 4] != fourcc:
+        raise ValueError("The image encoder did not produce " + fourcc.decode("ascii"))
+    return dds[DDS_FILE_HEADER_BYTES:]
 
 
 def decode_iwi(iwi_bytes):

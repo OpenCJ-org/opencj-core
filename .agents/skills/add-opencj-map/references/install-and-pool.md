@@ -28,6 +28,9 @@ the operator notes for the hosts involved.
   existing maps, then rename it into place. Never overwrite an existing folder
   without the user's agreement. Move a replaced folder aside instead of
   deleting it.
+- Install the map's `zzz_replaced_images.iwd`, when it has one, as part of the
+  folder (see [explicit pictures](explicit-pictures.md)). A reinstall replaces
+  the whole folder, so add the file again whenever you reinstall a map.
 - Verify the SHA-256 of every installed file.
 - Copy the map to the user's Windows client map folder (in the operator notes)
   for the final in-game check.
