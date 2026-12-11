@@ -4,6 +4,8 @@
 // Map messages: route choice confirmations stay, the creator credit moves to the
 // finish, finish messages go only to the finishing player, the GUID-only room
 // for the mapper and the outdated Xfire contact are removed.
+// The unused handler that forced com_maxFPS 125 in "fps" zones is removed (the map
+// has no such zone); OpenCJ records each run's FPS mode in its leaderboard category.
 #include maps\mp\_utility;
 #include maps\mp\gametypes\_hud_util;
 #include common_scripts\utility;
@@ -31,55 +33,6 @@ main()
 	thread end_easy_msg();
 	thread end_inter_msg();
 	thread end_hard_msg();
-
-	addFunc("fps", ::fps);
-}
-
-addFunc(targetname, function)
-{
-	entities = getEntArray(targetname, "targetname");
-
-	for(Idx = 0; Idx < entities.size; Idx++)
-	{
-		if(isDefined(entities[Idx]))
-		{
-			thread [[function]] (entities[Idx]);
-		}
-	}
-}
-
-fps(trigger, player)
-{
-	if(!isDefined(player))
-	{
-		for(;;)
-		{
-			trigger waittill("trigger", player);
-			if(!isDefined(player) || !isPlayer(player))
-			{
-				continue;
-			}
-
-			if(isDefined(player.fps))
-			{
-				continue;
-			}
-
-			thread fps(trigger, player);
-		}
-	}
-
-	player endon("disconnect");
-
-	player.fps = true;
-
-	for(; player isTouching(trigger);)
-	{
-		player setClientDvar("com_maxFPS", 125);
-		wait 0.05;
-	}
-
-	player.fps = undefined;
 }
 
 teleport_easy()
