@@ -96,8 +96,9 @@ Every skin costs resident models, materials and images on every map: check budge
 - Weapon files over 0x27FF bytes are rejected by linker and server: drop empty keys.
   Drop `fireRumble`/`meleeImpactRumble` (Mod Tools lacks the .rmb graphs).
 - New weapons load only from `mod.ff` (`weapon,mp/<name>` in `mod.csv`), not loose IWD.
-  Overriding stock names (rpg_mp, deserteagle_mp) also needs the mod.csv line so
-  clients get it. `isHandModelOverridable 1` lets `setViewModel` hands apply.
+  Overriding stock names (rpg_mp, deserteagle_mp) also needs the mod.csv line.
+  The client reads the loose IWD copy of those files instead, so ship `mod.ff` and
+  the IWD together (see `opencj-weapon-files`). `isHandModelOverridable 1` lets `setViewModel` hands apply.
 - The builder must copy Mod Tools `raw/physic` (RPG projectile presets).
 - `weapons::onInit` resets registries, so `shop::onInit` runs after it.
 - `giveWeapon(name, index)` picks `gunModel`…`gunModel16`/`worldModel…16`; the

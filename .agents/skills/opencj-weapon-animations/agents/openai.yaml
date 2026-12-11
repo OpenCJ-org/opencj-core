@@ -1,0 +1,4 @@
+interface:
+  display_name: "OpenCJ Weapon Animations"
+  short_description: "View model animations, camera motion and sway for OpenCJ weapons"
+  default_prompt: "Use $opencj-weapon-animations to explain or change the requested weapon animation or sway."

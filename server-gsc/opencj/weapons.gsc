@@ -13,6 +13,13 @@ onInit()
     }
     else
     {
+        // Players spawn with specialty_fastreload, so every reload takes this fraction of the
+        // weapon file's reload time: the RPG is ready again after 0.25 s, quick enough for a
+        // double RPG where a checkpoint allows one. The server's value decides when a weapon
+        // can fire again; clients get the same value only to keep prediction in step.
+        level.weapons_reloadTimeMultiplier = 0.25;
+        setDvar("perk_weapReloadMultiplier", level.weapons_reloadTimeMultiplier);
+
         underlyingCmd = openCJ\settings::addSettingBool("rpgonload", false, "Enable/disable rpg on load. Usage: !rpgonload [on/off]");
         underlyingCmd = openCJ\settings::addSettingBool("rpgputaway", false, "Enable/disable rpg putaway on fire. Usage: !rpgputaway [on/off]");
         openCJ\commands_base::addAlias(underlyingCmd, "rpgswitch");
@@ -199,13 +206,15 @@ isGrenade(weapon)
 
 _onSettingSlowReload(value)
 {
+    // Only the client's copy changes, which slows its reload animation and prediction.
+    // The server keeps level.weapons_reloadTimeMultiplier for the real reload timing.
     if(value)
     {
         self setClientCvar("perk_weapReloadMultiplier", 1);
     }
     else
     {
-        self setClientCvar("perk_weapReloadMultiplier", 0.5);
+        self setClientCvar("perk_weapReloadMultiplier", level.weapons_reloadTimeMultiplier);
     }
 }
 

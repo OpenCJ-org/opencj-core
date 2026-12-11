@@ -11,6 +11,8 @@ not apply to them. They include:
 - files copied unchanged from the Mod Tools' `raw` folder, mainly in
   `material_properties/`, `materials/`, `soundaliases/`, `ui_mp/` and `xmodelparts/`;
 - weapon files in `weapons/mp/`, which are stock weapon files or edits of them;
+- `xanim/viewmodel_rpg_reload_nocamera`, the stock RPG reload animation without its
+  camera motion, written by `source/build_rpg_reload_animation.py`;
 - everything `source/build_beta_skins.py` writes: the Beta weapon skins, the
   player models, their materials, models, meshes, textures and shop icons (see
   [assets/beta-skins](assets/beta-skins/README.md));

@@ -42,6 +42,8 @@ The maintained set is:
 - `opencj-weapon-skins`: cosmetics, shop integration, builds and visual checks.
 - `opencj-weapon-files`: every IW3 weapon file key, its type, range and effect,
   the OpenCJ Desert Eagle and RPG, and tutorial or practice variants.
+- `opencj-weapon-animations`: first-person weapon animations, how timings scale
+  them, camera motion inside animations, sway, and derived stock animations.
 - `opencj-menus`: IW3 menu syntax, engine behaviour, OpenCJ menu style and
   verification of compiled menus.
 - `render-opencj-menu-animation`: authored looping 3D menu backgrounds, genuine

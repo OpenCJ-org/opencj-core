@@ -16,7 +16,8 @@ feedback and looks, not for combat.
 | fireTime | 0.05 | 0.33 | Shot cadence; the RPG reloads after every shot anyway |
 | fireType | Single Shot | absent | No visible effect on the RPG: with a one-rocket clip it reloads after every shot, also with `rpgsustain` (confirmed by players) |
 | clipSize / maxAmmo / startAmmo | 7 / 42 / 21 | 1 / 1000 / 1000 | One rocket per clip; scripts refill reserve on every shot |
-| reloadTime, reloadAddTime | 1.96, 1.429 | 1, 0.2 | RPG ammo is added 0.2 s into its 1 s reload; `slowreload` changes reload speed through `perk_weapReloadMultiplier`, not the file |
+| reloadTime, reloadAddTime | 1.96, 1.429 | 1, 0.2 | Scaled by `perk_weapReloadMultiplier`, because players spawn with `specialty_fastreload`. `weapons.gsc` sets the server value (engine default 0.5) to 0.25, so the RPG reloads in 0.25 s and gets its rocket 0.05 s in. The server's value decides the timing; `slowreload` sets only the client's copy to 1, which slows the animation and prediction |
+| reloadAnim | stock | viewmodel_rpg_reload_nocamera | The stock RPG reload animation moves `tag_camera`, which the client applies to the player's view; played 4x faster it jolts the view. `client-mod/source/build_rpg_reload_animation.py` writes a copy with that track renamed to an unused bone, so the view stays still and the arms keep their motion. Both RPG weapon files use it |
 | raiseTime, dropTime, quickRaiseTime, quickDropTime, firstRaiseTime | 0.55, 0.449, 0.25, 0.25, 0.25 | 0.73, 0.467, 0.75, 0.25, 0.73 | Switch timing between pistol and RPG (`rpgputaway`/`rpgswitch`, load with RPG) |
 | adsFire | 0 | 1 | Firing the RPG from the hip enters ADS first |
 | adsTransInTime | 0.15 | 0.5 | ADS entry time; relevant because the RPG must be in ADS to fire |
@@ -30,7 +31,10 @@ feedback and looks, not for combat.
 | hipViewKick*, adsViewKick* | 60-80 | 100-150 hip, 20-95 ADS | Camera jolt on firing |
 
 Everything in the view-model placement, sway, bob, idle, sounds, effects and
-icons groups is presentation only.
+icons groups is presentation only. All four OpenCJ weapon files set the hip and
+ADS sway scales and `hipIdleAmount`/`adsIdleAmount` to 0, so the view model does
+not sway when turning or wobble at rest; `build_beta_skins.py` applies the same
+keys (`WEAPON_SWAY_KEYS`) to the files it writes.
 
 ## Where the RPG push comes from (verified)
 

@@ -74,6 +74,26 @@ icons and their budgets belong to `opencj-weapon-skins`; do not duplicate them h
   not engine checks: `maxAmmo 1000` and `sprintDurationScale 1000` exceed
   them and still load.
 
+## Weapon files ship twice, and both copies matter
+
+Every build puts the weapon files in `mod.ff` (the `weapon,mp/<name>` lines in
+`mod.csv`) and as loose files in `z_opencj.iwd` (`weapons/`). They are not a
+leftover: each side reads a different copy.
+
+- The server reads `mod.ff`; it ignored skin weapon files that were only loose in
+  the IWD.
+- The client reads the loose IWD copy. Measured on dev, 2026-12-11, with
+  `rpg_mp` and `deserteagle_mp`: a new `mod.ff` with an old IWD showed the old
+  sway and reload animation; with the weapon files removed from the IWD the client
+  fell back to the stock weapons (stock sway, and the stock RPG explosion effect,
+  which OpenCJ's `rpg_mp` leaves empty), although `mod.ff` held OpenCJ's files.
+  Whether new weapon names (the Beta skins) behave the same was not tested.
+
+So a weapon change must ship `mod.ff` and `z_opencj.iwd` from the same build,
+together, to the server and to clients. Installing only `mod.ff` leaves players
+on the old weapon files while the server runs the new ones. Before installing,
+check that the IWD's `weapons/mp/*` match the source files of the build.
+
 ## The RPG push is not in the weapon file
 
 When any non-grenade projectile weapon fires, the server adds
@@ -100,6 +120,12 @@ OpenCJ. Read opencj-weapons.md before designing push changes.
   slots; prefer a model index for visual-only variants. Every name-based check
   (`openCJ\weapons::isRPG`, loadout lookup, demo and preview code) must know
   an added name.
+
+## Animations and sway
+
+For what the `*Anim` keys play, how reload and other timings speed them up,
+camera motion inside animations and the sway and idle keys, use
+`opencj-weapon-animations`.
 
 ## Workflow for a change
 

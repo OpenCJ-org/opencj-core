@@ -91,6 +91,11 @@ checks do not replace a real asset build and compiled-output comparison.
 Install matching compiled mod files into the server and client destinations
 configured for that deployment. Check hashes and preserve unrelated assets.
 
+Weapon files are in both outputs and each side reads a different copy: the
+server reads `mod.ff`, the client the loose `weapons/` files in `z_opencj.iwd`.
+After a weapon change, install both files from the same build, or players keep
+the previous weapons while the server runs the new ones.
+
 A server can keep an old fastfile size/checksum in memory after the file on disk
 changes. Matching files alone therefore may not prevent a client download.
 When changing a loaded fastfile, fully restart the game server process and
