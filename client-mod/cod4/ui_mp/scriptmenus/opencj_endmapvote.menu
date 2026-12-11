@@ -100,20 +100,22 @@
 #define WHEN_NOT_MY_VOTE(num)      (dvarString(ADDPREFIX("voted")) != #num)
 
 // "Click to vote" vs "Loading next map" text
-#define WHEN_END_VOTE_ACTIVE()     (dvarInt(ADDPREFIX("status")) == 1) // Voting
-#define WHEN_END_VOTE_ENDED()      (dvarInt(ADDPREFIX("status")) == 2) // Loading
+// Object-like on purpose: the menu preprocessor has no zero-parameter macros, so
+// NAME() would leave a stray () in every expression that uses it.
+#define WHEN_END_VOTE_ACTIVE       (dvarInt(ADDPREFIX("status")) == 1) // Voting
+#define WHEN_END_VOTE_ENDED        (dvarInt(ADDPREFIX("status")) == 2) // Loading
 
 // Green bar
 #define WHEN_WINNING_VOTE(num)          (dvarString(ADDPREFIX("winning")) == #num)
-#define WHEN_ACTIVE_WINNING_VOTE(num)   (WHEN_END_VOTE_ACTIVE() && WHEN_WINNING_VOTE(num))
+#define WHEN_ACTIVE_WINNING_VOTE(num)   (WHEN_END_VOTE_ACTIVE && WHEN_WINNING_VOTE(num))
 
 // No green bar
-#define WHEN_NOT_WINNING_VOTE(num)      (WHEN_END_VOTE_ACTIVE()() && WHEN_HAS_VOTE(num) && (dvarString(ADDPREFIX("winning")) != #num))
+#define WHEN_NOT_WINNING_VOTE(num)      (WHEN_END_VOTE_ACTIVE && WHEN_HAS_VOTE(num) && (dvarString(ADDPREFIX("winning")) != #num))
 
 // Loading map bar
-#define WHEN_LOADING_WINNER(num)        (WHEN_END_VOTE_ENDED() && WHEN_WINNING_VOTE(num))
+#define WHEN_LOADING_WINNER(num)        (WHEN_END_VOTE_ENDED && WHEN_WINNING_VOTE(num))
 
-#define WHEN_ACTIVE_AND_HAS_VOTE(num)   (WHEN_END_VOTE_ACTIVE() && WHEN_HAS_VOTE(num))
+#define WHEN_ACTIVE_AND_HAS_VOTE(num)   (WHEN_END_VOTE_ACTIVE && WHEN_HAS_VOTE(num))
 
 
 {
@@ -158,11 +160,11 @@
         }
 
     // Explainer line
-        FIXED_RECT_WHEN(WHEN_END_VOTE_ACTIVE(), WHITE_COLOR, EXPLAINER_LINE_ORG_X, EXPLAINER_LINE_ORG_Y, EXPLAINER_LINE_SIZE_X, EXPLAINER_LINE_SIZE_Y)
+        FIXED_RECT_WHEN(WHEN_END_VOTE_ACTIVE, WHITE_COLOR, EXPLAINER_LINE_ORG_X, EXPLAINER_LINE_ORG_Y, EXPLAINER_LINE_SIZE_X, EXPLAINER_LINE_SIZE_Y)
 
     // Explainer text
         // When map vote active
-        FIXED_RECT_TXTCENTER_STYLED_WHEN(WHEN_END_VOTE_ACTIVE(), "Click to vote for the next map", 0.34, NO_COLOR, WHITE_COLOR, EXPLAINER_TEXT_ORG_X, EXPLAINER_TEXT_ORG_Y, EXPLAINER_TEXT_SIZE_X, EXPLAINER_TEXT_SIZE_Y)
+        FIXED_RECT_TXTCENTER_STYLED_WHEN(WHEN_END_VOTE_ACTIVE, "Click to vote for the next map", 0.34, NO_COLOR, WHITE_COLOR, EXPLAINER_TEXT_ORG_X, EXPLAINER_TEXT_ORG_Y, EXPLAINER_TEXT_SIZE_X, EXPLAINER_TEXT_SIZE_Y)
 
     // Map icons
         // Map icon itself
