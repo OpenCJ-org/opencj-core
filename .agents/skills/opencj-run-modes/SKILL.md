@@ -23,7 +23,7 @@ the client build reference.
 
 | Mode | Stored as | How it is set | Kind |
 | --- | --- | --- | --- |
-| FPS 125 / standard / hax | `FPSMode` `125`, `mix`, `hax` (runs, saves, statistics, demos) | Detected from reported FPS, average frame time and fast frames; only moves up; `!standard` / `!hax` off loads back instead | Category axis |
+| FPS 125 / standard / hax | `FPSMode` `125`, `mix`, `hax` (runs, saves, statistics, demos) | Detected from reported FPS, average frame time and fast frames; only moves up; `!standard` / `!hax` off loads back instead, or restarts the run when there is no save | Category axis |
 | Elevators | `ele`; save flag 32; demo bit 2 | `!ele` setting; checkpoint `elevate` allows it without marking | Easier |
 | Any% | `anyPct`; save flag 64; demo bit 1 | Set by skipping a checkpoint or changing route | Easier |
 | Halfbeat | `hb`; save flag 128; demo bit 4 | `!allowhalfbeat` setting; correction otherwise | Easier |
