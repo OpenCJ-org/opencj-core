@@ -34,7 +34,7 @@ and prerequisites. Engine-related groups:
 | Change | Groups |
 | --- | --- |
 | Network protocol, snapshots, reliable commands, client layouts | `native-protocol` (compiled fixtures, no game server) |
-| Native helpers, visibility, ping, movement input, fast FPS rules | `native-unit` |
+| Native helpers, visibility, FPS stability, movement input, fast FPS rules | `native-unit` |
 | Movement, platforms, sticky walls, teleports, measurement | `movement-engine`, `platform-engine`, `sticky-walls` |
 | Movement command time limit | `usercmd-time-limit` (builds a probe plugin) |
 | SQL pool, saves, demo and clip transfer | `sql-adapter`, `demo-storage` |

@@ -10,7 +10,7 @@ main()
            " checks=" + level.connectionChecks + "\n");
 }
 
-// No login, run or ping fields exist while the client is still connecting.
+// No login, run, ping or FPS stability fields exist while the client is still connecting.
 uninitializedPlayerChecks()
 {
     player = spawnStruct();
@@ -23,6 +23,7 @@ uninitializedPlayerChecks()
     check(values["rank"] == "" && values["flag"] == "default" && values["flagSelector"] == 0 &&
               values["pingText"] == "-" && values["progress"] == -1,
           "no invented rank country ping or progress");
+    check(values["fpsStability"] == -1, "no invented FPS stability");
     check(values["fps"] == 0 && values["ele"] == 0 && values["hb"] == 0 && values["tas"] == 0 &&
               values["any"] == 0,
           "all mode fields reset");
@@ -57,6 +58,10 @@ engineConnectionChecks()
     check(level.scoreboardPlayers.size == 1 &&
               level.scoreboardRows[0]["route"] != "^3Connecting...",
           "transition updates existing row without duplication");
+    // Ping shows only the number; a bot has no client frames to measure.
+    joinedRow = level.scoreboardRows[0];
+    check(joinedRow["pingText"] == joinedRow["ping"], "joined row shows ping without a range");
+    check(joinedRow["fpsStability"] == -1, "bot row shows unknown FPS stability");
     player openCJ\scoreboard::onPlayerDisconnected();
     openCJ\scoreboard::buildSnapshot();
     check(level.scoreboardPlayers.size == 0, "disconnect removes connecting or joined client");

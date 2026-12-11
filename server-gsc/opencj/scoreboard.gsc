@@ -318,6 +318,7 @@ emptyRow(name)
 {
     nameLengthLimit = 20;
     unavailablePing = -1;
+    unavailableFPSStability = -1;
     hiddenProgress = -1;
     values = [];
     values["name"] = clean(name, nameLengthLimit);
@@ -329,6 +330,7 @@ emptyRow(name)
     values["flagSelector"] = countryFlag.selector;
     values["ping"] = unavailablePing;
     values["pingText"] = "-";
+    values["fpsStability"] = unavailableFPSStability;
     values["route"] = "-";
     values["progress"] = hiddenProgress;
     values["time"] = "-";
@@ -363,12 +365,10 @@ row(player)
     values["flag"] = countryFlag.material;
     values["flagSelector"] = countryFlag.selector;
     values["ping"] = "" + player getPing();
-    pingVariationMs = player getPingVariation();
     values["pingText"] = values["ping"];
-    if(pingVariationMs >= 0)
-    {
-        values["pingText"] += " (+/- " + pingVariationMs + " ms)";
-    }
+    // Share of the last ten seconds that ran at the player's FPS cap; -1 is unknown.
+    // The menu adds the % sign: the engine's network reader turns a sent % into a dot.
+    values["fpsStability"] = player getFPSStability();
     if(isDefined(player.cpc))
     {
         values["route"] = player.cpc.route;

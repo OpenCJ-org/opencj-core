@@ -68,6 +68,11 @@ moves up. The server learns FPS from the reported `com_maxfps`, from the
 - Server timing that changes command times is covered in
   [server-timing](server-timing.md).
 
+The scoreboard's FPS stability (share of the last ten seconds in frames at most
+1 ms over the `com_maxfps` cap, time-weighted) uses the same command times but
+is display only; see
+[FPS modes](../../../../docs/reference/gameplay/fps-modes.md#fps-stability-on-the-scoreboard).
+
 ## Tutorial autostrafe
 
 `server-ext/opencj_autostrafe.cpp`, called from the `PM_AirMove` acceleration

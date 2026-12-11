@@ -292,53 +292,25 @@ void Gsc_Player_IsChatOrMenuOpen(int clientNum)
     stackPushBool(keysCaptured ? qtrue : qfalse);
 }
 
-// Preserve the existing sample window and minimum population for this display metric.
-static const unsigned int PING_SAMPLE_WINDOW_MS = 5000;
-static const int MIN_PING_SAMPLES = 4;
-static const int PING_VARIATION_UNAVAILABLE = -1;
-
-// Spread of recent snapshot round-trip samples, not one-way network jitter.
-void Gsc_Player_GetPingVariation(int clientNum)
+// GSC: self getFPSStability()
+// Whole percent (0-100) of the player's last ten seconds that ran at their FPS
+// cap, see server-ext/opencj_fps_stability.hpp. -1 when unknown: bots, slots
+// without a client in the game, and players with too little measured time or
+// no usable com_maxfps. Display information only.
+void Gsc_Player_GetFPSStability(int clientNum)
 {
-    if (clientNum < 0 || clientNum >= sv_maxclients->integer)
+    if (!sv_maxclients || clientNum < 0 || clientNum >= sv_maxclients->integer)
     {
-        stackPushInt(PING_VARIATION_UNAVAILABLE);
+        stackPushInt(FPS_STABILITY_UNAVAILABLE);
         return;
     }
     const client_t *client = &svs.clients[clientNum];
     if (client->state != CS_ACTIVE || client->netchan.remoteAddress.type == NA_BOT)
     {
-        stackPushInt(PING_VARIATION_UNAVAILABLE);
+        stackPushInt(FPS_STABILITY_UNAVAILABLE);
         return;
     }
-    const unsigned int nowMs = Sys_Milliseconds();
-    double sampleSumMs = 0;
-    double sampleSquaresMs = 0;
-    int sampleCount = 0;
-    for (int snapshotIndex = 0; snapshotIndex < PACKET_BACKUP; ++snapshotIndex)
-    {
-        const clientSnapshot_t *snapshot = &client->frames[snapshotIndex];
-        if (snapshot->messageAcked == 0xFFFFFFFFu || nowMs - snapshot->messageSent > PING_SAMPLE_WINDOW_MS)
-        {
-            continue;
-        }
-        const unsigned int roundTripMs = snapshot->messageAcked - snapshot->messageSent;
-        if (roundTripMs > PING_SAMPLE_WINDOW_MS)
-        {
-            continue;
-        }
-        sampleSumMs += roundTripMs;
-        sampleSquaresMs += double(roundTripMs) * roundTripMs;
-        ++sampleCount;
-    }
-    if (sampleCount < MIN_PING_SAMPLES)
-    {
-        stackPushInt(PING_VARIATION_UNAVAILABLE);
-        return;
-    }
-    const double meanRoundTripMs = sampleSumMs / sampleCount;
-    const double varianceMs = sampleSquaresMs / sampleCount - meanRoundTripMs * meanRoundTripMs;
-    stackPushInt(int(sqrt(varianceMs > 0 ? varianceMs : 0) + 0.5));
+    stackPushInt(opencj_getFPSStabilityPercent(clientNum, svs.time));
 }
 #endif
 

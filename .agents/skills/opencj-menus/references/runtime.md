@@ -113,6 +113,11 @@ Server to client:
 - Published text becomes menu text: strip quotes, backslashes, semicolons and
   line breaks from player- or database-supplied strings unless a line break is
   intended (the server browser does this). `^0` to `^9` colour codes render.
+- A `%` sent from the server arrives as `.`: the engine's message reader
+  (`MSG_ReadString` in `cod4x-server/src/msg.c`, shared with the client)
+  replaces it to avoid format-string bugs. Put the sign in the menu instead,
+  for example `exp text (dvarString("name") + "%")` as the scoreboard's
+  progress and FPS stability columns do; menu literals do not cross the network.
 - Before a client has loaded the map, reliable commands cannot reach it. The
   loading screen (`connect.menu`) therefore reads systeminfo dvars, which come
   with the game state: `openCJ\loadingScreen` publishes them through the native

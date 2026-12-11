@@ -189,7 +189,7 @@ checkPlayerHelpers()
     check(player getIP() == "bot", "client address comes from engine without port");
     check(player isSprinting() == 0, "stationary player is not sprinting");
     check(isDefined(player getQueuedReliableMessages()), "native reliable-queue helper available");
-    check(player getPingVariation() == -1, "bot has no network ping variation");
+    check(player getFPSStability() == -1, "bot has no FPS stability");
     player.isFirstSpawn = true;
     hud = player openCJ\huds\infiniteHuds::createInfiniteStringHud("helperhud0");
     hud openCJ\huds\infiniteHuds::setInfiniteHudText("Native helper HUD test", player, true);
@@ -205,7 +205,7 @@ checkNonPlayerHelpers()
     check(entity getIP() == "", "non-player IP call returns empty");
     check(entity isSprinting() == 0, "non-player sprint call returns false");
     check(entity getQueuedReliableMessages() == 0, "non-player queue call returns zero");
-    check(entity getPingVariation() == -1, "non-player ping variation is unavailable");
+    check(entity getFPSStability() == -1, "non-player FPS stability is unavailable");
     entity delete();
 }
 

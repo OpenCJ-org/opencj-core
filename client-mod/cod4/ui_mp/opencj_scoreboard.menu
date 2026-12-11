@@ -167,10 +167,25 @@
         itemDef
         {
             name headPing
-            rect 500 0 66 11 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            rect 500 0 20 11 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
             exp rect Y (dvarFloat("opencj_sb_top") + 31)
             type ITEM_TYPE_TEXT
             text "Ping"
+            textfont UI_FONT_NORMAL
+            textscale .19
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .6 .78 .8 1
+            visible 1
+            decoration
+        }
+
+        itemDef
+        {
+            name headFPSStability
+            rect 522 0 42 11 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect Y (dvarFloat("opencj_sb_top") + 31)
+            type ITEM_TYPE_TEXT
+            text "FPS stability"
             textfont UI_FONT_NORMAL
             textscale .19
             textalign ITEM_ALIGN_MIDDLE_LEFT
@@ -416,7 +431,7 @@
         itemDef
         {
             name r0_pingGood
-            rect 500 0 66 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            rect 500 0 20 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
             exp rect H (dvarFloat("opencj_sb_rowheight"))
             exp rect Y (dvarFloat("opencj_sb_r0_y"))
             type ITEM_TYPE_TEXT
@@ -432,7 +447,7 @@
         itemDef
         {
             name r0_pingMedium
-            rect 500 0 66 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            rect 500 0 20 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
             exp rect H (dvarFloat("opencj_sb_rowheight"))
             exp rect Y (dvarFloat("opencj_sb_r0_y"))
             type ITEM_TYPE_TEXT
@@ -449,7 +464,7 @@
         itemDef
         {
             name r0_pingHigh
-            rect 500 0 66 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            rect 500 0 20 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
             exp rect H (dvarFloat("opencj_sb_rowheight"))
             exp rect Y (dvarFloat("opencj_sb_r0_y"))
             type ITEM_TYPE_TEXT
@@ -459,6 +474,72 @@
             textalign ITEM_ALIGN_MIDDLE_LEFT
             forecolor .85 .45 .43 1
             visible when (dvarInt("opencj_sb_r0_exists") && dvarInt("opencj_sb_r0_ping") > 150)
+            decoration
+        }
+
+        itemDef
+        {
+            name r0_fpsStabilityGood
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r0_y"))
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_sb_r0_fpsStability") + "%")
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .9 .92 .93 1
+            visible when (dvarInt("opencj_sb_r0_exists") && dvarInt("opencj_sb_r0_fpsStability") >= 95)
+            decoration
+        }
+
+        itemDef
+        {
+            name r0_fpsStabilityMedium
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r0_y"))
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_sb_r0_fpsStability") + "%")
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .85 .65 .4 1
+            visible when (dvarInt("opencj_sb_r0_exists")
+                && dvarInt("opencj_sb_r0_fpsStability") >= 80 && dvarInt("opencj_sb_r0_fpsStability") < 95)
+            decoration
+        }
+
+        itemDef
+        {
+            name r0_fpsStabilityLow
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r0_y"))
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_sb_r0_fpsStability") + "%")
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .85 .45 .43 1
+            visible when (dvarInt("opencj_sb_r0_exists")
+                && dvarInt("opencj_sb_r0_fpsStability") >= 0 && dvarInt("opencj_sb_r0_fpsStability") < 80)
+            decoration
+        }
+
+        itemDef
+        {
+            name r0_fpsStabilityUnknown
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r0_y"))
+            type ITEM_TYPE_TEXT
+            text "-"
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .9 .92 .93 1
+            visible when (dvarInt("opencj_sb_r0_exists") && dvarInt("opencj_sb_r0_fpsStability") < 0)
             decoration
         }
 
@@ -789,7 +870,7 @@
         itemDef
         {
             name r1_pingGood
-            rect 500 0 66 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            rect 500 0 20 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
             exp rect H (dvarFloat("opencj_sb_rowheight"))
             exp rect Y (dvarFloat("opencj_sb_r1_y"))
             type ITEM_TYPE_TEXT
@@ -805,7 +886,7 @@
         itemDef
         {
             name r1_pingMedium
-            rect 500 0 66 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            rect 500 0 20 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
             exp rect H (dvarFloat("opencj_sb_rowheight"))
             exp rect Y (dvarFloat("opencj_sb_r1_y"))
             type ITEM_TYPE_TEXT
@@ -822,7 +903,7 @@
         itemDef
         {
             name r1_pingHigh
-            rect 500 0 66 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            rect 500 0 20 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
             exp rect H (dvarFloat("opencj_sb_rowheight"))
             exp rect Y (dvarFloat("opencj_sb_r1_y"))
             type ITEM_TYPE_TEXT
@@ -832,6 +913,72 @@
             textalign ITEM_ALIGN_MIDDLE_LEFT
             forecolor .85 .45 .43 1
             visible when (dvarInt("opencj_sb_r1_exists") && dvarInt("opencj_sb_r1_ping") > 150)
+            decoration
+        }
+
+        itemDef
+        {
+            name r1_fpsStabilityGood
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r1_y"))
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_sb_r1_fpsStability") + "%")
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .9 .92 .93 1
+            visible when (dvarInt("opencj_sb_r1_exists") && dvarInt("opencj_sb_r1_fpsStability") >= 95)
+            decoration
+        }
+
+        itemDef
+        {
+            name r1_fpsStabilityMedium
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r1_y"))
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_sb_r1_fpsStability") + "%")
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .85 .65 .4 1
+            visible when (dvarInt("opencj_sb_r1_exists")
+                && dvarInt("opencj_sb_r1_fpsStability") >= 80 && dvarInt("opencj_sb_r1_fpsStability") < 95)
+            decoration
+        }
+
+        itemDef
+        {
+            name r1_fpsStabilityLow
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r1_y"))
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_sb_r1_fpsStability") + "%")
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .85 .45 .43 1
+            visible when (dvarInt("opencj_sb_r1_exists")
+                && dvarInt("opencj_sb_r1_fpsStability") >= 0 && dvarInt("opencj_sb_r1_fpsStability") < 80)
+            decoration
+        }
+
+        itemDef
+        {
+            name r1_fpsStabilityUnknown
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r1_y"))
+            type ITEM_TYPE_TEXT
+            text "-"
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .9 .92 .93 1
+            visible when (dvarInt("opencj_sb_r1_exists") && dvarInt("opencj_sb_r1_fpsStability") < 0)
             decoration
         }
 
@@ -1162,7 +1309,7 @@
         itemDef
         {
             name r2_pingGood
-            rect 500 0 66 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            rect 500 0 20 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
             exp rect H (dvarFloat("opencj_sb_rowheight"))
             exp rect Y (dvarFloat("opencj_sb_r2_y"))
             type ITEM_TYPE_TEXT
@@ -1178,7 +1325,7 @@
         itemDef
         {
             name r2_pingMedium
-            rect 500 0 66 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            rect 500 0 20 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
             exp rect H (dvarFloat("opencj_sb_rowheight"))
             exp rect Y (dvarFloat("opencj_sb_r2_y"))
             type ITEM_TYPE_TEXT
@@ -1195,7 +1342,7 @@
         itemDef
         {
             name r2_pingHigh
-            rect 500 0 66 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            rect 500 0 20 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
             exp rect H (dvarFloat("opencj_sb_rowheight"))
             exp rect Y (dvarFloat("opencj_sb_r2_y"))
             type ITEM_TYPE_TEXT
@@ -1205,6 +1352,72 @@
             textalign ITEM_ALIGN_MIDDLE_LEFT
             forecolor .85 .45 .43 1
             visible when (dvarInt("opencj_sb_r2_exists") && dvarInt("opencj_sb_r2_ping") > 150)
+            decoration
+        }
+
+        itemDef
+        {
+            name r2_fpsStabilityGood
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r2_y"))
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_sb_r2_fpsStability") + "%")
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .9 .92 .93 1
+            visible when (dvarInt("opencj_sb_r2_exists") && dvarInt("opencj_sb_r2_fpsStability") >= 95)
+            decoration
+        }
+
+        itemDef
+        {
+            name r2_fpsStabilityMedium
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r2_y"))
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_sb_r2_fpsStability") + "%")
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .85 .65 .4 1
+            visible when (dvarInt("opencj_sb_r2_exists")
+                && dvarInt("opencj_sb_r2_fpsStability") >= 80 && dvarInt("opencj_sb_r2_fpsStability") < 95)
+            decoration
+        }
+
+        itemDef
+        {
+            name r2_fpsStabilityLow
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r2_y"))
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_sb_r2_fpsStability") + "%")
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .85 .45 .43 1
+            visible when (dvarInt("opencj_sb_r2_exists")
+                && dvarInt("opencj_sb_r2_fpsStability") >= 0 && dvarInt("opencj_sb_r2_fpsStability") < 80)
+            decoration
+        }
+
+        itemDef
+        {
+            name r2_fpsStabilityUnknown
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r2_y"))
+            type ITEM_TYPE_TEXT
+            text "-"
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .9 .92 .93 1
+            visible when (dvarInt("opencj_sb_r2_exists") && dvarInt("opencj_sb_r2_fpsStability") < 0)
             decoration
         }
 
@@ -1535,7 +1748,7 @@
         itemDef
         {
             name r3_pingGood
-            rect 500 0 66 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            rect 500 0 20 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
             exp rect H (dvarFloat("opencj_sb_rowheight"))
             exp rect Y (dvarFloat("opencj_sb_r3_y"))
             type ITEM_TYPE_TEXT
@@ -1551,7 +1764,7 @@
         itemDef
         {
             name r3_pingMedium
-            rect 500 0 66 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            rect 500 0 20 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
             exp rect H (dvarFloat("opencj_sb_rowheight"))
             exp rect Y (dvarFloat("opencj_sb_r3_y"))
             type ITEM_TYPE_TEXT
@@ -1568,7 +1781,7 @@
         itemDef
         {
             name r3_pingHigh
-            rect 500 0 66 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            rect 500 0 20 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
             exp rect H (dvarFloat("opencj_sb_rowheight"))
             exp rect Y (dvarFloat("opencj_sb_r3_y"))
             type ITEM_TYPE_TEXT
@@ -1578,6 +1791,72 @@
             textalign ITEM_ALIGN_MIDDLE_LEFT
             forecolor .85 .45 .43 1
             visible when (dvarInt("opencj_sb_r3_exists") && dvarInt("opencj_sb_r3_ping") > 150)
+            decoration
+        }
+
+        itemDef
+        {
+            name r3_fpsStabilityGood
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r3_y"))
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_sb_r3_fpsStability") + "%")
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .9 .92 .93 1
+            visible when (dvarInt("opencj_sb_r3_exists") && dvarInt("opencj_sb_r3_fpsStability") >= 95)
+            decoration
+        }
+
+        itemDef
+        {
+            name r3_fpsStabilityMedium
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r3_y"))
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_sb_r3_fpsStability") + "%")
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .85 .65 .4 1
+            visible when (dvarInt("opencj_sb_r3_exists")
+                && dvarInt("opencj_sb_r3_fpsStability") >= 80 && dvarInt("opencj_sb_r3_fpsStability") < 95)
+            decoration
+        }
+
+        itemDef
+        {
+            name r3_fpsStabilityLow
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r3_y"))
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_sb_r3_fpsStability") + "%")
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .85 .45 .43 1
+            visible when (dvarInt("opencj_sb_r3_exists")
+                && dvarInt("opencj_sb_r3_fpsStability") >= 0 && dvarInt("opencj_sb_r3_fpsStability") < 80)
+            decoration
+        }
+
+        itemDef
+        {
+            name r3_fpsStabilityUnknown
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r3_y"))
+            type ITEM_TYPE_TEXT
+            text "-"
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .9 .92 .93 1
+            visible when (dvarInt("opencj_sb_r3_exists") && dvarInt("opencj_sb_r3_fpsStability") < 0)
             decoration
         }
 
@@ -1908,7 +2187,7 @@
         itemDef
         {
             name r4_pingGood
-            rect 500 0 66 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            rect 500 0 20 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
             exp rect H (dvarFloat("opencj_sb_rowheight"))
             exp rect Y (dvarFloat("opencj_sb_r4_y"))
             type ITEM_TYPE_TEXT
@@ -1924,7 +2203,7 @@
         itemDef
         {
             name r4_pingMedium
-            rect 500 0 66 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            rect 500 0 20 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
             exp rect H (dvarFloat("opencj_sb_rowheight"))
             exp rect Y (dvarFloat("opencj_sb_r4_y"))
             type ITEM_TYPE_TEXT
@@ -1941,7 +2220,7 @@
         itemDef
         {
             name r4_pingHigh
-            rect 500 0 66 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            rect 500 0 20 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
             exp rect H (dvarFloat("opencj_sb_rowheight"))
             exp rect Y (dvarFloat("opencj_sb_r4_y"))
             type ITEM_TYPE_TEXT
@@ -1951,6 +2230,72 @@
             textalign ITEM_ALIGN_MIDDLE_LEFT
             forecolor .85 .45 .43 1
             visible when (dvarInt("opencj_sb_r4_exists") && dvarInt("opencj_sb_r4_ping") > 150)
+            decoration
+        }
+
+        itemDef
+        {
+            name r4_fpsStabilityGood
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r4_y"))
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_sb_r4_fpsStability") + "%")
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .9 .92 .93 1
+            visible when (dvarInt("opencj_sb_r4_exists") && dvarInt("opencj_sb_r4_fpsStability") >= 95)
+            decoration
+        }
+
+        itemDef
+        {
+            name r4_fpsStabilityMedium
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r4_y"))
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_sb_r4_fpsStability") + "%")
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .85 .65 .4 1
+            visible when (dvarInt("opencj_sb_r4_exists")
+                && dvarInt("opencj_sb_r4_fpsStability") >= 80 && dvarInt("opencj_sb_r4_fpsStability") < 95)
+            decoration
+        }
+
+        itemDef
+        {
+            name r4_fpsStabilityLow
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r4_y"))
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_sb_r4_fpsStability") + "%")
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .85 .45 .43 1
+            visible when (dvarInt("opencj_sb_r4_exists")
+                && dvarInt("opencj_sb_r4_fpsStability") >= 0 && dvarInt("opencj_sb_r4_fpsStability") < 80)
+            decoration
+        }
+
+        itemDef
+        {
+            name r4_fpsStabilityUnknown
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r4_y"))
+            type ITEM_TYPE_TEXT
+            text "-"
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .9 .92 .93 1
+            visible when (dvarInt("opencj_sb_r4_exists") && dvarInt("opencj_sb_r4_fpsStability") < 0)
             decoration
         }
 
@@ -2281,7 +2626,7 @@
         itemDef
         {
             name r5_pingGood
-            rect 500 0 66 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            rect 500 0 20 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
             exp rect H (dvarFloat("opencj_sb_rowheight"))
             exp rect Y (dvarFloat("opencj_sb_r5_y"))
             type ITEM_TYPE_TEXT
@@ -2297,7 +2642,7 @@
         itemDef
         {
             name r5_pingMedium
-            rect 500 0 66 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            rect 500 0 20 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
             exp rect H (dvarFloat("opencj_sb_rowheight"))
             exp rect Y (dvarFloat("opencj_sb_r5_y"))
             type ITEM_TYPE_TEXT
@@ -2314,7 +2659,7 @@
         itemDef
         {
             name r5_pingHigh
-            rect 500 0 66 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            rect 500 0 20 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
             exp rect H (dvarFloat("opencj_sb_rowheight"))
             exp rect Y (dvarFloat("opencj_sb_r5_y"))
             type ITEM_TYPE_TEXT
@@ -2324,6 +2669,72 @@
             textalign ITEM_ALIGN_MIDDLE_LEFT
             forecolor .85 .45 .43 1
             visible when (dvarInt("opencj_sb_r5_exists") && dvarInt("opencj_sb_r5_ping") > 150)
+            decoration
+        }
+
+        itemDef
+        {
+            name r5_fpsStabilityGood
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r5_y"))
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_sb_r5_fpsStability") + "%")
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .9 .92 .93 1
+            visible when (dvarInt("opencj_sb_r5_exists") && dvarInt("opencj_sb_r5_fpsStability") >= 95)
+            decoration
+        }
+
+        itemDef
+        {
+            name r5_fpsStabilityMedium
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r5_y"))
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_sb_r5_fpsStability") + "%")
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .85 .65 .4 1
+            visible when (dvarInt("opencj_sb_r5_exists")
+                && dvarInt("opencj_sb_r5_fpsStability") >= 80 && dvarInt("opencj_sb_r5_fpsStability") < 95)
+            decoration
+        }
+
+        itemDef
+        {
+            name r5_fpsStabilityLow
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r5_y"))
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_sb_r5_fpsStability") + "%")
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .85 .45 .43 1
+            visible when (dvarInt("opencj_sb_r5_exists")
+                && dvarInt("opencj_sb_r5_fpsStability") >= 0 && dvarInt("opencj_sb_r5_fpsStability") < 80)
+            decoration
+        }
+
+        itemDef
+        {
+            name r5_fpsStabilityUnknown
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r5_y"))
+            type ITEM_TYPE_TEXT
+            text "-"
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .9 .92 .93 1
+            visible when (dvarInt("opencj_sb_r5_exists") && dvarInt("opencj_sb_r5_fpsStability") < 0)
             decoration
         }
 
@@ -2654,7 +3065,7 @@
         itemDef
         {
             name r6_pingGood
-            rect 500 0 66 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            rect 500 0 20 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
             exp rect H (dvarFloat("opencj_sb_rowheight"))
             exp rect Y (dvarFloat("opencj_sb_r6_y"))
             type ITEM_TYPE_TEXT
@@ -2670,7 +3081,7 @@
         itemDef
         {
             name r6_pingMedium
-            rect 500 0 66 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            rect 500 0 20 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
             exp rect H (dvarFloat("opencj_sb_rowheight"))
             exp rect Y (dvarFloat("opencj_sb_r6_y"))
             type ITEM_TYPE_TEXT
@@ -2687,7 +3098,7 @@
         itemDef
         {
             name r6_pingHigh
-            rect 500 0 66 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            rect 500 0 20 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
             exp rect H (dvarFloat("opencj_sb_rowheight"))
             exp rect Y (dvarFloat("opencj_sb_r6_y"))
             type ITEM_TYPE_TEXT
@@ -2697,6 +3108,72 @@
             textalign ITEM_ALIGN_MIDDLE_LEFT
             forecolor .85 .45 .43 1
             visible when (dvarInt("opencj_sb_r6_exists") && dvarInt("opencj_sb_r6_ping") > 150)
+            decoration
+        }
+
+        itemDef
+        {
+            name r6_fpsStabilityGood
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r6_y"))
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_sb_r6_fpsStability") + "%")
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .9 .92 .93 1
+            visible when (dvarInt("opencj_sb_r6_exists") && dvarInt("opencj_sb_r6_fpsStability") >= 95)
+            decoration
+        }
+
+        itemDef
+        {
+            name r6_fpsStabilityMedium
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r6_y"))
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_sb_r6_fpsStability") + "%")
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .85 .65 .4 1
+            visible when (dvarInt("opencj_sb_r6_exists")
+                && dvarInt("opencj_sb_r6_fpsStability") >= 80 && dvarInt("opencj_sb_r6_fpsStability") < 95)
+            decoration
+        }
+
+        itemDef
+        {
+            name r6_fpsStabilityLow
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r6_y"))
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_sb_r6_fpsStability") + "%")
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .85 .45 .43 1
+            visible when (dvarInt("opencj_sb_r6_exists")
+                && dvarInt("opencj_sb_r6_fpsStability") >= 0 && dvarInt("opencj_sb_r6_fpsStability") < 80)
+            decoration
+        }
+
+        itemDef
+        {
+            name r6_fpsStabilityUnknown
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r6_y"))
+            type ITEM_TYPE_TEXT
+            text "-"
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .9 .92 .93 1
+            visible when (dvarInt("opencj_sb_r6_exists") && dvarInt("opencj_sb_r6_fpsStability") < 0)
             decoration
         }
 
@@ -3027,7 +3504,7 @@
         itemDef
         {
             name r7_pingGood
-            rect 500 0 66 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            rect 500 0 20 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
             exp rect H (dvarFloat("opencj_sb_rowheight"))
             exp rect Y (dvarFloat("opencj_sb_r7_y"))
             type ITEM_TYPE_TEXT
@@ -3043,7 +3520,7 @@
         itemDef
         {
             name r7_pingMedium
-            rect 500 0 66 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            rect 500 0 20 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
             exp rect H (dvarFloat("opencj_sb_rowheight"))
             exp rect Y (dvarFloat("opencj_sb_r7_y"))
             type ITEM_TYPE_TEXT
@@ -3060,7 +3537,7 @@
         itemDef
         {
             name r7_pingHigh
-            rect 500 0 66 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            rect 500 0 20 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
             exp rect H (dvarFloat("opencj_sb_rowheight"))
             exp rect Y (dvarFloat("opencj_sb_r7_y"))
             type ITEM_TYPE_TEXT
@@ -3070,6 +3547,72 @@
             textalign ITEM_ALIGN_MIDDLE_LEFT
             forecolor .85 .45 .43 1
             visible when (dvarInt("opencj_sb_r7_exists") && dvarInt("opencj_sb_r7_ping") > 150)
+            decoration
+        }
+
+        itemDef
+        {
+            name r7_fpsStabilityGood
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r7_y"))
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_sb_r7_fpsStability") + "%")
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .9 .92 .93 1
+            visible when (dvarInt("opencj_sb_r7_exists") && dvarInt("opencj_sb_r7_fpsStability") >= 95)
+            decoration
+        }
+
+        itemDef
+        {
+            name r7_fpsStabilityMedium
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r7_y"))
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_sb_r7_fpsStability") + "%")
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .85 .65 .4 1
+            visible when (dvarInt("opencj_sb_r7_exists")
+                && dvarInt("opencj_sb_r7_fpsStability") >= 80 && dvarInt("opencj_sb_r7_fpsStability") < 95)
+            decoration
+        }
+
+        itemDef
+        {
+            name r7_fpsStabilityLow
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r7_y"))
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_sb_r7_fpsStability") + "%")
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .85 .45 .43 1
+            visible when (dvarInt("opencj_sb_r7_exists")
+                && dvarInt("opencj_sb_r7_fpsStability") >= 0 && dvarInt("opencj_sb_r7_fpsStability") < 80)
+            decoration
+        }
+
+        itemDef
+        {
+            name r7_fpsStabilityUnknown
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r7_y"))
+            type ITEM_TYPE_TEXT
+            text "-"
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .9 .92 .93 1
+            visible when (dvarInt("opencj_sb_r7_exists") && dvarInt("opencj_sb_r7_fpsStability") < 0)
             decoration
         }
 
@@ -3408,7 +3951,7 @@
         itemDef
         {
             name r8_pingGood
-            rect 500 0 66 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            rect 500 0 20 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
             exp rect H (dvarFloat("opencj_sb_rowheight"))
             exp rect Y (dvarFloat("opencj_sb_r8_y"))
             type ITEM_TYPE_TEXT
@@ -3424,7 +3967,7 @@
         itemDef
         {
             name r8_pingMedium
-            rect 500 0 66 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            rect 500 0 20 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
             exp rect H (dvarFloat("opencj_sb_rowheight"))
             exp rect Y (dvarFloat("opencj_sb_r8_y"))
             type ITEM_TYPE_TEXT
@@ -3441,7 +3984,7 @@
         itemDef
         {
             name r8_pingHigh
-            rect 500 0 66 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            rect 500 0 20 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
             exp rect H (dvarFloat("opencj_sb_rowheight"))
             exp rect Y (dvarFloat("opencj_sb_r8_y"))
             type ITEM_TYPE_TEXT
@@ -3451,6 +3994,72 @@
             textalign ITEM_ALIGN_MIDDLE_LEFT
             forecolor .85 .45 .43 1
             visible when (dvarInt("opencj_sb_r8_exists") && dvarInt("opencj_sb_r8_ping") > 150)
+            decoration
+        }
+
+        itemDef
+        {
+            name r8_fpsStabilityGood
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r8_y"))
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_sb_r8_fpsStability") + "%")
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .9 .92 .93 1
+            visible when (dvarInt("opencj_sb_r8_exists") && dvarInt("opencj_sb_r8_fpsStability") >= 95)
+            decoration
+        }
+
+        itemDef
+        {
+            name r8_fpsStabilityMedium
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r8_y"))
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_sb_r8_fpsStability") + "%")
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .85 .65 .4 1
+            visible when (dvarInt("opencj_sb_r8_exists")
+                && dvarInt("opencj_sb_r8_fpsStability") >= 80 && dvarInt("opencj_sb_r8_fpsStability") < 95)
+            decoration
+        }
+
+        itemDef
+        {
+            name r8_fpsStabilityLow
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r8_y"))
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_sb_r8_fpsStability") + "%")
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .85 .45 .43 1
+            visible when (dvarInt("opencj_sb_r8_exists")
+                && dvarInt("opencj_sb_r8_fpsStability") >= 0 && dvarInt("opencj_sb_r8_fpsStability") < 80)
+            decoration
+        }
+
+        itemDef
+        {
+            name r8_fpsStabilityUnknown
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r8_y"))
+            type ITEM_TYPE_TEXT
+            text "-"
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .9 .92 .93 1
+            visible when (dvarInt("opencj_sb_r8_exists") && dvarInt("opencj_sb_r8_fpsStability") < 0)
             decoration
         }
 
@@ -3781,7 +4390,7 @@
         itemDef
         {
             name r9_pingGood
-            rect 500 0 66 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            rect 500 0 20 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
             exp rect H (dvarFloat("opencj_sb_rowheight"))
             exp rect Y (dvarFloat("opencj_sb_r9_y"))
             type ITEM_TYPE_TEXT
@@ -3797,7 +4406,7 @@
         itemDef
         {
             name r9_pingMedium
-            rect 500 0 66 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            rect 500 0 20 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
             exp rect H (dvarFloat("opencj_sb_rowheight"))
             exp rect Y (dvarFloat("opencj_sb_r9_y"))
             type ITEM_TYPE_TEXT
@@ -3814,7 +4423,7 @@
         itemDef
         {
             name r9_pingHigh
-            rect 500 0 66 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            rect 500 0 20 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
             exp rect H (dvarFloat("opencj_sb_rowheight"))
             exp rect Y (dvarFloat("opencj_sb_r9_y"))
             type ITEM_TYPE_TEXT
@@ -3824,6 +4433,72 @@
             textalign ITEM_ALIGN_MIDDLE_LEFT
             forecolor .85 .45 .43 1
             visible when (dvarInt("opencj_sb_r9_exists") && dvarInt("opencj_sb_r9_ping") > 150)
+            decoration
+        }
+
+        itemDef
+        {
+            name r9_fpsStabilityGood
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r9_y"))
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_sb_r9_fpsStability") + "%")
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .9 .92 .93 1
+            visible when (dvarInt("opencj_sb_r9_exists") && dvarInt("opencj_sb_r9_fpsStability") >= 95)
+            decoration
+        }
+
+        itemDef
+        {
+            name r9_fpsStabilityMedium
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r9_y"))
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_sb_r9_fpsStability") + "%")
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .85 .65 .4 1
+            visible when (dvarInt("opencj_sb_r9_exists")
+                && dvarInt("opencj_sb_r9_fpsStability") >= 80 && dvarInt("opencj_sb_r9_fpsStability") < 95)
+            decoration
+        }
+
+        itemDef
+        {
+            name r9_fpsStabilityLow
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r9_y"))
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_sb_r9_fpsStability") + "%")
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .85 .45 .43 1
+            visible when (dvarInt("opencj_sb_r9_exists")
+                && dvarInt("opencj_sb_r9_fpsStability") >= 0 && dvarInt("opencj_sb_r9_fpsStability") < 80)
+            decoration
+        }
+
+        itemDef
+        {
+            name r9_fpsStabilityUnknown
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r9_y"))
+            type ITEM_TYPE_TEXT
+            text "-"
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .9 .92 .93 1
+            visible when (dvarInt("opencj_sb_r9_exists") && dvarInt("opencj_sb_r9_fpsStability") < 0)
             decoration
         }
 
@@ -4154,7 +4829,7 @@
         itemDef
         {
             name r10_pingGood
-            rect 500 0 66 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            rect 500 0 20 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
             exp rect H (dvarFloat("opencj_sb_rowheight"))
             exp rect Y (dvarFloat("opencj_sb_r10_y"))
             type ITEM_TYPE_TEXT
@@ -4170,7 +4845,7 @@
         itemDef
         {
             name r10_pingMedium
-            rect 500 0 66 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            rect 500 0 20 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
             exp rect H (dvarFloat("opencj_sb_rowheight"))
             exp rect Y (dvarFloat("opencj_sb_r10_y"))
             type ITEM_TYPE_TEXT
@@ -4187,7 +4862,7 @@
         itemDef
         {
             name r10_pingHigh
-            rect 500 0 66 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            rect 500 0 20 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
             exp rect H (dvarFloat("opencj_sb_rowheight"))
             exp rect Y (dvarFloat("opencj_sb_r10_y"))
             type ITEM_TYPE_TEXT
@@ -4197,6 +4872,72 @@
             textalign ITEM_ALIGN_MIDDLE_LEFT
             forecolor .85 .45 .43 1
             visible when (dvarInt("opencj_sb_r10_exists") && dvarInt("opencj_sb_r10_ping") > 150)
+            decoration
+        }
+
+        itemDef
+        {
+            name r10_fpsStabilityGood
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r10_y"))
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_sb_r10_fpsStability") + "%")
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .9 .92 .93 1
+            visible when (dvarInt("opencj_sb_r10_exists") && dvarInt("opencj_sb_r10_fpsStability") >= 95)
+            decoration
+        }
+
+        itemDef
+        {
+            name r10_fpsStabilityMedium
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r10_y"))
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_sb_r10_fpsStability") + "%")
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .85 .65 .4 1
+            visible when (dvarInt("opencj_sb_r10_exists")
+                && dvarInt("opencj_sb_r10_fpsStability") >= 80 && dvarInt("opencj_sb_r10_fpsStability") < 95)
+            decoration
+        }
+
+        itemDef
+        {
+            name r10_fpsStabilityLow
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r10_y"))
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_sb_r10_fpsStability") + "%")
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .85 .45 .43 1
+            visible when (dvarInt("opencj_sb_r10_exists")
+                && dvarInt("opencj_sb_r10_fpsStability") >= 0 && dvarInt("opencj_sb_r10_fpsStability") < 80)
+            decoration
+        }
+
+        itemDef
+        {
+            name r10_fpsStabilityUnknown
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r10_y"))
+            type ITEM_TYPE_TEXT
+            text "-"
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .9 .92 .93 1
+            visible when (dvarInt("opencj_sb_r10_exists") && dvarInt("opencj_sb_r10_fpsStability") < 0)
             decoration
         }
 
@@ -4527,7 +5268,7 @@
         itemDef
         {
             name r11_pingGood
-            rect 500 0 66 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            rect 500 0 20 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
             exp rect H (dvarFloat("opencj_sb_rowheight"))
             exp rect Y (dvarFloat("opencj_sb_r11_y"))
             type ITEM_TYPE_TEXT
@@ -4543,7 +5284,7 @@
         itemDef
         {
             name r11_pingMedium
-            rect 500 0 66 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            rect 500 0 20 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
             exp rect H (dvarFloat("opencj_sb_rowheight"))
             exp rect Y (dvarFloat("opencj_sb_r11_y"))
             type ITEM_TYPE_TEXT
@@ -4560,7 +5301,7 @@
         itemDef
         {
             name r11_pingHigh
-            rect 500 0 66 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            rect 500 0 20 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
             exp rect H (dvarFloat("opencj_sb_rowheight"))
             exp rect Y (dvarFloat("opencj_sb_r11_y"))
             type ITEM_TYPE_TEXT
@@ -4570,6 +5311,72 @@
             textalign ITEM_ALIGN_MIDDLE_LEFT
             forecolor .85 .45 .43 1
             visible when (dvarInt("opencj_sb_r11_exists") && dvarInt("opencj_sb_r11_ping") > 150)
+            decoration
+        }
+
+        itemDef
+        {
+            name r11_fpsStabilityGood
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r11_y"))
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_sb_r11_fpsStability") + "%")
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .9 .92 .93 1
+            visible when (dvarInt("opencj_sb_r11_exists") && dvarInt("opencj_sb_r11_fpsStability") >= 95)
+            decoration
+        }
+
+        itemDef
+        {
+            name r11_fpsStabilityMedium
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r11_y"))
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_sb_r11_fpsStability") + "%")
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .85 .65 .4 1
+            visible when (dvarInt("opencj_sb_r11_exists")
+                && dvarInt("opencj_sb_r11_fpsStability") >= 80 && dvarInt("opencj_sb_r11_fpsStability") < 95)
+            decoration
+        }
+
+        itemDef
+        {
+            name r11_fpsStabilityLow
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r11_y"))
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_sb_r11_fpsStability") + "%")
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .85 .45 .43 1
+            visible when (dvarInt("opencj_sb_r11_exists")
+                && dvarInt("opencj_sb_r11_fpsStability") >= 0 && dvarInt("opencj_sb_r11_fpsStability") < 80)
+            decoration
+        }
+
+        itemDef
+        {
+            name r11_fpsStabilityUnknown
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r11_y"))
+            type ITEM_TYPE_TEXT
+            text "-"
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .9 .92 .93 1
+            visible when (dvarInt("opencj_sb_r11_exists") && dvarInt("opencj_sb_r11_fpsStability") < 0)
             decoration
         }
 
@@ -4900,7 +5707,7 @@
         itemDef
         {
             name r12_pingGood
-            rect 500 0 66 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            rect 500 0 20 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
             exp rect H (dvarFloat("opencj_sb_rowheight"))
             exp rect Y (dvarFloat("opencj_sb_r12_y"))
             type ITEM_TYPE_TEXT
@@ -4916,7 +5723,7 @@
         itemDef
         {
             name r12_pingMedium
-            rect 500 0 66 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            rect 500 0 20 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
             exp rect H (dvarFloat("opencj_sb_rowheight"))
             exp rect Y (dvarFloat("opencj_sb_r12_y"))
             type ITEM_TYPE_TEXT
@@ -4933,7 +5740,7 @@
         itemDef
         {
             name r12_pingHigh
-            rect 500 0 66 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            rect 500 0 20 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
             exp rect H (dvarFloat("opencj_sb_rowheight"))
             exp rect Y (dvarFloat("opencj_sb_r12_y"))
             type ITEM_TYPE_TEXT
@@ -4943,6 +5750,72 @@
             textalign ITEM_ALIGN_MIDDLE_LEFT
             forecolor .85 .45 .43 1
             visible when (dvarInt("opencj_sb_r12_exists") && dvarInt("opencj_sb_r12_ping") > 150)
+            decoration
+        }
+
+        itemDef
+        {
+            name r12_fpsStabilityGood
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r12_y"))
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_sb_r12_fpsStability") + "%")
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .9 .92 .93 1
+            visible when (dvarInt("opencj_sb_r12_exists") && dvarInt("opencj_sb_r12_fpsStability") >= 95)
+            decoration
+        }
+
+        itemDef
+        {
+            name r12_fpsStabilityMedium
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r12_y"))
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_sb_r12_fpsStability") + "%")
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .85 .65 .4 1
+            visible when (dvarInt("opencj_sb_r12_exists")
+                && dvarInt("opencj_sb_r12_fpsStability") >= 80 && dvarInt("opencj_sb_r12_fpsStability") < 95)
+            decoration
+        }
+
+        itemDef
+        {
+            name r12_fpsStabilityLow
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r12_y"))
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_sb_r12_fpsStability") + "%")
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .85 .45 .43 1
+            visible when (dvarInt("opencj_sb_r12_exists")
+                && dvarInt("opencj_sb_r12_fpsStability") >= 0 && dvarInt("opencj_sb_r12_fpsStability") < 80)
+            decoration
+        }
+
+        itemDef
+        {
+            name r12_fpsStabilityUnknown
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r12_y"))
+            type ITEM_TYPE_TEXT
+            text "-"
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .9 .92 .93 1
+            visible when (dvarInt("opencj_sb_r12_exists") && dvarInt("opencj_sb_r12_fpsStability") < 0)
             decoration
         }
 
@@ -5273,7 +6146,7 @@
         itemDef
         {
             name r13_pingGood
-            rect 500 0 66 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            rect 500 0 20 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
             exp rect H (dvarFloat("opencj_sb_rowheight"))
             exp rect Y (dvarFloat("opencj_sb_r13_y"))
             type ITEM_TYPE_TEXT
@@ -5289,7 +6162,7 @@
         itemDef
         {
             name r13_pingMedium
-            rect 500 0 66 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            rect 500 0 20 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
             exp rect H (dvarFloat("opencj_sb_rowheight"))
             exp rect Y (dvarFloat("opencj_sb_r13_y"))
             type ITEM_TYPE_TEXT
@@ -5306,7 +6179,7 @@
         itemDef
         {
             name r13_pingHigh
-            rect 500 0 66 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            rect 500 0 20 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
             exp rect H (dvarFloat("opencj_sb_rowheight"))
             exp rect Y (dvarFloat("opencj_sb_r13_y"))
             type ITEM_TYPE_TEXT
@@ -5316,6 +6189,72 @@
             textalign ITEM_ALIGN_MIDDLE_LEFT
             forecolor .85 .45 .43 1
             visible when (dvarInt("opencj_sb_r13_exists") && dvarInt("opencj_sb_r13_ping") > 150)
+            decoration
+        }
+
+        itemDef
+        {
+            name r13_fpsStabilityGood
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r13_y"))
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_sb_r13_fpsStability") + "%")
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .9 .92 .93 1
+            visible when (dvarInt("opencj_sb_r13_exists") && dvarInt("opencj_sb_r13_fpsStability") >= 95)
+            decoration
+        }
+
+        itemDef
+        {
+            name r13_fpsStabilityMedium
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r13_y"))
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_sb_r13_fpsStability") + "%")
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .85 .65 .4 1
+            visible when (dvarInt("opencj_sb_r13_exists")
+                && dvarInt("opencj_sb_r13_fpsStability") >= 80 && dvarInt("opencj_sb_r13_fpsStability") < 95)
+            decoration
+        }
+
+        itemDef
+        {
+            name r13_fpsStabilityLow
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r13_y"))
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_sb_r13_fpsStability") + "%")
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .85 .45 .43 1
+            visible when (dvarInt("opencj_sb_r13_exists")
+                && dvarInt("opencj_sb_r13_fpsStability") >= 0 && dvarInt("opencj_sb_r13_fpsStability") < 80)
+            decoration
+        }
+
+        itemDef
+        {
+            name r13_fpsStabilityUnknown
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r13_y"))
+            type ITEM_TYPE_TEXT
+            text "-"
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .9 .92 .93 1
+            visible when (dvarInt("opencj_sb_r13_exists") && dvarInt("opencj_sb_r13_fpsStability") < 0)
             decoration
         }
 
@@ -5646,7 +6585,7 @@
         itemDef
         {
             name r14_pingGood
-            rect 500 0 66 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            rect 500 0 20 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
             exp rect H (dvarFloat("opencj_sb_rowheight"))
             exp rect Y (dvarFloat("opencj_sb_r14_y"))
             type ITEM_TYPE_TEXT
@@ -5662,7 +6601,7 @@
         itemDef
         {
             name r14_pingMedium
-            rect 500 0 66 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            rect 500 0 20 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
             exp rect H (dvarFloat("opencj_sb_rowheight"))
             exp rect Y (dvarFloat("opencj_sb_r14_y"))
             type ITEM_TYPE_TEXT
@@ -5679,7 +6618,7 @@
         itemDef
         {
             name r14_pingHigh
-            rect 500 0 66 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            rect 500 0 20 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
             exp rect H (dvarFloat("opencj_sb_rowheight"))
             exp rect Y (dvarFloat("opencj_sb_r14_y"))
             type ITEM_TYPE_TEXT
@@ -5689,6 +6628,72 @@
             textalign ITEM_ALIGN_MIDDLE_LEFT
             forecolor .85 .45 .43 1
             visible when (dvarInt("opencj_sb_r14_exists") && dvarInt("opencj_sb_r14_ping") > 150)
+            decoration
+        }
+
+        itemDef
+        {
+            name r14_fpsStabilityGood
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r14_y"))
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_sb_r14_fpsStability") + "%")
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .9 .92 .93 1
+            visible when (dvarInt("opencj_sb_r14_exists") && dvarInt("opencj_sb_r14_fpsStability") >= 95)
+            decoration
+        }
+
+        itemDef
+        {
+            name r14_fpsStabilityMedium
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r14_y"))
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_sb_r14_fpsStability") + "%")
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .85 .65 .4 1
+            visible when (dvarInt("opencj_sb_r14_exists")
+                && dvarInt("opencj_sb_r14_fpsStability") >= 80 && dvarInt("opencj_sb_r14_fpsStability") < 95)
+            decoration
+        }
+
+        itemDef
+        {
+            name r14_fpsStabilityLow
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r14_y"))
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_sb_r14_fpsStability") + "%")
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .85 .45 .43 1
+            visible when (dvarInt("opencj_sb_r14_exists")
+                && dvarInt("opencj_sb_r14_fpsStability") >= 0 && dvarInt("opencj_sb_r14_fpsStability") < 80)
+            decoration
+        }
+
+        itemDef
+        {
+            name r14_fpsStabilityUnknown
+            rect 522 0 42 16 HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT
+            exp rect H (dvarFloat("opencj_sb_rowheight"))
+            exp rect Y (dvarFloat("opencj_sb_r14_y"))
+            type ITEM_TYPE_TEXT
+            text "-"
+            textfont UI_FONT_NORMAL
+            textscale .23
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor .9 .92 .93 1
+            visible when (dvarInt("opencj_sb_r14_exists") && dvarInt("opencj_sb_r14_fpsStability") < 0)
             decoration
         }
 

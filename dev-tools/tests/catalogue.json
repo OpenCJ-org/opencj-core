@@ -935,7 +935,7 @@
     {
       "id": "native-unit",
       "category": "integration",
-      "description": "Current demo technique, wall geometry and collision source regressions. Native player visibility and ping-sample behavior. Engine movement-input change and callback ownership checks. Brief fast-FPS rules on synthetic command times and their engine callback.",
+      "description": "Current demo technique, wall geometry and collision source regressions. Native player visibility and FPS stability. Engine movement-input change and callback ownership checks. Brief fast-FPS rules and FPS stability rules on synthetic command times, and the fast-FPS engine callback.",
       "requires": "g++ with C++17 and 32-bit development libraries; initialized CoD4 headers, no game assets.",
       "effects": "Temporary binaries removed on success/failure; no application services.",
       "commands": [
@@ -948,7 +948,8 @@
         "dev-tools/tests/run-native-unit.py",
         "dev-tools/tests/native-player.cpp",
         "dev-tools/tests/engine-input.cpp",
-        "dev-tools/tests/fps-fast-frames.cpp"
+        "dev-tools/tests/fps-fast-frames.cpp",
+        "dev-tools/tests/fps-stability.cpp"
       ]
     },
     {
