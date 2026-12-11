@@ -71,7 +71,7 @@ resetprefname,-,N/A,N/A,<playerId>,Remove an account's preferred name and start 
 permissions,perms,N/A,N/A,[help | <player> | grant <player> <permission|group> | revoke <player> <permission|group>],"Show your permissions. Viewing other players and granting or revoking needs perms; see docs/reference/permissions.md",-,0,,,,,,,,,
 ent,-,N/A,N/A,<entityTargetName> [index],"Teleport to an entity with a specific target name. For arrays, use the index to specify which entity.
 This will pause your run.",-,mapdebug,,,,,,,,,
-setorigin,-,N/A,N/A,<x> <y> <z>,Teleport to a specific position. This will pause your run.,-,mapdebug,,,,,,,,,
+setorigin,-,N/A,N/A,<x> <y> <z> [yaw],Teleport to a specific position and optionally face a yaw angle. This will pause your run.,-,mapdebug,,,,,,,,,
 detectplat,-,N/A,N/A,N/A,Currently a debug command for future use in checkpointing,-,mapdebug,,,,,,,,,
 ,,,,,,,,,,,,,,,,
 ,,,,,,,,,,,,,,,,

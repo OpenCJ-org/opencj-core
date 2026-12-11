@@ -42,7 +42,9 @@ onInit()
 
     // Useful admin commands for debugging maps
     cmd = openCJ\commands_base::registerCommand("ent", "Teleport to an entity", ::_onCmdEntTele, 1, 2, "mapdebug");
-    cmd = openCJ\commands_base::registerCommand("setorigin", "Teleport to a position", ::_onCmdSetOrigin, 3, 3, "mapdebug");
+    cmd = openCJ\commands_base::registerCommand("setorigin",
+        "Teleport to a position, optionally facing a yaw angle. Usage: !setorigin <x> <y> <z> [yaw]",
+        ::_onCmdSetOrigin, 3, 4, "mapdebug");
 }
 
 onPlayerDisconnect()
@@ -385,8 +387,7 @@ _onCmdEntTele(args)
     }
 
     self openCJ\cheating::setCheating(true);
-    self openCJ\mapBoost::cancel();
-    self setOrigin(entities[entityIndex].origin);
+    self _teleportTo(entities[entityIndex].origin, undefined);
     self sendLocalChatMessage("Teleported you to entity: " + targetName + "[" + entityIndex + "]");
 }
 
@@ -396,22 +397,42 @@ _onCmdSetOrigin(args)
     {
         return;
     }
-    // Command registration requires exactly three coordinate arguments.
-    coordinates = [];
+    // Command registration allows three coordinates and an optional yaw.
+    numbers = [];
     for (i = 0; i < args.size; i++)
     {
-        coordinates[i] = _parseTeleportInteger(args[i]);
-        if (!isDefined(coordinates[i]))
+        numbers[i] = _parseTeleportInteger(args[i]);
+        if (!isDefined(numbers[i]))
         {
-            self sendLocalChatMessage("Use integer coordinates, for example: !setorigin -10 20 30", true);
+            self sendLocalChatMessage("Use integers, for example: !setorigin -10 20 30 90", true);
             return;
         }
+    }
+    angles = undefined;
+    if (numbers.size > 3)
+    {
+        // Keep the current pitch so only the direction faced changes.
+        angles = (self getPlayerAngles()[0], numbers[3], 0);
     }
 
     // Administrative movement must not leave an ordinary competitive run eligible to continue.
     self openCJ\cheating::setCheating(true);
+    self _teleportTo((numbers[0], numbers[1], numbers[2]), angles);
+}
+
+// Move the player, and turn them when angles are given, also while noclip holds them.
+_teleportTo(origin, angles)
+{
     self openCJ\mapBoost::cancel();
-    self setOrigin((coordinates[0], coordinates[1], coordinates[2]));
+    if (self openCJ\noclip::hasNoclip())
+    {
+        self openCJ\noclip::moveNoclipAnchor(origin);
+    }
+    self setOrigin(origin);
+    if (isDefined(angles))
+    {
+        self setPlayerAngles(angles);
+    }
 }
 
 // Require canonical signed decimal input: the legacy native validator also accepts numeric prefixes.
@@ -504,9 +525,7 @@ teleportToPlayer(targetPlayer, teleportToSave)
         if (isDefined(savedPosition))
         {
             self sendLocalChatMessage("Teleported you to target player's save");
-            self openCJ\mapBoost::cancel();
-            self setOrigin(savedPosition.origin);
-            self setPlayerAngles(savedPosition.angles);
+            self _teleportTo(savedPosition.origin, savedPosition.angles);
         }
         else
         {
@@ -516,8 +535,6 @@ teleportToPlayer(targetPlayer, teleportToSave)
     }
     if (useCurrentPosition)
     {
-        self openCJ\mapBoost::cancel();
-        self setOrigin(targetPlayer getOrigin());
-        self setPlayerAngles(targetPlayer getPlayerAngles());
+        self _teleportTo(targetPlayer getOrigin(), targetPlayer getPlayerAngles());
     }
 }

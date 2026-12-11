@@ -45,7 +45,48 @@ main()
     player checkVerticalModifiers();
     player checkForwardModifiers();
     player checkUfoAndLifecycle();
+    player checkSetOrigin();
     reportCompletion();
+}
+
+// Noclip keeps the player linked to an anchor, which would undo a bare origin change.
+checkSetOrigin()
+{
+    self openCJ\noclip::enableNoclip();
+    target = (int(self.origin[0]) + 256, int(self.origin[1]) - 128, int(self.origin[2]) + 64);
+    self openCJ\commands::_onCmdSetOrigin(teleportArguments(target, "90"));
+    wait 0.2;
+    check(distance(self.origin, target) < 1,
+          "!setorigin moves a noclipping player (expected " + target + ", got " + self.origin + ")");
+    check(self hasNoclipAt(target), "noclip continues from the new position");
+    check(abs(self getPlayerAngles()[1] - 90) < 1, "!setorigin applies the optional yaw");
+
+    self openCJ\noclip::disableNoclip();
+    second = target + (-64, 32, 0);
+    self openCJ\commands::_onCmdSetOrigin(teleportArguments(second, "-90"));
+    // The engine lifts a teleported player one unit so they do not start inside the floor.
+    check(distance(self.origin, second) < 2,
+          "!setorigin still moves a player without noclip (expected " + second + ", got " + self.origin + ")");
+    check(abs(self getPlayerAngles()[1] + 90) < 1, "yaw also applies without noclip");
+
+    before = self.origin;
+    self openCJ\commands::_onCmdSetOrigin(teleportArguments(target, "east"));
+    check(self.origin == before, "a yaw that is not an integer leaves the player in place");
+}
+
+hasNoclipAt(origin)
+{
+    return self openCJ\noclip::hasNoclip() && distance(self.noclip_linkto.origin, origin) < 1;
+}
+
+teleportArguments(origin, yawText)
+{
+    arguments = [];
+    arguments[0] = "" + int(origin[0]);
+    arguments[1] = "" + int(origin[1]);
+    arguments[2] = "" + int(origin[2]);
+    arguments[3] = yawText;
+    return arguments;
 }
 
 checkVerticalModifiers()
