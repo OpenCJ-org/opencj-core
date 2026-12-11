@@ -3,7 +3,9 @@
 //   height per player, and checkpoints decide where it is allowed;
 // - the weapon grants, the health vending machine and the GUID exceptions of the
 //   death room are removed; everyone dies there, as every other player did before;
-// - teleports, hints and credits only affect the player who touches them.
+// - teleports, hints, credits and finish messages only reach the player who touches them;
+// - the old Xfire contact, the website advert and the welcome credit on the start
+//   platform are removed; the credits in the end rooms stay.
 main()
 {
     maps\mp\_load::main();
@@ -52,8 +54,6 @@ hints()
     credits["message2"] = "^1Special thanks to ^3ROTANT";
     credits["message3"] = "^1Special thanks to ^3TrikX";
     credits["message4"] = "Map made by ^2eBc|Nicki";
-    credits["message5"] = "My XF: ^2Mytrae";
-    credits["message6"] = "^3explicitbouncers^1.co.^3uk";
     credits["message7"] = "^1eBc|Pr!m3 ^3is Pro";
     credits["message8"] = "^1eBc|ROTANT ^3is Pro ^0<3";
     credits["message9"] = "^1eBc|TrikX ^3is Pro ^0<3";
@@ -83,11 +83,12 @@ hints()
     // The map was built for old school jump height; tell players on the start platform.
     startSeconds = 30;
     maps\mp\_opencj_map_players::messageTriggers("startmap",
-        "^7Welcome to ^1mp_Christmas ^7by eBc|Nicki. This map is made for ^3old school^7: " +
+        "^7This map is made for ^3old school^7: " +
         "type ^3!oldschool ^7(or ^3!os^7) to jump as high as it intends.", startSeconds);
 }
 
-// Each player's finish is announced once per connection.
+// Each player sees their own finish message once per connection. OpenCJ already
+// announces finishes to everyone.
 finishMessage(targetName, text)
 {
     trigger = getEnt(targetName, "targetname");
@@ -111,7 +112,7 @@ finishMessage(targetName, text)
             continue;
         }
         player.christmasFinished[targetName] = true;
-        iPrintLnBold("^3" + player.name + "," + text);
+        player iPrintLnBold("^3" + player.name + "," + text);
     }
 }
 

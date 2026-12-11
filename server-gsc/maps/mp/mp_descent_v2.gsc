@@ -1,5 +1,7 @@
 // OpenCJ #209: contact-checked teleports clear carried velocity; safe trigger actors.
 // OpenCJ owns timing; retain plain finish messages, duplicate guards and credits.
+// Finish and end-room messages go only to the player who reaches them; the
+// outdated Xfire contact is removed.
 /*                          __                          __          ___
    ____ ___  ____      ____/ /__  _____________  ____  / /_   _   _|__ \
   / __ `__ \/ __ \    / __  / _ \/ ___/ ___/ _ \/ __ \/ __/  | | / /_/ /
@@ -37,12 +39,7 @@ main()
 
 	thread easyEnd();
 	thread hardEnd();
-	thread msg1();
-	thread msg2();
-	thread msg3();
-	thread msg4();
-	thread msg5();
-	thread msg6();
+	endRoomMessages();
 	thread teleport_top();
 	thread teleport_out();
 	thread teleport_in();
@@ -92,192 +89,30 @@ hardEnd()
         {
             continue;
         }
-        iPrintLnBold("^5" + player.name + " ^7finished ^5mp_descent_v2 ^1Hard!");
+        player iPrintLnBold("Congratulations, you finished ^5mp_descent_v2 ^1Hard!");
         player.hardEnd = true;
     }
 }
 
-msg1()
+// The room after the hard finish thanks the testers and names the mapper. Each
+// message goes only to the player who walks over it, at most every 10 seconds.
+endRoomMessages()
 {
-	level endon("game_ended");
-
-	trigger = getent("msg1", "targetname");
-	if (!isDefined(trigger))
-	{
-		return;
-	}
-
-	while (1)
-	{
-		trigger waittill("trigger", player);
-		if (!isDefined(player) || !isPlayer(player))
-		{
-			continue;
-		}
-
-		if (player.sessionstate != "playing")
-		{
-			wait 0.05;
-		}
-		else
-		{
-			iPrintLnBold(
-			    "Thanks to ^3Paragon, Soap, Sycotic, ShadowLinkX, Furi, and Wez ^7for testing!"); //INSERT TEXT HERE
-			wait 10;
-		}
-	}
+    messageSeconds = 10;
+    messages = [];
+    messages["msg1"] = "Thanks to ^3Paragon, Soap, Sycotic, ShadowLinkX, Furi, and Wez ^7for testing!";
+    messages["msg2"] = "^4Map by: ^1=.VaRtaZiaN.=";
+    messages["msg3"] = "Thanks to ^2Tommy ^7for most of  the scripting!";
+    messages["msg4"] = "You are a ^5BOSS";
+    messages["msg5"] = "CoDRadiant ^8SUCKS ^7._.";
+    messages["msg6"] = "Map took ^410.12 GB ^7to compile.";
+    names = getArrayKeys(messages);
+    for (i = 0; i < names.size; i++)
+    {
+        maps\mp\_opencj_map_players::messageTriggers(names[i], messages[names[i]], messageSeconds);
+    }
 }
 
-msg2()
-{
-	level endon("game_ended");
-
-	trigger = getent("msg2", "targetname");
-	if (!isDefined(trigger))
-	{
-		return;
-	}
-
-	while (1)
-	{
-		trigger waittill("trigger", player);
-		if (!isDefined(player) || !isPlayer(player))
-		{
-			continue;
-		}
-
-		if (player.sessionstate != "playing")
-		{
-			wait 0.05;
-		}
-		else
-		{
-			iPrintLnBold("^4Map by: ^1=.VaRtaZiaN.="); //INSERT TEXT HERE
-			iPrintLnBold("^3XFire: ^1vartazian147");   //INSERT TEXT HERE
-			wait 10;
-		}
-	}
-}
-
-msg3()
-{
-	level endon("game_ended");
-
-	trigger = getent("msg3", "targetname");
-	if (!isDefined(trigger))
-	{
-		return;
-	}
-
-	while (1)
-	{
-		trigger waittill("trigger", player);
-		if (!isDefined(player) || !isPlayer(player))
-		{
-			continue;
-		}
-
-		if (player.sessionstate != "playing")
-		{
-			wait 0.05;
-		}
-		else
-		{
-			iPrintLnBold("Thanks to ^2Tommy ^7for most of  the scripting!"); //INSERT TEXT HERE
-			wait 10;
-		}
-	}
-}
-
-msg4()
-{
-	level endon("game_ended");
-
-	trigger = getent("msg4", "targetname");
-	if (!isDefined(trigger))
-	{
-		return;
-	}
-
-	while (1)
-	{
-		trigger waittill("trigger", player);
-		if (!isDefined(player) || !isPlayer(player))
-		{
-			continue;
-		}
-
-		if (player.sessionstate != "playing")
-		{
-			wait 0.05;
-		}
-		else
-		{
-			iPrintLnBold("" + player.name + " ^7is a ^5BOSS"); //INSERT TEXT HERE
-			wait 10;
-		}
-	}
-}
-
-msg5()
-{
-	level endon("game_ended");
-
-	trigger = getent("msg5", "targetname");
-	if (!isDefined(trigger))
-	{
-		return;
-	}
-
-	while (1)
-	{
-		trigger waittill("trigger", player);
-		if (!isDefined(player) || !isPlayer(player))
-		{
-			continue;
-		}
-
-		if (player.sessionstate != "playing")
-		{
-			wait 0.05;
-		}
-		else
-		{
-			iPrintLnBold("CoDRadiant ^8SUCKS ^7._."); //INSERT TEXT HERE
-			wait 10;
-		}
-	}
-}
-
-msg6()
-{
-	level endon("game_ended");
-
-	trigger = getent("msg6", "targetname");
-	if (!isDefined(trigger))
-	{
-		return;
-	}
-
-	while (1)
-	{
-		trigger waittill("trigger", player);
-		if (!isDefined(player) || !isPlayer(player))
-		{
-			continue;
-		}
-
-		if (player.sessionstate != "playing")
-		{
-			wait 0.05;
-		}
-		else
-		{
-			iPrintLnBold("Map took ^410.12 GB ^7to compile."); //INSERT TEXT HERE
-			wait 10;
-		}
-	}
-}
 teleport_top()
 {
     teleporter("tele1", (38208, 3072, 61200), (0, 270, 0));

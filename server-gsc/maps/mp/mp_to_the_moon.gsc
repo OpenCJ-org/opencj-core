@@ -1,4 +1,6 @@
 // OpenCJ: preserve route and secret mechanics; fix legacy mod dependency and trigger safety.
+// Map messages: the creator credit is shown at the finishes only, finish and secret
+// messages go only to that player, and the taunt broadcast to everyone is removed.
 main()
 {
 
@@ -18,13 +20,12 @@ main()
     setdvar("r_glowskybleedintensity0", ".3");
     setdvar("compassmaxrange", "1800");
 
-    level.moonMessageCooldownActive = false;
-    level.moonMessageCooldownSeconds = 2;
     thread showAdvancedFinish();
     thread showBasicFinish();
-    thread showAuthorMessage();
-    thread showPlayerPraise();
-    thread showSecretBounceMessage();
+    // Tell the player who found the secret bounce, not everyone on the server.
+    secretMessageSeconds = 2;
+    maps\mp\_opencj_map_players::messageTriggers("message4",
+        "^1Another secret bounce?  ^3U Jelly Brah!!", secretMessageSeconds);
 
     thread startResetTriggers();
     thread startBoostTrigger("svt_accelerate_1");
@@ -54,67 +55,10 @@ showAdvancedFinish()
         }
         else
         {
-            iprintlnbold("Congratulations, " + player.name +
-                         ", you have completed mp_to_the_moon ^5Advanced!!");
+            player iprintlnbold("Congratulations, " + player.name +
+                                ", you have completed mp_to_the_moon ^5Advanced!!");
             player iprintlnbold("Map created by ^1=.VaRtaZiaN.=");
             player.moonDoneAdvanced = true;
-        }
-    }
-}
-
-showAuthorMessage()
-{
-    authorTrigger = getent("message2", "targetname");
-    if ( isdefined(authorTrigger) )
-    {
-        while (true)
-        {
-            authorTrigger waittill("trigger", player);
-            if ( isDefined(player) && isPlayer(player) && isAlive(player) && !level.moonMessageCooldownActive )
-            {
-                level.moonMessageCooldownActive = true;
-                iprintlnbold("^4 Map by: ^1=.VaRtaZiaN.=");
-                wait level.moonMessageCooldownSeconds;
-                level.moonMessageCooldownActive = false;
-            }
-        }
-    }
-}
-
-showPlayerPraise()
-{
-    praiseTrigger = getent("message3", "targetname");
-    if ( isdefined(praiseTrigger) )
-    {
-        while (true)
-        {
-            praiseTrigger waittill("trigger", player);
-            if ( isDefined(player) && isPlayer(player) && isAlive(player) && !level.moonMessageCooldownActive )
-            {
-                level.moonMessageCooldownActive = true;
-                iprintlnbold("" + player.name + " ^7is ^3better than you");
-                wait level.moonMessageCooldownSeconds;
-                level.moonMessageCooldownActive = false;
-            }
-        }
-    }
-}
-
-showSecretBounceMessage()
-{
-    secretBounceTrigger = getent("message4", "targetname");
-    if ( isdefined(secretBounceTrigger) )
-    {
-        while (true)
-        {
-            secretBounceTrigger waittill("trigger", player);
-            if ( isDefined(player) && isPlayer(player) && isAlive(player) && !level.moonMessageCooldownActive )
-            {
-                level.moonMessageCooldownActive = true;
-                iprintlnbold("^1Another secret bounce?  ^3U Jelly Brah!!");
-                wait level.moonMessageCooldownSeconds;
-                level.moonMessageCooldownActive = false;
-            }
         }
     }
 }

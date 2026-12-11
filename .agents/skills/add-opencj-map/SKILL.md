@@ -97,7 +97,10 @@ modified.
 
 Apply [script cleanup](references/script-cleanup.md) to the map's GSC dependency
 closure. Preserve every route, secret, mover and credit. Remove obsolete mod
-hooks, GUID perks, forced settings and duplicate services. If nothing needs
+hooks, GUID perks, forced settings and duplicate services. Remove map
+messages printed at start, on a timer or along the route (welcomes, map name,
+credits, adverts, old contacts); credits stay at the finish and finish
+messages go only to the finishing player. If nothing needs
 changing, record that. Tracked overrides reach release servers only with an
 OpenCJ release. If the map needs a cleanup that is not yet released, ask
 whether to install it on those servers now or wait.

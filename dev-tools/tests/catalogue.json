@@ -540,6 +540,20 @@
       ]
     },
     {
+      "id": "map-messages",
+      "category": "integration",
+      "description": "Blue2, Christmas, Descent v2 and To the Moon print nothing at map start or on a timer. Route choices, end-room credits, secret hints and finish messages reach only the touching player of two synthetic clients, finishes keep the creator credit, and removed credits, taunts, adverts and old contacts stay silent. The runner records each iPrintLn and iPrintLnBold with its receiver in private script copies.",
+      "requires": "Initialized Compose, matching engine/compiled mod and named map assets. Shared --binary/--scripts/--baseline selection.",
+      "effects": "Isolated fixture servers and synthetic clients; gameplay database callbacks disabled; private source/engine hash evidence.",
+      "files": [
+        "dev-tools/tests/run-map-messages.py",
+        "dev-tools/tests/map-messages.gsc"
+      ],
+      "commands": [
+        "python3 -B dev-tools/tests/run-map-messages.py"
+      ]
+    },
+    {
       "id": "client-state-engine",
       "category": "integration",
       "description": "Command menu, download cvars, finish aliases, FPS registration, connecting scoreboard and specular settings. FPS and scoreboard connection scenarios use the shared isolated-server harness. Command debug teleports reject malformed/overflowing input and invalid entity indices; valid movement marks assistance. Player teleports finish after rejected spawns and still move already playing clients; targets are explicit synthetic clients. Specular replication covers four real map initializations with bounded observation and owned-container cleanup. A probe plugin hands vid_restart (vdr) commands to the engine for a synthetic client: the Esc menu and client-dvar settings are sent again only after login, with repeated restarts combined. A second probe plugin types say and say_team lines through the engine's client command handler: unknown, misspelled and wrongly prefixed commands, unknown actions and extra words reach no player, relay or Discord and are answered privately, while ordinary chat is unchanged.",

@@ -18,9 +18,50 @@ the mapper's playable content preserved.
 
 Preserve normal and secret routes, scripted bounces/boosts, moving platforms and doors, keys and puzzles, teleport destinations and view angles, finish messages, map-specific effects, vehicles, props and jumpable models. Distance from checkpoints, lack of a script reference, or apparent decoration does not prove an entity is disposable.
 
-Remove GUID-specific privileges/perks, private admin access, obsolete external-mod hooks, unnecessary weapon grants and unrelated mod controls. OpenCJ owns equipment, global game rules and player preferences. Remove map-owned player-to-player PM/whisper systems and other duplicate chat/admin services after tracing their callers; OpenCJ already provides PMs. A hint, route instruction or credit shown only to the activating player is map content, not a duplicate PM feature. Check shared map cleanup before adding another pickup or turret sweep. Remove repetitive advertising or intrusive welcome HUD spam while retaining meaningful mapper credits and route hints. Do not confuse a map's lighting/vision settings with forced player graphics preferences.
+Remove GUID-specific privileges/perks, private admin access, obsolete external-mod hooks, unnecessary weapon grants and unrelated mod controls. OpenCJ owns equipment, global game rules and player preferences. Remove map-owned player-to-player PM/whisper systems and other duplicate chat/admin services after tracing their callers; OpenCJ already provides PMs. A hint, route instruction or credit shown only to the activating player is map content, not a duplicate PM feature. Check shared map cleanup before adding another pickup or turret sweep. Remove repetitive advertising or intrusive welcome HUD spam while retaining meaningful mapper credits and route hints; printed messages follow [map messages](#map-messages). Do not confuse a map's lighting/vision settings with forced player graphics preferences.
 
 Treat anti-half-beat, speed gates, damage launchers and unusual trigger geometry as possible intentional mechanics. Preserve them by default when intent is uncertain; ask a focused question while continuing independent work. Do not invent an approval gate for routine, already-authorized fixes.
+
+## Map messages
+
+Map scripts often print with `iPrintLn` or `iPrintLnBold`. Players should not be
+interrupted at map start or while they play. Only the map's own scripts are in
+scope: never change OpenCJ's messages (`opencj/*`, `maps/mp/_opencj_map*.gsc`).
+
+Find every print in the map's dependency closure and where its trigger is. A
+trigger's `origin` in the map entities is enough to tell the start area, the
+route and the rooms after a finish apart: compare it with the `mp_dm_spawn`
+points and the finish triggers.
+
+Remove:
+
+- prints at map start, on connect or spawn, and prints repeated on a timer;
+- the map name, version or welcome lines;
+- mapper, tester and thank-you credits shown at the start or along the route;
+- adverts and contact details: websites, clan adverts, Xfire, Steam or other
+  contacts, requests for feedback;
+- taunts and jokes broadcast to every player.
+
+Keep credits where the player finishes: in the finish trigger's message or in a
+credit room after the finish. If a map credits its mapper only at the start,
+move that credit into its finish message. OpenCJ also names the mappers on the
+loading screen.
+
+Show these to the one player who reached them, never to everyone: the map's
+finish messages (`player iPrintLnBold`, not a bare `iPrintLnBold`, because
+OpenCJ announces every finish itself), credits and end-room messages, and
+secret-found messages. For touch messages use `messageTriggers` in
+`maps/mp/_opencj_map_players.gsc`, which adds a per-player cooldown.
+
+Keep what helps the player: route choice confirmations, route hints and
+instructions, feedback from a map mechanic (timer reset, key collected, music
+toggled, door opening), hints OpenCJ added during cleanup (such as
+`!oldschool`), and a broadcast that explains a shared world effect every player
+feels, such as an earthquake. Ask the user when a message might carry gameplay
+information and its purpose or trigger location is unclear.
+
+`dev-tools/tests/run-map-messages.py` records each print with its receiver.
+Add the map and its message and finish triggers to `map-messages.gsc`.
 
 ## Assign cooldowns and locks to their owner
 
