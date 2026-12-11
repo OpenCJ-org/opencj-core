@@ -309,10 +309,27 @@ The RPG push is added after the movement of the command that fires, so in
 the bounce command it comes after the clamp and is not capped. Fired earlier,
 it is part of the redirected, capped speed and can be lost; fired later, it
 adds less height because vertical speed has dropped (see the RPG table in
-[fps-height-landing](fps-height-landing.md)). OpenCJ's `rpgtiming` setting
-reports early, perfect (same server time as the bounce) or late shots within
-500 ms, and `rpgangle` calls pitch 85 (straight down as far as the game
-allows) perfect.
+[fps-height-landing](fps-height-landing.md)).
+
+Measured with `Pmove` (straight approaches without keys, push 64 at pitch 85,
+faces of 68.8 and 72.3 degrees, 3, 4 and 8 ms frames):
+
+- Early by any amount, even one frame, loses 88-107 units of peak height on
+  an uncapped bounce and 31-35 on a capped one (60 units of room), plus 11-23
+  u/s of horizontal speed; a few early shots lose the bounce.
+- Late loses height in proportion to time, the same at every FPS: about
+  0.064 units per ms (push x time; 1 unit at 16 ms, 4 at 64), plus about 0.25
+  u/s of horizontal speed per ms on an uncapped bounce. One late frame costs
+  2.7 times more at 125 FPS than at 333.
+- On a capped bounce the shot in the bounce command adds upward speed that
+  the face contact of the next command partly turns into horizontal speed:
+  one frame late gives 3-9 units more height but about 25 u/s less horizontal
+  speed. Perfect gives the most speed, slightly late the most height.
+
+OpenCJ's `rpgtiming` setting reports early, perfect (same command time as the
+bounce) or late shots within 500 ms, late ones coloured by milliseconds
+(16/32/64), and `rpgangle` calls pitch 85 (straight down as far as the game
+allows) perfect; jump stats show both after a bounce jump.
 
 ### OpenCJ bounce detection
 
