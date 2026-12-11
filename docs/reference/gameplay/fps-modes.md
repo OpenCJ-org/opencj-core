@@ -38,6 +38,37 @@ configstring delivery retains the latest value and coalesces unsent changes.
 Rapid reported changes add no script delay; identical text is still deduplicated. This does not change run classification, fast-frame
 detection, FPS history, or the measured fallback's 0.2-second stability check.
 
+## FPS stability on the scoreboard
+
+The scoreboard shows, next to each player's ping, how much of their last ten
+seconds ran at their FPS cap. It is display information only: it never changes
+a run's FPS mode, the fast-frame rules or the overlay.
+
+- The engine measures every movement command of every real player, playing or
+  spectating. The frame time is the command's time minus the previous one.
+- The cap's frame time is `1000 / com_maxfps`, rounded down as the client's
+  frame limiter does (333 = 3 ms, 250 = 4 ms, 125 = 8 ms), from the client's
+  reported `com_maxfps`. A frame up to 1 ms longer is on time, because of the
+  per-snapshot clock nudge described below; anything longer is a stutter.
+- The share is weighted by time: a 20 ms stutter costs 20 ms, not one frame.
+- For 250 ms after a reported FPS change, frames that suit the previous cap are
+  on time too, since frames made before the change can arrive after it.
+- Gaps over 500 ms (loading, `vid_restart`, a stalled connection) are not
+  counted. Bots, players with no usable `com_maxfps` (0 means unlimited) and
+  players with under 2 s measured show `-`.
+- The value is rounded down, so 100% means no frame missed the cap. The board
+  colours it like ping: normal from 95%, orange from 80%, red below.
+
+What lowers it besides a slow PC: very high mouse polling rates (old engines
+process every mouse message), overlays, a minimised or background game window,
+and upstream packet loss without `cl_packetdup`, which merges lost commands into
+one long command. A modified client can report any value; it gains nothing.
+
+Rules: `server-ext/opencj_fps_stability.hpp`; per-client state in
+`server-ext/opencj_fps.cpp`; native `getFPSStability` in
+`server-ext/gsc_custom_player.cpp`; tests `dev-tools/tests/fps-stability.cpp`
+(group `native-unit`).
+
 ## Fast-frame rules
 
 The engine measures the frame time it actually simulated for each command of a

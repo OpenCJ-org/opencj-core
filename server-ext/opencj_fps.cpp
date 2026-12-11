@@ -10,6 +10,7 @@
 #include "opencj_fps.hpp"
 
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 
 /**************************************************************************
@@ -30,6 +31,9 @@ static int opencj_avgFrameTimeMs[MAX_CLIENTS] = {0};
 
 // Per-frame evidence of brief fast FPS, see opencj_fps_evidence.hpp.
 static FrameTimeEvidence opencj_frameTimeEvidence[MAX_CLIENTS];
+
+// Recent frame times against each client's FPS cap, see opencj_fps_stability.hpp.
+static FPSStability opencj_fpsStability[MAX_CLIENTS];
 
 /**************************************************************************
  * API functions                                                          *
@@ -107,4 +111,44 @@ void opencj_rearmFastFrameReports(int clientNum)
     {
         FPS_RearmFastFrameReports(opencj_frameTimeEvidence[clientNum]);
     }
+}
+
+void opencj_setFPSStabilityCap(int clientNum, const char *maxFPSText)
+{
+    if (!isValidClientNum(clientNum))
+    {
+        return;
+    }
+    // atoi gives 0 for a missing or malformed value, which means no usable cap.
+    int maxFPS = 0;
+    if (maxFPSText)
+    {
+        maxFPS = atoi(maxFPSText);
+    }
+    FPS_SetStabilityCap(opencj_fpsStability[clientNum], maxFPS);
+}
+
+void opencj_observeFPSStability(int clientNum, int commandTimeMs)
+{
+    if (isValidClientNum(clientNum))
+    {
+        FPS_ObserveStabilityCommand(opencj_fpsStability[clientNum], commandTimeMs);
+    }
+}
+
+void opencj_resetFPSStability(int clientNum)
+{
+    if (isValidClientNum(clientNum))
+    {
+        FPS_ResetStabilityMeasurement(opencj_fpsStability[clientNum]);
+    }
+}
+
+int opencj_getFPSStabilityPercent(int clientNum, int nowMs)
+{
+    if (!isValidClientNum(clientNum))
+    {
+        return FPS_STABILITY_UNAVAILABLE;
+    }
+    return FPS_StabilityPercent(opencj_fpsStability[clientNum], nowMs);
 }

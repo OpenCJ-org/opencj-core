@@ -49,7 +49,7 @@
 {"resetStrafeTracking", Gsc_Movement_Reset, 0},
 {"getHalfbeatStats", Gsc_Movement_GetHalfbeatStats, 0},
 {"jumpStartedWithoutForward", Gsc_Movement_JumpStartedWithoutForward, 0},
-{"getPingVariation", Gsc_Player_GetPingVariation, 0},
+{"getFPSStability", Gsc_Player_GetFPSStability, 0},
 {"isChatOrMenuOpen", Gsc_Player_IsChatOrMenuOpen, 0},
 {"setAutoFPSEnabled", Gsc_AutoFps_SetEnabled, 0},
 {"getAutoFPS", Gsc_AutoFps_GetCurrent, 0},

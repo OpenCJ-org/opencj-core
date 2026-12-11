@@ -1,6 +1,7 @@
-// Exercise production visibility decisions and ping statistics without a game server.
+// Exercise production visibility decisions and FPS stability without a game server.
 #include "../../server-ext/opencj_visibility.cpp"
 #include "../../server-ext/gsc_custom_player.cpp"
+#include "../../server-ext/opencj_fps.cpp"
 #include <cassert>
 #include <cstdio>
 #include <cstring>
@@ -131,39 +132,55 @@ static void checkVisibilityMaskBits()
           "showing one viewer preserves the other mask word");
 }
 
-static void checkPingVariation()
+// The native reports the engine's per-client measurement only for real players
+// in the game; everything else gets -1.
+static void checkFPSStability()
 {
     resetPlayers();
     svs.clients[0].netchan.remoteAddress.type = NA_IP;
-    std::memset(svs.clients[0].frames, 0, sizeof(svs.clients[0].frames));
-    Gsc_Player_GetPingVariation(-1);
-    check(returnedInteger == -1, "negative client has no ping variation");
-    Gsc_Player_GetPingVariation(2);
-    check(returnedInteger == -1, "client beyond the configured limit has no variation");
-    Gsc_Player_GetPingVariation(0);
-    check(returnedInteger == -1, "missing recent samples have no variation");
-
-    // These four independent samples have mean 25 and standard deviation about 11.18 ms.
-    const unsigned int roundTrips[] = {10, 20, 30, 40};
-    for (int index = 0; index < 4; ++index)
+    opencj_resetFPSStability(0);
+    opencj_setFPSStabilityCap(0, "333");
+    // Ten seconds of 3 ms commands, the server clock at the last one.
+    int commandTimeMs = 110000;
+    for (int frame = 0; frame <= 3334; ++frame)
     {
-        svs.clients[0].frames[index].messageSent = clockMs - 100;
-        svs.clients[0].frames[index].messageAcked = clockMs - 100 + roundTrips[index];
+        opencj_observeFPSStability(0, commandTimeMs);
+        commandTimeMs += 3;
     }
-    Gsc_Player_GetPingVariation(0);
-    check(returnedInteger == 11, "four recent samples produce rounded standard deviation");
-    svs.clients[0].frames[0].messageAcked = 0xFFFFFFFFu;
-    Gsc_Player_GetPingVariation(0);
-    check(returnedInteger == -1, "unacknowledged sample does not meet the minimum");
+    svs.time = commandTimeMs - 3;
+    Gsc_Player_GetFPSStability(0);
+    check(returnedInteger == 100, "steady 333 FPS player is fully stable");
+
+    Gsc_Player_GetFPSStability(-1);
+    check(returnedInteger == -1, "negative client has no FPS stability");
+    Gsc_Player_GetFPSStability(2);
+    check(returnedInteger == -1, "client beyond the configured limit has no FPS stability");
+    svs.clients[0].state = CS_CONNECTED;
+    Gsc_Player_GetFPSStability(0);
+    check(returnedInteger == -1, "client not yet in the game has no FPS stability");
+    svs.clients[0].state = CS_ACTIVE;
     svs.clients[0].netchan.remoteAddress.type = NA_BOT;
-    Gsc_Player_GetPingVariation(0);
-    check(returnedInteger == -1, "bot has no network ping variation");
+    Gsc_Player_GetFPSStability(0);
+    check(returnedInteger == -1, "bot has no FPS stability");
+
+    svs.clients[1].netchan.remoteAddress.type = NA_IP;
+    opencj_resetFPSStability(1);
+    opencj_setFPSStabilityCap(1, "not a number");
+    for (int frame = 0; frame <= 3334; ++frame)
+    {
+        opencj_observeFPSStability(1, 110000 + frame * 3);
+    }
+    Gsc_Player_GetFPSStability(1);
+    check(returnedInteger == -1, "malformed com_maxfps gives no FPS stability");
+    opencj_setFPSStabilityCap(1, NULL);
+    Gsc_Player_GetFPSStability(1);
+    check(returnedInteger == -1, "missing com_maxfps gives no FPS stability");
 }
 
 int main()
 {
     checkVisibility();
     checkVisibilityMaskBits();
-    checkPingVariation();
+    checkFPSStability();
     std::printf("NATIVE PLAYER COMPLETE checks=%d\n", checks);
 }

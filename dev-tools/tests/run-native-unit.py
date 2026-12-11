@@ -19,6 +19,7 @@ def main():
         "native-player.cpp",
         "engine-input.cpp",
         "fps-fast-frames.cpp",
+        "fps-stability.cpp",
         "platform-wall-geometry.cpp",
         "platform-collision-sources.cpp",
     ]
