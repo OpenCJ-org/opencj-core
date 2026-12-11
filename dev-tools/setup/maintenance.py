@@ -53,6 +53,11 @@ PRUNE_MAX_MONTHS = 120
 # restarts crashed containers itself, but not hung ones; three unhealthy checks
 # in a row (about 6 minutes) avoids restarting during a slow map load.
 WATCHDOG_UNHEALTHY_CHECKS = 3
+# The watchdog starts every 2 minutes, also on the minute a nightly job is scheduled,
+# and holds the installation lock while it checks the containers; its run is limited
+# to 5 minutes. Scheduled jobs wait that long instead of failing on the clash.
+# A longer owner, such as an upgrade, still makes the job fail and alert.
+SCHEDULED_JOB_LOCK_WAIT_SECONDS = 5 * 60
 ALERT_REPEAT_SECONDS = 6 * 3600
 DISK_ALERT_FREE_GIB = 5
 ALERT_TIMEOUT_SECONDS = 10
@@ -666,7 +671,7 @@ def run_backup(instance):
     policy = backup_policy(settings)
     if not policy['enabled'] or settings['state'] != 'ready':
         raise RuntimeError('Automatic backups require an enabled, ready database owner')
-    with operation_lock(instance / '.setup.lock'):
+    with operation_lock(instance / '.setup.lock', wait_seconds=SCHEDULED_JOB_LOCK_WAIT_SECONDS):
         from service_control import require_available
         require_available(instance)
         verify_managed_files(instance, settings)
@@ -783,7 +788,7 @@ def run_prune(instance):
     if switched_off(instance, settings):
         print(settings['name'] + ' is off (on demand); pruning waits until it runs.')
         return
-    with operation_lock(instance / '.setup.lock'):
+    with operation_lock(instance / '.setup.lock', wait_seconds=SCHEDULED_JOB_LOCK_WAIT_SECONDS):
         from service_control import require_available
         require_available(instance)
         deleted = 0

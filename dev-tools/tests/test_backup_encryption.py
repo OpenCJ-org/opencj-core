@@ -1,6 +1,6 @@
 """Offline failure, publication and retry boundaries for encrypted automatic backups."""
 
-from contextlib import nullcontext
+from contextlib import ExitStack, nullcontext
 from datetime import datetime, timezone
 from pathlib import Path
 import sys
@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'setup'))
 import backup_encryption
 import install
 import maintenance
+import operations
 import recovery_crypto
 import service_control
 from assets import sha256_file
@@ -42,6 +43,35 @@ class AutomaticEncryptionTests(unittest.TestCase):
                 maintenance.run_backup(self.instance)
         dump.assert_not_called()
         self.assertEqual(old.read_bytes(), b'previous successful backup')
+
+    def test_backup_waits_for_a_watchdog_holding_the_installation_lock(self):
+        # The nightly backup and the 2-minute watchdog start on the same minute; the
+        # watchdog holds the lock briefly. The backup must wait, not fail the night.
+        lock_path = self.instance / '.setup.lock'
+        with ExitStack() as watchdog, \
+                patch.object(install, 'load_installation', return_value=self.settings), \
+                patch.object(install, 'verify_managed_files'), \
+                patch.object(install, 'switched_off', return_value=False), \
+                patch.object(service_control, 'require_available'), \
+                patch.object(backup_encryption, 'backup_recipient', return_value=nullcontext(self.recipient)), \
+                patch.object(maintenance, 'create_scheduled_backup') as create_backup:
+            watchdog.enter_context(operations.operation_lock(lock_path))
+            # The first retry pause stands for the watchdog finishing its check.
+            with patch.object(operations.time, 'sleep', side_effect=lambda seconds: watchdog.close()) as pause:
+                maintenance.run_backup(self.instance)
+        pause.assert_called()
+        create_backup.assert_called_once()
+
+    def test_backup_still_fails_when_another_operation_keeps_the_lock(self):
+        lock_path = self.instance / '.setup.lock'
+        with ExitStack() as upgrade, \
+                patch.object(install, 'load_installation', return_value=self.settings), \
+                patch.object(maintenance, 'SCHEDULED_JOB_LOCK_WAIT_SECONDS', 0), \
+                patch.object(maintenance, 'create_scheduled_backup') as create_backup:
+            upgrade.enter_context(operations.operation_lock(lock_path))
+            with self.assertRaisesRegex(operations.OperationInProgress, '.setup.lock'):
+                maintenance.run_backup(self.instance)
+        create_backup.assert_not_called()
 
     def test_unattended_setup_requires_an_explicit_public_key(self):
         with patch.object(backup_encryption.sys.stdin, 'isatty', return_value=False):
