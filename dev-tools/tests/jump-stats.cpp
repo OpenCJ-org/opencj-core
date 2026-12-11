@@ -161,6 +161,35 @@ static void weakFinalStrafeIsLeftOut()
              "one strafe at 99 averages 99 whatever the key-less frames lost");
 }
 
+static void bunnyHopChainsAreOneJump()
+{
+    check(JumpStats_IsBunnyHop(1000, 1000) && JumpStats_IsBunnyHop(1000, 1100),
+          "jumping again within 100 ms of landing is a bunny hop");
+    check(!JumpStats_IsBunnyHop(1000, 1101) && !JumpStats_IsBunnyHop(1000, 999),
+          "later, or before the landing, is a new jump");
+    check(!JumpStats_HasLandingEnded(1000, 1100) && JumpStats_HasLandingEnded(1000, 1101),
+          "a landing ends the jump once no bunny hop can follow");
+    check(JumpStats_HasLandingEnded(1000, 900), "a clock that went back ends it too");
+
+    // Strafes count across the hops; the newest bounce of the chain is kept.
+    const float faceNormal[3] = {0.0f, -0.93f, 0.36f};
+    const float firstApproach[3] = {0.0f, 300.0f, -400.0f};
+    const float secondApproach[3] = {0.0f, 500.0f, -400.0f};
+    JumpStatsJump jump;
+    JumpStats_Begin(jump);
+    addFrames(jump, JUMPSTATS_SIDE_LEFT, 10, 300.0f, 1.0f, 1.0f);
+    JumpStats_SetBounce(jump, firstApproach, faceNormal, 300.0f, false, 0.0f, 0.0f);
+    JumpStats_SetBounce(jump, secondApproach, faceNormal, 300.0f, false, 0.0f, 0.0f);
+    checkInt(int(jump.bounce.approachSpeed), 300, "one hop bounces once");
+    JumpStats_ContinueChain(jump);
+    addFrames(jump, JUMPSTATS_SIDE_RIGHT, 10, 310.0f, 1.0f, 1.0f);
+    checkInt(jump.totalStrafeCount, 2, "the next hop's strafe adds to the chain");
+    checkInt(int(jump.bounce.approachSpeed), 300, "a hop without a bounce keeps the chain's bounce");
+    JumpStats_ContinueChain(jump);
+    JumpStats_SetBounce(jump, secondApproach, faceNormal, 300.0f, false, 0.0f, 0.0f);
+    checkInt(int(jump.bounce.approachSpeed), 500, "a later hop's bounce replaces the earlier one");
+}
+
 static void displayValuesStayInRange()
 {
     checkInt(JumpStats_DisplayValue(412.6f, 9999), 413, "ordinary speeds round to whole units");
@@ -235,6 +264,7 @@ int main()
     strafesSplitAtSideChanges();
     manyStrafesKeepTheFirstSixteen();
     weakFinalStrafeIsLeftOut();
+    bunnyHopChainsAreOneJump();
     displayValuesStayInRange();
     bounceAngleIsMeasuredIntoTheFace();
     bounceHeightComparesTheRiseWithTheCap();

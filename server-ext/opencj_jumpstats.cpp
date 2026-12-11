@@ -10,7 +10,8 @@
 //   engine's upward speed cap are noted, and the bounce is recorded when the
 //   stepped path is kept rising.
 // - After the command the frame counts when the speed matches free flight (no
-//   wall or face touched), and touching ground lands the jump.
+//   wall or face touched), and touching ground lands the hop. The jump ends
+//   JUMPSTATS_BUNNY_HOP_MS later unless the player jumps again (a bunny hop).
 
 #include "opencj_jumpstats.hpp"
 #ifdef COD4
@@ -60,6 +61,9 @@ struct JumpStatsClient
     bool enabled;
     bool jumping;
     int takeoffCommandTime;
+    // Landed, waiting whether a bunny hop continues the jump.
+    bool landingPending;
+    int landingCommandTime;
     JumpStatsJump jump;
     // The newest landed jump, until scripts take it.
     bool hasReport;
@@ -146,12 +150,13 @@ static void reportJump(JumpStatsClient &client)
     client.report = client.jump;
     client.hasReport = true;
     client.jumping = false;
+    client.landingPending = false;
 }
 
 extern "C" void opencj_jumpStatsEndJump(int clientNum, bool reportIt)
 {
     JumpStatsClient *client = enabledClient(clientNum);
-    if (!client || !client->jumping)
+    if (!client || (!client->jumping && !client->landingPending))
     {
         return;
     }
@@ -170,6 +175,7 @@ extern "C" void opencj_jumpStatsResetClient(int clientNum)
     }
     JumpStatsClient &client = jumpStatsClients[clientNum];
     client.jumping = false;
+    client.landingPending = false;
     forgetMoveEvidence(client);
 }
 
@@ -188,9 +194,22 @@ extern "C" void opencj_jumpStatsTakeoff(pmove_t *movementContext)
     {
         return;
     }
-    JumpStats_Begin(client->jump);
+    const int takeoffTime = movementContext->cmd.serverTime;
+    if (client->landingPending && JumpStats_IsBunnyHop(client->landingCommandTime, takeoffTime))
+    {
+        JumpStats_ContinueChain(client->jump);
+    }
+    else
+    {
+        if (client->landingPending)
+        {
+            reportJump(*client);
+        }
+        JumpStats_Begin(client->jump);
+    }
+    client->landingPending = false;
     client->jumping = true;
-    client->takeoffCommandTime = movementContext->cmd.serverTime;
+    client->takeoffCommandTime = takeoffTime;
     forgetMoveEvidence(*client);
 }
 
@@ -306,7 +325,16 @@ extern "C" void opencj_jumpStatsAfterCommand(int clientNum, const playerState_t 
                                              const usercmd_t *movementCommand)
 {
     JumpStatsClient *client = enabledClient(clientNum);
-    if (!client || !client->jumping || !playerState || !movementCommand)
+    if (!client || !playerState || !movementCommand)
+    {
+        return;
+    }
+    if (client->landingPending &&
+        JumpStats_HasLandingEnded(client->landingCommandTime, movementCommand->serverTime))
+    {
+        reportJump(*client);
+    }
+    if (!client->jumping)
     {
         return;
     }
@@ -332,7 +360,9 @@ extern "C" void opencj_jumpStatsAfterCommand(int clientNum, const playerState_t 
     const bool landed = playerState->groundEntityNum != ENTITYNUM_NONE && jumpMs > 0;
     if (landed)
     {
-        reportJump(*client);
+        client->jumping = false;
+        client->landingPending = true;
+        client->landingCommandTime = movementCommand->serverTime;
     }
 }
 
@@ -359,8 +389,9 @@ extern "C" void Gsc_JumpStats_SetEnabled(int clientNum)
     stackPushBool(qtrue);
 }
 
-// GSC: self endJumpStats(report). Ends the jump in progress: as the newest
-// report when report is true (a load), discarded otherwise (a spawn).
+// GSC: self endJumpStats(report). Ends the jump in progress, or one landed and
+// waiting for a bunny hop: as the newest report when report is true (a load),
+// discarded otherwise (a spawn).
 extern "C" void Gsc_JumpStats_EndJump(int clientNum)
 {
     int reportIt = 0;

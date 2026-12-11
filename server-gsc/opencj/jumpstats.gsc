@@ -2,8 +2,9 @@
 
 // Jump stats panel (HUD setting "jumpstats", also !jumpstats): after each landing
 // or load, how close the jump came to what the movement allowed - strafe
-// efficiency and bounce. The engine measures it for players who turned it on
-// (server-ext/opencj_jumpstats.cpp); display only, it never changes movement or runs.
+// efficiency, bounce and RPG. The engine measures the movement for players who
+// turned it on (server-ext/opencj_jumpstats.cpp); the RPG row comes from the
+// script's RPG and bounce events. Display only, it never changes movement or runs.
 
 onInit()
 {
@@ -13,16 +14,18 @@ onInit()
     }
     // Help is chat text, where a % turns into a dot, so it says "percent".
     openCJ\settings::addSettingBool("jumpstats", false,
-        "Show a jump stats panel after each landing or load. " +
+        "Shown when a jump with a bounce lands or is loaded; a bunny hop chain is one " +
+        "jump. " +
         "Strafes: how many strafes the jump had and their combined efficiency; longer " +
         "strafes count more. " +
-        "Strafe percent: each strafe's speed gain as a share of the most the engine " +
-        "allowed at your FPS and direction. " +
+        "Strafe percent: each strafe's speed gain as a share of the most possible at your " +
+        "FPS and direction. " +
         "Bounce: your speed into the bounce face and the angle (90 is head-on, 0 along " +
         "the face). " +
-        "Height: how much of the possible height the bounce gave. A bounce lifts you at " +
-        "most to takeoff height + 39; max means you got all of it, and the u/s shown is " +
-        "the extra upward speed the cap threw away. " +
+        "Height: the share of the possible bounce height (at most takeoff height + 39); " +
+        "max means you got all of it. " +
+        "RPG: milliseconds between the RPG and the bounce (perfect is the same moment), " +
+        "and your firing angle (perfect is straight down or ahead). " +
         "Usage: !jumpstats [on/off]", ::_onSetting);
 }
 
@@ -63,6 +66,9 @@ onLoadPosition()
         return;
     }
     self endJumpStats(true);
+    self _collectReport();
+    // RPGs since a landing without a new jump belong to no jump.
+    self.jumpStatsRPG = undefined;
 }
 
 // A spawn ends the jump in progress without showing it.
@@ -73,6 +79,7 @@ onSpawnPlayer()
         return;
     }
     self endJumpStats(false);
+    self.jumpStatsRPG = undefined;
 }
 
 _isOn()
@@ -108,9 +115,67 @@ _turnOn()
 _turnOff()
 {
     self.jumpStatsOn = false;
+    self.jumpStatsRPG = undefined;
+    self.jumpStatsPendingReport = undefined;
+    self.jumpStatsPendingRPG = undefined;
     self setJumpStatsEnabled(false);
     self notify("jumpstats_restart");
     self _hidePanel();
+}
+
+// The newest RPG of the jump (its angle) and the newest RPG timing against a
+// bounce, shown whatever the rpgtiming and rpgangle print settings are.
+onRPGFired(angle)
+{
+    if (!self _isOn())
+    {
+        return;
+    }
+    // A jump that ended before this command must not get this RPG.
+    self _collectReport();
+    rpg = self _currentJumpRPG();
+    rpg.angle = angle;
+}
+
+// timing: from openCJ\measurements::getRPGTiming(), undefined without a bounce pair.
+onRPGTiming(timing)
+{
+    if (!self _isOn() || !isDefined(timing))
+    {
+        return;
+    }
+    self _collectReport();
+    rpg = self _currentJumpRPG();
+    rpg.timing = timing;
+}
+
+_currentJumpRPG()
+{
+    if (!isDefined(self.jumpStatsRPG))
+    {
+        self.jumpStatsRPG = spawnStruct();
+    }
+    return self.jumpStatsRPG;
+}
+
+rpgTimingText(kind, ms)
+{
+    return ms + "ms " + kind;
+}
+
+// Take the engine's newest ended jump, if there is one, together with that jump's
+// RPGs. Runs every server frame and before each RPG event, so an RPG after a
+// landing always counts for the next jump.
+_collectReport()
+{
+    report = self takeJumpStatsReport();
+    if (!isDefined(report))
+    {
+        return;
+    }
+    self.jumpStatsPendingReport = report;
+    self.jumpStatsPendingRPG = self.jumpStatsRPG;
+    self.jumpStatsRPG = undefined;
 }
 
 // The engine keeps only the newest ended jump. Each server frame takes it; a
@@ -125,18 +190,23 @@ _showReports()
     // queue is backed up, and only the newest report waits.
     minIntervalMs = 100;
     reliableBacklogLimit = 16;
-    pendingReport = undefined;
+    self.jumpStatsRPG = undefined;
+    self.jumpStatsPendingReport = undefined;
+    self.jumpStatsPendingRPG = undefined;
     lastSentMs = 0;
     for (;;)
     {
         wait 0.05;
-        report = self takeJumpStatsReport();
-        if (isDefined(report))
+        self _collectReport();
+        if (!isDefined(self.jumpStatsPendingReport))
         {
-            pendingReport = report;
+            continue;
         }
-        if (!isDefined(pendingReport))
+        // The panel shows jumps that bounced; others leave it as it was.
+        if (!_reportBounced(self.jumpStatsPendingReport))
         {
+            self.jumpStatsPendingReport = undefined;
+            self.jumpStatsPendingRPG = undefined;
             continue;
         }
         if (getTime() - lastSentMs < minIntervalMs)
@@ -147,20 +217,56 @@ _showReports()
         {
             continue;
         }
-        self _showReport(pendingReport);
-        pendingReport = undefined;
+        self _showReport(self.jumpStatsPendingReport, self.jumpStatsPendingRPG);
+        self.jumpStatsPendingReport = undefined;
+        self.jumpStatsPendingRPG = undefined;
         lastSentMs = getTime();
     }
 }
 
 // Send one report's numbers to the panel. Percent signs and colours are added by
 // the menu: the network turns a sent % into a dot. Parentheses travel as dvar
-// text, so the menu never needs them in its own strings.
-_showReport(report)
+// text, so the menu never needs them in its own strings. rpg: the jump's RPGs
+// (see onRPGFired), undefined when it had none.
+_showReport(report, rpg)
 {
     if (!isDefined(report) || report.size != reportFieldCount())
     {
         return;
+    }
+    // RPG timing for the menu: 0 none, 1 perfect, 2 early, 3 late (coloured by
+    // openCJ\measurements::getRPGLateBand).
+    rpgTiming = 0;
+    rpgLateBand = 0;
+    rpgText = "";
+    // RPG angle: 0 none, 1 a number, 2 perfect (straight down or straight ahead).
+    rpgAngleKind = 0;
+    rpgAngleText = "";
+    if (isDefined(rpg) && isDefined(rpg.timing))
+    {
+        if (rpg.timing.kind == "perfect")
+        {
+            rpgTiming = 1;
+        }
+        else
+        {
+            rpgTiming = 2;
+            if (rpg.timing.kind == "late")
+            {
+                rpgTiming = 3;
+                rpgLateBand = openCJ\measurements::getRPGLateBand(rpg.timing.ms);
+            }
+            rpgText = rpgTimingText(rpg.timing.kind, rpg.timing.ms);
+        }
+    }
+    if (isDefined(rpg) && isDefined(rpg.angle))
+    {
+        rpgAngleKind = 1;
+        if (rpg.angle == 85 || rpg.angle == 0)
+        {
+            rpgAngleKind = 2;
+        }
+        rpgAngleText = floatToFixedDecimalString(rpg.angle, 2);
     }
     firstStrafeField = 2;
     strafeSlots = 6;
@@ -171,7 +277,7 @@ _showReport(report)
     {
         notShownText = "(+" + notShownCount + ")";
     }
-    bounceField = firstStrafeField + strafeSlots + 1;
+    bounceField = _reportBounceField();
     self setClientCvars(
         "opencj_js_count", strafeCount,
         "opencj_js_strafes", strafeCount + " (avg ",
@@ -189,7 +295,24 @@ _showReport(report)
         "opencj_js_bangle", report[bounceField + 2],
         "opencj_js_bheight", report[bounceField + 3],
         "opencj_js_bover", report[bounceField + 4],
+        "opencj_js_rpg", rpgTiming,
+        "opencj_js_rpg_band", rpgLateBand,
+        "opencj_js_rpg_text", rpgText,
+        "opencj_js_rpg_angle_kind", rpgAngleKind,
+        "opencj_js_rpg_angle", rpgAngleText,
         "opencj_js_visible", 1);
+}
+
+// Index of the bounce flag: after the count, the efficiency, six strafe slots and
+// the strafes not shown.
+_reportBounceField()
+{
+    return 9;
+}
+
+_reportBounced(report)
+{
+    return isDefined(report) && report.size == reportFieldCount() && report[_reportBounceField()] != 0;
 }
 
 _hidePanel()

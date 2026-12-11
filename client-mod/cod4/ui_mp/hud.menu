@@ -35,9 +35,10 @@
 // Jump stats panel, bottom right just above the lagometer (its top is near y 340).
 // The size never changes: rows without a value show "-". Strafe percentages sit
 // in fixed columns so each can have its own colour (colour codes have no orange).
+// The client has no unary minus: runtime conditions write -1 as (0 - 1).
 #define JS_VISIBLE          (dvarInt("opencj_js_visible") && NO_MENU_EXCEPT_SCOREBOARD && !dvarInt("opencj_sb_held"))
 #define JS_BOUNCE           (dvarInt("opencj_js_bounce"))
-#define JS_ROWS             4
+#define JS_ROWS             5
 #define JS_ROW_H            11
 #define JS_TITLE_H          13
 #define JS_PANEL_W          166
@@ -51,11 +52,18 @@
 #define JS_ROW_Y(row)       (JS_PANEL_Y + JS_TITLE_H + (row) * JS_ROW_H)
 // "100" is 14.4 units at 480p; with 10% margin one column is 16 units.
 #define JS_STRAFE_COLUMN_W  16
-// Colour bands for the strafes and the average: green from 90, yellow from 75,
-// orange from 60, red below (the item conditions below).
+// Colour bands for the strafes and the average: purple at 100 (perfect), green
+// from 90, yellow from 75, orange from 60, red below (the item conditions below).
+#define JS_PURPLE           .8 .45 1 1
 #define JS_STRAFE_X(slot)   (JS_VALUE_X + (slot) * JS_STRAFE_COLUMN_W)
 #define JS_STRAFE_SLOTS     6
 #define JS_TEXTSCALE        0.2
+// RPG row: the timing in a fixed column, then the angle. A late RPG is coloured
+// by opencj_js_rpg_band (measurements::getRPGLateBand: up to 16 ms green, 32
+// yellow, 64 orange, later red), an early one always red, perfect purple.
+#define JS_RPG_TIMING_W     94
+#define JS_RPG_ANGLE_X      (JS_VALUE_X + 96)
+#define JS_RPG_ANGLE_W      (JS_VALUE_W - 96)
 
 
 // Menu and itemDefs
@@ -721,6 +729,36 @@
 
         itemDef
         {
+            name "label4"
+            rect JS_LABEL_X JS_ROW_Y(4) JS_LABEL_W JS_ROW_H HORIZONTAL_ALIGN_RIGHT VERTICAL_ALIGN_TOP
+            type ITEM_TYPE_TEXT
+            text "RPG"
+            textfont UI_FONT_NORMAL
+            textscale JS_TEXTSCALE
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            textstyle ITEM_TEXTSTYLE_SHADOWED
+            forecolor .6 .78 .8 1
+            visible when (1)
+            decoration
+        }
+
+        itemDef
+        {
+            name "averagePurple"
+            rect JS_VALUE_X JS_ROW_Y(0) JS_VALUE_W JS_ROW_H HORIZONTAL_ALIGN_RIGHT VERTICAL_ALIGN_TOP
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_js_strafes") + dvarString("opencj_js_eff") + "% efficient" + dvarString("opencj_js_close"))
+            textfont UI_FONT_NORMAL
+            textscale JS_TEXTSCALE
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            textstyle ITEM_TEXTSTYLE_SHADOWED
+            forecolor JS_PURPLE
+            visible when (dvarInt("opencj_js_eff") >= 100)
+            decoration
+        }
+
+        itemDef
+        {
             name "averageGreen"
             rect JS_VALUE_X JS_ROW_Y(0) JS_VALUE_W JS_ROW_H HORIZONTAL_ALIGN_RIGHT VERTICAL_ALIGN_TOP
             type ITEM_TYPE_TEXT
@@ -730,7 +768,7 @@
             textalign ITEM_ALIGN_MIDDLE_LEFT
             textstyle ITEM_TEXTSTYLE_SHADOWED
             forecolor .45 .85 .45 1
-            visible when (dvarInt("opencj_js_eff") >= 90)
+            visible when (dvarInt("opencj_js_eff") >= 90 && dvarInt("opencj_js_eff") < 100)
             decoration
         }
 
@@ -796,6 +834,21 @@
 
         itemDef
         {
+            name "strafe0Purple"
+            rect JS_STRAFE_X(0) JS_ROW_Y(1) JS_STRAFE_COLUMN_W JS_ROW_H HORIZONTAL_ALIGN_RIGHT VERTICAL_ALIGN_TOP
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_js_s0"))
+            textfont UI_FONT_NORMAL
+            textscale JS_TEXTSCALE
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            textstyle ITEM_TEXTSTYLE_SHADOWED
+            forecolor JS_PURPLE
+            visible when (dvarInt("opencj_js_s0") >= 100)
+            decoration
+        }
+
+        itemDef
+        {
             name "strafe0Green"
             rect JS_STRAFE_X(0) JS_ROW_Y(1) JS_STRAFE_COLUMN_W JS_ROW_H HORIZONTAL_ALIGN_RIGHT VERTICAL_ALIGN_TOP
             type ITEM_TYPE_TEXT
@@ -805,7 +858,7 @@
             textalign ITEM_ALIGN_MIDDLE_LEFT
             textstyle ITEM_TEXTSTYLE_SHADOWED
             forecolor .45 .85 .45 1
-            visible when (dvarInt("opencj_js_s0") >= 90)
+            visible when (dvarInt("opencj_js_s0") >= 90 && dvarInt("opencj_js_s0") < 100)
             decoration
         }
 
@@ -865,7 +918,22 @@
             textalign ITEM_ALIGN_MIDDLE_LEFT
             textstyle ITEM_TEXTSTYLE_SHADOWED
             forecolor .7 .7 .7 1
-            visible when (dvarInt("opencj_js_s0") == -1)
+            visible when (dvarInt("opencj_js_s0") == (0 - 1))
+            decoration
+        }
+
+        itemDef
+        {
+            name "strafe1Purple"
+            rect JS_STRAFE_X(1) JS_ROW_Y(1) JS_STRAFE_COLUMN_W JS_ROW_H HORIZONTAL_ALIGN_RIGHT VERTICAL_ALIGN_TOP
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_js_s1"))
+            textfont UI_FONT_NORMAL
+            textscale JS_TEXTSCALE
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            textstyle ITEM_TEXTSTYLE_SHADOWED
+            forecolor JS_PURPLE
+            visible when (dvarInt("opencj_js_s1") >= 100)
             decoration
         }
 
@@ -880,7 +948,7 @@
             textalign ITEM_ALIGN_MIDDLE_LEFT
             textstyle ITEM_TEXTSTYLE_SHADOWED
             forecolor .45 .85 .45 1
-            visible when (dvarInt("opencj_js_s1") >= 90)
+            visible when (dvarInt("opencj_js_s1") >= 90 && dvarInt("opencj_js_s1") < 100)
             decoration
         }
 
@@ -940,7 +1008,22 @@
             textalign ITEM_ALIGN_MIDDLE_LEFT
             textstyle ITEM_TEXTSTYLE_SHADOWED
             forecolor .7 .7 .7 1
-            visible when (dvarInt("opencj_js_s1") == -1)
+            visible when (dvarInt("opencj_js_s1") == (0 - 1))
+            decoration
+        }
+
+        itemDef
+        {
+            name "strafe2Purple"
+            rect JS_STRAFE_X(2) JS_ROW_Y(1) JS_STRAFE_COLUMN_W JS_ROW_H HORIZONTAL_ALIGN_RIGHT VERTICAL_ALIGN_TOP
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_js_s2"))
+            textfont UI_FONT_NORMAL
+            textscale JS_TEXTSCALE
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            textstyle ITEM_TEXTSTYLE_SHADOWED
+            forecolor JS_PURPLE
+            visible when (dvarInt("opencj_js_s2") >= 100)
             decoration
         }
 
@@ -955,7 +1038,7 @@
             textalign ITEM_ALIGN_MIDDLE_LEFT
             textstyle ITEM_TEXTSTYLE_SHADOWED
             forecolor .45 .85 .45 1
-            visible when (dvarInt("opencj_js_s2") >= 90)
+            visible when (dvarInt("opencj_js_s2") >= 90 && dvarInt("opencj_js_s2") < 100)
             decoration
         }
 
@@ -1015,7 +1098,22 @@
             textalign ITEM_ALIGN_MIDDLE_LEFT
             textstyle ITEM_TEXTSTYLE_SHADOWED
             forecolor .7 .7 .7 1
-            visible when (dvarInt("opencj_js_s2") == -1)
+            visible when (dvarInt("opencj_js_s2") == (0 - 1))
+            decoration
+        }
+
+        itemDef
+        {
+            name "strafe3Purple"
+            rect JS_STRAFE_X(3) JS_ROW_Y(1) JS_STRAFE_COLUMN_W JS_ROW_H HORIZONTAL_ALIGN_RIGHT VERTICAL_ALIGN_TOP
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_js_s3"))
+            textfont UI_FONT_NORMAL
+            textscale JS_TEXTSCALE
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            textstyle ITEM_TEXTSTYLE_SHADOWED
+            forecolor JS_PURPLE
+            visible when (dvarInt("opencj_js_s3") >= 100)
             decoration
         }
 
@@ -1030,7 +1128,7 @@
             textalign ITEM_ALIGN_MIDDLE_LEFT
             textstyle ITEM_TEXTSTYLE_SHADOWED
             forecolor .45 .85 .45 1
-            visible when (dvarInt("opencj_js_s3") >= 90)
+            visible when (dvarInt("opencj_js_s3") >= 90 && dvarInt("opencj_js_s3") < 100)
             decoration
         }
 
@@ -1090,7 +1188,22 @@
             textalign ITEM_ALIGN_MIDDLE_LEFT
             textstyle ITEM_TEXTSTYLE_SHADOWED
             forecolor .7 .7 .7 1
-            visible when (dvarInt("opencj_js_s3") == -1)
+            visible when (dvarInt("opencj_js_s3") == (0 - 1))
+            decoration
+        }
+
+        itemDef
+        {
+            name "strafe4Purple"
+            rect JS_STRAFE_X(4) JS_ROW_Y(1) JS_STRAFE_COLUMN_W JS_ROW_H HORIZONTAL_ALIGN_RIGHT VERTICAL_ALIGN_TOP
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_js_s4"))
+            textfont UI_FONT_NORMAL
+            textscale JS_TEXTSCALE
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            textstyle ITEM_TEXTSTYLE_SHADOWED
+            forecolor JS_PURPLE
+            visible when (dvarInt("opencj_js_s4") >= 100)
             decoration
         }
 
@@ -1105,7 +1218,7 @@
             textalign ITEM_ALIGN_MIDDLE_LEFT
             textstyle ITEM_TEXTSTYLE_SHADOWED
             forecolor .45 .85 .45 1
-            visible when (dvarInt("opencj_js_s4") >= 90)
+            visible when (dvarInt("opencj_js_s4") >= 90 && dvarInt("opencj_js_s4") < 100)
             decoration
         }
 
@@ -1165,7 +1278,22 @@
             textalign ITEM_ALIGN_MIDDLE_LEFT
             textstyle ITEM_TEXTSTYLE_SHADOWED
             forecolor .7 .7 .7 1
-            visible when (dvarInt("opencj_js_s4") == -1)
+            visible when (dvarInt("opencj_js_s4") == (0 - 1))
+            decoration
+        }
+
+        itemDef
+        {
+            name "strafe5Purple"
+            rect JS_STRAFE_X(5) JS_ROW_Y(1) JS_STRAFE_COLUMN_W JS_ROW_H HORIZONTAL_ALIGN_RIGHT VERTICAL_ALIGN_TOP
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_js_s5"))
+            textfont UI_FONT_NORMAL
+            textscale JS_TEXTSCALE
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            textstyle ITEM_TEXTSTYLE_SHADOWED
+            forecolor JS_PURPLE
+            visible when (dvarInt("opencj_js_s5") >= 100)
             decoration
         }
 
@@ -1180,7 +1308,7 @@
             textalign ITEM_ALIGN_MIDDLE_LEFT
             textstyle ITEM_TEXTSTYLE_SHADOWED
             forecolor .45 .85 .45 1
-            visible when (dvarInt("opencj_js_s5") >= 90)
+            visible when (dvarInt("opencj_js_s5") >= 90 && dvarInt("opencj_js_s5") < 100)
             decoration
         }
 
@@ -1240,7 +1368,7 @@
             textalign ITEM_ALIGN_MIDDLE_LEFT
             textstyle ITEM_TEXTSTYLE_SHADOWED
             forecolor .7 .7 .7 1
-            visible when (dvarInt("opencj_js_s5") == -1)
+            visible when (dvarInt("opencj_js_s5") == (0 - 1))
             decoration
         }
 
@@ -1270,7 +1398,7 @@
             textalign ITEM_ALIGN_MIDDLE_LEFT
             textstyle ITEM_TEXTSTYLE_SHADOWED
             forecolor .7 .7 .7 1
-            visible when (dvarInt("opencj_js_s0") == -2)
+            visible when (dvarInt("opencj_js_s0") == (0 - 2))
             decoration
         }
 
@@ -1324,7 +1452,7 @@
             name "heightCapped"
             rect JS_VALUE_X JS_ROW_Y(3) JS_VALUE_W JS_ROW_H HORIZONTAL_ALIGN_RIGHT VERTICAL_ALIGN_TOP
             type ITEM_TYPE_TEXT
-            exp text ("max, " + dvarString("opencj_js_bover") + " u/s lost to cap")
+            text "max"
             textfont UI_FONT_NORMAL
             textscale JS_TEXTSCALE
             textalign ITEM_ALIGN_MIDDLE_LEFT
@@ -1346,6 +1474,141 @@
             textstyle ITEM_TEXTSTYLE_SHADOWED
             forecolor .7 .7 .7 1
             visible when (!JS_BOUNCE || dvarInt("opencj_js_bheight") < 0)
+            decoration
+        }
+
+        itemDef
+        {
+            name "rpgNone"
+            rect JS_VALUE_X JS_ROW_Y(4) JS_RPG_TIMING_W JS_ROW_H HORIZONTAL_ALIGN_RIGHT VERTICAL_ALIGN_TOP
+            type ITEM_TYPE_TEXT
+            text "-"
+            textfont UI_FONT_NORMAL
+            textscale JS_TEXTSCALE
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            textstyle ITEM_TEXTSTYLE_SHADOWED
+            forecolor .7 .7 .7 1
+            visible when (dvarInt("opencj_js_rpg") == 0)
+            decoration
+        }
+
+        itemDef
+        {
+            name "rpgPerfect"
+            rect JS_VALUE_X JS_ROW_Y(4) JS_RPG_TIMING_W JS_ROW_H HORIZONTAL_ALIGN_RIGHT VERTICAL_ALIGN_TOP
+            type ITEM_TYPE_TEXT
+            text "perfect"
+            textfont UI_FONT_NORMAL
+            textscale JS_TEXTSCALE
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            textstyle ITEM_TEXTSTYLE_SHADOWED
+            forecolor JS_PURPLE
+            visible when (dvarInt("opencj_js_rpg") == 1)
+            decoration
+        }
+
+        itemDef
+        {
+            name "rpgEarly"
+            rect JS_VALUE_X JS_ROW_Y(4) JS_RPG_TIMING_W JS_ROW_H HORIZONTAL_ALIGN_RIGHT VERTICAL_ALIGN_TOP
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_js_rpg_text"))
+            textfont UI_FONT_NORMAL
+            textscale JS_TEXTSCALE
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            textstyle ITEM_TEXTSTYLE_SHADOWED
+            forecolor .9 .35 .35 1
+            visible when (dvarInt("opencj_js_rpg") == 2)
+            decoration
+        }
+
+        itemDef
+        {
+            name "rpgLateGreen"
+            rect JS_VALUE_X JS_ROW_Y(4) JS_RPG_TIMING_W JS_ROW_H HORIZONTAL_ALIGN_RIGHT VERTICAL_ALIGN_TOP
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_js_rpg_text"))
+            textfont UI_FONT_NORMAL
+            textscale JS_TEXTSCALE
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            textstyle ITEM_TEXTSTYLE_SHADOWED
+            forecolor .45 .85 .45 1
+            visible when (dvarInt("opencj_js_rpg") == 3 && dvarInt("opencj_js_rpg_band") == 0)
+            decoration
+        }
+
+        itemDef
+        {
+            name "rpgLateYellow"
+            rect JS_VALUE_X JS_ROW_Y(4) JS_RPG_TIMING_W JS_ROW_H HORIZONTAL_ALIGN_RIGHT VERTICAL_ALIGN_TOP
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_js_rpg_text"))
+            textfont UI_FONT_NORMAL
+            textscale JS_TEXTSCALE
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            textstyle ITEM_TEXTSTYLE_SHADOWED
+            forecolor .95 .85 .3 1
+            visible when (dvarInt("opencj_js_rpg") == 3 && dvarInt("opencj_js_rpg_band") == 1)
+            decoration
+        }
+
+        itemDef
+        {
+            name "rpgLateOrange"
+            rect JS_VALUE_X JS_ROW_Y(4) JS_RPG_TIMING_W JS_ROW_H HORIZONTAL_ALIGN_RIGHT VERTICAL_ALIGN_TOP
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_js_rpg_text"))
+            textfont UI_FONT_NORMAL
+            textscale JS_TEXTSCALE
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            textstyle ITEM_TEXTSTYLE_SHADOWED
+            forecolor .95 .6 .25 1
+            visible when (dvarInt("opencj_js_rpg") == 3 && dvarInt("opencj_js_rpg_band") == 2)
+            decoration
+        }
+
+        itemDef
+        {
+            name "rpgLateRed"
+            rect JS_VALUE_X JS_ROW_Y(4) JS_RPG_TIMING_W JS_ROW_H HORIZONTAL_ALIGN_RIGHT VERTICAL_ALIGN_TOP
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_js_rpg_text"))
+            textfont UI_FONT_NORMAL
+            textscale JS_TEXTSCALE
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            textstyle ITEM_TEXTSTYLE_SHADOWED
+            forecolor .9 .35 .35 1
+            visible when (dvarInt("opencj_js_rpg") == 3 && dvarInt("opencj_js_rpg_band") == 3)
+            decoration
+        }
+
+        itemDef
+        {
+            name "rpgAngle"
+            rect JS_RPG_ANGLE_X JS_ROW_Y(4) JS_RPG_ANGLE_W JS_ROW_H HORIZONTAL_ALIGN_RIGHT VERTICAL_ALIGN_TOP
+            type ITEM_TYPE_TEXT
+            exp text (dvarString("opencj_js_rpg_angle"))
+            textfont UI_FONT_NORMAL
+            textscale JS_TEXTSCALE
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            textstyle ITEM_TEXTSTYLE_SHADOWED
+            forecolor 1 1 1 1
+            visible when (dvarInt("opencj_js_rpg_angle_kind") == 1)
+            decoration
+        }
+
+        itemDef
+        {
+            name "rpgAnglePerfect"
+            rect JS_RPG_ANGLE_X JS_ROW_Y(4) JS_RPG_ANGLE_W JS_ROW_H HORIZONTAL_ALIGN_RIGHT VERTICAL_ALIGN_TOP
+            type ITEM_TYPE_TEXT
+            text "perfect"
+            textfont UI_FONT_NORMAL
+            textscale JS_TEXTSCALE
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            textstyle ITEM_TEXTSTYLE_SHADOWED
+            forecolor JS_PURPLE
+            visible when (dvarInt("opencj_js_rpg_angle_kind") == 2)
             decoration
         }
     }

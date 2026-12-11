@@ -1,7 +1,8 @@
 # Jump stats (HUD setting `jumpstats`)
 
-After each landing or load a small panel at the bottom right, just above the
-lagometer, shows how close the jump came to what the movement code allowed.
+After each jump with a bounce, when it lands or a load ends it, a small panel at
+the bottom right, just above the lagometer, shows how close the jump came to what
+the movement code allowed. Jumps without a bounce leave the panel as it was.
 Turn it on in the HUD settings menu or with `!jumpstats [on/off]`; the choice is
 stored with the account's other settings (default off). `!help jumpstats`
 explains every number. Spectators do not see the player's panel. Display only:
@@ -12,9 +13,10 @@ it never changes movement, runs or categories.
 | Row | Meaning |
 | --- | --- |
 | Strafes | Number of strafes, then `(avg N% efficient)`: the strafes' combined efficiency, so a longer strafe counts more than a short tap; time without a strafe key (or with both) is not counted. Coloured like the strafes. |
-| Strafe % | Each strafe's efficiency in its own column: green from 90, yellow from 75, orange from 60, red below; `-` when nothing could gain. The first six strafes, then `(+N)` for the rest. |
+| Strafe % | Each strafe's efficiency in its own column: purple at 100 (perfect, also for the average), green from 90, yellow from 75, orange from 60, red below; `-` when nothing could gain. The first six strafes, then `(+N)` for the rest. |
 | Bounce | Horizontal approach speed and the angle into the face (90 degrees head-on, 0 along it); `-` without a bounce. |
-| Height | The rise the bounce gave above the contact point, as a share of the most it can give. A bounce lifts the player at most to takeoff height plus jump height (39); `max, N u/s lost to cap` means the bounce reached that and the engine threw away N u/s of extra upward speed. `-` without a bounce. |
+| Height | The rise the bounce gave above the contact point, as a share of the most it can give. A bounce lifts the player at most to takeoff height plus jump height (39); `max` means the bounce reached that; any extra upward speed is cut by the engine's cap and not shown (it is not lost horizontally either, and no other bounce would have risen higher). `-` without a bounce. |
+| RPG | The newest RPG timing against a bounce in the jump: `perfect` (purple) at the bounce's own command time, `Nms early` always red, `Nms late` green up to 16 ms, yellow up to 32, orange up to 64, red later (the `rpgtiming` print uses the same bands, orange as yellow). Then the angle of the jump's newest RPG, `perfect` (purple) at 85 (straight down) or 0 (straight ahead), otherwise white. `-` without an RPG timing; no angle without an RPG. |
 
 The panel keeps one size; rows without a value show `-`.
 
@@ -41,8 +43,6 @@ All numbers come from the engine's own movement on the server
     gain) is left out: it is usually cut short by a load right after it. It is
     not counted or listed and its frames come off the jump's share. Only the
     final strafe is checked.
-  - The jump's share also counts frames with no strafe key or both keys; a frame
-    without movement keys counts what a key would have allowed.
   - Frames that touch a wall, a bounce face or a step are left out, as are frames
     longer than 50 ms (server catch-up pieces). At 500 and 1000 FPS nothing can
     gain, so those frames add nothing either way.
@@ -55,10 +55,24 @@ All numbers come from the engine's own movement on the server
   that cap to the jump stats. The rise is proportional to the square of the
   upward speed, so the height share is `(up speed / cap)^2`; the frame rate during
   the rise changes the real peak somewhat ([bounces](../../../.agents/skills/cj-movement-mechanics/references/surfaces.md)).
-  Only the first bounce of a jump counts (stock CoD4 has no second).
+  Each hop bounces at most once (stock CoD4 has no second bounce in a jump); a
+  bunny hop chain shows its newest bounce.
+- **RPG.** The same timing as the `rpgtiming` print
+  ([`measurements.gsc`](../../../server-gsc/opencj/measurements.gsc)): an RPG and a
+  bounce less than 500 ms apart, by the command times of both. The bands follow
+  what lateness costs: a late push lifts less because vertical speed has dropped,
+  about 0.064 units of height per ms at the stock push at every FPS (1 unit at 16
+  ms, 4 at 64), while an early push is lost in the bounce and costs tens of
+  units, hence always red. The angle is the pitch
+  the RPG was fired at. Both are shown whatever the `rpgtiming` and `rpgangle`
+  print settings are. An RPG belongs to the jump in progress: each RPG event first
+  takes a jump that already ended, and a load or spawn drops RPGs that belong to
+  no jump.
 
-A jump ends at the first ground contact or at a load, which shows it as it was
-before the load moved the player. A spawn, leaving normal movement or spectating
+A jump ends when the player is still on the ground 100 ms (command time) after
+landing, or at a load, which shows it as it was before the load moved the
+player. Jumping again within those 100 ms is a bunny hop and continues the same
+jump, so a chain is one report with its strafes across every hop. A spawn, leaving normal movement or spectating
 discards it. Resetting strafe tracking (the FPS history does that on every
 ground change and bounce) does not end a jump.
 
