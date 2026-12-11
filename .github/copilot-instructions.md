@@ -17,6 +17,10 @@ and maintain its linked budget reference and private current report.
 
 When setting or bumping `VERSION`, follow the [release notes rule](instructions/release-notes.instructions.md).
 
+Install client builds (`mod.ff` and `z_opencj.iwd`) on the development server and
+the developer's game only with `dev-tools/scripts/dev_client_assets.py`; see the
+[client deployment procedure](../docs/operations/client-assets.md).
+
 Also follow the active [audit maintenance rules](instructions/audit-maintenance.instructions.md)
 to preserve privacy, licensing, fresh-install support, tool portability and current
 documentation, test organization and discovery.

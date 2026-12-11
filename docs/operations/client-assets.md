@@ -91,6 +91,26 @@ checks do not replace a real asset build and compiled-output comparison.
 Install matching compiled mod files into the server and client destinations
 configured for that deployment. Check hashes and preserve unrelated assets.
 
+On the development server and the developer's game, install with
+`dev-tools/scripts/dev_client_assets.py`, never by copying files by hand:
+
+- `server` (on the development host) installs `mod.ff` and `z_opencj.iwd` from
+  one build into `MOD_DIR`, keeps the previous files, restarts the server and
+  restores its map.
+- `client` (on the developer's machine) installs the same two files in the game's
+  development mod folder. Read the script over SSH and run it from memory
+  (`python - client --mod-ff ... --iwd ... --mod-folder ...`) instead of keeping
+  a checkout there.
+
+The game holds a loaded mod's IWDs open, so on Windows `z_opencj.iwd` cannot be
+replaced while the mod is loaded. The client part therefore copies each build's
+IWD in as `z_opencj_<first 8 hex digits of its SHA-256>.iwd` and deletes older
+ones once the game lets go of them, and the development server's start script
+advertises its `z_opencj.iwd` under that same name. The developer only has to
+reconnect; do not ask them to unload the mod or quit the game. A pure server lists
+IWDs by name, so a client file under any other name makes the game download the
+server's copy. Production servers keep the plain `z_opencj.iwd` name.
+
 Weapon files are in both outputs and each side reads a different copy: the
 server reads `mod.ff`, the client the loose `weapons/` files in `z_opencj.iwd`.
 After a weapon change, install both files from the same build, or players keep

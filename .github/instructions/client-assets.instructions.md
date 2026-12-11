@@ -18,4 +18,10 @@ Preserve the player's session and settings; never terminate their game to
 capture or deploy assets. If game-only observation cannot be established,
 hand capture to the player.
 
+Install development builds on the development server and the developer's game
+only with `dev-tools/scripts/dev_client_assets.py` (`server`, then `client`), as
+the deployment procedure describes. It installs `mod.ff` and the IWD together and
+needs no unloading of the mod; never copy those files by hand or ask the player to
+unload the mod or quit.
+
 The shared coding guidelines are active for first-party source and tooling.

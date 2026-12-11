@@ -39,8 +39,17 @@ assets=(/mod-assets/*.iwd)
     echo 'Missing OpenCJ IWD in MOD_DIR.' >&2
     exit 1
 }
+# Relink every IWD so links to removed or renamed files disappear.
+find "$mod" -maxdepth 1 -name '*.iwd' -type l -delete
 for asset in "${assets[@]}"; do
-    ln -sfn "$asset" "$mod/$(basename "$asset")"
+    name=$(basename "$asset")
+    if [[ "$name" == z_opencj.iwd ]]; then
+        # Clients get each build's IWD under its own name, because Windows cannot
+        # replace an IWD the game holds open. Advertise the same content-derived
+        # name (dev-tools/scripts/dev_client_assets.py: client_iwd_name).
+        name="z_opencj_$(sha256sum "$asset" | cut -c1-8).iwd"
+    fi
+    ln -sfn "$asset" "$mod/$name"
 done
 cd "$runtime"
 # The Steam bridge opens this library relative to the working directory.

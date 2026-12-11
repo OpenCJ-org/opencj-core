@@ -92,7 +92,9 @@ leftover: each side reads a different copy.
 So a weapon change must ship `mod.ff` and `z_opencj.iwd` from the same build,
 together, to the server and to clients. Installing only `mod.ff` leaves players
 on the old weapon files while the server runs the new ones. Before installing,
-check that the IWD's `weapons/mp/*` match the source files of the build.
+check that the IWD's `weapons/mp/*` match the source files of the build. On the
+development server and game, `dev-tools/scripts/dev_client_assets.py` installs
+both files together.
 
 ## The RPG push is not in the weapon file
 

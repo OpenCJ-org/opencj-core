@@ -97,7 +97,7 @@ same way and players report them together.
    compiled weapons and animations with Unlinker
    (`--include-assets weapon,xanim`) against the running build: only the
    intended keys and animations may differ.
-6. Install `mod.ff` and `z_opencj.iwd` on the development server and client,
-   restart (a fastfile change needs a full restart) and let the player judge the
-   motion in game. The client's IWD is locked while the game has the mod
-   loaded; ask the player to unload the mod (or quit) before replacing it.
+6. Install on the development server and client with
+   `dev-tools/scripts/dev_client_assets.py` (`server`, then `client`); it restarts
+   the server and needs no unloading of the mod. Let the player reconnect and
+   judge the motion in game.
