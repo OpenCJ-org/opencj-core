@@ -182,5 +182,12 @@ _getStatisticsString()
     // Routes & progress
     newstring += self openCJ\statistics::getRouteAndProgress() + "\n";
 
+    // Exceptions to the run rules on the way to the next checkpoint; hidden when none.
+    allowedExceptions = self openCJ\statistics::getAllowedExceptions();
+    if (allowedExceptions != "")
+    {
+        newstring += "Allowed: ^1" + allowedExceptions + "^7\n";
+    }
+
     return newstring;
 }

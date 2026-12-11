@@ -2715,13 +2715,8 @@ drawCheckpointProperties(preview)
 // Property text follows the same checkpoint that the heading identifies.
 propertyPanelText(propertyCheckpoint)
 {
-    doubleRPG = "Off";
     finish = "No";
     ground = "Yes";
-    if (propertyCheckpoint.double)
-    {
-        doubleRPG = "On";
-    }
     if (propertyCheckpoint.finish)
     {
         finish = "Yes";
@@ -2730,8 +2725,7 @@ propertyPanelText(propertyCheckpoint)
     {
         ground = "No";
     }
-    panelText = "Double RPG: " + doubleRPG + " [Num 1]";
-    panelText += "\nFinish: " + finish + " [Num 9]";
+    panelText = "Finish: " + finish + " [Num 9]";
     panelText += "\nOn ground: " + ground + " [Num 2]";
     saving = "Yes";
     if (!propertyCheckpoint.allowSave)
@@ -2744,14 +2738,21 @@ propertyPanelText(propertyCheckpoint)
     {
         elevator = "Yes";
     }
-    panelText += "\nAllow ele: " + elevator + " [Num 8]";
+    // Allowances apply to the jump that lands on this checkpoint, not to the jump after it.
+    panelText += "\nAllow ele to here: " + elevator + " [Num 8]";
     oldSchool = "No";
     if (propertyCheckpoint.allowOldSchool)
     {
         oldSchool = "Yes";
     }
     // Every keypad key is already bound, so old school is toggled by chat command.
-    panelText += "\nAllow old school: " + oldSchool + " [!cp os]";
+    panelText += "\nAllow old school to here: " + oldSchool + " [!cp os]";
+    doubleRPG = "No";
+    if (propertyCheckpoint.double)
+    {
+        doubleRPG = "Yes";
+    }
+    panelText += "\nAllow double RPG to here: " + doubleRPG + " [Num 1]";
     if (isDefined(self.cpc.heightTarget))
     {
         panelText = "Extra height: +" + openCJ\checkpointHeight::above(propertyCheckpoint) +
