@@ -1,6 +1,9 @@
 // OpenCJ #209: immediate route teleports and safe map messages/HUD lifetime.
 // Preserve the earlier map flag guards and disabled map-granted weapons.
 // OpenCJ equipment remains authoritative; pickup platforms grant no weapons.
+// Map messages: route choice confirmations stay, the creator credit moves to the
+// finish, finish messages go only to the finishing player, the GUID-only room
+// for the mapper and the outdated Xfire contact are removed.
 #include maps\mp\_utility;
 #include maps\mp\gametypes\_hud_util;
 #include common_scripts\utility;
@@ -21,7 +24,6 @@ main()
 	thread teleport_easy();
 	thread teleport_inter();
 	thread teleport_hard();
-	thread guid();
 	thread credits();
 	thread start_easy_msg();
 	thread start_inter_msg();
@@ -126,64 +128,6 @@ teleportPlayer(player, destination)
     return true;
 }
 
-guid()
-
-{
-	guid1 = "f2df1d5da54956fbc366153dd0abeafb";
-	guid2 = "69b801c1025c7bf543468ab53b31043d";
-
-	guidtrig = getent("guid1", "targetname");
-	if(!isDefined(guidtrig))
-	{
-		return;
-	}
-
-	while(1)
-	{
-		guidtrig waittill("trigger", player);
-		if(!isDefined(player) || !isPlayer(player))
-		{
-			continue;
-		}
-
-		tempGuid = player getGUID();
-
-		if(player useButtonPressed())
-		{
-			if(tempGuid == guid1 || tempGuid == guid2)
-			{
-				player iprintlnbold("^1A^7ccess ^1G^7ranted^1.");
-
-				if(!isDefined(player.gotHUD) || !player.gotHUD)
-				{
-					player.hud = newClientHudElem(player);
-					player.hud.sort = 99990;
-					player.hud.x = 15;
-					player.hud.y = 400;
-					player.hud.alignX = "center";
-					player.hud.alignY = "middle";
-					player.hud.fontScale = 1.5;
-					player.hud.font = "objective";
-					player.hud.color = (255, 250, 250);
-					player.hud.glowColor = (255, 0, 0);
-					player.hud.glowAlpha = 1;
-					player.hud.label = &"&&1";
-					player.hud setplayernamestring(player);
-					player.hud.hideWhenInMenu = true;
-					player.gotHUD = true;
-				}
-
-				wait 2;
-			}
-			else
-			{
-				player iprintlnbold("For ^1Chucky ^7and ^1Tommy ^7Only ^3xD");
-				wait 2;
-			}
-		}
-	}
-}
-
 credits()
 {
     trigger = getEnt("credits", "targetname");
@@ -230,9 +174,6 @@ showCredits()
     wait 6;
     creditsHud.fontScale = 1.4;
     creditsHud.glowColor = (1, 1, 0);
-    creditsHud setText("Xfire: chucky3379");
-    creditsHud setPulseFX(40, 5400, 200);
-    wait 6;
     creditsHud setText("^2Big thanks to ^3Tommy ^2for scripting help");
     creditsHud setPulseFX(40, 5400, 200);
     wait 6;
@@ -257,7 +198,7 @@ start_easy_msg()
 			}
 
 			player.starteasy = true;
-			player iprintlnbold("^5You've picked ^2Easy. ^5Good luck & have fun! ^3Map by ^2Chucky.");
+			player iprintlnbold("^5You've picked ^2Easy. ^5Good luck & have fun!");
 			wait 3;
 		}
 	}
@@ -277,8 +218,7 @@ start_inter_msg()
 				continue;
 			}
 
-			player iprintlnbold(
-			    "^5You've picked ^2Intermediate. ^5Good luck & have fun! ^3Map by ^2Chucky.");
+			player iprintlnbold("^5You've picked ^2Intermediate. ^5Good luck & have fun!");
 			wait 3;
 		}
 	}
@@ -298,7 +238,7 @@ start_hard_msg()
 				continue;
 			}
 
-			player iprintlnbold("^5You've picked ^2Hard. ^5Good luck & have fun! ^3Map by ^2Chucky.");
+			player iprintlnbold("^5You've picked ^2Hard. ^5Good luck & have fun!");
 			wait 3;
 		}
 	}
@@ -321,8 +261,8 @@ end_easy_msg()
 			if(!isDefined(player.endeasy) || !player.endeasy)
 			{
 				player.endeasy = true;
-				iprintlnbold("^5Congratulations ^3" + player.name +
-				             " ^5you've completed ^2Easy!\n^3Map by ^2Chucky.");
+				player iprintlnbold("^5Congratulations ^3" + player.name +
+				                    " ^5you've completed ^2Easy!\n^3Map by ^2Chucky.");
 			}
 		}
 	}
@@ -344,8 +284,8 @@ end_inter_msg()
 			if (!isDefined(player.endinter) || !player.endinter)
 			{
 				player.endinter = true;
-				iprintlnbold("^5Congratulations ^3" + player.name +
-				             " ^5you've completed ^2Intermediate!\n^3Map by ^2Chucky.");
+				player iprintlnbold("^5Congratulations ^3" + player.name +
+				                    " ^5you've completed ^2Intermediate!\n^3Map by ^2Chucky.");
 			}
 		}
 	}
@@ -367,8 +307,8 @@ end_hard_msg()
 			if (!isDefined(player.endhard) || !player.endhard)
 			{
 				player.endhard = true;
-				iprintlnbold("^5Congratulations ^3" + player.name +
-				             " ^5you've completed ^2Hard!\n^3Map by ^2Chucky.");
+				player iprintlnbold("^5Congratulations ^3" + player.name +
+				                    " ^5you've completed ^2Hard!\n^3Map by ^2Chucky.");
 			}
 		}
 	}
