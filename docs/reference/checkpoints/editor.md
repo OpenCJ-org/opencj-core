@@ -223,10 +223,11 @@ split it names each allowing branch, for example `Allowed (hard): ele`, and pass
 the checkpoint before the split (or starting a run at one) prints once, in the middle
 of the screen, which branch's next checkpoint allows what.
 
-At a route split an exception that one branch allows may be used, but it stays
-pending until the next checkpoint: reaching that branch keeps the run clean, while
-reaching another branch (or skipping past the split) gives the usual consequence,
-an ele run, an old school run, or cheating for a double RPG. Saves carry pending uses
+Every allowed use stays pending until the next checkpoint contact: reaching the
+allowing checkpoint keeps the run clean, while ending up anywhere else (another branch
+of a route split, a skipped checkpoint, another route's checkpoint) gives the usual
+consequence, an ele run, an old school run, or cheating for a double RPG. At a route
+split an exception that one branch allows may be used on these terms. Saves carry pending uses
 in save flags 2048 (ele), 4096 (old school) and 8192 (double RPG).
 
 For branches that share landings, use [split/merge editing](shared-sections.md)

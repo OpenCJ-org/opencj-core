@@ -1,15 +1,20 @@
 #include openCJ\util;
 
-// Exceptions used at a route split.
+// Exceptions used on the way to a checkpoint that allows them.
 //
-// Where the next checkpoints are different branches, the run cannot know yet which branch
-// the player takes. An exception that one of those branches allows (elevator, old school or
-// double RPG) may still be used there, but the use stays pending until the player reaches
-// the next checkpoint. If that checkpoint is one of the branches and allows the exception,
-// the use was legal and is forgotten. Otherwise the run gets the same consequence as using
-// the exception where it is not allowed: an ele run, an old school run, or cheating for a
-// double RPG. Saves carry pending uses, so loading a later save cannot drop one; loading a
-// save from before the use removes it, like every other run mark.
+// A checkpoint's allowance (elevator, old school or double RPG) covers only the way to that
+// checkpoint. So every allowed use stays pending until the player reaches the next
+// checkpoint: if that is a next checkpoint of the section and allows the exception, the use
+// was legal and is forgotten. Ending up anywhere else (another branch of a route split, a
+// skipped checkpoint, another route's checkpoint) gives the run the same consequence as
+// using the exception where it is not allowed: an ele run, an old school run, or cheating
+// for a double RPG.
+//
+// At a route split the run cannot know yet which branch the player takes, so an exception
+// that one of the branches allows may be used there on the same terms.
+//
+// Saves carry pending uses, so loading a later save cannot drop one; loading a save from
+// before the use removes it, like every other run mark.
 //
 // Exception names are the ones openCJ\checkpoints::allowsException understands.
 
@@ -24,7 +29,8 @@ isPending(exceptionName)
            isDefined(self.splitExceptionsPending[exceptionName]);
 }
 
-// Remember a use at a split, and tell the player once where it is allowed.
+// Remember an allowed use until the next checkpoint. At a route split, tell the player once
+// which branch allows it.
 setPending(exceptionName)
 {
     if (self isPending(exceptionName))
@@ -36,6 +42,10 @@ setPending(exceptionName)
         self clear();
     }
     self.splitExceptionsPending[exceptionName] = true;
+    if (!self openCJ\checkpoints::splitAllowsException(exceptionName))
+    {
+        return;
+    }
     self iprintln("^1" + openCJ\checkpoints::exceptionDisplayName(exceptionName) +
                   "^7 is only allowed towards " +
                   self openCJ\checkpoints::splitBranchesAllowing(exceptionName) +
@@ -91,8 +101,8 @@ settle(reachedCheckpoint, previousCheckpoint)
     }
     pendingNames = getArrayKeys(self.splitExceptionsPending);
     self clear();
-    // Only a branch of that split can make the use legal. Skipping it (any%) or landing on
-    // another route's checkpoint counts as reaching a checkpoint that does not allow it.
+    // Only a next checkpoint of the section can make the use legal. Skipping it (any%) or
+    // landing on another route's checkpoint counts as one that does not allow it.
     reachedBranch = openCJ\checkpoints::nextCheckpointGroup(previousCheckpoint, reachedCheckpoint);
     for (i = 0; i < pendingNames.size; i++)
     {

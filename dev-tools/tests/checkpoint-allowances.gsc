@@ -33,6 +33,7 @@ main()
         player checkPendingSettlement();
         player checkPendingSaves();
         player checkUsesAtSplit();
+        player checkUsesInOrdinarySection();
     }
     printf("ALLOWANCES COMPLETE failures=" + level.allowanceFailures + " checks=" +
            level.allowanceChecks + "\n");
@@ -287,6 +288,36 @@ checkUsesAtSplit()
     self resetRunMarks();
     self openCJ\elevate::_updateAllowEle();
     check(!self.allowEle, "a split without an allowing branch keeps elevators blocked");
+    self resetRunMarks();
+}
+
+// An allowed use is pending even with one next checkpoint: ending up anywhere else counts it.
+checkUsesInOrdinarySection()
+{
+    self resetRunMarks();
+    allowing = checkpointAllowing(true, true, true);
+    section = sectionInto(allowing);
+    self.checkpoints_checkpoint = section;
+    self openCJ\elevate::onElevate();
+    check(self openCJ\splitExceptions::isPending("ele") && !self openCJ\elevate::hasUsedEle(),
+          "an allowed elevator is pending until the next checkpoint");
+    self openCJ\splitExceptions::settle(allowing, section);
+    check(!self openCJ\elevate::hasUsedEle(), "reaching the allowing checkpoint keeps the run clean");
+
+    self resetRunMarks();
+    self.checkpoints_checkpoint = section;
+    self openCJ\splitExceptions::setPending("rpg");
+    self openCJ\splitExceptions::settle(checkpointAllowing(true, true, true), section);
+    check(self openCJ\cheating::isCheating(),
+          "a double RPG that ends at another checkpoint than the allowing one is cheating");
+
+    self resetRunMarks();
+    self.checkpoints_checkpoint = section;
+    self openCJ\oldSchool::_onCommand();
+    check(self openCJ\splitExceptions::isPending("os"), "allowed temporary old school is pending");
+    self openCJ\splitExceptions::settle(checkpointAllowing(false, false, false), section);
+    check(self openCJ\oldSchool::isOldSchoolRun(),
+          "old school that ends at another checkpoint marks the run");
     self resetRunMarks();
 }
 

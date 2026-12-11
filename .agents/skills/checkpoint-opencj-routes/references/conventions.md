@@ -49,9 +49,9 @@ Double RPG, elevator and old school allowances all belong to the approach to the
 destination checkpoint: set them on the checkpoint the jump **lands on**, never on
 the checkpoint it starts from. The editor panel says "Allow ele to here", "Allow old
 school to here" and "Allow double RPG to here". An allowance on the first checkpoint
-covers the way from the spawn. At a route split a branch's allowance may be used,
-but stays pending until the player reaches the next checkpoint; reaching another branch
-counts it. During a scored run the statistics HUD shows the current section's
+covers the way from the spawn. A use stays pending until the next checkpoint contact;
+ending up anywhere but the allowing checkpoint counts it. At a route split a branch's
+allowance may be used on the same terms. During a scored run the statistics HUD shows the current section's
 allowances as `Allowed: ele, OS, 2x rpg`, or per branch at a split.
 
 Do not enable double RPG merely because a reference spends two rockets at different

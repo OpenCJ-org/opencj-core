@@ -91,11 +91,13 @@ hasUsedEle()
 
 onElevate()
 {
-    if(!self openCJ\playerRuns::modeDetectionActive() || self openCJ\checkpoints::nextAllowsEle())
+    if(!self openCJ\playerRuns::modeDetectionActive())
     {
         return;
     }
-    if (self openCJ\checkpoints::splitAllowsException("ele"))
+    // Allowed only on the way to the allowing checkpoint; the next checkpoint decides.
+    if (self openCJ\checkpoints::nextAllowsEle() ||
+        self openCJ\checkpoints::splitAllowsException("ele"))
     {
         if (!self hasUsedEle())
         {

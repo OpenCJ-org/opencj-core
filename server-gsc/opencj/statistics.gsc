@@ -305,11 +305,9 @@ onRPGFired(rpg, name)
             (self.statistics[level.statisticsStrings_lastExplosiveFiredTime] >= self.statistics[level.statisticsStrings_lastJumpTime]))
         {
             self.statistics[level.statisticsStrings_doubleExplosives]++;
-            if (self openCJ\checkpoints::nextAllowsDoubleRPG())
-            {
-                // Allowed on the way to the next checkpoint.
-            }
-            else if (self openCJ\checkpoints::splitAllowsException("rpg"))
+            // Allowed only on the way to the allowing checkpoint; the next checkpoint decides.
+            if (self openCJ\checkpoints::nextAllowsDoubleRPG() ||
+                self openCJ\checkpoints::splitAllowsException("rpg"))
             {
                 self openCJ\splitExceptions::setPending("rpg");
             }
