@@ -56,6 +56,10 @@ The linker uses the botlib-style precompiler [parser]:
   `#define`, `#undef`, `#ifdef`, `#ifndef`, `#if`, `#elif`, `#else`, `#endif`.
   `#line` and `#pragma` are rejected. `$evalint(...)` and `$evalfloat(...)`
   evaluate constant expressions.
+- There are no zero-parameter function-like macros: `#define NAME() body`
+  defines `NAME` and leaves `()` after every use, which breaks runtime
+  expressions (`when((x == 1) ())`). Define such a macro without parentheses
+  [OpenCJ `opencj_endmapvote.menu`, Unlinker].
 - Parameterised macros, multi-line bodies with trailing backslashes, `#param`
   stringising and `##` pasting work [OpenCJ]. Macro arguments may span lines
   without backslashes [OpenCJ]. A comma ends an argument, so pass action lists
@@ -239,10 +243,19 @@ them and the client evaluates them every frame [parser]. A trailing `;` after
 `when(...)` is optional.
 
 Operators: `* / % + -`, `! < <= > >= == != && ||`, `& | ~ << >>`, parentheses
-and commas. Strings concatenate with `+`. The linker accepts a leading minus
-(it stores `(- 5 + x)`) [probe], but stock menus write `0 - x`; do the same
-until an in-game check proves the other form. Comparisons work on strings and
+and commas. Strings concatenate with `+`. Comparisons work on strings and
 numbers.
+
+The client has no unary minus [client `_ui_expressions.asm`]. A minus with no
+operand before it works only at the very start of an expression (stock
+`(- 64)`); anywhere else it takes the operand before it, so
+`dvarInt("x") == -1` prints "Error: Invalid operation - missing parameter
+inside function or parenthesis" and "Error: stray operands in expression" on
+every evaluation, while the menu still compiles. Write `(0 - 1)`.
+`dev-tools/tests/check_menu_expressions.py` (group `compiled-menus`, run by
+`client_release.py compare`) parses every linked expression of a build the way
+the client does and rejects this, operators without operands and stray
+operands.
 
 Functions [parser], with their use for OpenCJ:
 

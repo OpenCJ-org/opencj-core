@@ -117,6 +117,18 @@
       "mode": "unit"
     },
     {
+      "id": "menu-expressions-unit",
+      "category": "portable",
+      "description": "Linked menu expressions the client evaluator can and cannot run: a minus only at the start, operands on both sides of operators, no stray operands, balanced parentheses, file and line in reports.",
+      "requires": "Python 3 standard library; no Docker, game or network.",
+      "effects": "Temporary folders with synthetic Unlinker-style menus.",
+      "files": [
+        "dev-tools/tests/test_check_menu_expressions.py"
+      ],
+      "commands": [],
+      "mode": "unit"
+    },
+    {
       "id": "dev-client-assets-unit",
       "category": "portable",
       "description": "Development client installs: content-named client IWDs, older IWDs removed or reported while the game holds them, mod.ff replaced with the previous kept, unchanged folders on missing outputs or a locked mod.ff.",
@@ -745,16 +757,18 @@
     {
       "id": "compiled-menus",
       "category": "manual",
-      "description": "Current linked command controls, startup FPS/max-packets registration, route geometry, front-end expressions, movie timing, advancing-clock selector bounds, native pixel layout and paused-frame selection.",
+      "description": "Every linked runtime expression is one the client evaluator can run; current linked command controls, startup FPS/max-packets registration, route geometry, front-end expressions, movie timing, advancing-clock selector bounds, native pixel layout and paused-frame selection.",
       "requires": "Explicit current Unlinker output and matching movie frame manifest; uses the quote-aware block reader in check_demo_menu.py.",
       "effects": "Reads extracted assets and replays startup commands in a controlled model; optional private JSON evidence. Does not run or render the game client.",
       "files": [
         "dev-tools/tests/check-command-menu-assets.py",
         "dev-tools/tests/check-map-route-menu.py",
         "dev-tools/tests/check_client_init_menu.py",
-        "dev-tools/tests/check_main_menu_assets.py"
+        "dev-tools/tests/check_main_menu_assets.py",
+        "dev-tools/tests/check_menu_expressions.py"
       ],
       "commands": [
+        "python3 -B dev-tools/tests/check_menu_expressions.py UNLINKED_MENU_ROOT",
         "python3 -B dev-tools/tests/check-command-menu-assets.py UNLINKED_MENU_ROOT",
         "python3 -B dev-tools/tests/check_client_init_menu.py UNLINKED_MENU_ROOT",
         "python3 -B dev-tools/tests/check-map-route-menu.py UNLINKED_MENU_ROOT",
