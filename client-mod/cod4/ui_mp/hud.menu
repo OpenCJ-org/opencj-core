@@ -89,7 +89,10 @@
 			name "statistics"
 			visible MENU_TRUE
 			rect 0 0 0 0
-			origin 6 -60
+			// Six 12-unit lines end above the progress bar: Time, Loads, RPG Jumps,
+			// Route, Progress and the checkpoint allowance line. hudruninfo.gsc
+			// places the run mode icons beside the Route line; move both together.
+			origin 6 -72
 			forecolor 1.0 1.0 1.0 1.0
 			dvar "openCJ_statistics"
 			textfont UI_FONT_NORMAL

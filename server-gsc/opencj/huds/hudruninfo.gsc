@@ -278,14 +278,16 @@ _createRunInfoHud()
 // Use the normal 640x480 HUD width scale; fullscreen X would stretch icons on widescreen.
 _createRunIcon(iconName, shaderName, x, width)
 {
-    yAboveProgressBar = 467;
+    // Bottom edge beside the statistics block's Route line (hud.menu starts that block
+    // 72 units above the screen bottom, 12 units per line); keep the two in step.
+    yBesideRouteLine = 455;
     icon = newClientHudElem(self);
     icon.horzAlign = "left";
     icon.vertAlign = "fullscreen";
     icon.alignX = "left";
     icon.alignY = "bottom";
     icon.x = x;
-    icon.y = yAboveProgressBar;
+    icon.y = yBesideRouteLine;
     icon.alpha = 0;
     icon.archived = false;
     icon.hideWhenInMenu = true;
