@@ -337,6 +337,19 @@
       ]
     },
     {
+      "id": "checkpoint-allowances",
+      "category": "integration",
+      "description": "Checkpoint allowances on the run HUD: the Allowed line names the next section's ele, old school and double RPG exceptions in order, ignores the passed checkpoint's own allowance, keeps an alternative area's allowance, shows nothing at a route split, the route end or in paused, finished and demo play, follows section changes through the statistics poll, and the route split notice names a branch only by a route no other branch leads to.",
+      "requires": "Built engine; initialized Compose development checkout with licensed game/mod assets.",
+      "effects": "One isolated server container and synthetic client; gameplay database callbacks disabled.",
+      "files": [
+        "dev-tools/tests/checkpoint-allowances.gsc"
+      ],
+      "commands": [
+        "python3 -B dev-tools/tests/run-demo-viewing-24.py mp_killhouse --fixture dev-tools/tests/checkpoint-allowances.gsc --completion-marker \"ALLOWANCES COMPLETE\""
+      ]
+    },
+    {
       "id": "tas-mode",
       "category": "integration",
       "description": "TAS mode: !tas and its !hardtas alias through the command registry, marks that no command removes, !tas auto for new, loaded and restored runs (also when a restore cannot load), auto from spectator, finished runs left alone, !tas off, a stored auto applied at login and save flag 256.",

@@ -113,7 +113,7 @@ Checkpoint connections run from center to center.
    confirms completion in chat, and returns you to spawn with a fresh run. Marking Finish alone only saves a draft.
 7. Continue with `!cpc open hard`. Switching directly from another route saves that draft and warns that it still needs `!cpc finalize` to become playable. `!cpc close` saves and closes the editor without publishing.
 
-The panel sits lower on the left to leave room for chat. Status and actions are separate from compact checkpoint properties using the regular crisp font (Double RPG, Finish, and onGround). It identifies new versus confirmed
+The panel sits lower on the left to leave room for chat. Status and actions are separate from compact checkpoint properties using the regular crisp font (Finish, On ground, Allow save, then the three allowances "Allow ele to here", "Allow old school to here" and "Allow double RPG to here"). It identifies new versus confirmed
 checkpoints, and guides detection, review, and confirmation. Gameplay
 save/load binds retain their normal meaning during CPC, including Use + Fire.
 Single Use selects the aimed landing at once; single Frag adds the aimed landing as
@@ -147,8 +147,8 @@ Additional commands:
 | `!cp delete areas` | Clear every area while keeping the checkpoint selected and preserving its properties and route position. Detect replacement geometry, then Confirm; Undo restores all cleared areas |
 | `!cp delete` | Delete the selected checkpoint and select its predecessor; deleting the first selects the new first, and deleting the only checkpoint leaves an empty first slot. Later checkpoints reconnect sequentially |
 | `!cp double` | Toggle double-RPG permission **while approaching this checkpoint**; Confirm applies it |
-| `!cp ele` | Toggle elevator permission for the checkpoint |
-| `!cp os` | Toggle [old school](../gameplay/old-school.md) permission for the checkpoint (also `!cp oldschool`); it has no keypad key |
+| `!cp ele` | Toggle elevator permission **while approaching this checkpoint** |
+| `!cp os` | Toggle [old school](../gameplay/old-school.md) permission **while approaching this checkpoint** (also `!cp oldschool`); it has no keypad key |
 | `!cp ground` | Toggle required ground contact |
 | `!cp allowsave` | Toggle saving permission at the checkpoint |
 | `!cp height [units]` | Edit the volume's added height; no value enters interactive height editing |
@@ -209,6 +209,16 @@ next checkpoint at a distinct route choice does not grant it. `!cp ele` and
 `!cp allowsave` edit elevator and saving permissions; `!cp os` edits the old school
 allowance, which follows the same next-checkpoint rule. FPS exceptions have no
 editor command.
+
+All three allowances therefore go on the checkpoint a jump **lands on**, never on
+the checkpoint it starts from. The panel says so: "Allow ele to here".
+
+During a scored run the statistics HUD (bottom left) shows the allowances of the
+section the player is in under Route and Progress, for example
+`Allowed: ele, OS, 2x rpg`, and hides the line when there are none. At a route
+split the line stays hidden, because no branch's allowance applies yet. Instead,
+passing the checkpoint before the split prints once, in the middle of the screen,
+which branch's next checkpoint allows what.
 
 For branches that share landings, use [split/merge editing](shared-sections.md)
 instead of confirming overlapping copies. The restrictions below concern small

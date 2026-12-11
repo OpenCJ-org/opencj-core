@@ -20,6 +20,7 @@ onInit()
     level.statisticsStrings_progress = "progress";
     level.statisticsStrings_routeChoices = "routeChoices";
     level.statisticsStrings_FPSMode = "FPSMode";
+    level.statisticsStrings_allowedExceptions = "allowedExceptions";
 
     // Advances in pixels of CoD4's fonts/normalFont (16 px high), read from
     // localized_code_post_gfx_mp.ff. Characters not listed advance 7 px, the most
@@ -86,6 +87,7 @@ clear()
     self.statistics[level.statisticsStrings_progress] = "";
     self.statistics[level.statisticsStrings_routeChoices] = [];
     self.statistics[level.statisticsStrings_FPSMode] = "";
+    self.statistics[level.statisticsStrings_allowedExceptions] = "";
 
     self.shouldStatisticsBeUpdated = true;
 }
@@ -123,6 +125,16 @@ whileAlive()
 
     if ((self.statistics[level.statisticsStrings_usedEle] != hasUsedEle) || (self.statistics[level.statisticsStrings_usedAnyPct] != hasUsedAnyPct) || (self.statistics[level.statisticsStrings_usedTAS] != hasUsedTAS))
     {
+        self.shouldStatisticsBeUpdated = true;
+    }
+
+    // Exceptions of the next section. Polled rather than updated from events, because
+    // a checkpoint pass, load, pause, resume, finish and the editor all change them.
+    allowedExceptions = openCJ\checkpoints::joinExceptionNames(
+        self openCJ\checkpoints::nextAllowedExceptionNames());
+    if (self.statistics[level.statisticsStrings_allowedExceptions] != allowedExceptions)
+    {
+        self.statistics[level.statisticsStrings_allowedExceptions] = allowedExceptions;
         self.shouldStatisticsBeUpdated = true;
     }
 }
@@ -552,6 +564,12 @@ setFPSMode(mode)
 getFPSMode()
 {
     return self.statistics[level.statisticsStrings_FPSMode];
+}
+
+// Comma-separated exceptions the next section allows; empty when there are none.
+getAllowedExceptions()
+{
+    return self.statistics[level.statisticsStrings_allowedExceptions];
 }
 
 getUsedEle()

@@ -875,6 +875,119 @@ nextAllowsOldSchool()
            nextCheckpoints[0].isOldSchoolAllowed;
 }
 
+// Short names of the exceptions to the normal run rules that the jump into this
+// checkpoint allows, in the order the run HUD shows them.
+allowedExceptionNames(checkpoint)
+{
+    names = [];
+    if (isDefined(checkpoint.isEleAllowed) && checkpoint.isEleAllowed)
+    {
+        names[names.size] = "ele";
+    }
+    // Old school exists only in CoD4; its command refuses on other versions.
+    if (getCodVersion() == 4 && isDefined(checkpoint.isOldSchoolAllowed) &&
+        checkpoint.isOldSchoolAllowed)
+    {
+        names[names.size] = "OS";
+    }
+    if (isDefined(checkpoint.allowDoubleRPG) && checkpoint.allowDoubleRPG)
+    {
+        names[names.size] = "2x rpg";
+    }
+    return names;
+}
+
+// The exceptions the player may use on the way to the next checkpoint. Empty while
+// the run is not scored (paused, finished, editing, demo), because nothing is
+// enforced then, and at a route split, where no branch's exception applies.
+nextAllowedExceptionNames()
+{
+    if (!self openCJ\playerRuns::modeDetectionActive())
+    {
+        return [];
+    }
+    nextCheckpoints = self getCurrentChildCheckpoints();
+    if (!isDefined(nextCheckpoints))
+    {
+        return [];
+    }
+    nextCheckpoints = filterOutBrothers(nextCheckpoints);
+    if (nextCheckpoints.size != 1)
+    {
+        return [];
+    }
+    return allowedExceptionNames(nextCheckpoints[0]);
+}
+
+joinExceptionNames(names)
+{
+    text = "";
+    for (i = 0; i < names.size; i++)
+    {
+        if (i > 0)
+        {
+            text += ", ";
+        }
+        text += names[i];
+    }
+    return text;
+}
+
+// At a route split the run HUD shows no exceptions, because the run is judged as if
+// none applied until the player reaches one of the branches. Tell the player once,
+// when they pass the checkpoint, which branch's next checkpoint allows what.
+announceSplitAllowances()
+{
+    if (!self openCJ\playerRuns::modeDetectionActive())
+    {
+        return;
+    }
+    nextCheckpoints = self getCurrentChildCheckpoints();
+    if (!isDefined(nextCheckpoints))
+    {
+        return;
+    }
+    nextCheckpoints = filterOutBrothers(nextCheckpoints);
+    if (nextCheckpoints.size < 2)
+    {
+        return;
+    }
+    routeNames = [];
+    for (i = 0; i < nextCheckpoints.size; i++)
+    {
+        routeNames[i] = getRouteNameForCheckpoint(nextCheckpoints[i]);
+    }
+    for (i = 0; i < nextCheckpoints.size; i++)
+    {
+        names = allowedExceptionNames(nextCheckpoints[i]);
+        if (names.size == 0)
+        {
+            continue;
+        }
+        self iprintlnbold(_splitBranchLabel(routeNames, i) + " allows: ^1" +
+                          joinExceptionNames(names));
+    }
+}
+
+// Name a branch by its route only when no other branch of this split leads to the
+// same route (or to a shared section, which has no single route name).
+_splitBranchLabel(routeNames, branchIndex)
+{
+    routeName = routeNames[branchIndex];
+    if (!isDefined(routeName))
+    {
+        return "One of the next checkpoints";
+    }
+    for (i = 0; i < routeNames.size; i++)
+    {
+        if (i != branchIndex && isDefined(routeNames[i]) && routeNames[i] == routeName)
+        {
+            return "One of the next checkpoints";
+        }
+    }
+    return "The next " + routeName + " checkpoint";
+}
+
 hasPassedCheckpoint(checkpoint)
 {
     if (isDefined(checkpoint.bigBrother))
@@ -1167,6 +1280,7 @@ recordCheckpointContact(checkpoint)
     {
         self _checkpointPassed(checkpoint, timeOffsetMs);
         self openCJ\events\checkpointsChanged::main(true);
+        self announceSplitAllowances();
     }
 }
 
