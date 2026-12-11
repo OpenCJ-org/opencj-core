@@ -25,6 +25,8 @@ main()
     checkDeleteAllAreas(editor);
     checkCornerAfterConfirm(editor);
     checkRestoredEdits(editor);
+    checkAllowances(editor);
+    checkTeleport(editor);
     checkCommandBoundaries(editor);
     checkDiscardDraft(editor);
     checkEmptyDraftNotKept(editor);
@@ -329,6 +331,59 @@ checkCornerAfterConfirm(editor)
           "corner during explicit edit still changes the selected checkpoint");
     editor.cpc.editExisting = undefined;
     editor prepareDraft();
+}
+
+// Allowances change only through !cp allow <name>; the old one-word commands are gone.
+checkAllowances(editor)
+{
+    editor prepareDraft();
+    editor execute("!cp allow ele");
+    check(editor.cpc.draft.allowEle, "!cp allow ele toggles the elevator allowance");
+    editor execute("!cp allow os");
+    check(editor.cpc.draft.allowOldSchool, "!cp allow os toggles the old school allowance");
+    editor execute("!cp allow oldschool");
+    check(!editor.cpc.draft.allowOldSchool, "!cp allow oldschool toggles it back");
+    editor execute("!cp allow rpg");
+    check(editor.cpc.draft.double, "!cp allow rpg toggles the double RPG allowance");
+    editor execute("!cp allow doublerpg");
+    check(!editor.cpc.draft.double, "!cp allow doublerpg toggles it back");
+
+    editor prepareDraft();
+    editor rejectWithoutEdit("!cp allow", "!cp allow <ele|os|rpg>");
+    editor rejectWithoutEdit("!cp allow sideways", "!cp allow <ele|os|rpg>");
+    editor rejectWithoutEdit("!cp allow ele extra", "!cp allow <ele|os|rpg>");
+    editor rejectWithoutEdit("!cp double", "Unknown !cp action");
+    editor rejectWithoutEdit("!cp ele", "Unknown !cp action");
+    editor rejectWithoutEdit("!cp os", "Unknown !cp action");
+}
+
+// Teleport queues the move for the game frame and selects the checkpoint it goes to.
+checkTeleport(editor)
+{
+    editor prepareDraft();
+    editor rejectWithoutEdit("!cp teleport", "!cp teleport <number>");
+    editor rejectWithoutEdit("!cp teleport two", "!cp teleport <number>");
+    editor rejectWithoutEdit("!cp teleport 0", "Choose a confirmed checkpoint, 1-3");
+    editor rejectWithoutEdit("!cp teleport 4", "Choose a confirmed checkpoint, 1-3");
+    check(!isDefined(editor.cpc.restoreOrigin), "rejected teleports queue no move");
+
+    editor.messages = [];
+    editor execute("!cp teleport 2");
+    target = editor.cpc.restoreOrigin;
+    // area(200) spans x 200-300 and y 0-100 at height 0.
+    check(isDefined(target) && target[0] == 250 && target[1] == 50 && target[2] >= 0 &&
+              target[2] < 16,
+          "!cp teleport 2 queues a move to the middle of checkpoint 2, just above it");
+    check(editor.cpc.selected == 1, "!cp teleport 2 selects checkpoint 2");
+
+    // A pending edit stays selected; the player still travels to look at the checkpoint.
+    editor prepareDraft();
+    editor execute("!cp allow ele");
+    editor execute("!cp teleport 3");
+    check(isDefined(editor.cpc.restoreOrigin) && editor.cpc.selected == 0 &&
+              editor.cpc.draft.allowEle,
+          "teleport keeps a pending edit selected");
+    editor.cpc.restoreOrigin = undefined;
 }
 
 checkCommandBoundaries(editor)

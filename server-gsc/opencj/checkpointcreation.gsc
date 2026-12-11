@@ -39,8 +39,8 @@ commandHelp(commandName)
     return "Edit checkpoints. Usage: !cp select <number|next|prev|previous|last> | detect | " +
            "confirm | new | edit [number|last] | alternative | area [next|prev|previous] | " +
            "replace | delete [area|areas] | undo | discard | corner | height [units] | " +
-           "finish | double | ele | os | ground | " +
-           "allowsave | insert | postsert | presert. Drafts: !cpc open <route>.";
+           "finish | allow <ele|os|rpg> | ground | allowsave | teleport <number> | " +
+           "insert | postsert | presert. Drafts: !cpc open <route>.";
 }
 
 // Command names are explicit: an unknown action can never become a route name.
@@ -48,8 +48,8 @@ commandNamespace(action)
 {
     creationActions = strTok("open list reset rename split merge save close test finalize publish", " ");
     checkpointActions = strTok(
-        "detect corner confirm alternative area undo finish double ele os oldschool ground " +
-        "allowsave height select edit new discard postsert presert insert replace delete " +
+        "detect corner confirm alternative area undo finish allow ground " +
+        "allowsave height select edit new discard postsert presert insert replace delete teleport " +
         "deletearea previous prev next", " ");
     if (isInArray(action, creationActions))
     {
@@ -89,6 +89,10 @@ commandSyntax(action, commandName)
         return "!cp area [next|prev|previous]";
     case "delete":
         return "!cp delete [area|areas]";
+    case "allow":
+        return "!cp allow <ele|os|rpg>";
+    case "teleport":
+        return "!cp teleport <number>";
     }
     return "!" + commandNamespace(action) + " " + action;
 }
@@ -153,6 +157,11 @@ editorCommandAction(commandArguments, commandName)
     {
         minimumArguments = 3;
         maximumArguments = 3;
+    }
+    else if (action == "allow" || action == "teleport")
+    {
+        minimumArguments = 2;
+        maximumArguments = 2;
     }
     else if (action == "split" || action == "merge")
     {
@@ -296,15 +305,89 @@ command(commandArguments)
             return;
         }
     }
-    if (action == "os")
+    if (action == "allow")
     {
-        action = "oldschool";
+        action = allowanceAction(toLower(commandArguments[1]));
+        if (!isDefined(action))
+        {
+            self sendLocalChatMessage("Use " + commandSyntax("allow") + ".", true);
+            return;
+        }
+    }
+    if (action == "teleport")
+    {
+        self teleportCommand(commandArguments[1]);
+        return;
     }
     if (action == "prev")
     {
         action = "previous";
     }
     self _action(action, areaDirection);
+}
+
+// The editor action that toggles the named allowance; undefined for an unknown name.
+// Allowances have no keypad keys, so a stray key press cannot change one.
+allowanceAction(allowanceName)
+{
+    switch (allowanceName)
+    {
+    case "ele":
+        return "ele";
+    case "os":
+    case "oldschool":
+        return "oldschool";
+    case "rpg":
+    case "doublerpg":
+        return "double";
+    }
+    return undefined;
+}
+
+// !cp teleport <number>: go to a confirmed checkpoint to inspect it, and select it where
+// the editor allows a selection change. The move happens in the next game frame.
+teleportCommand(numberText)
+{
+    if (!isValidInt(numberText))
+    {
+        self sendLocalChatMessage("Use " + commandSyntax("teleport") + ".", true);
+        return;
+    }
+    checkpointNumber = int(numberText);
+    if (checkpointNumber < 1 || checkpointNumber > self.cpc.rows.size)
+    {
+        self sendLocalChatMessage("Choose a confirmed checkpoint, 1-" + self.cpc.rows.size + ".",
+                                  true);
+        return;
+    }
+    checkpoint = self getConfirmed(checkpointNumber - 1);
+    if (!isDefined(checkpoint))
+    {
+        self sendLocalChatMessage("Checkpoint " + checkpointNumber + " cannot be read.", true);
+        return;
+    }
+    points = openCJ\checkpointMoving::points(checkpoint);
+    if (openCJ\checkpointArea::validate(points) != "")
+    {
+        self sendLocalChatMessage("Checkpoint " + checkpointNumber + " has no usable area.", true);
+        return;
+    }
+    // A client command runs between game frames, where moving the player is unsafe;
+    // processTravelRequests applies this from the editor's game-frame update (R15) and
+    // keeps the view angles the player has then.
+    self.cpc.restoreOrigin = standingOrigin(checkpoint, points);
+    self.cpc.restoreAngles = undefined;
+    self sendLocalChatMessage("Teleporting to checkpoint " + checkpointNumber);
+
+    canSelect = !self.cpc.testing && !isDefined(self.cpc.insertAfter) &&
+                !openCJ\checkpointNetwork::pendingEdit(self.cpc);
+    if (canSelect)
+    {
+        selectArguments = [];
+        selectArguments[0] = "select";
+        selectArguments[1] = "" + checkpointNumber;
+        self selectRequestedCheckpoint(selectArguments);
+    }
 }
 
 // Keep spatial Edit, explicit selection and directional selection on one path.
@@ -783,10 +866,12 @@ _start(routeName, routeHex)
     self openCJ\huds\hudSpeedometer::_hideSpeedometer();
     self openCJ\huds\hudProgressBar::onRunStopped();
     // The mod's existing client-command menu applies these without a local cfg.
+    // Allowances have no keys (accidental presses changed them); the unbinds remove the
+    // keys earlier versions bound, which would otherwise stay in the player's config.
     self execClientCmd(
         "bind KP_INS say !cp detect; bind KP_5 say !cp detect; " +
         "bind KP_ENTER say !cp confirm; bind KP_PLUS say !cp corner; bind KP_MINUS say !cp undo; " +
-        "bind KP_UPARROW say !cp ele; bind KP_END say !cp double; bind KP_PGUP say !cp finish; " +
+        "unbind KP_UPARROW; unbind KP_END; bind KP_PGUP say !cp finish; " +
         "bind KP_DOWNARROW say !cp ground; bind KP_PGDN say !cp allowsave; " +
         "bind KP_LEFTARROW say !cp select prev; bind KP_RIGHTARROW say !cp select next; " +
         "bind KP_DEL say !cp discard; bind KP_HOME say !cp height; bind KP_SLASH say !cp " +
@@ -934,6 +1019,12 @@ restoreOrigin(draft)
     {
         return undefined;
     }
+    return standingOrigin(checkpoint, points);
+}
+
+// Where a player can stand on one of a checkpoint's areas: its center, on the surface.
+standingOrigin(checkpoint, points)
+{
     // _center adds 12 for labels; leave two units above the capsule support height.
     extraHeight = openCJ\checkpointHeight::above(checkpoint);
     if (extraHeight > 0)
@@ -2739,20 +2830,19 @@ propertyPanelText(propertyCheckpoint)
         elevator = "Yes";
     }
     // Allowances apply to the jump that lands on this checkpoint, not to the jump after it.
-    panelText += "\nAllow ele to here: " + elevator + " [Num 8]";
+    panelText += "\nAllow ele to here: " + elevator + " [!cp allow ele]";
     oldSchool = "No";
     if (propertyCheckpoint.allowOldSchool)
     {
         oldSchool = "Yes";
     }
-    // Every keypad key is already bound, so old school is toggled by chat command.
-    panelText += "\nAllow old school to here: " + oldSchool + " [!cp os]";
+    panelText += "\nAllow old school to here: " + oldSchool + " [!cp allow os]";
     doubleRPG = "No";
     if (propertyCheckpoint.double)
     {
         doubleRPG = "Yes";
     }
-    panelText += "\nAllow double RPG to here: " + doubleRPG + " [Num 1]";
+    panelText += "\nAllow double RPG to here: " + doubleRPG + " [!cp allow rpg]";
     if (isDefined(self.cpc.heightTarget))
     {
         panelText = "Extra height: +" + openCJ\checkpointHeight::above(propertyCheckpoint) +

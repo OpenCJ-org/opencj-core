@@ -153,7 +153,8 @@ conflicting files/session, and preserve before-state evidence. Do not overwrite
 a newer draft or increment its revision blindly.
 
 Open or resume a draft with !cpc open <route> (for example !cpc open hard). Use
-!cp select <number> or !cp edit <number> to select a confirmed checkpoint;
+!cp select <number> or !cp edit <number> to select a confirmed checkpoint
+(!cp teleport <number> also takes you there);
 a number outside this draft reports an error without changing the selection.
 Selection and `!cp select prev` / `!cp select next` change the preview, not the player's
 position.

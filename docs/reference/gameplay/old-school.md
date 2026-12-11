@@ -40,8 +40,8 @@ does not apply to the other.
 
 Each checkpoint has an old school allowance, off by default, stored in
 `checkpoints.oldschool`. In the [checkpoint editor](../checkpoints/editor.md),
-`!cp os` (or `!cp oldschool`) toggles it for the selected checkpoint; every
-keypad key is already bound, so it has no key. The property panel shows
+`!cp allow os` (or `!cp allow oldschool`) toggles it for the selected checkpoint,
+like the other allowances, which have no keypad keys either. The property panel shows
 "Allow old school to here": it covers the jump that lands on that checkpoint. A draft row writes the allowance as a ninth field after the
 platform and height fields; older drafts without it keep the allowance off.
 

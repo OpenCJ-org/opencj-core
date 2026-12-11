@@ -146,9 +146,10 @@ Additional commands:
 | `!cp delete area` | Remove only the currently selected/cycled area; Confirm applies it. Removing the last area leaves this checkpoint selected for replacement |
 | `!cp delete areas` | Clear every area while keeping the checkpoint selected and preserving its properties and route position. Detect replacement geometry, then Confirm; Undo restores all cleared areas |
 | `!cp delete` | Delete the selected checkpoint and select its predecessor; deleting the first selects the new first, and deleting the only checkpoint leaves an empty first slot. Later checkpoints reconnect sequentially |
-| `!cp double` | Toggle double-RPG permission **while approaching this checkpoint**; Confirm applies it |
-| `!cp ele` | Toggle elevator permission **while approaching this checkpoint** |
-| `!cp os` | Toggle [old school](../gameplay/old-school.md) permission **while approaching this checkpoint** (also `!cp oldschool`); it has no keypad key |
+| `!cp allow rpg` | Toggle double-RPG permission **while approaching this checkpoint** (also `!cp allow doublerpg`); Confirm applies it |
+| `!cp allow ele` | Toggle elevator permission **while approaching this checkpoint** |
+| `!cp allow os` | Toggle [old school](../gameplay/old-school.md) permission **while approaching this checkpoint** (also `!cp allow oldschool`) |
+| `!cp teleport <number>` | Go to the middle of a confirmed checkpoint to inspect it, and select it unless an edit is pending, you are inserting or testing |
 | `!cp ground` | Toggle required ground contact |
 | `!cp allowsave` | Toggle saving permission at the checkpoint |
 | `!cp height [units]` | Edit the volume's added height; no value enters interactive height editing |
@@ -205,9 +206,11 @@ before applying the volume. Inspect the resulting footprint and height.
 
 Double-RPG allowance comes from the next checkpoint and does not require being
 inside its area. Equivalent next landing areas share that permission; an ambiguous
-next checkpoint at a distinct route choice does not grant it. `!cp ele` and
-`!cp allowsave` edit elevator and saving permissions; `!cp os` edits the old school
-allowance, which follows the same next-checkpoint rule. FPS exceptions have no
+next checkpoint at a distinct route choice does not grant it. `!cp allow ele` and
+`!cp allowsave` edit elevator and saving permissions; `!cp allow os` edits the old school
+allowance, which follows the same next-checkpoint rule. The allowances have no keypad
+keys, so a stray key press cannot change one; entering the editor unbinds the keypad
+1 and 8 keys that older versions bound to them. FPS exceptions have no
 editor command.
 
 All three allowances therefore go on the checkpoint a jump **lands on**, never on
@@ -319,10 +322,8 @@ CPC, just as with the old cfg. Normal save/load bindings are untouched.
 | 0 / Insert (also 5) | Detect platform |
 | Enter | Confirm selection |
 | + / - | Add aimed corner / undo; adjust height while height editing |
-| 1 / End | Toggle approach double RPG |
 | 2 / Down | Toggle ground requirement |
 | 3 / Page Down | Toggle saving permission |
-| 8 / Up | Toggle elevator permission |
 | 9 / Page Up | Toggle finish |
 | 4 / 6 | Previous / next confirmed checkpoint |
 | 7 / Home | Edit height |
