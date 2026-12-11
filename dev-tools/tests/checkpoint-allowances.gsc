@@ -34,6 +34,7 @@ main()
         player checkPendingSaves();
         player checkUsesAtSplit();
         player checkUsesInOrdinarySection();
+        player checkFinishWithPendingDoubleRPG();
     }
     printf("ALLOWANCES COMPLETE failures=" + level.allowanceFailures + " checks=" +
            level.allowanceChecks + "\n");
@@ -59,6 +60,8 @@ prepareClient()
     self openCJ\statistics::onPlayerConnect();
     self openCJ\oldSchool::onPlayerConnected();
     self openCJ\huds\hudProgressBar::onPlayerConnect();
+    // Finishing clears the route pointers, which a connected player always has.
+    self.checkpointPointers_huds = [];
     self openCJ\splitExceptions::clear();
     self.checkpoints_checkpoint = sectionInto(checkpointAllowing(false, false, false));
 }
@@ -318,6 +321,29 @@ checkUsesInOrdinarySection()
     self openCJ\splitExceptions::settle(checkpointAllowing(false, false, false), section);
     check(self openCJ\oldSchool::isOldSchoolRun(),
           "old school that ends at another checkpoint marks the run");
+    self resetRunMarks();
+}
+
+// Touching the finish with a double RPG that its checkpoint does not allow is cheating, and
+// the finish is not recorded: settling comes before the finish, and cheating pauses the run.
+checkFinishWithPendingDoubleRPG()
+{
+    self resetRunMarks();
+    finish = checkpointAllowing(false, false, false);
+    // An area finish has no radius timing to interpolate.
+    finish.area = [];
+    otherBranch = checkpointAllowing(false, false, true);
+    split = sectionInto(finish);
+    split.childs[1] = otherBranch;
+    self.checkpoints_checkpoint = split;
+    self.checkpoints_passed = [];
+    self openCJ\splitExceptions::setPending("rpg");
+    self openCJ\checkpoints::recordCheckpointContact(finish);
+    wait 0.05;
+    check(self openCJ\cheating::isCheating(), "a pending double RPG at a finish that does not allow it is cheating");
+    check(!self openCJ\playerRuns::isRunFinished() &&
+              !(isDefined(self.playerRuns_runFinishing) && self.playerRuns_runFinishing),
+          "that finish is not recorded");
     self resetRunMarks();
 }
 
