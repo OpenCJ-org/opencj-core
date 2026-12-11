@@ -45,6 +45,20 @@ from iwi_texture import IWI_FORMAT_DXT1, IWI_FORMAT_DXT5, encode_iwi, mipmaps
 CLIENT_ROOT = Path(__file__).resolve().parents[1]
 COD4 = CLIENT_ROOT / "cod4"
 OPENCJ_RPG_WEAPON = COD4 / "weapons" / "mp" / "rpg_mp"
+# OpenCJ weapons keep the view model still: no sway when turning, at the hip or in ADS,
+# and no idle wobble. The stock Desert Eagle has both.
+WEAPON_SWAY_KEYS = [
+    "swayPitchScale",
+    "swayYawScale",
+    "swayHorizScale",
+    "swayVertScale",
+    "adsSwayPitchScale",
+    "adsSwayYawScale",
+    "adsSwayHorizScale",
+    "adsSwayVertScale",
+    "hipIdleAmount",
+    "adsIdleAmount",
+]
 
 DDS_HEADER_BYTES = 128
 DDS_FOURCC_OFFSET = 84
@@ -216,8 +230,10 @@ def set_weapon_key(weapon, key, value):
 
 
 def playable_weapon(weapon, name):
-    """Fit the parser's limit and let the player model's hands replace the weapon's."""
+    """Fit the parser's limit, let the player model's hands replace the weapon's and remove sway."""
     weapon = set_weapon_key(drop_empty_weapon_keys(weapon), "isHandModelOverridable", "1")
+    for key in WEAPON_SWAY_KEYS:
+        weapon = set_weapon_key(weapon, key, "0")
     if len(weapon) > MAX_WEAPON_FILE_BYTES:
         raise ValueError(f"{name} is {len(weapon)} bytes; the weapon parser "
                          f"accepts at most {MAX_WEAPON_FILE_BYTES}")
@@ -1374,9 +1390,9 @@ def build_player_models(options, output):
 
 
 def build_stock_weapon_hands(options, output):
-    """Let player models replace the hands of the stock Desert Eagle too.
+    """Let player models replace the hands of the stock Desert Eagle too, and remove its sway.
 
-    OpenCJ's rpg_mp sets the same flag in the repository.
+    OpenCJ's rpg_mp sets the same values in the repository.
     """
     output.write("weapons/mp/deserteagle_mp",
                  playable_weapon(options.stock_deagle.read_text(encoding="ascii"), "deserteagle_mp")

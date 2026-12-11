@@ -99,6 +99,8 @@ if errorlevel 1 (
     echo Failed to copy the compiled fastfile. 1>&2
     goto fail
 )
+rem Weapons go into the IWD as well as mod.ff on purpose: the server reads mod.ff,
+rem the client the loose IWD copies (without them it uses the stock weapons).
 for %%D in (images weapons licenses) do (
     if exist "%%D\" (
         "%OPENCJ_7ZIP%" a -r -tzip "%OPENCJ_DIR%\%OPENCJ_IWD%" "%%D"

@@ -32,6 +32,9 @@ FASTFILE_FOLDERS = [
     "xmodelparts",
     "xmodelsurfs",
 ]
+# Weapon files go into both outputs on purpose: the server reads the copies linked
+# into mod.ff (mod.csv weapon lines), the client the loose copies in the IWD. Without
+# the IWD copies the client uses the stock weapons. See opencj-weapon-files.
 ARCHIVE_FOLDERS = ["images", "weapons", "licenses"]
 
 
