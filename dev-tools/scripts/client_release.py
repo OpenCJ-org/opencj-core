@@ -99,7 +99,8 @@ def unlink(unlinker, fastfile, dump_dir):
         shutil.rmtree(dump_dir)
     dump_dir.mkdir(parents=True)
     shutil.copyfile(fastfile, dump_dir / DUMPED_FASTFILE_NAME)
-    result = subprocess.run([str(unlinker), '--no-color', '--include-assets', UNLINKED_ASSET_TYPES,
+    # The Unlinker runs inside the dump folder, so a relative path would point elsewhere.
+    result = subprocess.run([str(unlinker.resolve()), '--no-color', '--include-assets', UNLINKED_ASSET_TYPES,
                              '--output-folder', 'out', DUMPED_FASTFILE_NAME],
                             cwd=dump_dir, capture_output=True, text=True, timeout=UNLINKER_TIMEOUT_SECONDS)
     (dump_dir / 'unlinker.log').write_text(result.stdout + result.stderr)

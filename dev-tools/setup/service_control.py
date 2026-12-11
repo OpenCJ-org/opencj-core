@@ -38,7 +38,12 @@ def available_map(settings, map_name):
 
 
 def restore_map(instance, settings, map_name):
-    """Restore the captured map after a healthy restart, refusing to displace new arrivals."""
+    """Restore the captured map after a healthy restart.
+
+    Players who join the start map in the seconds after a restart are moved along:
+    the restart was announced to them, and stopping here would leave the upgrade
+    or restart unfinished with the server on the wrong map.
+    """
     if not map_name:
         return
     if not available_map(settings, map_name):
@@ -57,8 +62,6 @@ def restore_map(instance, settings, map_name):
             continue
         if active['map'] == map_name:
             return
-        if active['players']:
-            raise RuntimeError('Players joined before map restoration; previous map was ' + map_name)
         if not requested:
             source.set_source_map(container, map_name)
             requested = True

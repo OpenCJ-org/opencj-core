@@ -287,8 +287,7 @@ def resume_source(bundle, journal):
                 if status['map'] == journal['active']['map']:
                     break
                 if not requested_map:
-                    if status['players']:
-                        raise RuntimeError('Players joined before map restoration; source requires operator attention')
+                    # Players who joined during the pause go along with the restored map.
                     set_source_map(source['server'], journal['active']['map'])
                     requested_map = True
             except (OSError, RuntimeError):

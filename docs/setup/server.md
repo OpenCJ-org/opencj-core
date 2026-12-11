@@ -1007,8 +1007,8 @@ rerun `configure`. A plain Docker restart does not apply staged choices.
 An accepted change explicitly recreates the game and enabled optional services,
 checks the configuration mounted in the new game container and restores the prior
 active map when its assets remain available. If the previous map is gone, the
-configured start map remains active. If players arrive before map restoration,
-setup reports the incomplete restoration instead of switching their map. Servers
+configured start map remains active. Players who join in the seconds before map
+restoration are moved to the restored map with everyone else. Servers
 that were intentionally off return to that state. Making a server private generates
 a new join password. RCON passwords are at most 28 characters, the longest the CoD4
 client's `rcon login` accepts; `configure` asks again for a longer current one. Interrupted file replacement is journaled so retries can finish

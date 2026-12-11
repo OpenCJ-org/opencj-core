@@ -105,6 +105,17 @@ class ComparisonTests(unittest.TestCase):
         self.assertIn('  removed  licenses/NOTICE', printed)
         self.assertIn('  changed  weapons/mp/rpg_mp', printed)
 
+    def test_relative_unlinker_path_still_runs_from_the_dump_folder(self):
+        with tempfile.TemporaryDirectory() as folder:
+            fastfile = Path(folder) / 'mod.ff'
+            fastfile.write_bytes(b'fixture')
+            finished = subprocess.CompletedProcess([], 0, stdout='', stderr='')
+            with patch.object(client_release.subprocess, 'run', return_value=finished) as run:
+                client_release.unlink(Path('tools/Unlinker'), fastfile, Path(folder) / 'dump')
+        executable = Path(run.call_args.args[0][0])
+        self.assertTrue(executable.is_absolute())
+        self.assertEqual(executable, Path('tools/Unlinker').resolve())
+
     def test_dump_differences_by_content(self):
         old_root = self.folder / 'old'
         new_root = self.folder / 'new'

@@ -147,6 +147,17 @@ class RecoveryTests(unittest.TestCase):
         verify.assert_called_once_with(self.instance, settings)
         restore.assert_called_once_with(self.instance, settings, 'mp_previous')
 
+    def test_players_who_joined_the_start_map_get_the_previous_map(self):
+        joined = {'map': 'mp_start', 'players': ['early arrival']}
+        restored = {'map': 'mp_previous', 'players': ['early arrival']}
+        with patch.object(service_control, 'available_map', return_value=True), \
+                patch.object(install, 'compose', return_value='server-container'), \
+                patch.object(service_control.source, 'source_status', side_effect=[joined, restored]), \
+                patch.object(service_control.source, 'set_source_map') as change, \
+                patch.object(service_control.time, 'sleep'):
+            service_control.restore_map(self.instance, self.settings, 'mp_previous')
+        change.assert_called_once_with('server-container', 'mp_previous')
+
     def test_missing_previous_map_keeps_start_map(self):
         with patch.object(service_control.source, 'set_source_map') as change, patch('builtins.print'):
             service_control.restore_map(self.instance, self.settings, 'mp_removed')
