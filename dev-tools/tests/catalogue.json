@@ -110,7 +110,8 @@
       "requires": "Python 3 standard library; no Windows compiler, game assets or network.",
       "effects": "Synthetic binary tables and archives, mocked COM outputs, temporary files; no shared installation writes.",
       "files": [
-        "dev-tools/tests/test_windows_asset_builder.py"
+        "dev-tools/tests/test_windows_asset_builder.py",
+        "dev-tools/tests/test_client_release.py"
       ],
       "commands": [],
       "mode": "unit"
