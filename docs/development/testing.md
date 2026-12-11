@@ -194,6 +194,14 @@ binary, licensed game/maps and compiled mod assets. They launch their own server
 and do not require a live server restart. Test scripts and native interfaces must
 match; see [native/script deployment](../operations/native-scripts.md).
 
+Runners start their containers through `dev-tools` Compose with the checkout's
+own `dev-tools/.env`, which mounts `SOURCE_ROOT` as `/workspace`. In a worktree
+that file must name the worktree: with a copy of the main checkout's file the
+containers mount the main checkout, the fixture server cannot find its home
+there and stops with "steamclient.so: cannot open shared object file". Engine
+fixtures in a worktree also need `cod4x-server` checked out there (a worktree of
+the submodule) with a built or copied engine in `cod4x-server/bin`.
+
 The `sql-adapter` and `run-history-175.py` runners accept `--engine PATH` to test
 a separate candidate without replacing the deployed executable. The candidate must be inside the
 core checkout so the Compose container can read it. A missing or external path
