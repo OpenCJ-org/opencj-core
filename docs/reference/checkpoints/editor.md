@@ -111,7 +111,7 @@ Checkpoint connections run from center to center.
    out-of-order areas. `!cpc test` again returns to editing.
 6. `!cpc finalize` stores the route in the database and activates it immediately. It exits CPC,
    confirms completion in chat, and returns you to spawn with a fresh run. Marking Finish alone only saves a draft.
-7. Continue with `!cpc open hard`. Switching directly from another route saves that draft and warns that it still needs `!cpc finalize` to become playable. `!cpc stop` saves and closes the editor without publishing.
+7. Continue with `!cpc open hard`. Switching directly from another route saves that draft and warns that it still needs `!cpc finalize` to become playable. `!cpc close` saves and closes the editor without publishing.
 
 The panel sits lower on the left to leave room for chat. Status and actions are separate from compact checkpoint properties using the regular crisp font (Double RPG, Finish, and onGround). It identifies new versus confirmed
 checkpoints, and guides detection, review, and confirmation. Gameplay
@@ -155,7 +155,7 @@ Additional commands:
 | `!cp postsert` / `!cp presert` | Begin a new checkpoint after / before the selection; Confirm inserts it and keeps it selected (`!cp insert` also inserts after) |
 | `!cp discard` | Delete the selected confirmed checkpoint, or discard the new selection while appending |
 | `!cpc save` | Explicitly save the current draft, including unfinished corner placement |
-| `!cpc stop` | Save and leave the editor |
+| `!cpc close` | Save and leave the editor |
 
 Drafts autosave after edits under the server's writable game directory:
 `checkpoints/drafts/<playerID>_<map>_<route>.a` and `.b`.
@@ -321,7 +321,7 @@ CPC, just as with the old cfg. Normal save/load bindings are untouched.
 | * | Cycle the selected area |
 
 Use `!cp new` to prepare a new checkpoint. Publishing has no default shortcut;
-`!cpc stop` leaves the editor. The bindings above come from
+`!cpc close` leaves the editor. The bindings above come from
 [`checkpointcreation.gsc`](../../../server-gsc/opencj/checkpointcreation.gsc).
 
 ## Alternative landing areas
@@ -412,7 +412,7 @@ routes; shared networks need a separate network-aware restore.
 
 A draft is kept on the server only once it has a confirmed checkpoint or
 unconfirmed geometry. Opening a route and leaving without building anything
-(`!cpc stop`, opening another route, disconnecting or a map change) leaves no
+(`!cpc close`, opening another route, disconnecting or a map change) leaves no
 draft file behind. Network sections and drafts another draft depends on are kept.
 
 ## Discard a draft
