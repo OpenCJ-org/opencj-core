@@ -97,7 +97,8 @@ modified.
 
 Apply [script cleanup](references/script-cleanup.md) to the map's GSC dependency
 closure. Preserve every route, secret, mover and credit. Remove obsolete mod
-hooks, GUID perks, forced settings and duplicate services. Remove map
+hooks, GUID perks, forced settings (including forced FPS) and duplicate
+services. Remove map
 messages printed at start, on a timer or along the route (welcomes, map name,
 credits, adverts, old contacts); credits stay at the finish and finish
 messages go only to the finishing player. If nothing needs
@@ -126,7 +127,8 @@ with the scripts the target will run:
 - `cm_printall` reports sensible collision materials.
 
 Note anything that conflicts with competitive integrity (R14), such as forced
-movement dvars, FPS or RPG rules, and settle it with the user.
+movement dvars or RPG rules, and settle it with the user. Forced FPS is simply
+removed in step 6.
 The private map recovery export (`create-codjumper-map` skill) helps review
 out-of-map areas and unintended bounce faces when needed. A fixture pass is
 not a playthrough.

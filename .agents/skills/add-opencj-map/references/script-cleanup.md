@@ -20,6 +20,12 @@ Preserve normal and secret routes, scripted bounces/boosts, moving platforms and
 
 Remove GUID-specific privileges/perks, private admin access, obsolete external-mod hooks, unnecessary weapon grants and unrelated mod controls. OpenCJ owns equipment, global game rules and player preferences. Remove map-owned player-to-player PM/whisper systems and other duplicate chat/admin services after tracing their callers; OpenCJ already provides PMs. A hint, route instruction or credit shown only to the activating player is map content, not a duplicate PM feature. Check shared map cleanup before adding another pickup or turret sweep. Remove repetitive advertising or intrusive welcome HUD spam while retaining meaningful mapper credits and route hints; printed messages follow [map messages](#map-messages). Do not confuse a map's lighting/vision settings with forced player graphics preferences.
 
+Remove code that forces a player's FPS (`com_maxfps` through `setClientDvar` or
+`setClientCvar`, once or in a zone loop), without asking. OpenCJ records the FPS
+mode of every run, so a run at another FPS lands in its own leaderboard category
+instead of being stopped by the map. Remove the trigger handler and its helpers,
+not the trigger geometry.
+
 Treat anti-half-beat, speed gates, damage launchers and unusual trigger geometry as possible intentional mechanics. Preserve them by default when intent is uncertain; ask a focused question while continuing independent work. Do not invent an approval gate for routine, already-authorized fixes.
 
 ## Map messages
