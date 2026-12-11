@@ -14,8 +14,8 @@ onInit()
     // Help is chat text, where a % turns into a dot, so it says "percent".
     openCJ\settings::addSettingBool("jumpstats", false,
         "Show a jump stats panel after each landing or load. " +
-        "Strafes: how many strafes the jump had and their average efficiency over the " +
-        "whole jump, time between strafes included. " +
+        "Strafes: how many strafes the jump had and their combined efficiency; longer " +
+        "strafes count more. " +
         "Strafe percent: each strafe's speed gain as a share of the most the engine " +
         "allowed at your FPS and direction. " +
         "Bounce: your speed into the bounce face and the angle (90 is head-on, 0 along " +

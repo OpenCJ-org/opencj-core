@@ -68,6 +68,7 @@ struct JumpStatsBounce
 
 struct JumpStatsJump
 {
+    // Totals over every strafe frame together, the jump's average.
     float gainedSpeed;
     float possibleGain;
     // Strafes listed with their own numbers (at most JUMPSTATS_MAX_STRAFES) and
@@ -103,17 +104,18 @@ inline void JumpStats_Begin(JumpStatsJump &jump)
 
 // Count one free-flight air frame: the horizontal speed before it, the best the
 // frame could have reached and what it reached. A frame where the best was to
-// add nothing still counts a loss against the jump.
+// add nothing still counts a loss against its strafe. Frames without a strafe
+// side (no A or D, or both) are not counted: the average covers the strafes.
 inline void JumpStats_AddAirFrame(JumpStatsJump &jump, int side, float speedBefore,
                                   float bestSpeed, float speedAfter)
 {
     const float gainedSpeed = speedAfter - speedBefore;
     const float possibleGain = fmaxf(bestSpeed - speedBefore, 0.0f);
-    jump.gainedSpeed += gainedSpeed;
-    jump.possibleGain += possibleGain;
     if (side == JUMPSTATS_SIDE_NONE) {
         return;
     }
+    jump.gainedSpeed += gainedSpeed;
+    jump.possibleGain += possibleGain;
     const bool startsStrafe = jump.totalStrafeCount == 0 || jump.lastSide != side;
     if (startsStrafe) {
         jump.lastSide = side;
