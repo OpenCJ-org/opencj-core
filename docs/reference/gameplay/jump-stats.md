@@ -11,7 +11,7 @@ it never changes movement, runs or categories.
 
 | Row | Meaning |
 | --- | --- |
-| Strafes | Number of strafes, then `(avg N% efficient)`: the jump's efficiency, which also counts the time between strafes (no strafe key, or both), so slow switches lower it. Coloured like the strafes. |
+| Strafes | Number of strafes, then `(avg N% efficient)`: the strafes' combined efficiency, so a longer strafe counts more than a short tap; time without a strafe key (or with both) is not counted. Coloured like the strafes. |
 | Strafe % | Each strafe's efficiency in its own column: green from 90, yellow from 75, orange from 60, red below; `-` when nothing could gain. The first six strafes, then `(+N)` for the rest. |
 | Bounce | Horizontal approach speed and the angle into the face (90 degrees head-on, 0 along it); `-` without a bounce. |
 | Height | The rise the bounce gave above the contact point, as a share of the most it can give. A bounce lifts the player at most to takeoff height plus jump height (39); `max, N u/s lost to cap` means the bounce reached that and the engine threw away N u/s of extra upward speed. `-` without a bounce. |
@@ -34,6 +34,9 @@ All numbers come from the engine's own movement on the server
   - A strafe is a run of frames with only the A side or only the D side held
     (W and S do not matter). Its share is gained divided by possible over its
     frames. The first 16 strafes are kept; later ones still count for the jump.
+  - The jump's average is gained divided by possible over all strafe frames
+    together. Frames without a strafe side are left out, so one strafe at 99%
+    averages 99% whatever happened before or after it.
   - When the jump ends, a final strafe under 10% (or one where nothing could
     gain) is left out: it is usually cut short by a load right after it. It is
     not counted or listed and its frames come off the jump's share. Only the

@@ -77,9 +77,9 @@ static void strafesSplitAtSideChanges()
              50, "second strafe gained half");
     checkInt(JumpStats_EfficiencyPercent(jump.strafes[2].gainedSpeed, jump.strafes[2].possibleGain),
              JUMPSTATS_UNAVAILABLE, "third strafe could gain nothing");
-    // Gained 10 + 0 + 5 - 5 = 10 of 10 + 4 + 10 + 0 = 24 possible: 41.7%.
-    checkInt(JumpStats_EfficiencyPercent(jump.gainedSpeed, jump.possibleGain), 41,
-             "the jump counts key-less frames and losses");
+    // Strafe frames only: gained 10 + 5 - 5 = 10 of 10 + 10 + 0 = 20 possible.
+    checkInt(JumpStats_EfficiencyPercent(jump.gainedSpeed, jump.possibleGain), 50,
+             "the average covers the strafes, losses included, not key-less frames");
 
     checkInt(JumpStats_StrafePercent(jump, 0), 100, "first slot shows the first strafe");
     checkInt(JumpStats_StrafePercent(jump, 2), JUMPSTATS_UNAVAILABLE, "third slot: nothing could gain");
@@ -149,14 +149,16 @@ static void weakFinalStrafeIsLeftOut()
     check(jump.possibleGain == 57.0f && jump.gainedSpeed == 57.0f,
           "an unlisted weak final strafe does not lower the average");
 
-    // Key-less frames after the final strafe stay in the average.
+    // Key-less frames before and after a strafe do not lower the average: one
+    // strafe at 99% averages 99%.
     JumpStats_Begin(jump);
-    addFrames(jump, JUMPSTATS_SIDE_LEFT, 10, 300.0f, 1.0f, 1.0f);
-    addFrames(jump, JUMPSTATS_SIDE_RIGHT, 10, 310.0f, 1.0f, 0.0f);
+    addFrames(jump, JUMPSTATS_SIDE_NONE, 10, 300.0f, 1.0f, 0.0f);
+    addFrames(jump, JUMPSTATS_SIDE_LEFT, 10, 300.0f, 1.0f, 0.995f);
     addFrames(jump, JUMPSTATS_SIDE_NONE, 10, 310.0f, 1.0f, 0.0f);
     JumpStats_DropWeakFinalStrafe(jump);
-    checkInt(JumpStats_EfficiencyPercent(jump.gainedSpeed, jump.possibleGain), 50,
-             "key-less frames are not part of the dropped strafe");
+    checkInt(JumpStats_StrafePercent(jump, 0), 99, "the strafe shows 99");
+    checkInt(JumpStats_EfficiencyPercent(jump.gainedSpeed, jump.possibleGain), 99,
+             "one strafe at 99 averages 99 whatever the key-less frames lost");
 }
 
 static void displayValuesStayInRange()
