@@ -138,6 +138,13 @@ enableNoclip()
     self linkto(self.noclip_linkto);
 }
 
+// The player is linked to the noclip anchor, which pulls them back to it every
+// frame, so a teleport has to move the anchor rather than the player.
+moveNoclipAnchor(origin)
+{
+    self.noclip_linkto.origin = origin;
+}
+
 whileAlive()
 {
     if(!self hasNoclip())
