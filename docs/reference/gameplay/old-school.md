@@ -33,8 +33,10 @@ the mark (one without the flag) or resetting the run does. New runs always start
 without old school, even when the previous run had it.
 
 The next-checkpoint rule matches the elevator allowance: alternative areas of
-one checkpoint share the allowance, and at a route split one branch's allowance
-does not apply to the other.
+one checkpoint share the allowance. At a route split where one branch allows it,
+temporary old school is allowed but pending: reaching another branch than the
+allowing one marks the run old school (see the
+[checkpoint editor](../checkpoints/editor.md) for the shared split rule).
 
 ## Checkpoint allowance
 

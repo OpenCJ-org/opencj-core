@@ -91,8 +91,16 @@ hasUsedEle()
 
 onElevate()
 {
-    if(!self openCJ\playerRuns::modeDetectionActive() || self _isEleAllowedThisCheckpoint())
+    if(!self openCJ\playerRuns::modeDetectionActive() || self openCJ\checkpoints::nextAllowsEle())
     {
+        return;
+    }
+    if (self openCJ\checkpoints::splitAllowsException("ele"))
+    {
+        if (!self hasUsedEle())
+        {
+            self openCJ\splitExceptions::setPending("ele");
+        }
         return;
     }
     if(!isDefined(self.hasUsedEle) || !self.hasUsedEle)
@@ -108,7 +116,9 @@ onElevate()
     }
 }
 
+// At a route split one allowing branch is enough; the use stays pending (openCJ\splitExceptions).
 _isEleAllowedThisCheckpoint()
 {
-    return self openCJ\checkpoints::nextAllowsEle();
+    return self openCJ\checkpoints::nextAllowsEle() ||
+           self openCJ\checkpoints::splitAllowsException("ele");
 }

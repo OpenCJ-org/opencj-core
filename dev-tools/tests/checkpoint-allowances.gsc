@@ -1,7 +1,7 @@
-// Checkpoint allowances on the run HUD: the "Allowed:" line names the next section's
-// exceptions (ele, old school, double RPG), hides itself when there are none or the run is
-// not scored, follows checkpoint changes through the statistics poll, and stays hidden at a
-// route split, where the split notice names each branch instead.
+// Checkpoint allowances: the run HUD's "Allowed" line for the next section (ele, old school,
+// double RPG), hidden when nothing is allowed or the run is not scored; at a route split each
+// allowing branch is named, and an exception used there stays pending until the next
+// checkpoint decides it, through saves and loads.
 // The isolated GSC runner disables gameplay database callbacks; nothing here writes SQL.
 main()
 {
@@ -11,8 +11,12 @@ main()
     }
     level.allowanceChecks = 0;
     level.allowanceFailures = 0;
-    // The emptied StartGameType callback skips this initializer; the HUD needs its names.
+    // The emptied StartGameType callback skips these initializers; the HUD and saves need them.
     openCJ\statistics::onInit();
+    openCJ\savePosition::onInit();
+    // Cheating, which a pending double RPG can cause, updates the run's progress bar.
+    openCJ\huds\hudProgressBar::onInit();
+    level.oldSchoolJumpHeight = 64;
     wait 1;
 
     checkSplitLabels();
@@ -23,9 +27,12 @@ main()
     {
         wait 0.2;
         player prepareClient();
-        player checkSectionExceptions();
+        player checkSectionLines();
         player checkUnscoredRunsShowNothing();
         player checkHudLine();
+        player checkPendingSettlement();
+        player checkPendingSaves();
+        player checkUsesAtSplit();
     }
     printf("ALLOWANCES COMPLETE failures=" + level.allowanceFailures + " checks=" +
            level.allowanceChecks + "\n");
@@ -45,9 +52,13 @@ prepareClient()
     self.playerRuns_runPaused = false;
     self.playerRuns_runFinished = false;
     self.startTime = getTime();
-    // No login loads settings here; an empty table makes the HUD use its default labels.
+    // No login loads settings here; the HUD uses default labels and !ele stays off.
     self.settingValues = [];
+    self.settingValues["allowele"] = false;
     self openCJ\statistics::onPlayerConnect();
+    self openCJ\oldSchool::onPlayerConnected();
+    self openCJ\huds\hudProgressBar::onPlayerConnect();
+    self openCJ\splitExceptions::clear();
     self.checkpoints_checkpoint = sectionInto(checkpointAllowing(false, false, false));
 }
 
@@ -70,42 +81,49 @@ sectionInto(nextCheckpoint)
     return current;
 }
 
-allowedText()
+// A split into an allowing branch (childs[0]) and an ordinary branch (childs[1]).
+splitInto(allowingBranch)
 {
-    return openCJ\checkpoints::joinExceptionNames(
-        self openCJ\checkpoints::nextAllowedExceptionNames());
+    current = sectionInto(allowingBranch);
+    current.childs[1] = checkpointAllowing(false, false, false);
+    return current;
 }
 
-checkSectionExceptions()
+line()
+{
+    return self openCJ\checkpoints::allowedExceptionsLine();
+}
+
+checkSectionLines()
 {
     self.checkpoints_checkpoint = sectionInto(checkpointAllowing(false, false, false));
-    checkText(self allowedText(), "", "an ordinary section allows nothing");
+    checkText(self line(), "", "an ordinary section shows no line");
 
     self.checkpoints_checkpoint = sectionInto(checkpointAllowing(true, true, true));
-    checkText(self allowedText(), "ele, OS, 2x rpg", "every exception, in HUD order");
+    checkText(self line(), "Allowed: ^1ele, OS, 2x rpg^7", "every exception, in HUD order");
 
     self.checkpoints_checkpoint = sectionInto(checkpointAllowing(false, true, false));
-    checkText(self allowedText(), "OS", "only old school");
+    checkText(self line(), "Allowed: ^1OS^7", "only old school");
 
     // The allowance belongs to the checkpoint landed on, not to the one jumped from.
     passed = sectionInto(checkpointAllowing(false, false, false));
     passed.isEleAllowed = true;
     self.checkpoints_checkpoint = passed;
-    checkText(self allowedText(), "", "the passed checkpoint's own allowance does not apply");
+    checkText(self line(), "", "the passed checkpoint's own allowance does not apply");
 
     // A second area of the same checkpoint shares its allowance.
     self.checkpoints_checkpoint = sectionInto(checkpointAllowing(true, false, false));
     alternative = spawnStruct();
     alternative.bigBrother = self.checkpoints_checkpoint.childs[0];
     self.checkpoints_checkpoint.childs[1] = alternative;
-    checkText(self allowedText(), "ele", "an alternative area keeps the allowance");
+    checkText(self line(), "Allowed: ^1ele^7", "an alternative area keeps the allowance");
 
-    // A split into different checkpoints grants nothing, as the run is judged.
+    // A split names the branch; these synthetic branches have no route names.
     self.checkpoints_checkpoint.childs[2] = checkpointAllowing(false, false, false);
-    checkText(self allowedText(), "", "a route split shows no exceptions");
+    checkText(self line(), "Allowed (one branch): ^1ele^7", "a route split names the allowing branch");
 
     self.checkpoints_checkpoint.childs = [];
-    checkText(self allowedText(), "", "the route end allows nothing");
+    checkText(self line(), "", "the route end allows nothing");
 }
 
 checkUnscoredRunsShowNothing()
@@ -113,18 +131,18 @@ checkUnscoredRunsShowNothing()
     self.checkpoints_checkpoint = sectionInto(checkpointAllowing(true, true, true));
 
     self.playerRuns_runPaused = true;
-    checkText(self allowedText(), "", "a paused run shows nothing");
+    checkText(self line(), "", "a paused run shows nothing");
     self.playerRuns_runPaused = false;
 
     self.playerRuns_runFinished = true;
-    checkText(self allowedText(), "", "a finished run shows nothing");
+    checkText(self line(), "", "a finished run shows nothing");
     self.playerRuns_runFinished = false;
 
     self.playingDemo = true;
-    checkText(self allowedText(), "", "a demo shows nothing");
+    checkText(self line(), "", "a demo shows nothing");
     self.playingDemo = false;
 
-    checkText(self allowedText(), "ele, OS, 2x rpg", "the scored run shows them again");
+    checkText(self line(), "Allowed: ^1ele, OS, 2x rpg^7", "the scored run shows them again");
 }
 
 // The statistics poll picks up a new section without any event, and the HUD text shows
@@ -147,7 +165,129 @@ checkHudLine()
     self openCJ\statistics::whileAlive();
     check(self openCJ\statistics::haveStatisticsChanged(), "leaving the section marks the HUD");
     hudText = self openCJ\huds\hudStatistics::_getStatisticsString();
-    check(!isSubStr(hudText, "Allowed:"), "the HUD hides the line when nothing is allowed");
+    check(!isSubStr(hudText, "Allowed"), "the HUD hides the line when nothing is allowed");
+}
+
+resetRunMarks()
+{
+    self openCJ\splitExceptions::clear();
+    self openCJ\elevate::setUsedEle(false);
+    // Cheating also pauses the run; a new run starts scored again.
+    self.cheating = false;
+    self.playerRuns_runPaused = false;
+    self openCJ\oldSchool::onRunCreated();
+}
+
+// Reaching the allowing branch forgets a pending use; anything else applies its consequence.
+checkPendingSettlement()
+{
+    allowingBranch = checkpointAllowing(true, true, true);
+    split = splitInto(allowingBranch);
+    otherBranch = split.childs[1];
+    self.checkpoints_checkpoint = split;
+    check(self openCJ\checkpoints::splitAllowsException("ele"), "the split allows ele on one branch");
+    splitWithoutEle = splitInto(checkpointAllowing(false, true, false));
+    check(!splitWithoutEle checkpointsSplitAllows("ele"),
+          "a split where no branch allows ele does not allow it");
+
+    self resetRunMarks();
+    self openCJ\splitExceptions::setPending("ele");
+    self openCJ\splitExceptions::settle(allowingBranch, split);
+    check(!self openCJ\elevate::hasUsedEle(), "reaching the allowing branch keeps the run clean");
+    check(!self openCJ\splitExceptions::isPending("ele"), "settling forgets the pending use");
+
+    self resetRunMarks();
+    self openCJ\splitExceptions::setPending("ele");
+    self openCJ\splitExceptions::settle(otherBranch, split);
+    check(self openCJ\elevate::hasUsedEle(), "reaching the other branch makes an ele run");
+
+    self resetRunMarks();
+    alternative = spawnStruct();
+    alternative.bigBrother = allowingBranch;
+    self openCJ\splitExceptions::setPending("ele");
+    self openCJ\splitExceptions::settle(alternative, split);
+    check(!self openCJ\elevate::hasUsedEle(), "an alternative area of the allowing branch counts");
+
+    // Skipping past the split (any%) or touching another route's checkpoint is no branch.
+    self resetRunMarks();
+    self openCJ\splitExceptions::setPending("ele");
+    self openCJ\splitExceptions::settle(checkpointAllowing(true, true, true), split);
+    check(self openCJ\elevate::hasUsedEle(), "an allowing checkpoint that is not a branch does not count");
+
+    self resetRunMarks();
+    self openCJ\splitExceptions::setPending("rpg");
+    self openCJ\splitExceptions::settle(otherBranch, split);
+    check(self openCJ\cheating::isCheating(), "a pending double RPG at the other branch is cheating");
+
+    self resetRunMarks();
+    self openCJ\splitExceptions::setPending("os");
+    self openCJ\splitExceptions::settle(otherBranch, split);
+    check(self openCJ\oldSchool::isOldSchoolRun(), "pending old school at the other branch marks the run");
+
+    self resetRunMarks();
+    self openCJ\splitExceptions::setPending("os");
+    self openCJ\splitExceptions::setPending("rpg");
+    self openCJ\splitExceptions::settle(allowingBranch, split);
+    check(!self openCJ\oldSchool::isOldSchoolRun() && !self openCJ\cheating::isCheating(),
+          "several pending uses at the allowing branch all stay clean");
+    self resetRunMarks();
+}
+
+checkpointsSplitAllows(exceptionName)
+{
+    player = spawnStruct();
+    player.checkpoints_checkpoint = self;
+    return player openCJ\checkpoints::splitAllowsException(exceptionName);
+}
+
+saveWithFlags(flags)
+{
+    save = spawnStruct();
+    save.flags = flags;
+    return save;
+}
+
+// Pending uses travel in three save bits; loading replaces them with the save's.
+checkPendingSaves()
+{
+    self resetRunMarks();
+    check(self openCJ\splitExceptions::saveFlags() == 0, "nothing pending saves no bits");
+    self.checkpoints_checkpoint = splitInto(checkpointAllowing(true, true, true));
+    self openCJ\splitExceptions::setPending("ele");
+    self openCJ\splitExceptions::setPending("rpg");
+    check(self openCJ\splitExceptions::saveFlags() == 2048 + 8192, "pending ele and rpg save bits 2048 and 8192");
+
+    self openCJ\splitExceptions::onLoadPosition(saveWithFlags(4096 + 1024));
+    check(self openCJ\splitExceptions::isPending("os") &&
+              !self openCJ\splitExceptions::isPending("ele") &&
+              !self openCJ\splitExceptions::isPending("rpg"),
+          "a load replaces the pending uses with the save's");
+    self openCJ\splitExceptions::onLoadPosition(saveWithFlags(1024));
+    check(!self openCJ\splitExceptions::isPending("os"), "a save from before the use clears it");
+    self resetRunMarks();
+}
+
+// The real entry points: an elevator and temporary old school at a split become pending.
+checkUsesAtSplit()
+{
+    self resetRunMarks();
+    self.checkpoints_checkpoint = splitInto(checkpointAllowing(true, true, false));
+    self openCJ\elevate::_updateAllowEle();
+    check(self.allowEle, "the engine lets the elevator through at the split");
+    self openCJ\elevate::onElevate();
+    check(self openCJ\splitExceptions::isPending("ele") && !self openCJ\elevate::hasUsedEle(),
+          "an elevator at the split is pending, not an ele run");
+
+    self openCJ\oldSchool::_onCommand();
+    check(self openCJ\oldSchool::isTemporaryOldSchool() && !self openCJ\oldSchool::isOldSchoolRun(),
+          "old school at the split is temporary");
+    check(self openCJ\splitExceptions::isPending("os"), "temporary old school at the split is pending");
+
+    self.checkpoints_checkpoint = splitInto(checkpointAllowing(false, false, false));
+    self resetRunMarks();
+    self openCJ\elevate::_updateAllowEle();
+    check(!self.allowEle, "a split without an allowing branch keeps elevators blocked");
+    self resetRunMarks();
 }
 
 checkSplitLabels()

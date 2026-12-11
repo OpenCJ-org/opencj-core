@@ -55,9 +55,11 @@ The reference pages are `docs/reference/gameplay/fps-modes.md`,
    and show-records compare against runs that used the same or fewer modes;
    competitive defaults require every easier flag to be 0 and `tutorial = 0`.
 6. **Allowances are per section.** A checkpoint allowance (`elevate`,
-   `oldschool`) applies to the section leading to that checkpoint; alternative
-   areas share it, and at a split one branch's allowance does not apply to the
-   other.
+   `oldschool`, double RPG) applies to the section leading to that checkpoint;
+   alternative areas share it. At a split one branch's allowance may be used but
+   stays pending (`splitexceptions.gsc`, save flags 2048/4096/8192) until the next
+   checkpoint: another branch, a skip or another route's checkpoint applies the
+   normal consequence before any finish is stored.
 7. **Never renumber** a save flag, demo mode bit or challenge mode bit; they
    are stored and repeated in SQL.
 8. **Display-only helpers are normal play.** A HUD that only shows

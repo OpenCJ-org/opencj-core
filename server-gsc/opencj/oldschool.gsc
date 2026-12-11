@@ -57,7 +57,19 @@ isTemporaryAllowed()
     {
         return true;
     }
-    return self openCJ\checkpoints::nextAllowsOldSchool();
+    return self openCJ\checkpoints::nextAllowsOldSchool() ||
+           self openCJ\checkpoints::splitAllowsException("os");
+}
+
+// Temporary old school at a route split counts as used until the next checkpoint decides
+// whether its branch allowed it (openCJ\splitExceptions).
+_notePendingAtSplit()
+{
+    if (self isTemporaryOldSchool() && self openCJ\playerRuns::modeDetectionActive() &&
+        !self openCJ\checkpoints::nextAllowsOldSchool())
+    {
+        self openCJ\splitExceptions::setPending("os");
+    }
 }
 
 _onCommand(args)
@@ -97,10 +109,11 @@ _onCommand(args)
         self.oldSchoolTemporary = true;
         self _updateMovement();
         self iprintln("Old school on until a checkpoint that does not allow it");
+        self _notePendingAtSplit();
     }
     else
     {
-        self _markRun();
+        self markRun();
     }
 }
 
@@ -123,7 +136,7 @@ _turnOff()
 }
 
 // Saves made from now on carry the mark, so loading an earlier save is the only way back.
-_markRun()
+markRun()
 {
     self.oldSchoolRun = true;
     self.oldSchoolTemporary = false;
@@ -204,6 +217,7 @@ refresh()
         self.oldSchoolTemporary = false;
         self iprintln("Old school off: the next checkpoint does not allow it");
     }
+    self _notePendingAtSplit();
     self _updateMovement();
 }
 

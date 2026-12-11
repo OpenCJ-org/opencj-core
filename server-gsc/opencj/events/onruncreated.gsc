@@ -14,6 +14,7 @@ main()
     self openCJ\speedMode::onRunCreated();
     self openCJ\noclip::onRunCreated();
     self openCJ\elevate::onRunCreated();
+    self openCJ\splitExceptions::clear();
     self openCJ\anyPct::onRunCreated();
     self openCJ\tas::onRunCreated();
     self openCJ\oldSchool::onRunCreated();
