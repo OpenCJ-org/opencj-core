@@ -72,6 +72,13 @@ so any FPS can be simulated exactly.
 - A bounce detector must require a fall turning into a rise with the speed
   kept; any slope contact also raises vertical speed a little.
 
+- Other work may rebuild the shared engine binary while a lab runs; a
+  throwaway script copy that calls a native the binary lacks then fails to
+  compile. Stub such calls in the throwaway copy only.
+- A face point from a slope scan may sit where the falls start inside other
+  geometry; search along and down the same plane for a point where straight
+  and oblique falls start in open air.
+
 ## What is measured and what is not
 
 Measured with this method (OpenCJ settings, Desert Eagle, standing hull):
@@ -83,7 +90,10 @@ overshoot and contact reliability on a 68.8 and a 72.3 degree face, fall
 and rise FPS schedules around bounces, running into steep faces, 1000 FPS
 on 46 degree terrain, ground and air wallspeed, the 1 ms rest quirk,
 standing and landing at axis-aligned platform edges, edge slides (ledge catches) by
-contact depth and rise or fall speed (placed states), sliding on
+contact depth and rise or fall speed (placed states), mesh (capsule) platform
+edges (normals, standing, landings, ledge catches), oblique bounces, keys on
+the bounce contact frame, crouching in the air (hull, bounces, landing and
+bunny hop), sliding on
 mp_mystic_v3's last hard-route bounce by speed, fall and drift, and
 jumps, strafes and bounces under nudged, server-frame-sized and lagged
 command times, sprint long jumps with ideal strafing per frame time, and
@@ -93,7 +103,7 @@ command times for `sv_fps`, `snaps`, `rate`, `cl_maxpackets`,
 command lag on the default `sv_fps` 20 server.
 
 Code-derived, not measured: elevator climb rate, sliding down steep faces, slick surfaces,
-ladders, mantling, ADS in the air, ground prestrafing, oblique bounces, jump
+ladders, mantling, ADS in the air, ground prestrafing, jump
 plus RPG in the same command, client-side prediction differences (speed
 mode, OpenCJ's server-only wall fix), a real client playing on servers with
 other `sv_fps` values (covered by the validated simulation instead), and

@@ -200,6 +200,56 @@ General rules found while planning long bounces with only 125, 250 and 333
   errors lose the face), while a short, slow fall onto the face tolerates
   them. Players correct during the fall; a fixed input plan cannot.
 
+### Oblique approaches (measured)
+
+Falls onto a 68.8 and a 72.3 degree brush face, turned 0-80 degrees away
+from straight up the face, 16 contact phases each, at 3, 4 and 8 ms frames:
+
+- **Height is not lost while the cap applies.** The capped vertical speed
+  stays within about 15 u/s from head-on to 60 degrees; only an uncapped
+  bounce gives most height head-on (68.8 degrees, 450 across, falling 400:
+  639 u/s up head-on, 536 at 60 degrees).
+- **Horizontal speed after the bounce grows with the angle**, because the
+  speed along the face is kept. 68.8 degrees, capped, horizontal speed out:
+
+  | Approach (across, fall) | Head-on | 30 deg | 50 deg | 60 deg |
+  | --- | --- | --- | --- | --- |
+  | 450, 400 | 248 | 279 | 351 | 415 |
+  | 600, 700 | 364 | 411 | 519 | no bounce |
+
+- **The limit is condition 4 above** with only the speed into the face:
+  falling slower than `speed x cos(angle) x tan(face angle)`. Near that limit
+  the contact phase decides (some phases bounce, some do not).
+- **Short faces punish angles.** On a short 72.3 degree face the share of
+  phases that bounced fell from 13/16 head-on to 8/16 at 50 degrees and 4/16
+  at 60 (450 across, falling 400, 4 ms); on the large 68.8 degree face it
+  stayed at 14-16/16 up to 60 degrees.
+
+### Keys on the contact frame (measured)
+
+Holding a key on the contact frame (or the two frames before it as well),
+compared with the same fall without input, both faces:
+
+- **Towards the face: no effect at all.** Air acceleration only adds speed
+  while the velocity along the wish direction is under the wish speed (190),
+  and a player meeting a bounce is faster than that into it.
+- **Along the face:** +1 to +6 u/s along it (the acceleration itself).
+- **Away from the face: only harmful.** Over three frames it lost far more
+  bounces than it gained (58 against 16 in the sweep) and cost up to 190
+  units of height on falls near the limit.
+
+### Crouching in the air (measured)
+
+- Crouch works in the air: the hull top drops from 70 to 50 at once; the
+  feet stay where they are (no leg lift).
+- Bounces are identical crouched and standing (success, vertical and
+  horizontal speed, peak) on both faces. Only a bounce under a low ceiling
+  could differ, because the step-up needs 18 units above the hull (not
+  measured: no such geometry found).
+- Landing crouched keeps the same 0.67 cut (350 -> 234), and a jump pressed
+  on the first ground frame while still crouched is refused (no bunny hop).
+  Releasing crouch two frames before the landing hops normally.
+
 ### RPG on a bounce
 
 The RPG push is added after the movement of the command that fires, so in
@@ -254,10 +304,43 @@ not confirmed against a recorded edge slide):
 
 Axis-aligned brush edges are hard corners for the player hull: standing or
 landing with the hull centre up to 15 units past the edge is an ordinary flat
-landing (measured; no slope, no slide). The engine traces the player as a
-rounded capsule only against mesh collision (patches, terrain, models;
-`CM_TraceSphereThroughEdge`), where an edge can present a slanted normal;
-none of the 300 straight platform edges scanned on mp_mystic_v3 did.
+landing (measured; no slope, no slide). Mesh edges differ (next section).
+
+### Edges of patches, terrain and models (measured)
+
+The engine traces the player as a capsule of radius 15.125 against mesh
+collision (patches, terrain, models; `CM_TraceSphereThroughEdge`). Past a
+mesh edge the hull meets a slanted normal, `nz = sqrt(r^2 - d^2) / r` for a
+hull centre `d` units past the edge (measured to four decimals, for example
+0.6087 at 12 units). Some ordinary-looking platforms are mesh: a scan of 34
+popular maps found most brush maps with none, but two maps with a few
+hundred such platform edges each.
+
+- **The slanted part counts as walkable.** Landing or standing there is a
+  landing, not steep contact (the mesh trace passes the triangle's walkable
+  flag to edge hits). A player stays standing up to about 15 units past the
+  edge, sunk up to about 13 units as the rounded bottom rolls over it.
+- **Never a bounce**: a jump meeting the rounded edge from the side lands
+  on it instead.
+- **Deeper ledge catches.** During a jump (jump flag set), the hull still
+  gets onto the top from much lower than at a brush edge, where the 18-unit
+  step-up limits it to 17-19 units below the top:
+
+  | Approach (8 ms unless stated) | Onto the top within 60 ms | Ends standing on the edge, sunk |
+  | --- | --- | --- |
+  | 450 inward, rising 0-150 | up to 24-28 below | up to 32 |
+  | 450 inward, falling 150 | up to 22 | up to 31 |
+  | 300 inward, falling 150, 3 ms | up to 27 | up to 32 |
+  | 450 inward, falling 300-700 | - | up to 26-30 |
+
+  The catch costs speed: about 270-285 u/s 60 ms later against 330 at a
+  brush edge (450 inward, 8 ms), and almost nothing from the deepest catches.
+- **From the sunk position** a jump peaks about 28 units above the top
+  (41 from the top itself); walking inward climbs only slowly (still 6 units
+  below the top after 0.4 s).
+- **Landing moving outward misses the edge**: falling at 300 with 250 u/s
+  outward, the capsule passes a mesh edge from 7 units past it without
+  touching it, while a brush edge still catches the hull up to 12.5 units.
 
 The edge slide was measured from placed states (hull just outside the face,
 given speeds), not from a full jump run up to a ledge.
