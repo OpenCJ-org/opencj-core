@@ -59,7 +59,8 @@ bounce" research shows that patching out this clear allows it).
   usual rise for that vertical speed.
 - So a bounce takes a player back to about **takeoff height + 39** at most,
   plus the FPS bonus; 333 during the rise after a capped bounce adds the most.
-  Higher requires something after the clamp, such as the RPG push.
+  Higher requires something after the clamp, such as the RPG push, or more
+  face above the contact (see "Tall faces: the cap leaks" below).
 - Oblique approaches: only the horizontal speed into the face feeds the new
   vertical speed; speed along the face is scaled with the rest, by
   `|v| / |(vx, vy, newZ)|`. On a steep face `newZ` grows several times faster
@@ -249,6 +250,33 @@ compared with the same fall without input, both faces:
 - Landing crouched keeps the same 0.67 cut (350 -> 234), and a jump pressed
   on the first ground frame while still crouched is refused (no bunny hop).
   Releasing crouch two frames before the landing hops normally.
+
+### Tall faces: the cap leaks (measured)
+
+The cap only limits the vertical speed of the bounce command. After a
+capped bounce the velocity still points partly into the face, and the jump
+flag is cleared, so if the face continues above the contact the hull keeps
+meeting it on the way up and each contact clips more speed into height,
+uncapped (the clipping in the next section).
+
+Falls onto a 68.8, a 70.0 and a 72.3 degree face with 60 units of face above
+the contact, 8 ms frames, 8 contact phases each (all bounced and all touched
+the face again): peak above the jump line, against about +2 to +5 normally
+(the FPS bonus):
+
+| Approach (across, fall) | 68.8 deg | 70.0 deg | 72.3 deg |
+| --- | --- | --- | --- |
+| 300, 150 | +9 to +10 | +8 to +10 | +5 to +6 |
+| 300, 400 | +18 to +21 | +17 to +20 | +11 to +12 |
+| 450, 150 | +14 to +18 | +13 to +17 | +9 to +10 |
+| 450, 400 | +22 to +27 | +21 to +25 | +14 to +16 |
+| 600, 150 | +20 to +26 | +17 to +25 | +12 to +16 |
+| 600, 400 | +28 to +34 | +26 to +32 | +18 to +21 |
+
+The range is over 20-60 units of room at the start. 3 and 4 ms frames give
+similar extras. A contact near the top of the face gets only the normal
+peak (the earlier cap measurements), so on a tall bounce a lower contact
+gains twice: more room under the jump line and more face above.
 
 ### Steep faces without a bounce: uncapped clipping (measured)
 
