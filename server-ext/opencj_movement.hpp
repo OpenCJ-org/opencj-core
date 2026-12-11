@@ -20,11 +20,16 @@ void opencj_setHalfbeatCorrection(int clientNum, bool enabled);
 // Fill stats for a valid client number; returns false and leaves stats unchanged otherwise.
 bool opencj_getHalfbeatStats(int clientNum, opencj_halfbeatStats_t *stats);
 void opencj_observeMovement(playerState_t *playerState, const usercmd_t *command);
+// True from the takeoff of a jump started without W (neither on the last
+// command on the ground nor on the jump's own command) until the landing.
+bool opencj_jumpStartedWithoutForward(int clientNum);
 void opencj_airAccelerate(pmove_t *movementContext, pml_t *movementFrame,
                           const float *wishDirection, float wishSpeed);
 void Gsc_Movement_SetHalfbeatCorrection(int clientNum);
 void Gsc_Movement_Reset(int clientNum);
 void Gsc_Movement_GetHalfbeatStats(int clientNum);
+// GSC: self jumpStartedWithoutForward().
+void Gsc_Movement_JumpStartedWithoutForward(int clientNum);
 void Gsc_Movement_StrafeTransition();
 }
 #endif

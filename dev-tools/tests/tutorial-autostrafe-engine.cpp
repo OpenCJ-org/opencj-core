@@ -1058,6 +1058,59 @@ static void checkClientViewStaysOffTheEdge()
           stallShare);
 }
 
+// A jump started without W gets no autostrafe: a player who jumps and only
+// then presses movement keys keeps the engine's own air movement until the
+// landing. W held on the last command on the ground, or on the jump's own
+// command, keeps it (user request, 2026-12-11).
+static void checkJumpWithoutForwardIsNotAssisted()
+{
+    const int frameMs = 3;
+    const int worldEntity = GROUND_ENTITY_NONE - 1;
+    struct TakeoffCase
+    {
+        int groundForward;
+        int takeoffForward;
+        bool assisted;
+    };
+    const TakeoffCase cases[] = {{0, 0, false},
+                                 {FULL_KEY_INPUT, 0, true},
+                                 {0, FULL_KEY_INPUT, true},
+                                 {FULL_KEY_INPUT, FULL_KEY_INPUT, true}};
+    int wrongCases = 0;
+    for (const TakeoffCase &takeoff : cases)
+    {
+        opencj_initMovement(TEST_CLIENT_NUM);
+        opencj_autoStrafeSetEnabled(TEST_CLIENT_NUM, true);
+        playerState_t ground = makeFlyingState(320, 30, 60);
+        ground.groundEntityNum = worldEntity;
+        usercmd_t command = makeCommand(takeoff.groundForward, 0);
+        command.serverTime = ground.commandTime;
+        opencj_observeMovement(&ground, &command);
+        playerState_t air = makeFlyingState(320, 30, 60);
+        air.commandTime += frameMs;
+        command = makeCommand(takeoff.takeoffForward, 0);
+        command.serverTime = air.commandTime;
+        opencj_observeMovement(&air, &command);
+        // W+D with the wish 15 degrees off the velocity: autostrafe gains more.
+        float withAutostrafe =
+            horizontalSpeed(commandResult(air, FULL_KEY_INPUT, FULL_KEY_INPUT, frameMs, 60.0f));
+        bool withoutForward = opencj_jumpStartedWithoutForward(TEST_CLIENT_NUM);
+        opencj_autoStrafeSetEnabled(TEST_CLIENT_NUM, false);
+        float plain =
+            horizontalSpeed(commandResult(air, FULL_KEY_INPUT, FULL_KEY_INPUT, frameMs, 60.0f));
+        bool assisted = withAutostrafe > plain;
+        Plugin_Printf("TUTORIAL AUTOSTRAFE takeoff ground_w=%d jump_w=%d: speed %.2f plain %.2f "
+                      "without_forward=%d\n",
+                      takeoff.groundForward != 0, takeoff.takeoffForward != 0, withAutostrafe,
+                      plain, withoutForward);
+        wrongCases += assisted != takeoff.assisted || withoutForward == takeoff.assisted;
+    }
+    opencj_initMovement(TEST_CLIENT_NUM);
+    check(wrongCases == 0,
+          "a jump started without W gets no autostrafe; W on the ground or on the jump keeps it",
+          wrongCases);
+}
+
 static void checkStrafeTurnsPastAxis()
 {
     const int frameRates[] = {125, 250, 333};
@@ -1560,6 +1613,7 @@ static void runTests()
         checkClientTurnKeepsDeltaAngles();
         checkClientTurnTargetIsSmooth();
         checkClientViewStaysOffTheEdge();
+        checkJumpWithoutForwardIsNotAssisted();
         checkStrafeTurnsPastAxis();
         checkStrafeCrossesAxisAtSpeed();
         checkClientTurnTracking();

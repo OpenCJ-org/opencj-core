@@ -9,6 +9,12 @@ static bool correctionEnabledByClient[MAX_CLIENTS];
 static unsigned correctionCountByClient[MAX_CLIENTS];
 static float removedSpeedByClient[MAX_CLIENTS];
 static unsigned limitedJumpCountByClient[MAX_CLIENTS];
+// Whether W was held on the last command on the ground, whether the player was
+// on the ground after the last command, and whether the current jump started
+// without W (then the tutorial assists leave it alone until the landing).
+static bool groundForwardByClient[MAX_CLIENTS];
+static bool onGroundByClient[MAX_CLIENTS];
+static bool jumpWithoutForwardByClient[MAX_CLIENTS];
 // Match PM_AirMove's acceleration and reject unusually long simulation steps.
 static constexpr int NORMAL_MOVEMENT_TYPE = 0;
 static constexpr float AIR_ACCELERATION = 1.0f;
@@ -32,6 +38,9 @@ extern "C" void opencj_resetMovement(int clientNum)
         return;
     }
     CJ_ResetStrafe(strafeByClient[clientNum]);
+    groundForwardByClient[clientNum] = false;
+    onGroundByClient[clientNum] = false;
+    jumpWithoutForwardByClient[clientNum] = false;
     opencj_autoStrafeResetView(clientNum);
     opencj_bounceResetClient(clientNum);
 }
@@ -52,16 +61,43 @@ extern "C" void opencj_initMovement(int clientNum)
     limitedJumpCountByClient[clientNum] = 0;
 }
 
+// Tutorial autostrafe and AutoFPS assist only a jump that started with W held,
+// on the last command on the ground or on the jump's own command: a player who
+// jumps and only then presses movement keys keeps the engine's own movement and
+// their own frame rate until the landing (user request, 2026-12-11).
+static void updateJumpStart(int clientNum, const playerState_t *playerState,
+                            const usercmd_t *command)
+{
+    const bool onGround = playerState->groundEntityNum != ENTITYNUM_NONE;
+    const bool forward = command->forwardmove > 0;
+    if (onGround) {
+        groundForwardByClient[clientNum] = forward;
+        jumpWithoutForwardByClient[clientNum] = false;
+    } else if (onGroundByClient[clientNum]) {
+        jumpWithoutForwardByClient[clientNum] = !groundForwardByClient[clientNum] && !forward;
+    }
+    onGroundByClient[clientNum] = onGround;
+}
+
+extern "C" bool opencj_jumpStartedWithoutForward(int clientNum)
+{
+    return clientNum >= 0 && clientNum < MAX_CLIENTS && jumpWithoutForwardByClient[clientNum];
+}
+
 extern "C" void opencj_observeMovement(playerState_t *playerState, const usercmd_t *command)
 {
     if (!playerState || !command || playerState->clientNum < 0 ||
         playerState->clientNum >= MAX_CLIENTS) {
         return;
     }
+    const int clientNum = playerState->clientNum;
+    updateJumpStart(clientNum, playerState, command);
     // Runs after this command moved the player, so the state is current. The
     // autostrafe view turn applies to the commands that follow this one.
     opencj_autoStrafeTurnView(playerState, command);
-    opencj_autoFpsObserve(playerState, command);
+    if (!jumpWithoutForwardByClient[clientNum]) {
+        opencj_autoFpsObserve(playerState, command);
+    }
     CJ_UpdateStrafe(strafeByClient[playerState->clientNum], command->forwardmove,
                     command->rightmove,
                     playerState->pm_type == NORMAL_MOVEMENT_TYPE &&
@@ -111,7 +147,7 @@ opencj_airAccelerate(pmove_t *movementContext, pml_t *movementFrame, const float
         movementFrame->frametime > 0 && movementFrame->frametime <= MAX_CORRECTION_FRAME_SECONDS;
     // Tutorial autostrafe chooses the W+A and W+D wish direction in free flight.
     // The halfbeat cap below only concerns single-key phases, which it never takes.
-    if (airborne && boundedFrame &&
+    if (airborne && boundedFrame && !jumpWithoutForwardByClient[clientNum] &&
         opencj_autoStrafeAccelerate(movementContext, movementFrame, wishDirection, wishSpeed)) {
         return;
     }
@@ -213,6 +249,11 @@ extern "C" void Gsc_Movement_GetHalfbeatStats(int clientNum)
     stackPushArrayNext();
     stackPushInt(stats.limitedJumpCount);
     stackPushArrayNext();
+}
+
+extern "C" void Gsc_Movement_JumpStartedWithoutForward(int clientNum)
+{
+    stackPushBool(opencj_jumpStartedWithoutForward(clientNum) ? qtrue : qfalse);
 }
 
 extern "C" void Gsc_Movement_StrafeTransition()

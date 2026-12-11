@@ -151,6 +151,10 @@ chooses the FPS, with no setting of its own.
 
 - Only W+A and W+D in free flight. W alone, A or D alone, S, no keys, the
   ground, ladders and contacts keep the engine's own movement.
+- Only in a jump that started with W held, on the last command on the
+  ground or on the jump's own command. A player who jumps and only then
+  presses movement keys keeps the engine's own movement, their own frame
+  rate (AutoFPS sends nothing) and a free mouse until the landing.
 - Every command takes the wish direction that gives the most horizontal speed
   after the engine's per-axis velocity rounding, on the held side (W+A turns
   left, W+D right). Candidates are scored with the engine's own acceleration

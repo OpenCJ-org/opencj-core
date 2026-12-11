@@ -744,7 +744,7 @@ _syncClientTurn()
     {
         self.tutorialClientTurnThisJump = false;
     }
-    else if (self forwardButtonPressed() &&
+    else if (!self jumpStartedWithoutForward() && self forwardButtonPressed() &&
              (self moveLeftButtonPressed() || self moveRightButtonPressed()))
     {
         self.tutorialClientTurnThisJump = true;
