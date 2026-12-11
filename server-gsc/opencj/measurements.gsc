@@ -29,14 +29,87 @@ onCommandRPGAngle(val)
     }
 }
 
-RPGMeasurement(calledByRPGFired, eventTime)
+// RPG timing against a bounce less than half a second apart: "late" when the RPG
+// came after the bounce, "early" before it, "perfect" when both have the same
+// command time. Undefined without such a pair.
+getRPGTiming(calledByRPGFired, eventTime)
 {
-    if (!self openCJ\settings::getSetting("rpgtiming"))
+    thresholdMs = 500;
+    timing = undefined;
+    if (calledByRPGFired)
+    {
+        // Bounce (already) occurred in last <thresholdMs> ms
+        if (isDefined(self.bounceTime) && (self.bounceTime > (eventTime - thresholdMs)))
+        {
+            timing = spawnStruct();
+            timing.kind = "late";
+            timing.ms = eventTime - self.bounceTime;
+            if (timing.ms == 0)
+            {
+                timing.kind = "perfect";
+            }
+        }
+    }
+    else if (isDefined(self.rpgTime) && (self.rpgTime > (eventTime - thresholdMs)))
+    {
+        // RPG was (already) fired in last <thresholdMs> ms
+        timing = spawnStruct();
+        timing.ms = eventTime - self.rpgTime;
+        timing.kind = "early";
+        if (timing.ms == 0)
+        {
+            timing.kind = "perfect";
+        }
+    }
+    return timing;
+}
+
+// Colour band of a late RPG by how long after the bounce it came: 0 up to 16 ms,
+// 1 up to 32, 2 up to 64, 3 later. A late push lifts less because vertical speed
+// has dropped by then: about 0.064 units of height per ms at the stock push, the
+// same at every FPS (1 unit at 16 ms, 4 at 64). An early push is lost in the
+// bounce instead, which costs far more.
+getRPGLateBand(ms)
+{
+    if (ms <= 16)
+    {
+        return 0;
+    }
+    if (ms <= 32)
+    {
+        return 1;
+    }
+    if (ms <= 64)
+    {
+        return 2;
+    }
+    return 3;
+}
+
+// Chat colour code of a late RPG's band; colour codes have no orange, so band 2
+// prints yellow like band 1.
+_rpgLateColour(ms)
+{
+    band = getRPGLateBand(ms);
+    if (band == 0)
+    {
+        return "^2";
+    }
+    if (band == 3)
+    {
+        return "^1";
+    }
+    return "^3";
+}
+
+// Chat print of an RPG timing for players with the rpgtiming setting, with the
+// angle when rpgangle is on too.
+printRPGTiming(timing)
+{
+    if (!isDefined(timing) || !self openCJ\settings::getSetting("rpgtiming"))
     {
         return;
     }
-
-    thresholdMs = 500;
 
     // Determine RPG angle string
     angleStr = undefined;
@@ -57,32 +130,18 @@ RPGMeasurement(calledByRPGFired, eventTime)
         angleStr = "";
     }
 
-    // Determine RPG timing
-    if (calledByRPGFired) // Called due to RPG being fired
+    if (timing.kind == "late")
     {
-        // Bounce (already) occurred in last <thresholdMs> ms
-        if(isDefined(self.bounceTime) && (self.bounceTime > (eventTime - thresholdMs)))
-        {
-            // RPG after bounce (late)
-            self iprintlnSpectators("^3RPG was late by " + (eventTime - self.bounceTime) + "ms" + angleStr);
-        }
+        self iprintlnSpectators(_rpgLateColour(timing.ms) + "RPG was late by " + timing.ms + "ms" +
+                                angleStr);
     }
-    else // Called due to player bounce
+    else if (timing.kind == "perfect")
     {
-        // RPG was (already) fired in last <thresholdMs> ms
-        if(isDefined(self.rpgTime) && (self.rpgTime > (eventTime - thresholdMs)))
-        {
-            if ((eventTime - self.rpgTime) == 0)
-            {
-                // RPG exactly on bounce (perfect)
-                self iprintlnSpectators("^6RPG timing was perfect" + angleStr);
-            }
-            else
-            {
-                // RPG before bounce (early)
-                self iprintlnSpectators("^1RPG was early by " + (eventTime - self.rpgTime) + "ms" + angleStr);
-            }
-        }
+        self iprintlnSpectators("^6RPG timing was perfect" + angleStr);
+    }
+    else
+    {
+        self iprintlnSpectators("^1RPG was early by " + timing.ms + "ms" + angleStr);
     }
 }
 

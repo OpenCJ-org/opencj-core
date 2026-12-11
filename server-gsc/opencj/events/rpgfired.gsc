@@ -14,7 +14,10 @@ main(rpg, name, angle, time)
     {
         self.rpgTime = time;
         self.rpgAngle = angle;
-        self openCJ\measurements::RPGMeasurement(true, time);
+        self openCJ\jumpStats::onRPGFired(angle);
+        rpgTiming = self openCJ\measurements::getRPGTiming(true, time);
+        self openCJ\measurements::printRPGTiming(rpgTiming);
+        self openCJ\jumpStats::onRPGTiming(rpgTiming);
 
         self openCJ\AFK::onRPGFired(rpg, name);
         self openCJ\weapons::onRPGFired(rpg, name);

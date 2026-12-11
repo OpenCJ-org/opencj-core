@@ -3,7 +3,9 @@
 main(time)
 {
     self.bounceTime = time;
-    self openCJ\measurements::RPGMeasurement(false, time);
+    rpgTiming = self openCJ\measurements::getRPGTiming(false, time);
+    self openCJ\measurements::printRPGTiming(rpgTiming);
+    self openCJ\jumpStats::onRPGTiming(rpgTiming);
 
     self openCJ\huds\hudFpsHistory::onBounced();
     self openCJ\events\eventHandler::onBounced();

@@ -202,7 +202,7 @@
         }
         , scriptMenuRespondOnDvarIntValue "opencj_hud_edit_jumpstats" 0 "jumpstats:0";
         scriptMenuRespondOnDvarIntValue "opencj_hud_edit_jumpstats" 1 "jumpstats:1";
-        , HUD_TAB_ON_SCREEN, 60, 254, "After each landing or load: strafe efficiency and bounce. Explained in !help jumpstats.")
+        , HUD_TAB_ON_SCREEN, 60, 254, "After each jump with a bounce: strafes, bounce and RPG. Explained in !help jumpstats.")
         HUD_ROW(notify_checkpoint, "Checkpoint",
         {
             "Off" 0 "Text" 1 "Flash" 2 "Both" 3

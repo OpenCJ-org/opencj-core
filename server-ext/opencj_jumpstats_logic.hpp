@@ -30,6 +30,9 @@ static constexpr int JUMPSTATS_FULL_PERCENT = 100;
 // A jump's final strafe below this share is left out: it is usually cut short by
 // a load right after it, and players do not want it counted.
 static constexpr int JUMPSTATS_MIN_FINAL_STRAFE_PERCENT = 10;
+// Jumping again at most this long after landing (command time) is a bunny hop: the
+// chain is one jump, with its strafes across every hop and its newest bounce.
+static constexpr int JUMPSTATS_BUNNY_HOP_MS = 100;
 // A frame with less possible gain than this adds nothing worth comparing, for
 // example at 500 or 1000 FPS, where no air acceleration survives the rounding.
 static constexpr float JUMPSTATS_MIN_POSSIBLE_GAIN = 0.001f;
@@ -81,6 +84,8 @@ struct JumpStatsJump
     float lastStrafePossibleGain;
     // Set once JumpStats_DropWeakFinalStrafe has looked at the newest strafe.
     bool finalStrafeChecked;
+    // A bounce was recorded in the current hop of a bunny hop chain.
+    bool hopBounced;
     JumpStatsStrafe strafes[JUMPSTATS_MAX_STRAFES];
     JumpStatsBounce bounce;
 };
@@ -100,6 +105,26 @@ inline int JumpStats_SideFromRightMove(int rightMove)
 inline void JumpStats_Begin(JumpStatsJump &jump)
 {
     memset(&jump, 0, sizeof(jump));
+}
+
+// A takeoff this soon after the landing continues the jump as a bunny hop.
+inline bool JumpStats_IsBunnyHop(int landingTime, int takeoffTime)
+{
+    const int groundMs = takeoffTime - landingTime;
+    return groundMs >= 0 && groundMs <= JUMPSTATS_BUNNY_HOP_MS;
+}
+
+// After a landing the jump has ended once a bunny hop can no longer follow.
+inline bool JumpStats_HasLandingEnded(int landingTime, int now)
+{
+    return now < landingTime || now - landingTime > JUMPSTATS_BUNNY_HOP_MS;
+}
+
+// The next hop of a bunny hop chain: it may record its own bounce, which then
+// replaces the earlier hop's.
+inline void JumpStats_ContinueChain(JumpStatsJump &jump)
+{
+    jump.hopBounced = false;
 }
 
 // Count one free-flight air frame: the horizontal speed before it, the best the
@@ -214,10 +239,13 @@ inline void JumpStats_SetBounce(JumpStatsJump &jump, const float *approachVeloci
                                 const float *faceNormal, float upSpeed, bool capKnown,
                                 float capUpSpeed, float uncappedUpSpeed)
 {
-    if (jump.bounce.happened) {
+    // The engine bounces a jump once; a later hop of a chain may bounce again.
+    if (jump.hopBounced) {
         return;
     }
+    jump.hopBounced = true;
     JumpStatsBounce &bounce = jump.bounce;
+    memset(&bounce, 0, sizeof(bounce));
     bounce.happened = true;
     bounce.approachSpeed = hypotf(approachVelocity[0], approachVelocity[1]);
     const float normalLength = hypotf(faceNormal[0], faceNormal[1]);
