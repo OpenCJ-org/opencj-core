@@ -343,7 +343,7 @@ checkCommandBoundaries(editor)
     editor rejectWithoutEdit("!cp detect|corner", "Unknown !cp action");
     editor rejectWithoutEdit("!cpc open|list", "Unknown !cpc action");
     editor rejectWithoutEdit("!cp open hard", "!cpc open");
-    editor rejectWithoutEdit("!cp stop", "!cpc stop");
+    editor rejectWithoutEdit("!cp close", "!cpc close");
     editor rejectWithoutEdit("!cp finalize", "!cpc finalize");
     editor rejectWithoutEdit("!cpc select next", "!cp select");
     editor rejectWithoutEdit("!cpc confirm", "!cp confirm");

@@ -32,7 +32,7 @@ commandHelp(commandName)
     if (commandName == "cpc")
     {
         return "Manage checkpoint drafts. Usage: !cpc open <route> [#RRGGBB] | list | " +
-               "save | stop | test | finalize | reset <route> | discard <route> | " +
+               "save | close | test | finalize | reset <route> | discard <route> | " +
                "rename <old> <new> | split <routes> | merge <routes>. " +
                "Checkpoint actions use !cp.";
     }
@@ -46,7 +46,7 @@ commandHelp(commandName)
 // Command names are explicit: an unknown action can never become a route name.
 commandNamespace(action)
 {
-    creationActions = strTok("open list reset rename split merge save stop test finalize publish", " ");
+    creationActions = strTok("open list reset rename split merge save close test finalize publish", " ");
     checkpointActions = strTok(
         "detect corner confirm alternative area undo finish double ele os oldschool ground " +
         "allowsave height select edit new discard postsert presert insert replace delete " +
@@ -1368,7 +1368,7 @@ handleEditorAction(action)
         self beginInsertion(action == "presert");
         return true;
     }
-    if (action == "stop")
+    if (action == "close")
     {
         self stop();
         return true;

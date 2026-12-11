@@ -277,7 +277,7 @@ _restoreLastRun(excludedRunID)
     self endon("disconnect");
     if (isDefined(self.cpc))
     {
-        self sendLocalChatMessage("Exit checkpoint editing with !cpc stop before restoring a run.", true);
+        self sendLocalChatMessage("Exit checkpoint editing with !cpc close before restoring a run.", true);
         return;
     }
     self endon("cpc_started");
