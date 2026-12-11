@@ -324,25 +324,37 @@ userSettingsPreventFPSMode(currentFPSMode, newFPSMode)
 
     if(!allowThisFPSMode)
     {
-        // Load back upon hax/mix detection when the user doesn't allow it
-        if(self openCJ\savePosition::canLoadError(0) == 0)
-        {
-            self iprintln("^5Prevented " + fpsTypeLabel + " fps based on your settings");
-            self setSafeFPS();
-
-            // Force the player back to their load
-            self openCJ\events\eventHandler::onLoadPositionRequest(0);
-
-            return true; // Prevented!
-        }
-        else
-        {
-            // Allow because we have no other option
-            self iprintlnbold("^1Detected " + fpsTypeLabel + " fps, but failed to load back. Reset your run to clear!");
-        }
+        return self _preventFPSModeBySettings(fpsTypeLabel);
     }
 
     return false; // No prevention
+}
+
+// Keep the run out of an FPS mode the player's settings forbid: load back to the
+// latest save, or restart the run when there is no save yet. Returns false when
+// the saves cannot be read, so the mode must apply to the run.
+_preventFPSModeBySettings(fpsTypeLabel)
+{
+    loadError = self openCJ\savePosition::canLoadError(0);
+    if((loadError != level.loadError_none) && (loadError != level.loadError_empty))
+    {
+        // While the saves are still being read we cannot tell whether there are any,
+        // and restarting here could throw away a run that has them.
+        self iprintlnbold("^1Detected " + fpsTypeLabel + " fps while your saves were unavailable. "
+                          + "This run now counts as " + fpsTypeLabel
+                          + "; load an earlier save to undo it");
+        return false;
+    }
+
+    self iprintln("^5Prevented " + fpsTypeLabel + " fps based on your settings");
+    self setSafeFPS();
+
+    // Queue the load instead of acting here: FPS reports arrive between server
+    // frames, where respawning the player for a restart crashes the server (R15).
+    // A queued load without saves restarts the run (eventHandler::whileAlive), and
+    // keeps the same run ID when nothing of the run has been stored yet.
+    self openCJ\events\eventHandler::onLoadPositionRequest(0);
+    return true;
 }
 
 setSafeFPS()

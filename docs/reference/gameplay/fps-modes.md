@@ -12,7 +12,10 @@ category as *standard*; the database, scripts and the rest of this page call it 
 
 A run starts as 125 and can only move up (125 → mix → hax). A load restores the
 mode stored with the save. When a player has `!standard` (also `!mix`) or `!hax` off, detecting that
-mode loads them back to their last save instead of changing the run.
+mode loads them back to their last save instead of changing the run. Without a
+save yet, the run restarts instead (the same run ID when nothing of it has been
+stored). Only while the saves are still being read does the mode apply, and loading
+an earlier save undoes it.
 
 ## Three ways the server notices FPS
 
@@ -57,7 +60,7 @@ Nudges never come in consecutive commands, so every rule needs fast frames in a 
   its runs never rank. The other two ways still apply there.
 
 Changes go through the same path as the other two ways, so the `!standard`/`!hax`
-settings, load-back and the no-downgrade rule apply unchanged. The engine reports
+settings, load-back or restart and the no-downgrade rule apply unchanged. The engine reports
 each finding once; a load, a run start, a spawn or a resumed run re-arms it.
 
 ### What is not caught
