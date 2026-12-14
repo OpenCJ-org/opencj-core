@@ -24,11 +24,13 @@ definitions()
     add("mystic_v3.inter", 2, "mp_mystic_v3", "Intermediate");
     add("galaxy.inter", 2, "mp_galaxy", "Intermediate");
     add("qube_v3.easy", 2, "mp_qube_v3", "Easy");
+    add("christmas.easy", 2, "mp_christmas", "Easy");
     add("to_the_moon.advanced", 3, "mp_to_the_moon", "Advanced");
     add("blue2.hard", 3, "mp_blue2", "Hard");
     add("palm.hard", 3, "mp_palm", "Hard");
     add("bone.hard", 3, "mp_bone", "Hard");
     add("insane.hard", 3, "mp_insane", "Hard");
+    add("christmas.hard", 3, "mp_christmas", "Hard");
     add("descent_v2.hard", 4, "mp_descent_v2", "Hard");
     add("descent.hard", 4, "mp_descent", "Hard");
     add("shade.advanced", 4, "mp_shade", "Advanced");
