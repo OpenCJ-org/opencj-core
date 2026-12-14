@@ -160,7 +160,7 @@ record()
     {
         return;
     }
-    if(self openCJ\tutorial::isTutorialRun())
+    if(self openCJ\tutorial::usesTutorialAssists())
     {
         self sendLocalChatMessage("Clips are not available in tutorial mode.", true);
         return;
@@ -203,7 +203,7 @@ capture()
     }
     recording = self.clipRecording;
     // Tutorial play must not end up in a clip, e.g. after loading a tutorial run
-    if(self openCJ\tutorial::isTutorialRun())
+    if(self openCJ\tutorial::usesTutorialAssists())
     {
         destroyDemo(recording.id);
         self.clipRecording = undefined;

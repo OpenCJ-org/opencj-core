@@ -16,10 +16,15 @@
 //
 // The assist settings are the player's choice. A run is a tutorial run when any
 // assist was on when it was created. A run's mode is fixed when the run is
-// created: turning an assist on during a normal run saves the current run (if it
-// has started) and starts a new tutorial run; turning every assist off during a
-// tutorial run makes the next run a normal one. In a tutorial run each assist
-// works while its setting is on.
+// created: turning an assist on during a started normal run saves that run and
+// leaves the player without a run, where they are; turning every assist off
+// during a tutorial run makes the next run a normal one. In a tutorial run each
+// assist works while its setting is on.
+// Without a run (after !saverun, or in the jump workshop) the assists that are on
+// work where the player is: tutorial practice. Nothing can be recorded without a
+// run; !reset starts a run, a tutorial run while any assist is on.
+// A normal run never keeps assists switched on: loading or restoring one, or a
+// failed switch, turns them off so the menu shows what the run uses.
 
 onInit()
 {
@@ -98,6 +103,28 @@ isTutorialRun()
     return isDefined(self.tutorialRun) && self.tutorialRun;
 }
 
+// Practice without a run: any assist on while the player has no run. At login
+// the settings load before the run exists; that is not practice.
+isTutorialPractice()
+{
+    if (self openCJ\playerRuns::hasRunID())
+    {
+        return false;
+    }
+    if (!self openCJ\settings::areSettingsLoaded())
+    {
+        return false;
+    }
+    return self _wantsTutorialRuns();
+}
+
+// Whether the player's play is assisted: a tutorial run or practice without a run.
+// Saves, clips and the scoreboard badge treat both alike.
+usesTutorialAssists()
+{
+    return self isTutorialRun() || self isTutorialPractice();
+}
+
 // Whether the player's setting for this assist is on. While a setting changes,
 // its update function runs before the settings store the new value, so the
 // value being set is used for that setting.
@@ -151,6 +178,64 @@ setTutorialRun(isTutorial)
     self _setRunMode(isTutorial);
 }
 
+// A load in a run takes the save's mode, and a normal one turns the assists off.
+// Practice without a run loads any position and stays practice.
+onSaveLoaded(isTutorialSave)
+{
+    if (!self openCJ\playerRuns::hasRunID())
+    {
+        return;
+    }
+    self setTutorialRun(isTutorialSave);
+    self _turnOffAssistsForNormalRun();
+}
+
+// A restored run without saves loads nothing; its mode is the one it has.
+onRunRestored()
+{
+    self _turnOffAssistsForNormalRun();
+}
+
+// !saverun or the checkpoint editor leaves the player without a run, where the
+// assists that are on keep working as practice.
+onRunStopped()
+{
+    self.tutorialRun = false;
+    self _applyAssists();
+    if (isDefined(self.cpc))
+    {
+        return;
+    }
+    if (self isTutorialPractice())
+    {
+        self _announcePractice();
+    }
+    self _publishAssists();
+}
+
+// The assists do nothing in a normal run, so settings left on would only show as
+// on in the menu (user request, 2026-12-14). Turning them off here must not
+// switch the run, hence tutorialSwitching.
+_turnOffAssistsForNormalRun()
+{
+    if (!self openCJ\settings::areSettingsLoaded() || !self openCJ\playerRuns::hasRunID())
+    {
+        return;
+    }
+    if (self isTutorialRun() || !self _wantsTutorialRuns())
+    {
+        return;
+    }
+    wasSwitching = self.tutorialSwitching;
+    self.tutorialSwitching = true;
+    self _setAllAssists(false);
+    self.tutorialSwitching = wasSwitching;
+    self.tutorialAllOffNoticePending = false;
+    self sendLocalChatMessage("This is a normal run, so your tutorial assists were turned off. " +
+                              "Use !tutorial to practise with them again.");
+    self _publishAssists();
+}
+
 // Every change of the run mode goes through here and applies the assists at
 // once, so a normal run never fires with the tutorial push or bounces with an
 // assist, not even in the frame after a switch.
@@ -160,7 +245,7 @@ _setRunMode(isTutorial)
     self _applyAssists();
 }
 
-// Sets the native assists from the run mode and the player's settings. Autostrafe
+// Sets the native assists from the run mode (or practice) and the player's settings. Autostrafe
 // also needs _syncAssistsLoop's check that the run is being played; auto-FPS is
 // started and stopped by that loop.
 _applyAssists()
@@ -173,7 +258,9 @@ _applyAssists()
     stockBounceBoost = 1;
     tutorialBounceBoost = 1.15;
 
-    isTutorial = self isTutorialRun();
+    isTutorial = self usesTutorialAssists();
+    // _syncAssistsLoop applies again when this changes without a run mode change.
+    self.tutorialAssistsApplied = isTutorial;
     rpgPushSpeed = stockRPGPushSpeed;
     if (isTutorial && self _isAssistOn("rpgboost"))
     {
@@ -232,19 +319,26 @@ _onSettingEasierBounce(enabled)
 
 _onAssistSetting(name, enabled)
 {
+    wasPractising = self isTutorialPractice();
     self.tutorialChangingAssist = name;
     self.tutorialChangingAssistValue = enabled;
-    self _onAssistsChanged();
+    self _onAssistsChanged(wasPractising);
     self.tutorialChangingAssist = undefined;
     self.tutorialChangingAssistValue = undefined;
 }
 
-// Applies a changed assist to the current run. While settings load at login
-// there is no run yet; the assists only apply to runs created later.
-_onAssistsChanged()
+// Applies a changed assist to the current run, or to practice without a run.
+// While settings load at login there is no run yet; the assists only apply to
+// runs created later. wasPractising: practice before this change.
+_onAssistsChanged(wasPractising)
 {
-    if (!self openCJ\playerRuns::hasRunID() || self.tutorialSwitching)
+    if (self.tutorialSwitching)
     {
+        return;
+    }
+    if (!self openCJ\playerRuns::hasRunID())
+    {
+        self _onPracticeAssistsChanged(wasPractising);
         return;
     }
     wantsTutorial = self _wantsTutorialRuns();
@@ -279,28 +373,54 @@ _onAssistsChanged()
         return;
     }
 
-    self thread _switchRunMode(true);
+    self thread _leaveRunForPractice();
 }
 
-// Saves the current run and starts a new run in the requested mode.
-_switchRunMode(useTutorial)
+// Without a run the assists work at once where the player is. Practice starts or
+// ends with this change; the menu and !tutorial tell once when they are done.
+_onPracticeAssistsChanged(wasPractising)
+{
+    if (!self openCJ\settings::areSettingsLoaded())
+    {
+        return;
+    }
+    self _applyAssists();
+    isPractising = self isTutorialPractice();
+    if (isPractising == wasPractising)
+    {
+        return;
+    }
+    if (isPractising)
+    {
+        self _announcePractice();
+        return;
+    }
+    if (self.tutorialQuietAssistChange)
+    {
+        self.tutorialAllOffNoticePending = true;
+    }
+    else
+    {
+        self _sendAllOffNotice();
+    }
+}
+
+// Saves the started normal run and stops it without moving the player, who then
+// practises where they are (onRunStopped announces it). The player asked for
+// practice in position rather than a new tutorial run at the start (2026-12-14).
+_leaveRunForPractice()
 {
     self endon("disconnect");
     self.tutorialSwitching = true;
-    // The setting changes inside the client-command callback (chat or menu), between server
-    // frames. A run without saves respawns the player at once, and spawning outside a frame
-    // crashes the engine (ClientSpawn -> BG_UpdatePlayerDObj), as !reset did. Wait a frame.
-    wait 0.05;
 
     // A run without saves can neither be restored nor listed in the runs menu,
     // so it is archived like !reset instead of saved.
     noSavesError = 1;
     if (self openCJ\savePosition::canLoadError(0) == noSavesError)
     {
-        self.tutorialNextRunMode = useTutorial;
-        self openCJ\playerRuns::stopRun(true);
+        self thread openCJ\playerRuns::archiveRun(self openCJ\playerRuns::getRunID());
+        self openCJ\playerRuns::stopRun(false);
         self.tutorialSwitching = false;
-        self _announceMode();
         return;
     }
 
@@ -309,18 +429,29 @@ _switchRunMode(useTutorial)
     self openCJ\playerRuns::saveRun("");
     if (self openCJ\playerRuns::hasRunID())
     {
-        self sendLocalChatMessage("Your run could not be saved, so it stays as it is. " +
-                                  "Your tutorial assists apply to your next run.", true);
+        // The run stays normal, and a normal run keeps no assists on.
+        self _setAllAssists(false);
+        self.tutorialAllOffNoticePending = false;
+        self sendLocalChatMessage("Your run could not be saved, so it stays a normal run and " +
+                                  "your tutorial assists were turned off.", true);
         self.tutorialSwitching = false;
         self _publishAssists();
         return;
     }
-
-    self.tutorialNextRunMode = useTutorial;
-    // With no current run this only creates a new run and respawns the player.
-    self openCJ\playerRuns::stopRun(true);
     self.tutorialSwitching = false;
-    self _announceMode();
+}
+
+_announcePractice()
+{
+    self iprintlnbold("Tutorial practice");
+    if (isDefined(level.openCJBuilderCanEdit))
+    {
+        self sendLocalChatMessage("Your tutorial assists work where you are.");
+        return;
+    }
+    self sendLocalChatMessage("Your tutorial assists work where you are, without a run: " +
+                              "nothing is recorded. !reset starts a fresh tutorial run, " +
+                              "!rp continues a saved run.");
 }
 
 _announceMode()
@@ -340,6 +471,11 @@ _announceMode()
 
 _sendAllOffNotice()
 {
+    if (!self openCJ\playerRuns::hasRunID())
+    {
+        self sendLocalChatMessage("All tutorial assists are off. Use !reset to start a normal run.");
+        return;
+    }
     self sendLocalChatMessage("All tutorial assists are off: your next run is a normal run. " +
                               "Use !reset to start it.");
 }
@@ -354,7 +490,11 @@ _sendPendingAllOffNotice()
         return;
     }
     self.tutorialAllOffNoticePending = false;
-    if (self isTutorialRun() && !self _wantsTutorialRuns())
+    if (self _wantsTutorialRuns())
+    {
+        return;
+    }
+    if (self isTutorialRun() || !self openCJ\playerRuns::hasRunID())
     {
         self _sendAllOffNotice();
     }
@@ -480,6 +620,14 @@ _publishAssists()
 _assistsStatusText()
 {
     wantsTutorial = self _wantsTutorialRuns();
+    if (!self openCJ\playerRuns::hasRunID())
+    {
+        if (wantsTutorial)
+        {
+            return "Practice without a run: assists work where you are. !reset starts a tutorial run.";
+        }
+        return "You are not in a run. Turning an assist on lets you practise where you are.";
+    }
     if (self isTutorialRun())
     {
         if (wantsTutorial)
@@ -492,7 +640,7 @@ _assistsStatusText()
     {
         return "Your next run is a tutorial run.";
     }
-    return "You are in a normal run. Turning an assist on saves it and starts a tutorial run.";
+    return "You are in a normal run. Turning an assist on saves it; you then practise where you are.";
 }
 
 // A brand-new account is asked whether it knows CodJumper on its first spawn.
@@ -604,14 +752,14 @@ onRPGFired()
 }
 
 // The assists that steer movement (auto-FPS and autostrafe) work only while a
-// tutorial run is actually being played.
+// tutorial run is actually being played, or during practice without a run.
 _canAssist()
 {
-    if (!self isTutorialRun() || self.sessionState != "playing")
+    if (!self usesTutorialAssists() || self.sessionState != "playing")
     {
         return false;
     }
-    if (!self openCJ\playerRuns::hasRunStarted())
+    if (self openCJ\playerRuns::hasRunID() && !self openCJ\playerRuns::hasRunStarted())
     {
         return false;
     }
@@ -638,7 +786,10 @@ _syncAssistsLoop()
     while (true)
     {
         assisting = self _canAssist();
-        if (assisting != self.tutorialAssisting)
+        // Practice starts and ends without a run mode change (a run created or
+        // stopped elsewhere), so the mode applied last is checked too.
+        if (assisting != self.tutorialAssisting ||
+            self usesTutorialAssists() != self.tutorialAssistsApplied)
         {
             self.tutorialAssisting = assisting;
             self _applyAssists();

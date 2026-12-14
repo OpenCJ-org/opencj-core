@@ -14,4 +14,6 @@ main()
     self openCJ\halfBeat::onRunRestored();
     self openCJ\huds\hudRunInfo::onRunRestored();
     self openCJ\huds\hudProgressBar::onRunRestored();
+    self openCJ\jumpStats::onRunRestored();
+    self openCJ\tutorial::onRunRestored();
 }

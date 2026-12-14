@@ -8,6 +8,12 @@ stored with the account's other settings (default off). `!help jumpstats`
 explains every number. Spectators do not see the player's panel. Display only:
 it never changes movement, runs or categories.
 
+The panel hides itself when no bounce jump was shown for five minutes, and when
+play moves on: a new run (also `!reset`), restoring a run (`!rp`), stopping one
+(`!saverun`) or opening the checkpoint editor. A jump that ended before then is
+dropped, not shown afterwards. Noclip, UFO and the other states that pause a run
+keep the panel, since players practise jumps there.
+
 ## What it shows
 
 | Row | Meaning |

@@ -48,10 +48,22 @@ the run is created:
 
 - Turning an assist on during a normal run that has not started changes the
   run to a tutorial run in place.
-- Otherwise it saves the current run (without a label), then starts a new
-  tutorial run. If the save fails, the run stays as it is and the assists apply
-  to the next run. A run without any saves cannot be restored or listed, so it
-  is archived like `!reset` instead.
+- Otherwise it saves the current run (without a label) and stops it without
+  moving the player, who then practises where they are (below). `!reset` starts
+  a fresh tutorial run, `!rp` continues the saved run. If the save fails, the
+  run stays a normal run and the assists are switched off again. A run without
+  any saves cannot be restored or listed, so it is archived like `!reset`
+  instead.
+- **Practice without a run.** Without a run (after `!saverun`, after the switch
+  above, or in the jump workshop) every assist that is on works at once where the
+  player is, and the tutorial badge shows. Nothing is recorded without a run:
+  no checkpoints, finishes, demos or clips. Saves made there carry the tutorial
+  save flag; loading any save keeps practising. Turning every assist off ends
+  practice; `!reset` then starts a normal run.
+- A normal run never keeps assists on: loading a normal save into a run or
+  restoring a normal run (`!rp`) switches every assist setting off, says so in
+  chat, and the menu shows them off. Before 2026-12-14 the settings stayed on
+  in the menu while doing nothing in the restored run.
 - During a tutorial run each assist works while its setting is on; a change
   applies at once. Turning every assist off keeps the current tutorial run and
   makes the next run (`!reset`) a normal one. A chat line says so once: when the
@@ -61,11 +73,11 @@ the run is created:
 - The runs menu shows the tutorial badge in the FPS column of tutorial runs and
   a cyan `[Tutorial]` prefix on their names. Only the Any FPS filter lists them;
   their FPS is chosen by the server, so Classic and Standard exclude them.
-- Loading a save, including restoring a saved run, takes that run's mode from
-  the save (save flag 512).
+- Loading a save into a run, including restoring a saved run, takes that run's
+  mode from the save (save flag 512).
 
 While a tutorial run is being played (started, playing, not in a demo or the
-checkpoint editor), the server chooses the FPS (with Auto FPS on) and strafes
+checkpoint editor), or during practice without a run, the server chooses the FPS (with Auto FPS on) and strafes
 for the player (with Auto strafe on, see [Autostrafe](#autostrafe)). When auto
 FPS stops, the player's own `com_maxfps` from before is given back. The standard/hax FPS settings never
 load a tutorial run back, because the server changes the FPS on purpose.
