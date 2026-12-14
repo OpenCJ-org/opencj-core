@@ -2,8 +2,8 @@
 
 // Tutorial-mode fixture: the tutorial save flag, the native auto-FPS,
 // autostrafe and bounce assist script API, each assist following its own
-// setting and the run mode, the assists menu's response checks and the RPG push
-// on test clients. Needs an engine built with server-ext/opencj_autofps.cpp,
+// setting and the run mode, practice without a run, the assists menu's response
+// checks and the RPG push on test clients. Needs an engine built with server-ext/opencj_autofps.cpp,
 // server-ext/opencj_autostrafe.cpp, server-ext/opencj_bounce.cpp and the
 // per-player RPG push. Test clients have no account, so settings are set in
 // memory here and nothing that stores a setting is called.
@@ -69,6 +69,9 @@ checkAutoFPSOnTestClient()
     player.sessionTeam = "allies";
     player.sessionState = "playing";
     player.pers["team"] = "allies";
+    // Test clients skip the connect callbacks; settings count as not loaded,
+    // so a test client without a run is not practising unless a check says so.
+    player.settingsLoaded = false;
     player spawn((0, 0, 700), (0, 0, 0));
     wait 0.05;
 
@@ -220,7 +223,7 @@ checkAssistsMenuResponses(player)
     check(player openCJ\tutorial::_wantsTutorialRuns(), "one assist on makes new runs tutorial runs");
     player.settingValues["rpgboost"] = false;
     check(!player openCJ\tutorial::_wantsTutorialRuns(), "with every assist off new runs are normal");
-    player.settingsLoaded = undefined;
+    player.settingsLoaded = false;
     setAllAssists(player, true);
 }
 
@@ -388,6 +391,7 @@ checkRPGPush()
     player.sessionTeam = "allies";
     player.sessionState = "playing";
     player.pers["team"] = "allies";
+    player.settingsLoaded = false;
     player spawn(groundOrigin, (0, 0, 0));
     player botStop();
     player takeAllWeapons();
@@ -403,6 +407,73 @@ checkRPGPush()
     checkPushMeasurement(player, groundOrigin);
     checkPushLimits(player);
     checkPushFollowsRunMode(player);
+    checkPracticeWithoutRun(player);
+}
+
+// Without a run the assists that are on work where the player is (practice),
+// and nothing a practice does can carry into a run (R14): a run, a normal or
+// tutorial save loaded into a run, and connecting to the slot all decide the
+// assists again. Settings are never stored here: assists stay as set.
+checkPracticeWithoutRun(player)
+{
+    // Test clients skip the connect callbacks.
+    player openCJ\tutorial::onPlayerConnect();
+    setAllAssists(player, true);
+    player.settingsLoaded = true;
+    player.playerRuns_runID = undefined;
+    player.runInstanceNumber = undefined;
+    player openCJ\tutorial::onRunStopped();
+    check(player openCJ\tutorial::isTutorialPractice(), "assists on without a run is practice");
+    check(!player openCJ\tutorial::isTutorialRun(), "practice is not a tutorial run");
+    check(player getRPGPushSpeed() == 85, "practice uses the stronger push");
+    check(player isEasierBounce(), "practice has easier bounces");
+    check(player openCJ\tutorial::_canAssist(), "practice steers without a started run");
+
+    // Practice loads any position, normal saves included, and stays practice.
+    player openCJ\tutorial::onSaveLoaded(false);
+    check(player getRPGPushSpeed() == 85, "loading a normal save while practising keeps practice");
+
+    player.settingValues["rpgboost"] = false;
+    player openCJ\tutorial::_onAssistSetting("rpgboost", false);
+    check(player getRPGPushSpeed() == 64, "practice applies a switched-off assist at once");
+    player.settingValues["rpgboost"] = true;
+
+    // A run ends practice at once: its mode decides, here a normal one.
+    player.playerRuns_runID = 1;
+    player.runInstanceNumber = 1;
+    check(!player openCJ\tutorial::isTutorialPractice(), "a run ends practice");
+    player.tutorialNextRunMode = false;
+    player openCJ\tutorial::onRunCreated();
+    check(player getRPGPushSpeed() == 64, "a normal run after practice uses the stock push");
+    check(!player isEasierBounce(), "a normal run after practice has no easier bounces");
+    check(!player openCJ\tutorial::usesTutorialAssists(), "a normal run after practice is not assisted");
+    check(!player openCJ\tutorial::_canAssist(), "a normal run after practice does not steer");
+
+    // With every assist off a load into a run only takes the save's mode
+    // (with assists on it would turn them off, which stores settings).
+    setAllAssists(player, false);
+    player openCJ\tutorial::onSaveLoaded(true);
+    check(player openCJ\tutorial::isTutorialRun(), "a tutorial save loaded into a run marks it");
+    player openCJ\tutorial::onSaveLoaded(false);
+    check(!player openCJ\tutorial::isTutorialRun(), "a normal save loaded into a run unmarks it");
+
+    // Practice with every assist off is nothing at all.
+    player.playerRuns_runID = undefined;
+    player.runInstanceNumber = undefined;
+    player openCJ\tutorial::onRunStopped();
+    check(!player openCJ\tutorial::usesTutorialAssists(), "no run and every assist off is not practice");
+    check(player getRPGPushSpeed() == 64, "no run and every assist off uses the stock push");
+
+    // Settings that are still loading at login never start practice.
+    setAllAssists(player, true);
+    player.settingsLoaded = false;
+    check(!player openCJ\tutorial::isTutorialPractice(), "settings still loading are not practice");
+    player.settingsLoaded = true;
+    player openCJ\tutorial::onRunStopped();
+    player player_onconnect();
+    check(player getRPGPushSpeed() == 64, "a player connecting to a practising slot gets the stock push");
+    player.settingsLoaded = false;
+    player openCJ\tutorial::onRunStopped();
 }
 
 checkPushMeasurement(player, groundOrigin)

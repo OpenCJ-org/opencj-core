@@ -6,7 +6,10 @@
 // clients' packets pass, so their air frames and landings are never measured;
 // strafe efficiency and landing reports need a real game client. The RPG row is
 // script-side: its colour bands, the shared RPG timing, and which jump an RPG
-// belongs to when the engine ended a jump the script has not taken yet.
+// belongs to when the engine ended a jump the script has not taken yet. The
+// panel hides after five minutes without a shown jump and when a run is created,
+// restored or stopped or the checkpoint editor opens (state only: a test client
+// has no client game to show the panel).
 main()
 {
     wait 2;
@@ -18,6 +21,7 @@ main()
     if(isDefined(player))
     {
         jumpEndChecks(player);
+        panelHidingChecks(player);
     }
     printf("JUMP STATS FIXTURE COMPLETE failures=" + level.jumpStatsFailures +
            " checks=" + level.jumpStatsChecks + "\n");
@@ -206,6 +210,56 @@ jumpEndChecks(player)
     player openCJ\jumpStats::onSpawnPlayer();
     waitForLanding(player);
     check(!isDefined(player takeJumpStatsReport()), "a spawn in the air discards the jump");
+}
+
+panelHidingChecks(player)
+{
+    player openCJ\jumpStats::_onSetting(true);
+    bouncedReport = [];
+    for(i = 0; i < openCJ\jumpStats::reportFieldCount(); i++)
+    {
+        bouncedReport[i] = 0;
+    }
+    bouncedReport[9] = 1;
+
+    // A shown jump stays for less than five minutes and hides after them.
+    fiveMinutesMs = 5 * 60 * 1000;
+    player.jumpStatsShownMs = getTime() - fiveMinutesMs + 2000;
+    wait 0.1;
+    check(isDefined(player.jumpStatsShownMs), "a jump shown under five minutes ago stays");
+    player.jumpStatsShownMs = getTime() - fiveMinutesMs;
+    wait 0.1;
+    check(!isDefined(player.jumpStatsShownMs), "the panel hides five minutes after the last shown jump");
+
+    // A new, restored or stopped run drops a jump waiting to be shown.
+    hooks = strTok("created restored stopped", " ");
+    for(i = 0; i < hooks.size; i++)
+    {
+        player.jumpStatsPendingReport = bouncedReport;
+        player.jumpStatsShownMs = getTime();
+        if(hooks[i] == "created")
+        {
+            player openCJ\jumpStats::onRunCreated();
+        }
+        else if(hooks[i] == "restored")
+        {
+            player openCJ\jumpStats::onRunRestored();
+        }
+        else
+        {
+            player openCJ\jumpStats::onRunStopped();
+        }
+        check(!isDefined(player.jumpStatsPendingReport) && !isDefined(player.jumpStatsShownMs),
+              "a " + hooks[i] + " run hides the panel and drops the waiting jump");
+    }
+
+    // A jump in progress when the panel clears is not shown afterwards.
+    check(jumpFromGround(player), "test client jumps before the panel clears");
+    wait 0.1;
+    player openCJ\jumpStats::clearPanel();
+    waitForLanding(player);
+    check(!isDefined(player takeJumpStatsReport()), "clearing the panel discards the jump in progress");
+    player openCJ\jumpStats::_onSetting(false);
 }
 
 rpgRuleChecks()

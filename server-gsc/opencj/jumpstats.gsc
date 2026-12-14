@@ -71,6 +71,45 @@ onLoadPosition()
     self.jumpStatsRPG = undefined;
 }
 
+// A new run (also !reset), a restored run, a stopped run (!saverun) and the
+// checkpoint editor start somewhere else, so the panel of the play before goes
+// away. Noclip and the other cheating states keep it: players practise jumps there.
+onRunCreated()
+{
+    self clearPanel();
+}
+
+onRunRestored()
+{
+    self clearPanel();
+}
+
+onRunStopped()
+{
+    self clearPanel();
+}
+
+// Hides the panel and drops every jump that has not been shown yet, so a report of
+// the play before cannot appear afterwards. A restore's load has already taken its
+// jump when this runs (restoreRun loads before it reports the restore).
+clearPanel()
+{
+    if (getCodVersion() != 4)
+    {
+        return;
+    }
+    if (self _isOn())
+    {
+        self endJumpStats(false);
+        self takeJumpStatsReport();
+    }
+    self.jumpStatsRPG = undefined;
+    self.jumpStatsPendingReport = undefined;
+    self.jumpStatsPendingRPG = undefined;
+    self.jumpStatsShownMs = undefined;
+    self _hidePanel();
+}
+
 // A spawn ends the jump in progress without showing it.
 onSpawnPlayer()
 {
@@ -118,6 +157,7 @@ _turnOff()
     self.jumpStatsRPG = undefined;
     self.jumpStatsPendingReport = undefined;
     self.jumpStatsPendingRPG = undefined;
+    self.jumpStatsShownMs = undefined;
     self setJumpStatsEnabled(false);
     self notify("jumpstats_restart");
     self _hidePanel();
@@ -180,7 +220,8 @@ _collectReport()
 
 // The engine keeps only the newest ended jump. Each server frame takes it; a
 // report waits only for the send interval or a backed-up reliable queue, and a
-// newer report replaces it.
+// newer report replaces it. The panel hides once no bounce jump was shown for
+// panelTimeoutMs.
 _showReports()
 {
     self endon("disconnect");
@@ -190,13 +231,22 @@ _showReports()
     // queue is backed up, and only the newest report waits.
     minIntervalMs = 100;
     reliableBacklogLimit = 16;
+    // An old jump's numbers mean nothing after a long time without bouncing
+    // (user request, 2026-12-14).
+    panelTimeoutMs = 5 * 60 * 1000;
     self.jumpStatsRPG = undefined;
     self.jumpStatsPendingReport = undefined;
     self.jumpStatsPendingRPG = undefined;
+    self.jumpStatsShownMs = undefined;
     lastSentMs = 0;
     for (;;)
     {
         wait 0.05;
+        if (isDefined(self.jumpStatsShownMs) && getTime() - self.jumpStatsShownMs >= panelTimeoutMs)
+        {
+            self.jumpStatsShownMs = undefined;
+            self _hidePanel();
+        }
         self _collectReport();
         if (!isDefined(self.jumpStatsPendingReport))
         {
@@ -221,6 +271,7 @@ _showReports()
         self.jumpStatsPendingReport = undefined;
         self.jumpStatsPendingRPG = undefined;
         lastSentMs = getTime();
+        self.jumpStatsShownMs = lastSentMs;
     }
 }
 

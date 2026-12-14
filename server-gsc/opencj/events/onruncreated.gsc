@@ -22,6 +22,7 @@ main()
     self openCJ\playTime::onRunCreated();
     self openCJ\huds\hudRunInfo::onRunCreated();
     self openCJ\huds\hudStatistics::onRunCreated();
+    self openCJ\jumpStats::onRunCreated();
 
     self openCJ\events\spawnPlayer::main();
 }

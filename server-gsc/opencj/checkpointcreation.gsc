@@ -865,6 +865,7 @@ _start(routeName, routeHex)
     self openCJ\huds\hudRunInfo::onRunStopped();
     self openCJ\huds\hudSpeedometer::_hideSpeedometer();
     self openCJ\huds\hudProgressBar::onRunStopped();
+    self openCJ\jumpStats::clearPanel();
     // The mod's existing client-command menu applies these without a local cfg.
     // Allowances have no keys (accidental presses changed them); the unbinds remove the
     // keys earlier versions bound, which would otherwise stay in the player's config.

@@ -11,4 +11,6 @@ main()
     self openCJ\huds\hudRunInfo::onRunStopped();
     self openCJ\huds\hudProgressBar::onRunStopped();
     self openCJ\showRecords::onRunStopped();
+    self openCJ\jumpStats::onRunStopped();
+    self openCJ\tutorial::onRunStopped();
 }

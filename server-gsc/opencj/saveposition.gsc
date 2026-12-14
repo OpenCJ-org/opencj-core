@@ -135,7 +135,8 @@ createFlags()
     {
         flags |= level.saveFlags[level.saveFlagName_tas];
     }
-    if(self openCJ\tutorial::isTutorialRun())
+    // Practice saves are marked too, so they can never make a normal run's position.
+    if(self openCJ\tutorial::usesTutorialAssists())
     {
         flags |= level.saveFlags[level.saveFlagName_tutorial];
     }

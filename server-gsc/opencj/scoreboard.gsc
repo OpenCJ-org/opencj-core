@@ -466,7 +466,7 @@ fpsBadge(player)
         badge = hackedFPSBadge;
     }
     // The server chooses FPS for tutorial runs, so their badge replaces the usual FPS badge.
-    if(player openCJ\tutorial::isTutorialRun())
+    if(player openCJ\tutorial::usesTutorialAssists())
     {
         badge = tutorialBadge;
     }
