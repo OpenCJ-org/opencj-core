@@ -76,6 +76,12 @@ if errorlevel 1 (
     echo Failed to copy mod.csv. 1>&2
     goto fail
 )
+rem The linker reads the asset lists named by mod.csv ignore lines from here.
+xcopy "%OPENCJ_COD4_DIR%\zone_source\english\assetlist\*.csv" "%ZONE_SOURCE_DIR%\english\assetlist\" /I /Y >nul
+if errorlevel 1 (
+    echo Failed to copy the ignored asset lists. 1>&2
+    goto fail
+)
 
 pushd "%BIN_DIR%"
 if errorlevel 1 (

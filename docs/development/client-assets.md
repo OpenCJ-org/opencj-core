@@ -25,6 +25,15 @@ sound and map-preview work.
   attribution together.
 - Map fastfiles (`<map>.ff`, `<map>_load.ff`) are built separately with the Mod
   Tools map compiler. Rebuilding a map does not rebuild `mod.ff`.
+- The `ignore,opencj_stock_shared` line in `mod.csv` keeps stock models,
+  materials and images out of `mod.ff` that every client already loads from
+  `common_mp` and `code_post_gfx_mp`, such as the ones our weapon files and
+  menus pull in. They are listed in
+  `client-mod/cod4/zone_source/english/assetlist/opencj_stock_shared.csv`; a
+  second copy would take another asset pool slot. List only assets OpenCJ does
+  not change, and nothing from the `localized_*` zones, which differ between
+  game languages. After adding something that pulls in stock assets, compare the
+  compiled inventory with those zones (Unlinker) and extend the list.
 
 ## Build and compare
 
