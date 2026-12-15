@@ -12,7 +12,7 @@ page. Follow the format in [docs/releases/README.md](../../docs/releases/README.
 
 - A change that sets or bumps the version in `VERSION` must add
   `docs/releases/<version>.md` in the same change. Its `Version:` line must
-  equal `VERSION` exactly. The `web-unit` tests fail when it is missing.
+  equal `VERSION` exactly. The `release-notes-unit` tests check both.
 - Use the planned release date in `Released:` and update it if the release
   moves.
 - Changes between releases need no note of their own. The next version's note

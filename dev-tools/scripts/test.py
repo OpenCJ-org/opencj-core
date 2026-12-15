@@ -124,7 +124,8 @@ def run_portable(groups, root=ROOT):
         print("\n== " + group["id"] + " ==", flush=True)
         for name in group["files"]:
             if group["mode"] == "unit":
-                command = [sys.executable, "-B", str(Path(__file__).resolve()), "_unit", name]
+                command = [sys.executable, "-B", str(Path(__file__).resolve()), "--root", str(root),
+                           "_unit", name]
             else:
                 command = [sys.executable, "-B", str(root / name)]
             result = subprocess.run(command, cwd=root)
@@ -137,6 +138,10 @@ def run_portable(groups, root=ROOT):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--root", type=Path, default=ROOT,
+        help="Repository whose dev-tools/tests/catalogue.json to use (default: this checkout)",
+    )
     commands = parser.add_subparsers(dest="command", required=True)
     listing = commands.add_parser(
         "list", help="List groups; optionally show full details for one group"
@@ -149,7 +154,8 @@ def main():
     unit.add_argument("file")
     options = parser.parse_args()
     try:
-        groups = load_catalogue()
+        root = options.root.resolve()
+        groups = load_catalogue(root)
         if options.command == "check":
             print("Catalogue valid: " + str(len(groups)) + " groups.")
         elif options.command == "list":
@@ -168,9 +174,9 @@ def main():
                     allowed_unit_files.update(group["files"])
             if options.file not in allowed_unit_files:
                 raise ValueError("Not a reviewed unit-test entry point: " + options.file)
-            return run_unit(ROOT / options.file)
+            return run_unit(root / options.file)
         else:
-            return run_portable(select_portable(groups, options.groups))
+            return run_portable(select_portable(groups, options.groups), root)
     except (OSError, ValueError, subprocess.CalledProcessError) as error:
         print("Test discovery failed: " + str(error), file=sys.stderr)
         return 1

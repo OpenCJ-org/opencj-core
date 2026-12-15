@@ -54,6 +54,8 @@ The maintained [catalogue](../../dev-tools/tests/catalogue.json) groups every
 test source, fixture and helper by purpose. Each group records its command,
 prerequisites and effects. `list GROUP` shows those details and its files.
 Commands containing uppercase placeholders require your own reviewed inputs.
+`--root DIR` (before the command) lists, checks and runs another checkout's
+`dev-tools/tests/catalogue.json` with this runner.
 
 The launcher executes only `portable` groups. You can select a subset, such as
 `portable setup-unit geoip-unit`; an unknown or nonportable group is rejected
@@ -70,6 +72,7 @@ to their listed harnesses, not standalone commands.
 | --- | --- |
 | Setup/configuration/target selection | `setup-unit`, `server-setup`, `setup-recovery` |
 | Test registration or launcher | `discovery-unit` |
+| Version bump or release note | `release-notes-unit` |
 | GeoIP parsing and import | `geoip-unit`, `geoip-database`, `geoip-engine` |
 | Private name-policy maintenance | `name-policy-unit` |
 | Persistent SQL-client transport and cleanup | `database-client-unit` |

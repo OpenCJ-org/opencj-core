@@ -45,6 +45,18 @@
       "mode": "unit"
     },
     {
+      "id": "release-notes-unit",
+      "category": "portable",
+      "description": "The version in VERSION has a release note whose header names that version and a release date.",
+      "requires": "Python 3 standard library.",
+      "effects": "Reads VERSION and docs/releases only.",
+      "files": [
+        "dev-tools/tests/test_release_notes.py"
+      ],
+      "commands": [],
+      "mode": "unit"
+    },
+    {
       "id": "web-unit",
       "category": "portable",
       "description": "Website generator: game status parsing, release notes, shared ranking positions and pool-only map download copies.",
