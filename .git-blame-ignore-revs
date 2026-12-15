@@ -3,168 +3,168 @@
 # Do not add behavior changes or substantive refactors.
 
 # Expand client build-tool layout
-274206ce8c4e6eca0f206874e0f6af4f60e8e70a
+084e7834cde419dbb2366563340f0d2a36c9bb3a
 
 # Expand Python tooling and test layout
-613de5a066ac5ac57b160bcefdfe71903620835a
+69d02e3c509a327c214c82122c1e1f942734c621
 
 # Expand database tooling layout
-f3f851c621df99b1a05bb1222de96bb5c214f8f4
+5deee86d8a889b915d0e7b9ef17fefecb6888f39
 
 # Expand Discord listener test layout
-7cab2e7d43df9367e960241d6ccf766e9de388fc
+0a9889374c057c2a4fedeff909a6f096b263e860
 
 # Expand SQL worker pool layout
-c4e3f701fb83d04aa69446a3574957962d345592
+bdf4e39008f244accbe4551e364e7749b28aa861
 
 # Expand SQL pool regression layout
-b9748c55dc157b382b1c87c02b5a7c059951dbb7
+3bd3e829e9b191298bf399da93d25b359eb2a071
 
 # Expand SQL and save-history script layout
-e8aba6cc23e2df54b8b7f2cb72a090040623bcf6
+2582d42339a5adc04ed8fd73dfe32eed09f68054
 
 # Native save-history layout; optimized 32-bit object verified identical.
-6b446e67beb91a80f51cd545759c8dda27af1c12
+63053c096de7bf7b1712899a0658e8a06e020885
 
 # Movement and demo helper layout; optimized 32-bit objects unchanged.
-86f91abaa358e8344ff0cb1ddd580ae736203c1f
+68990a934bd1b4a28c3ffb8f09a99c4e145921a7
 
 # Movement and demo test layout; optimized 32-bit objects unchanged.
-38e4b50a20049b041c0ffc164cfd0e8cb4c10775
+99468769ca8e2103d63cff967bee5706751e473e
 
 # Platform geometry layout; optimized 32-bit object unchanged.
-91abf2483d9b380dbcdcde31d045d26264b8402a
+cd833c402775d0f0bc29129736f7ae6ce1065f50
 
 # 2026 demo lifecycle layout; optimized 32-bit object unchanged.
-7dd8d16920a5a3250f569201f41fbeba152bd0f7
+e979bd98d775b4c8b5f362c7d6b9c466582d2391
 
 # Native SQL adapter layout; optimized 32-bit object unchanged.
-69cb50c79a1d27c9254b091637c7c38e8b5232d1
+b460d1281e63312d4e9177375f84418e78643a7d
 
 # Player, map and visibility helper layout; optimized objects unchanged.
-7145877fa54a778079456934b9f8fda476d9619b
+d04bd4b8344297143e678cff49b93053ad08ceb3
 
 # Demo/clip GSC: complete control bodies braced, other tokens preserved; VM checks passed.
-347c0fea9e07ac18b230d1c18b96ad1d05ec7ab1
+e66f9d76dbe34eab597f0f17c3dbb6cebeaf33c7
 
 # Demo fixtures: complete-body braces and layout; other code tokens preserved.
 # Verified with lifecycle, viewing, timeline and selection engine checks.
-1937498a4439a10cd02b01dafa2e23aaa53fe1f1
+fbeff509082b62dd44b3449fb709bdbca6d0e419
 
 # FPS history layout; non-brace tokens preserved and engine regressions passed.
-4e78c101d43a68262eb3ed7e5e7071d2ee8c49f5
+9d25c8515f04b68b912c5d88a038b653ac61792c
 
 # FPS fixture layout; non-brace tokens preserved and both suites passed.
-5c086f7378e76bcebc1158647b4adb82ad30131d
+f037dd9da8c1fd1493794d132d9141d202e35163
 
 # Narrow gameplay layout; non-brace tokens preserved and HUD fixtures passed.
-8a1858ef86ce78ad6ac4df14d44e9a80c294bacf
+e4145752ca18014af05976b0f88b16821a1a8421
 
 # Event/settings layout; non-brace tokens preserved and existing fixtures passed.
-3614573ebe2fa72953275541c5a4fd659cb8c817
+7457987a5aa51164137ff14d32cf59720e0c7871
 
 # Input/camera/boost layout; complete body expansion and engine fixtures verified.
-a91841703f5c045924098205a0438820e5d513ba
+ae4424f80f59f85e0b273ef6640a2abdcd464d78
 
 # Expand run transition and persistence test control flow
-728bb4e8e708a3327bc21bd9aec782a547e3cf15
+8211e0f06a5707441b7832cc2050df1d52d05f84
 
 # Expand position and run HUD control flow
-f342d9cf6db2744260d82b876ffaa1ea180fe9b6
+40593ee3a31762929de0ab80466479be31dc9f23
 
 # Save/load layout; non-brace tokens verified unchanged.
-8239e745114e09ea703d6be360efa1966a0a3470
+8a00afb6f9611324034204722d23b253df802a85
 
 # Shop layout; non-brace tokens verified unchanged.
-95066914973c224aa3fe339e6df31c2d99bc8e02
+b4ae82a84a89f83ebe211e49bf105b89a136d9fa
 
 # Spawn orchestration layout; non-brace tokens verified unchanged.
-3f90b34bf4364a13219a7ae0626edf20e63a31c6
+0700a503ecbcc84f766ebb896bd4f581ba602cfb
 
 # Movement fixture layout; non-brace tokens verified unchanged.
-0a076c898f8b0b34db040b55da59747c4fd5d0a5
+81bba8f37ec10aedd58e661bbc7c0258d568f42c
 
 # Startup handshake layout; non-brace tokens verified unchanged.
-37c0253e7d16ba63067c37c129e9ab18528a27fb
+5872479b424a0b4549c22c326cf416b0c53320cf
 
 # Country lookup and flag test layout; non-brace tokens preserved.
-2f2f1fc94872595f1198a76e209bb27466d85fa6
+a723f55256314699a93e48764a1a97b9021ca5c8
 
 # Scoreboard and fixture layout; non-brace tokens preserved.
-996c54c5ef906274d5730f64424756342695f87f
+8fd97f0a5d7fcfc724373ad14f2116da42cc1fee
 
 # Development shell layout; command tokens and arguments preserved.
-2a6f4a2723a71d1db9b2d81e5f17b5ba4a82282c
+cc689d8d0597d1ddb189bb73523be8072ca2d56c
 
 # Notification and HUD probe layout; token and engine checks passed.
-30a44ae01205038b38deef62f236dac4ee17ec2c
+ccefa40ea1ca15c5bc8a5c5a89ae9ea6057b2922
 
 # Challenge layout; token, route SQL and VM checks passed.
-6eee8ddbc269e2ca94883d456475825c753866f8
+219e02074a73d24bb8e47e73de121a8f558cdfff
 
 # Verified progress-bar layout; tokens preserved except explicit braces.
-0355ca29c01107785195daaa705549f92a61bb51
+84b96f496b2b6f840c3306609a013199170e110f
 
 # Verified player-name and record-display layout; tokens preserved except braces.
-4177246c2d29316c84dea4dc44e913b623024cfa
+f1d85b6c538b6f046c3d1b034e6efc113d3219a3
 
 # Client menu layout; compiled assets and archive contents are unchanged.
-2f752291836990f148d812ef08c4d7b89bb59194
-cd92e596cc25372b804813e222c25f02d25d1111
+4662beb77e2a6e10f5c3eb9e139e082eadac6ae9
+7a84dedaaeeba6f70ca47c379d0a4a41fd4fd7d3
 
 # Checkpoint geometry/fixtures: token-preserving layout and expanded control bodies.
-0dc3731541042726d40d3acf5f99a856e2343e8a
+0d2b3744bfa3e50b3c785df327e4ac7310d341de
 
 # Checkpoint draft modules/fixtures: verified layout and expanded control bodies.
-5d95cee494878990341f17dc8d6dcaa17de086c2
+6571d87223b3fea003c066192500c89a47c45d49
 
 # Checkpoint indicator layout; tokens and engine fixture verified.
-350aa6afb170193ca6bec5b87280db90c019dd1a
+4f35867faf4bf5074c5d0a651c76ac5c614f3cba
 
 # Gameplay checkpoint layout; tokens and four engine scenarios verified.
-f61418f1b38982e42678877424a3cd26d4a142d1
+bc22ed45191c3df450fd754ba994ea60de2b74c3
 
 # Command/menu layout: non-brace tokens preserved; command55 and HUD74 engine checks passed.
-f1b2922eb805bcb7f72d5418dd4324e70ccb792e
+67f36ee98023f714308472c1bb8c4d9df0283176
 
 # Map control-body layout; non-brace tokens and comments preserved.
-fb2f3ba92b90f77c3cb341111781c66ab60103a5
+a7e68f2460d5c3c6f1945fb813a560699e288323
 
 # Verified graphics and display-test layout; non-brace tokens unchanged.
-35b4ad9aacc19239d431c5b31fe8e399ad37c669
+0ed62b2e21eb19a93a158b83656b1b557c0978e3
 
 # Verified measurement layout; non-brace tokens unchanged.
-1bfdff383b845f52b88cd01f5551f04b7c79c89d
+ca7ee3c70535d62fee71966bff18119f004f81b3
 
 # Map and route layout; non-brace tokens/comments unchanged, engine checks passed.
-8fdbffd93b8d1cf1650f59768e1cb962737c7d8b
+b8b59a11574e078c84fc9c31611f3db0358ed58e
 
 # Map-menu layout; non-brace tokens/comments unchanged, engine checks passed.
-2be02c939fbe1d0d672f135092d406d020109386
+b77b9ecccb7e8b1bebedad8527c82c43bba32de5
 
 # Verified voting layout; non-brace tokens and comments are unchanged.
-56d4661ecb31ee778f28efdc90b1dfcc18c51ad2
+18c7a157721542a209d6e909422c336f2732a5ce
 
 # Verified board layout; non-brace tokens and comments are unchanged.
-6127726f4d817120adcaa0eeb9f1538b6cbe3b6c
+a32933bc1de0683ae12205677a7ff602d76a4a82
 
 # Verified camera fixture layout; non-brace tokens and comments are unchanged.
-d25853c6faf0a40b04dc0f9df91e56c48eb779dd
+b17ae0c0dc95f3f497cc8ffb91c89a75b523813f
 
 # Expand memory and protocol fixtures; verified tokens and comments unchanged.
-d7a5dc56f9742f8aaf200007f180f6fd1401997a
+352f8a85b0990e510eb8b9c813ee048790532249
 
 # Expand save-history fixture; verified tokens and comments unchanged.
-ce5d7ad44843b6bdebd369a0cbe68787373bf8b3
+9639b4885db01e145c9d1fe545433f793b5f1493
 
 # Expand SQL pool fixture; verified tokens and comments unchanged.
-9fc2be11e96a0a3f51ddded4b5a7e66014fe53d9
+fff572aae3317a68a1fc886ed95532011ec087d8
 
 # Expand capacity fixtures; verified tokens and comments unchanged.
-2e1593daa7e977799c17551e0f3cd359dafd3c5a
+1ba366bbdb4168cb1d60dd6139278f6bd4da86bb
 
 # Verified sticky-wall fixture layout only.
-e91a1632a204f1a91405be1c40d57f4faf92a3cd
+64e993d9a2915041c44cd827583fd0a1717c8365
 
 # Tutorial menu layout; compiled assets are identical.
-6c4ed676afe4a994563b0f60c98c53bfa44554fe
+3b6adbf85baed73bf32e2e21ed041307c167a5f2
