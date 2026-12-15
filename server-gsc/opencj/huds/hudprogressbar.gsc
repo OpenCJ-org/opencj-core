@@ -233,20 +233,21 @@ _flashCheckpoint(finished)
     self endon("progressBarUpdated");
     // A fast green signal must be noticeable while looking at the jump, not the bar.
     // The normal gray/green progress split returns as soon as the flash fades.
+    // It stays a step above the muted steady fill, without a full-strength green.
     riseSeconds = 0.001;
     peakSeconds = 0.10;
     fadeSeconds = 0.10;
-    checkpointAlpha = 232 / 255.0;
-    finishAlpha = 248 / 255.0;
+    checkpointAlpha = 208 / 255.0;
+    finishAlpha = 224 / 255.0;
     self.progressBar fadeOverTime(riseSeconds);
-    self.progressBar.color = (0.4, 1, 0.5);
+    self.progressBar.color = (0.35, 0.85, 0.42);
     self.progressBar.alpha = checkpointAlpha;
     self.progressBarTrack fadeOverTime(riseSeconds);
-    self.progressBarTrack.color = (0.1, 1, 0.2);
+    self.progressBarTrack.color = (0.15, 0.8, 0.25);
     self.progressBarTrack.alpha = checkpointAlpha;
     if(isDefined(finished) && finished)
     {
-        self.progressBar.color = (0.55, 1, 0.65);
+        self.progressBar.color = (0.45, 0.92, 0.52);
         self.progressBar.alpha = finishAlpha;
     }
     wait peakSeconds;

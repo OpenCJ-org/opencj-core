@@ -65,12 +65,12 @@ verifyCheckpointPulses(player)
     checkpoint.checkpointsTillEnd = 6;
     player openCJ\huds\hudProgressBar::onCheckpointsChanged(true);
     check(player.previousProgressWidth == 256, "checkpoint advances fill fraction");
-    check(near(fill.alpha, 232 / 255.0) && near(track.alpha, 232 / 255.0),
+    check(near(fill.alpha, 208 / 255.0) && near(track.alpha, 208 / 255.0),
           "checkpoint pulse brightens both sections");
-    check(green(fill.color) && green(track.color) && near(track.color[0], .1),
+    check(green(fill.color) && green(track.color) && near(track.color[0], .15),
           "whole bar flashes green");
     wait .05;
-    check(near(fill.alpha, 232 / 255.0) && near(track.alpha, 232 / 255.0),
+    check(near(fill.alpha, 208 / 255.0) && near(track.alpha, 208 / 255.0),
           "green peak remains visible across a server tick");
     wait .20;
     check(near(fill.alpha, 176 / 255.0) && near(track.alpha, 112 / 255.0),
@@ -137,7 +137,7 @@ verifyFinishedRun(player, checkpoint)
     player.playerRuns_runFinished = true;
     player openCJ\huds\hudProgressBar::onRunFinished(checkpoint);
     check(player.previousProgressWidth == 640, "finished route fills the full bar");
-    check(near(fill.alpha, 248 / 255.0) && green(fill.color),
+    check(near(fill.alpha, 224 / 255.0) && green(fill.color),
           "finish receives stronger green pulse");
     wait .25;
     check(near(fill.alpha, 176 / 255.0), "finish settles to full green");
