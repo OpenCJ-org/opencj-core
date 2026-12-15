@@ -6,31 +6,143 @@
 
 #define WEAPON_TEXTSCALE .3
 
-// Voting
-#define VOTE_BG_SIZE_X      120
-#define VOTE_BG_SIZE_Y      70
-#define VOTE_BG_ORG_X       ((-1 * VOTE_BG_SIZE_X) - 10)
-#define VOTE_BG_ORG_Y       ((-1 * VOTE_BG_SIZE_Y) - 15) //  Progress bar takes up some space
+// Voting: a teal panel in the bottom right, laid out from its top-left corner.
+// server-gsc/opencj/vote.gsc publishes the values and draws the countdown strip
+// along the panel's top edge as a HUD element over the track drawn here
+// (votePanel* values there).
+#define VOTE_W              160
+#define VOTE_H              68
+#define VOTE_X              ((-1 * VOTE_W) - 10)
+#define VOTE_Y              ((-1 * VOTE_H) - 15) // The run progress bar takes the bottom edge.
+#define VOTE_STRIP_H        2
+#define VOTE_INSET          6
+#define VOTE_RIGHT          (VOTE_X + VOTE_W - VOTE_INSET)
 
-#define VOTE_HEADER_SIZE_X  VOTE_BG_SIZE_X
-#define VOTE_HEADER_SIZE_Y  20
-#define VOTE_HEADER_ORG_X   (VOTE_BG_ORG_X + 5)
-#define VOTE_HEADER_ORG_Y   (VOTE_BG_ORG_Y + 13)
+#define VOTE_PANEL_COLOR    .015 .025 .03 .92
+#define VOTE_ACCENT_COLOR   0 .8 .85 1
+#define VOTE_CELL_COLOR     .035 .065 .075 1
+#define VOTE_TRACK_COLOR    .10 .19 .22 1
+#define VOTE_TEXT_COLOR     .90 .94 .95 1
+#define VOTE_MUTED_COLOR    .50 .59 .62 1
+#define VOTE_KEY_BORDER     .3 .55 .6 1
+#define VOTE_YES_COLOR      .2 .8 .3 1
+#define VOTE_NO_COLOR       .88 .32 .32 1
+#define VOTE_NO_FILL        .55 .10 .12 1
+#define VOTE_NO_FILL_TEXT   1 .82 .82 1
 
-#define VOTE_TIME_SIZE_X    20
-#define VOTE_TIME_SIZE_Y    20
-#define VOTE_TIME_ORG_X     (VOTE_BG_ORG_X + VOTE_BG_SIZE_X - 15)
-#define VOTE_TIME_ORG_Y     VOTE_HEADER_ORG_Y
+// Picture cell: the map's preview, or an icon for extend and end votes.
+#define VOTE_CELL_X         (VOTE_X + VOTE_INSET)
+#define VOTE_CELL_Y         (VOTE_Y + 8)
+#define VOTE_CELL_W         53
+#define VOTE_CELL_H         30
+#define VOTE_ICON_SIZE      26
+#define VOTE_ICON_X         (VOTE_CELL_X + ((VOTE_CELL_W - VOTE_ICON_SIZE) / 2))
+#define VOTE_ICON_Y         (VOTE_CELL_Y + ((VOTE_CELL_H - VOTE_ICON_SIZE) / 2))
 
-#define VOTE_COUNT_SIZE_X   30
-#define VOTE_COUNT_SIZE_Y   30
-#define VOTE_COUNT_ORG_X    VOTE_HEADER_ORG_X
-#define VOTE_COUNT_ORG_Y    (VOTE_BG_ORG_Y + VOTE_BG_SIZE_Y - 15)
+// Text column right of the cell. A title longer than the server's
+// voteLongTitleCharacters uses the smaller scale: mp_eb_explicitbouncers measures
+// 88.6 of these 89 units at .24 and 77.5 at .21 (text_metrics.py, 720p to 1440p).
+#define VOTE_TEXT_X         (VOTE_X + 65)
+#define VOTE_TEXT_W         (VOTE_RIGHT - VOTE_TEXT_X)
+#define VOTE_LABEL_Y        (VOTE_Y + 6)
+#define VOTE_LABEL_H        9
+#define VOTE_TITLE_Y        (VOTE_Y + 15)
+#define VOTE_TITLE_H        12
+#define VOTE_STATUS_Y       (VOTE_Y + 27)
+#define VOTE_STATUS_H       9
 
-#define VOTE_IMAGE_SIZE_X   53
-#define VOTE_IMAGE_SIZE_Y   30
-#define VOTE_IMAGE_ORG_X    (VOTE_BG_ORG_X + VOTE_BG_SIZE_X - VOTE_IMAGE_SIZE_X - 5)
-#define VOTE_IMAGE_ORG_Y    (VOTE_BG_ORG_Y + VOTE_BG_SIZE_Y - VOTE_IMAGE_SIZE_Y - 5)
+// Results row: key or chat hint, label, check on the own ballot, count.
+// Key names use .17: BACKSPACE, the longest single key name, measures 29.6 units.
+#define VOTE_ROW_Y          (VOTE_Y + 44)
+#define VOTE_ROW_H          10
+#define VOTE_KEY_W          34
+#define VOTE_YES_KEY_X      (VOTE_X + VOTE_INSET)
+#define VOTE_NO_KEY_X       (VOTE_RIGHT - VOTE_KEY_W)
+#define VOTE_LABEL_W        12
+#define VOTE_YES_LABEL_X    (VOTE_YES_KEY_X + VOTE_KEY_W + 4)
+#define VOTE_NO_LABEL_X     (VOTE_NO_KEY_X - 4 - VOTE_LABEL_W)
+// "Yes" is at most 11.8 and "No" 9.2 units wide at .21; the checks keep 2 units
+// from the visible text on both sides.
+#define VOTE_CHECK_SIZE     5
+#define VOTE_YES_CHECK_X    (VOTE_YES_LABEL_X + 11.8 + 2)
+#define VOTE_NO_CHECK_X     (VOTE_NO_LABEL_X + VOTE_LABEL_W - 9.2 - 2 - VOTE_CHECK_SIZE)
+#define VOTE_CHECK_Y        (VOTE_ROW_Y + ((VOTE_ROW_H - VOTE_CHECK_SIZE) / 2))
+#define VOTE_COUNT_W        10
+#define VOTE_YES_COUNT_X    (VOTE_X + 67)
+#define VOTE_NO_COUNT_X     (VOTE_X + 83)
+
+// Result bar: yes fills from the left and no from the right, each toward the
+// centre line; a side reaching it decides the vote.
+#define VOTE_BAR_X          (VOTE_X + VOTE_INSET)
+#define VOTE_BAR_Y          (VOTE_Y + 58)
+#define VOTE_BAR_W          (VOTE_W - (2 * VOTE_INSET))
+#define VOTE_BAR_H          3
+#define VOTE_BAR_HALF_W     (VOTE_BAR_W / 2)
+#define VOTE_MARK_X         (VOTE_BAR_X + VOTE_BAR_HALF_W - 0.5)
+
+// Every condition has a positive and a negative form: the linker compiles "!" in
+// front of a parenthesized group as "!" on its first operand, so
+// !(dvarString("d") == "x") would become !dvarString("d") == "x".
+#define VOTE_SHOWN          (dvarString("openCJ_voteHeaderString") != "")
+#define VOTE_KIND(kind)     dvarString("openCJ_voteKind") == kind
+#define VOTE_NOT_KIND(kind) dvarString("openCJ_voteKind") != kind
+#define VOTE_MINE(ballot)   dvarString("openCJ_voteMine") == ballot
+#define VOTE_NOT_MINE(ballot) dvarString("openCJ_voteMine") != ballot
+// KeyBinding gives the localized "Unbound" for a command without a key.
+#define VOTE_HAS_KEY(cmd)   KeyBinding(cmd) != "" && KeyBinding(cmd) != locString("@KEY_UNBOUND")
+#define VOTE_KEYLESS(cmd)   (KeyBinding(cmd) == "" || KeyBinding(cmd) == locString("@KEY_UNBOUND"))
+
+// A rect inside a one-line macro expansion must name its alignment: the parser
+// reads the tokens after the four numbers on that line as alignment values.
+// The defaults (0) are what an item without alignment gets.
+#define VOTE_RECT(x, y, w, h, color) \
+        itemDef \
+        { \
+            rect x y w h HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT \
+            style WINDOW_STYLE_FILLED \
+            backcolor color \
+            visible MENU_TRUE \
+            decoration \
+        }
+
+#define VOTE_TEXT(x, y, w, h, scale, align, color, condition, content) \
+        itemDef \
+        { \
+            rect x y w h HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT \
+            forecolor color \
+            textfont UI_FONT_NORMAL \
+            textscale scale \
+            textstyle ITEM_TEXTSTYLE_NORMAL \
+            textalign align \
+            content \
+            visible when (condition) \
+            decoration \
+        }
+
+#define VOTE_ICON(x, y, size, material, color, condition) \
+        itemDef \
+        { \
+            rect x y size size HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT \
+            style WINDOW_STYLE_SHADER \
+            background material \
+            forecolor color \
+            visible when (condition) \
+            decoration \
+        }
+
+// One key box: outlined until this ballot is the player's own, then filled.
+#define VOTE_KEY_BOX(x, fillColor, condition) \
+        itemDef \
+        { \
+            rect x VOTE_ROW_Y VOTE_KEY_W VOTE_ROW_H HORIZONTAL_ALIGN_DEFAULT VERTICAL_ALIGN_DEFAULT \
+            style WINDOW_STYLE_FILLED \
+            backcolor fillColor \
+            border WINDOW_BORDER_FULL \
+            bordersize 0.8 \
+            bordercolor VOTE_KEY_BORDER \
+            visible when (condition) \
+            decoration \
+        }
 
 // Jump stats panel, bottom right just above the lagometer (its top is near y 340).
 // The size never changes: rows without a value show "-". Strafe percentages sit
@@ -229,87 +341,105 @@
 		}
 	}
     
-    // Vote menu
+    // Vote panel
     menuDef
     {
         name "Vote"
         fullScreen MENU_FALSE
-        visible when (dvarString("openCJ_voteHeaderString") != ""
+        visible when (VOTE_SHOWN
             && !inkillcam() && !flashbanged() && NO_MENU_EXCEPT_SCOREBOARD && !scoped() && (dvarString(createfx) != "on"));
         rect 0 0 0 0 HORIZONTAL_ALIGN_RIGHT VERTICAL_ALIGN_BOTTOM
+
+        // Dark track of the countdown; the server's foreground HUD element draws the
+        // shrinking cyan strip over it.
+        VOTE_RECT(VOTE_X, VOTE_Y, VOTE_W, VOTE_STRIP_H, VOTE_TRACK_COLOR)
+        VOTE_RECT(VOTE_X, (VOTE_Y + VOTE_STRIP_H), VOTE_W, (VOTE_H - VOTE_STRIP_H), VOTE_PANEL_COLOR)
+        VOTE_RECT(VOTE_CELL_X, VOTE_CELL_Y, VOTE_CELL_W, VOTE_CELL_H, VOTE_CELL_COLOR)
         itemDef
         {
-            name            "openCJ voteBackground"
-            rect            0 0 VOTE_BG_SIZE_X VOTE_BG_SIZE_Y
-            origin          VOTE_BG_ORG_X VOTE_BG_ORG_Y
-            style           WINDOW_STYLE_SHADER
-            background      "white"
-            forecolor       0.1 0.1 0.1 0.9
-            dvartest        "openCJ_voteHeaderString"
-            hidedvar        { "" }
-            visible         MENU_TRUE
+            rect VOTE_CELL_X VOTE_CELL_Y VOTE_CELL_W VOTE_CELL_H
+            style WINDOW_STYLE_DVAR_SHADER
+            dvar "openCJ_mapvoteImage"
+            visible when (VOTE_KIND("map"))
+            decoration
+        }
+        VOTE_ICON(VOTE_ICON_X, VOTE_ICON_Y, VOTE_ICON_SIZE, "opencj_vote_extend", 1 1 1 1, VOTE_KIND("extend"))
+        VOTE_ICON(VOTE_ICON_X, VOTE_ICON_Y, VOTE_ICON_SIZE, "opencj_vote_end", 1 1 1 1, VOTE_KIND("end"))
+
+        VOTE_TEXT(VOTE_TEXT_X, VOTE_LABEL_Y, VOTE_TEXT_W, VOTE_LABEL_H, .19, ITEM_ALIGN_MIDDLE_LEFT,
+            VOTE_ACCENT_COLOR, VOTE_NOT_KIND("map"), text "VOTE")
+        VOTE_TEXT(VOTE_TEXT_X, VOTE_LABEL_Y, VOTE_TEXT_W, VOTE_LABEL_H, .19, ITEM_ALIGN_MIDDLE_LEFT,
+            VOTE_ACCENT_COLOR, VOTE_KIND("map"), text "VOTE  /  CHANGE MAP")
+        VOTE_TEXT(VOTE_TEXT_X, VOTE_LABEL_Y, VOTE_TEXT_W, VOTE_LABEL_H, .19, ITEM_ALIGN_MIDDLE_RIGHT,
+            VOTE_MUTED_COLOR, 1, dvar "openCJ_voteTimeString")
+        VOTE_TEXT(VOTE_TEXT_X, VOTE_TITLE_Y, VOTE_TEXT_W, VOTE_TITLE_H, .24, ITEM_ALIGN_MIDDLE_LEFT,
+            VOTE_TEXT_COLOR, dvarString("openCJ_voteTitleSize") != "small", dvar "openCJ_voteHeaderString")
+        VOTE_TEXT(VOTE_TEXT_X, VOTE_TITLE_Y, VOTE_TEXT_W, VOTE_TITLE_H, .21, ITEM_ALIGN_MIDDLE_LEFT,
+            VOTE_TEXT_COLOR, dvarString("openCJ_voteTitleSize") == "small", dvar "openCJ_voteHeaderString")
+        VOTE_TEXT(VOTE_TEXT_X, VOTE_STATUS_Y, VOTE_TEXT_W, VOTE_STATUS_H, .19, ITEM_ALIGN_MIDDLE_LEFT,
+            VOTE_MUTED_COLOR, 1, dvar "openCJ_voteStatus")
+
+        // Yes side: the player's key for "vote yes", or the chat command without one.
+        VOTE_KEY_BOX(VOTE_YES_KEY_X, 0 0 0 0, VOTE_NOT_MINE("yes"))
+        VOTE_KEY_BOX(VOTE_YES_KEY_X, VOTE_YES_COLOR, VOTE_MINE("yes"))
+        VOTE_TEXT(VOTE_YES_KEY_X, VOTE_ROW_Y, VOTE_KEY_W, VOTE_ROW_H, .17, ITEM_ALIGN_MIDDLE_CENTER,
+            VOTE_MUTED_COLOR, VOTE_HAS_KEY("vote yes") && VOTE_NOT_MINE("yes"), exp text (KeyBinding("vote yes")))
+        VOTE_TEXT(VOTE_YES_KEY_X, VOTE_ROW_Y, VOTE_KEY_W, VOTE_ROW_H, .17, ITEM_ALIGN_MIDDLE_CENTER,
+            0 0 0 1, VOTE_HAS_KEY("vote yes") && VOTE_MINE("yes"), exp text (KeyBinding("vote yes")))
+        VOTE_TEXT(VOTE_YES_KEY_X, VOTE_ROW_Y, VOTE_KEY_W, VOTE_ROW_H, .19, ITEM_ALIGN_MIDDLE_CENTER,
+            VOTE_MUTED_COLOR, VOTE_KEYLESS("vote yes") && VOTE_NOT_MINE("yes"), text "!v yes")
+        VOTE_TEXT(VOTE_YES_KEY_X, VOTE_ROW_Y, VOTE_KEY_W, VOTE_ROW_H, .19, ITEM_ALIGN_MIDDLE_CENTER,
+            0 0 0 1, VOTE_KEYLESS("vote yes") && VOTE_MINE("yes"), text "!v yes")
+        VOTE_TEXT(VOTE_YES_LABEL_X, VOTE_ROW_Y, VOTE_LABEL_W, VOTE_ROW_H, .21, ITEM_ALIGN_MIDDLE_LEFT,
+            VOTE_MUTED_COLOR, VOTE_NOT_MINE("yes"), text "Yes")
+        VOTE_TEXT(VOTE_YES_LABEL_X, VOTE_ROW_Y, VOTE_LABEL_W, VOTE_ROW_H, .21, ITEM_ALIGN_MIDDLE_LEFT,
+            VOTE_TEXT_COLOR, VOTE_MINE("yes"), text "Yes")
+        VOTE_ICON(VOTE_YES_CHECK_X, VOTE_CHECK_Y, VOTE_CHECK_SIZE, "opencj_vote_check", VOTE_YES_COLOR,
+            VOTE_MINE("yes"))
+        VOTE_TEXT(VOTE_YES_COUNT_X, VOTE_ROW_Y, VOTE_COUNT_W, VOTE_ROW_H, .22, ITEM_ALIGN_MIDDLE_CENTER,
+            VOTE_YES_COLOR, 1, dvar "openCJ_voteYes")
+
+        // No side mirrors the yes side.
+        VOTE_TEXT(VOTE_NO_COUNT_X, VOTE_ROW_Y, VOTE_COUNT_W, VOTE_ROW_H, .22, ITEM_ALIGN_MIDDLE_CENTER,
+            VOTE_NO_COLOR, 1, dvar "openCJ_voteNo")
+        VOTE_ICON(VOTE_NO_CHECK_X, VOTE_CHECK_Y, VOTE_CHECK_SIZE, "opencj_vote_check", VOTE_NO_COLOR,
+            VOTE_MINE("no"))
+        VOTE_TEXT(VOTE_NO_LABEL_X, VOTE_ROW_Y, VOTE_LABEL_W, VOTE_ROW_H, .21, ITEM_ALIGN_MIDDLE_RIGHT,
+            VOTE_MUTED_COLOR, VOTE_NOT_MINE("no"), text "No")
+        VOTE_TEXT(VOTE_NO_LABEL_X, VOTE_ROW_Y, VOTE_LABEL_W, VOTE_ROW_H, .21, ITEM_ALIGN_MIDDLE_RIGHT,
+            VOTE_TEXT_COLOR, VOTE_MINE("no"), text "No")
+        VOTE_KEY_BOX(VOTE_NO_KEY_X, 0 0 0 0, VOTE_NOT_MINE("no"))
+        VOTE_KEY_BOX(VOTE_NO_KEY_X, VOTE_NO_FILL, VOTE_MINE("no"))
+        VOTE_TEXT(VOTE_NO_KEY_X, VOTE_ROW_Y, VOTE_KEY_W, VOTE_ROW_H, .17, ITEM_ALIGN_MIDDLE_CENTER,
+            VOTE_MUTED_COLOR, VOTE_HAS_KEY("vote no") && VOTE_NOT_MINE("no"), exp text (KeyBinding("vote no")))
+        VOTE_TEXT(VOTE_NO_KEY_X, VOTE_ROW_Y, VOTE_KEY_W, VOTE_ROW_H, .17, ITEM_ALIGN_MIDDLE_CENTER,
+            VOTE_NO_FILL_TEXT, VOTE_HAS_KEY("vote no") && VOTE_MINE("no"), exp text (KeyBinding("vote no")))
+        VOTE_TEXT(VOTE_NO_KEY_X, VOTE_ROW_Y, VOTE_KEY_W, VOTE_ROW_H, .19, ITEM_ALIGN_MIDDLE_CENTER,
+            VOTE_MUTED_COLOR, VOTE_KEYLESS("vote no") && VOTE_NOT_MINE("no"), text "!v no")
+        VOTE_TEXT(VOTE_NO_KEY_X, VOTE_ROW_Y, VOTE_KEY_W, VOTE_ROW_H, .19, ITEM_ALIGN_MIDDLE_CENTER,
+            VOTE_NO_FILL_TEXT, VOTE_KEYLESS("vote no") && VOTE_MINE("no"), text "!v no")
+
+        VOTE_RECT(VOTE_BAR_X, VOTE_BAR_Y, VOTE_BAR_W, VOTE_BAR_H, VOTE_TRACK_COLOR)
+        itemDef
+        {
+            rect VOTE_BAR_X VOTE_BAR_Y 0 VOTE_BAR_H
+            exp rect W (VOTE_BAR_HALF_W * dvarFloat("openCJ_voteYesFill"))
+            style WINDOW_STYLE_FILLED
+            backcolor VOTE_YES_COLOR
+            visible MENU_TRUE
             decoration
         }
         itemDef
         {
-            name        "openCJ_mapImage"
-            rect        0 0 VOTE_IMAGE_SIZE_X VOTE_IMAGE_SIZE_Y
-            origin      VOTE_IMAGE_ORG_X VOTE_IMAGE_ORG_Y
-            style       WINDOW_STYLE_DVAR_SHADER
-            dvar        "openCJ_mapvoteImage"
-            dvarTest    "openCJ_voteHeaderString"
-            hideDvar    { "" }
-            visible     MENU_TRUE
+            rect (VOTE_BAR_X + VOTE_BAR_W) VOTE_BAR_Y 0 VOTE_BAR_H
+            exp rect X ((VOTE_BAR_X + VOTE_BAR_W) - (VOTE_BAR_HALF_W * dvarFloat("openCJ_voteNoFill")))
+            exp rect W (VOTE_BAR_HALF_W * dvarFloat("openCJ_voteNoFill"))
+            style WINDOW_STYLE_FILLED
+            backcolor VOTE_NO_COLOR
+            visible MENU_TRUE
             decoration
         }
-        itemDef
-        {
-            name        "openCJ voteHeaderString"
-            rect        0 0 VOTE_HEADER_SIZE_X VOTE_HEADER_SIZE_Y
-            origin      VOTE_HEADER_ORG_X VOTE_HEADER_ORG_Y
-            forecolor   1.0 1.0 1.0 1.0
-            textfont    UI_FONT_NORMAL
-            textscale   0.24
-            textstyle   ITEM_TEXTSTYLE_SHADOWED
-            textaligny  0
-            dvar        "openCJ_voteHeaderString"
-            dvartest    "openCJ_voteHeaderString"
-            hidedvar    { "" }
-            visible     MENU_TRUE
-            decoration
-        }
-        itemDef
-        {
-            name        "openCJ timeString"
-            rect        0 0 VOTE_TIME_SIZE_X VOTE_TIME_SIZE_Y
-            origin      VOTE_TIME_ORG_X VOTE_TIME_ORG_Y
-            forecolor   1.0 1.0 1.0 1.0
-            textfont    UI_FONT_NORMAL
-            textscale   0.25
-            textstyle   ITEM_TEXTSTYLE_SHADOWED
-            textaligny  0
-            dvar        "openCJ_voteTimeString"
-            dvartest    "openCJ_voteHeaderString"
-            hidedvar    { "" }
-            visible     MENU_TRUE
-            decoration
-        }
-        itemDef
-        {
-            name        "openCJ voteCount"
-            visible     MENU_TRUE
-            rect        0 0 VOTE_COUNT_SIZE_X VOTE_COUNT_SIZE_Y
-            origin      VOTE_COUNT_ORG_X VOTE_COUNT_ORG_Y
-            forecolor   1.0 1.0 1.0 1.0
-            dvar        "openCJ_voteCounts"
-            textfont    UI_FONT_NORMAL
-            textscale   0.25
-            textstyle   ITEM_TEXTSTYLE_SHADOWED
-            textaligny  0
-            dvartest    "openCJ_voteHeaderString"
-            hidedvar    { "" }
-            decoration
-        }
+        VOTE_RECT(VOTE_MARK_X, (VOTE_BAR_Y - 2), 1, (VOTE_BAR_H + 4), VOTE_TEXT_COLOR)
     }
 
 

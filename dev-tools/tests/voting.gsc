@@ -3,13 +3,19 @@ main()
     level.failures = 0;
     level.checks = 0;
     openCJ\menus\endMapVote::onInit();
+    // The fixture does not run the gametype's init: set the vote rules and a map start.
+    openCJ\vote::_initVoteRules();
+    level.startTimeMs = getTime();
     prepareMapPool();
     wait 1;
 
     player = addTestClient();
     otherPlayer = addTestClient();
-    check(isDefined(player) && isDefined(otherPlayer), "two voting clients connect");
-    if(isDefined(player) && isDefined(otherPlayer))
+    // A third voter lets one ballot change without deciding a vote at once.
+    thirdPlayer = addTestClient();
+    check(isDefined(player) && isDefined(otherPlayer) && isDefined(thirdPlayer),
+          "three voting clients connect");
+    if(isDefined(player) && isDefined(otherPlayer) && isDefined(thirdPlayer))
     {
         wait 0.2;
         spawnpoints = getEntArray("mp_dm_spawn", "classname");
@@ -21,7 +27,8 @@ main()
         spawnHeightUnits = 32;
         player prepareVoter(1, spawnpoints[0].origin + (0, 0, spawnHeightUnits));
         otherPlayer prepareVoter(2, spawnpoints[0].origin + (64, 0, spawnHeightUnits));
-        check(getEntArray("player", "classname").size == 2, "both clients are visible to vote counting");
+        thirdPlayer prepareVoter(3, spawnpoints[0].origin + (128, 0, spawnHeightUnits));
+        check(getEntArray("player", "classname").size == 3, "all clients are visible to vote counting");
         player openCJ\menus\endMapVote::onPlayerConnected();
         otherPlayer openCJ\menus\endMapVote::onPlayerConnected();
 
@@ -30,7 +37,10 @@ main()
         player verifyNominations(otherPlayer);
         player verifyEndMapVoteSetup();
         player verifyEndMapVoting();
+        verifyYesVotesNeeded();
         player verifyNormalVote();
+        player verifyEarlyFailAndPause(otherPlayer, thirdPlayer);
+        player verifyLeavingPlayer(otherPlayer, thirdPlayer);
         player verifyVoteListenerStops(otherPlayer);
         verifyVoteTimerOwnership();
         player verifyOverlappingMapVotes();
@@ -104,6 +114,10 @@ verifyOverlappingMapVotes()
     rows = [];
     rows[0] = mapRow("mp_crash_snow", 1);
     openCJ\maps::loadMapRows(rows);
+    // These replies come from map lookup, which runs after the protected start.
+    protectedStartSeconds = level.mapVoteProtectedStartSeconds;
+    level.mapVoteProtectedStartSeconds = 0;
+    level.mapVoteBlockedUntilMs = 0;
 
     args = [];
     args[0] = "map";
@@ -136,6 +150,7 @@ verifyOverlappingMapVotes()
         openCJ\vote::_destroyVote();
     }
     self.permissions = 0;
+    level.mapVoteProtectedStartSeconds = protectedStartSeconds;
 }
 
 checkMapVoteReply(args, expectedReply, scenario)
@@ -278,6 +293,86 @@ verifyEndMapVoteSetup()
     level.endVote["status"] = 0;
 }
 
+// Map votes need 60% of the active players, rounded up; extensions more than half.
+verifyYesVotesNeeded()
+{
+    level.vote = voteState(30, "Threshold fixture");
+    level.vote.kind = "map";
+    check(openCJ\vote::_yesVotesNeeded(1) == 1, "a player alone passes a map vote");
+    check(openCJ\vote::_yesVotesNeeded(2) == 2, "two of two active players must agree to change map");
+    check(openCJ\vote::_yesVotesNeeded(3) == 2, "two of three active players change map");
+    check(openCJ\vote::_yesVotesNeeded(4) == 3, "60% of four rounds up to three");
+    check(openCJ\vote::_yesVotesNeeded(10) == 6, "six of ten active players change map");
+    level.vote.kind = "extend";
+    check(openCJ\vote::_yesVotesNeeded(4) == 3, "an extension needs more than half of four");
+    check(openCJ\vote::_yesVotesNeeded(5) == 3, "an extension needs three of five");
+    openCJ\vote::_destroyVote();
+}
+
+// A map vote fails as soon as yes cannot reach its target any more, and a failed
+// map vote pauses new map votes unless the player is alone or an uber-admin.
+verifyEarlyFailAndPause(otherPlayer, thirdPlayer)
+{
+    level.vote = undefined;
+    level.mapVoteBlockedUntilMs = 0;
+    self openCJ\vote::_setupVote("mp_crossfire", "mp_crossfire", self);
+    otherPlayer openCJ\vote::voteSingleArg("no");
+    check(isDefined(level.vote), "one no vote among three does not decide a map vote");
+    thirdPlayer openCJ\vote::voteSingleArg("no");
+    check(!isDefined(level.vote), "two no votes among three fail the map vote at once");
+    pauseMs = level.mapVoteBlockedUntilMs - getTime();
+    check(pauseMs > 290 * 1000 && pauseMs <= 300 * 1000, "a failed map vote pauses map votes for five minutes");
+
+    // The protected start is checked first; lift it to see the pause on its own.
+    protectedStartSeconds = level.mapVoteProtectedStartSeconds;
+    level.mapVoteProtectedStartSeconds = 0;
+    self.fixtureVoteReply = undefined;
+    check(!self openCJ\vote::_mayStartMapVote(), "an ordinary player cannot start a map vote during the pause");
+    check(isDefined(self.fixtureVoteReply) && isSubStr(self.fixtureVoteReply, "A map vote just failed"),
+          "the player is told that a map vote just failed");
+
+    otherPlayer.isAFK = true;
+    thirdPlayer.isAFK = true;
+    check(self openCJ\vote::_mayStartMapVote(), "a player who is the only active player may start a map vote");
+    otherPlayer.isAFK = false;
+    thirdPlayer.isAFK = false;
+
+    self.permissions = openCJ\permissions::permissionNamed("uber").flag;
+    check(self openCJ\vote::_mayStartMapVote(), "an uber-admin may start a map vote during the pause");
+    self.permissions = 0;
+
+    // The fixture runs within the first minutes of the map.
+    level.mapVoteProtectedStartSeconds = protectedStartSeconds;
+    level.mapVoteBlockedUntilMs = 0;
+    self.fixtureVoteReply = undefined;
+    check(!self openCJ\vote::_mayStartMapVote(), "map votes wait for the protected start of a new map");
+    check(isDefined(self.fixtureVoteReply) && isSubStr(self.fixtureVoteReply, "Map votes open"),
+          "the player is told when map votes open");
+    self.vote = undefined;
+    otherPlayer.vote = undefined;
+    thirdPlayer.vote = undefined;
+}
+
+// A disconnecting player is still in the player list during the callback; their
+// ballot and their place among the active players no longer count.
+verifyLeavingPlayer(otherPlayer, thirdPlayer)
+{
+    level.vote = voteState(30, "Leaving fixture");
+    level.vote.kind = "map";
+    self.vote = false;
+    otherPlayer.vote = true;
+    thirdPlayer.vote = undefined;
+    level openCJ\vote::_updateVoteCount();
+    check(isDefined(level.vote) && level.vote.yesNeeded == 2 && level.vote.noVotesToFail == 2,
+          "one yes and one no among three active players leave a map vote open");
+    level openCJ\vote::_updateVoteCount(otherPlayer);
+    check(!isDefined(level.vote),
+          "when the yes voter leaves, one no among two players fails the map vote");
+    level.mapVoteBlockedUntilMs = 0;
+    self.vote = undefined;
+    otherPlayer.vote = undefined;
+}
+
 // Construct only the state owned by the production timer; no map transition is scheduled.
 voteState(durationSeconds, title)
 {
@@ -288,10 +383,12 @@ voteState(durationSeconds, title)
     vote.noCount = 0;
     vote.timeLeft = durationSeconds;
     vote.extend = true;
+    vote.kind = "extend";
     return vote;
 }
 
-// Two eligible clients keep one ballot below the majority threshold.
+// Three eligible clients: a map vote needs two yes votes and fails at two no votes,
+// so one ballot can change sides without deciding the vote.
 verifyNormalVote()
 {
     level.vote = undefined;
@@ -300,6 +397,8 @@ verifyNormalVote()
           "new map vote initializes its map and thirty-second duration");
     check(self.vote && level.vote.yesCount == 1 && level.vote.noCount == 0,
           "initiating player receives one affirmative ballot");
+    check(level.vote.yesNeeded == 2 && level.vote.noVotesToFail == 2,
+          "a map vote among three active players needs two yes votes and fails at two no votes");
     check(abs(self.canVoteAt - getTime() / 1000 - 120) < 0.01,
           "starting a vote applies the two-minute repeat cooldown");
 

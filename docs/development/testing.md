@@ -628,7 +628,12 @@ The focused voting fixture checks map-pool selection, overlapping installed name
 only the longer name in the pool, identical replies for missing and out-of-pool maps,
 exact and partial lookup,
 uber-admin cooldowns, normal ballot counts, end-vote button validation, vote transfers and the closed voting
-phase. Synthetic disconnect events test listener cancellation; replacement vote
+phase, the yes votes a map vote (60%, rounded up) and an extension (more than
+half) need, a map vote failing as soon as yes cannot reach its target, the
+five-minute pause after a failed map vote, the protected first minutes of a map,
+the exemptions for a player alone and for uber-admins, and a disconnecting
+player's ballot no longer counting. It runs with three test clients
+(`sv_maxclients 3`). Synthetic disconnect events test listener cancellation; replacement vote
 objects test timer cancellation and ownership after a wait. It uses real engine
 entities and installed maps, but does not run a map transition, physically
 disconnect a client, render the menu or write to the database.

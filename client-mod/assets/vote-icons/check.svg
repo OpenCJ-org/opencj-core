@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 24 24">
+  <title>OpenCJ vote check</title>
+  <desc>A check mark next to the player's own ballot. White; the menu tints it
+  green for yes and red for no.</desc>
+  <path d="M4 12.5 L9.5 18 L20 6.5" fill="none" stroke="#ffffff" stroke-width="3.2"
+        stroke-linecap="round" stroke-linejoin="round" />
+</svg>

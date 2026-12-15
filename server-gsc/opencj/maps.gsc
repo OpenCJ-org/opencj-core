@@ -5,13 +5,16 @@ isPoolMap(mapName)
     return isDefined(level.poolMapNames) && isDefined(level.poolMapNames[toLower(mapName)]);
 }
 
+// The map's own preview when the client mod ships it, otherwise the generic map
+// picture; a client draws the engine placeholder for a material it lacks.
 previewImage(mapName)
 {
-    if (isPoolMap(mapName))
+    mapName = toLower(mapName);
+    if (openCJ\mapPreviews::hasShippedPreview(mapName))
     {
-        return "loadscreen_" + toLower(mapName);
+        return "loadscreen_" + mapName;
     }
-    return "opencj_missing_image";
+    return "opencj_map_generic";
 }
 
 // Uber-admins may vote for any installed map; everyone else only for pool maps.

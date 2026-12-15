@@ -1,0 +1,52 @@
+{
+  "icons": {
+    "opencj_vote_extend": {
+      "svg": "extend.svg",
+      "texture_px": 256
+    },
+    "opencj_vote_end": {
+      "svg": "end.svg",
+      "texture_px": 256
+    },
+    "opencj_vote_check": {
+      "svg": "check.svg",
+      "texture_px": 128
+    }
+  },
+  "generic_map_picture": {
+    "source": "cod4/images/opencj_loading_3.iwi",
+    "crop_fractions": [
+      0.4,
+      0.45,
+      0.743,
+      0.987
+    ],
+    "texture_px": [
+      256,
+      128
+    ]
+  },
+  "sha256": {
+    "assets/vote-icons/extend.svg": "5dd652330b85b8d0fffbff93bbda36a7166063e5cbedeb483ea4c3d4e69df2c3",
+    "assets/vote-icons/end.svg": "fc4c1cdf9a26c4b97cc7559f84b4a8b6edffc82daadb44c28c32367bfd37cd51",
+    "assets/vote-icons/check.svg": "0b36330618e0a86062a554f0cd12eb8879b56964218757628f3f72bebef91dbb",
+    "cod4/images/opencj_loading_3.iwi": "4fa01dce45edd93a7298729b8809f3cdac95874e02ce1e100880181b14be310f",
+    "source/build_vote_images.py": "2ec4a7b57290b6c9fc1d963d9330404fcf9ab3fe2230479d59685622f144dd02",
+    "assets/vote-icons/opencj_map_generic.png": "e7ff39f1dbff7beb61a55286dd3df477de9971544bd48df9e783510bf675b73c",
+    "assets/vote-icons/opencj_vote_check.png": "db5142ed20dbacc28f2cd368a48e85619ef6f29121dc69cc6e0b02f118d98b6f",
+    "assets/vote-icons/opencj_vote_end.png": "ebe63023088d65ea84f5fd3894081f228b4e69fde4a79fddb46105f284d7de40",
+    "assets/vote-icons/opencj_vote_extend.png": "f20632c5f74527d85b2f77df35567aff879bc0e0caf8dfce935601585fb505f7",
+    "cod4/images/opencj_map_generic.iwi": "eb5f130635c8a40fb2384da7a07b1193b9c56e3ad55d7701b49b21f46ab75521",
+    "cod4/images/opencj_vote_check.iwi": "dbb7d09868ef718b28b4f134bb2db8c506fe2f475b29fc124e8058eac01591c2",
+    "cod4/images/opencj_vote_end.iwi": "c69301ec8e64323d72ac705f100f1e26b38ffc8cd2b046a5c6cba975e6f189e9",
+    "cod4/images/opencj_vote_extend.iwi": "3c3ecfa8698e910ab64216674a1e4b55a0102974be7766405e364140f12e43a2",
+    "cod4/material_properties/opencj_map_generic": "4911688880655bb24fe34b50b655d9bc945ca765258a0f1c71f152e949d98b4e",
+    "cod4/materials/opencj_map_generic": "759b29bb7d026ca54506027e8c4a98fd599217be5b2f20c3405e189bccdb0509",
+    "cod4/materials/opencj_vote_check": "fd717f0ced8ea64fcfc9a63f9a4c5468bd76f2ca22955261a5e2d734f3d01e90",
+    "cod4/materials/opencj_vote_end": "e676196acb416c2edf6169b688f4a22de45a317c2ea3bb1a5e5252b94c414343",
+    "cod4/materials/opencj_vote_extend": "936bbf4fc40d03ae2fd0f0257659c4f149959965d9afa283211224f1598c175f",
+    "source/texture_source/opencj_vote_check.tga": "170964ddb5d118a51559125bc3016f93baeb8f3fc11e42c2f03429f117c5ae6c",
+    "source/texture_source/opencj_vote_end.tga": "8c61a52b172f0bf2ae701968077b9660b964405b9080c935cf34426b88cb4333",
+    "source/texture_source/opencj_vote_extend.tga": "ad960ddc4e50378d98f6eedcc730cd0fc43d89524df275e6c4088b7ee6e8e9c0"
+  }
+}

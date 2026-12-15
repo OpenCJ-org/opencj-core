@@ -110,10 +110,12 @@ verifyMapPool()
           "uber-admin can vote installed map outside pool");
     check(!isDefined(level.mapNames["mp_missing_catalogue_fixture"]),
           "missing map cannot enter catalogue through database row");
-    check(openCJ\maps::previewImage("mp_killhouse") == "loadscreen_mp_killhouse",
-          "pool map uses its preview");
-    check(openCJ\maps::previewImage("mp_crossfire") == "opencj_missing_image",
-          "map outside pool uses missing preview");
+    check(openCJ\maps::previewImage("MP_DARK") == "loadscreen_mp_dark",
+          "a map whose preview ships in the mod uses it");
+    check(openCJ\maps::previewImage("mp_killhouse") == "opencj_map_generic",
+          "a pool map without a shipped preview uses the generic picture");
+    check(openCJ\maps::previewImage("mp_crossfire") == "opencj_map_generic",
+          "a map outside the pool also uses the generic picture");
 
     poolMaps = openCJ\maps::voteMaps(0);
     check(poolMaps.size == 1 && poolMaps[0]["name"] == "mp_killhouse",

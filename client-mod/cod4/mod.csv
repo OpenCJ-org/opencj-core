@@ -59,6 +59,9 @@ material,opencj_icon_rightarrow
 material,opencj_icon_uparrow
 material,opencj_icon_downarrow
 material,opencj_icon_fps_any
+material,opencj_vote_check
+material,opencj_vote_end
+material,opencj_vote_extend
 material,opencj_icon_oldschool
 material,opencj_icon_fps_tutorial
 material,opencj_icon_fps_classic
@@ -264,3 +267,4 @@ material,opencj_loading_2
 material,opencj_loading_3
 material,opencj_loading_4
 material,opencj_loading_5
+material,opencj_map_generic

@@ -317,6 +317,23 @@ add a menu asset, an open-menu stack entry or UI local variables. Menu refreshes
 use the existing batched cvar publication. This is a source workload description;
 compiled comparison and client rendering are separate checks.
 
+## Vote panel
+
+The [vote panel](ui/votes.md) adds four materials and images: `opencj_vote_extend`
+and `opencj_vote_end` (256x256 RGBA with mips, copies of the 2D badge material),
+`opencj_vote_check` (128x128) and `opencj_map_generic` (256x128 DXT1, a copy of the
+2D preview material), all loaded with `mod.ff`. On the most recent figures above
+(images 2,096 of 2,400, materials 1,626 of 2,048) that is about 2,100 (87.5%) and
+1,630 (79.6%); a source count, not a measured peak. The `Vote` menu in `hud.menu`
+grows from five to about forty items (no new menu, script-menu name or font).
+While a vote runs each player has **one current HUD element** for the countdown
+strip: 26/31 becomes 27/31 (87.1%) in the fullest scenario with an old school
+badge, and the shared allocation pool gains one element per player for at most
+30 seconds. A second element for the strip's track would reach 28/31 (90.3%), so
+the menu draws the track. Ballot changes send about eleven reliable client dvars
+to each player (through `setALotOfCvars`, which waits while more than 20 are
+queued); the countdown sends one per second.
+
 ## Map loading screen
 
 The game opens the menus in `ui_mp/code.txt` itself. OpenCJ ships its own
