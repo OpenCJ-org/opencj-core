@@ -296,6 +296,17 @@ newRun()
 {
     return scalar("SELECT createRunID(1,1)");
 }
+
+// A run !rp can offer: it has a position save, stored by the real savePosition routine.
+newSavedRun()
+{
+    runID = newRun();
+    instanceNumber = scalar("SELECT createRunInstance(" + runID + ")");
+    stored = scalar("SELECT savePosition(" + runID + ", " + instanceNumber +
+                    ", 10, 20, 30, 0, 90, 0, 1000, 1, 0, 0, 0, 0, NULL, '125', 0, NULL, 0)");
+    check(isDefined(stored) && stored == instanceNumber, "a candidate run for !rp stores its save");
+    return runID;
+}
 sql(query)
 {
     return openCJ\mySQL::mysqlAsyncQuery(query);
@@ -560,6 +571,7 @@ verifyDelayedRunReplies()
     self verifyOverlappingRunCreation();
     self verifyDelayedLatestRunLookup();
     self verifyOverlappingLatestRunLookups();
+    self verifyLatestRunLookupSkipsEmptyRuns();
     self verifyQueuedLatestRunCancellation("run switch");
     self verifyQueuedLatestRunCancellation("mode switch");
     self verifyQueuedLatestRunCancellation("disconnect");
@@ -821,7 +833,7 @@ verifyOverlappingLatestRunLookups()
 {
     originalRunID = newRun();
     originalInstance = scalar("SELECT createRunInstance(" + originalRunID + ")");
-    newRun();
+    newSavedRun();
     self selectRun(originalRunID, originalInstance);
     self.history192CommandRestores = [];
 
@@ -831,7 +843,7 @@ verifyOverlappingLatestRunLookups()
     self waittill("history192_result_ready");
     level.history192DelayedQuery = undefined;
 
-    latestCandidate = newRun();
+    latestCandidate = newSavedRun();
     self thread lookupLatestRun("history192_second_lookup_done");
     self waittill("history192_second_lookup_done");
     self notify("history192_release_result");
@@ -842,6 +854,28 @@ verifyOverlappingLatestRunLookups()
           "overlapping latest-run lookups request only the current restore");
     check(self.history192CommandRestores[0] == latestCandidate,
           "the current latest-run lookup selects the newer candidate");
+}
+
+// Every login creates a run, so the newest runs on a map are often empty ones from
+// earlier connections. !rp must pass over them to the newest run that has a save.
+verifyLatestRunLookupSkipsEmptyRuns()
+{
+    savedRunID = newSavedRun();
+    newRun();
+    archivedSavedRunID = newSavedRun();
+    sql("UPDATE playerRuns SET archived = True WHERE runID = " + archivedSavedRunID);
+    newRun();
+    currentRunID = newRun();
+    currentInstance = scalar("SELECT createRunInstance(" + currentRunID + ")");
+    self selectRun(currentRunID, currentInstance);
+    self.history192CommandRestores = [];
+
+    self lookupLatestRun("history192_skip_empty_done");
+
+    check(self.history192CommandRestores.size == 1,
+          "the latest-run lookup requests one restore when empty runs are newer");
+    check(self.history192CommandRestores.size == 1 && self.history192CommandRestores[0] == savedRunID,
+          "the latest-run lookup skips newer empty and archived runs for the newest saved run");
 }
 
 lookupLatestRun(completionEvent)

@@ -272,6 +272,8 @@ _listRunsInChat()
 }
 
 // Restore the newest eligible run only while this lookup still belongs to the player.
+// Every login creates a run before the player moves, so the newest runs on a map are
+// often empty. Like the runs menu and !runs, only a run with a save can be restored.
 _restoreLastRun(excludedRunID)
 {
     self endon("disconnect");
@@ -301,6 +303,7 @@ _restoreLastRun(excludedRunID)
             + " AND mapID = " + openCJ\mapID::getMapID()
             + excludeCurrentRun
             + " AND archived = False"
+            + " AND EXISTS (SELECT 1 FROM playerSaves ps WHERE ps.runID = playerRuns.runID)"
             + " ORDER BY lastUsedTimeStamp DESC, runID DESC LIMIT 1";
 
     request = self _beginRestoreLookup();
@@ -314,9 +317,14 @@ _restoreLastRun(excludedRunID)
     }
     self.latestRunLookup = undefined;
     rows = result.rows;
-    if (!isDefined(rows) || rows.size == 0 || !isDefined(rows[0][0]))
+    if (!isDefined(rows))
     {
         self sendLocalChatMessage("Failed to restore position, please use runs menu instead", true);
+        return;
+    }
+    if (rows.size == 0 || !isDefined(rows[0][0]))
+    {
+        self sendLocalChatMessage("You have no saved run to restore on this map.");
         return;
     }
     restoredRunID = int(rows[0][0]);

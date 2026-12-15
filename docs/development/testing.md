@@ -208,7 +208,8 @@ a separate candidate without replacing the deployed executable. The candidate mu
 core checkout so the Compose container can read it. A missing or external path
 is rejected before any fixture resources are created.
 
-The history-save runner also tests latest-run lookup ownership with real SQL.
+The history-save runner also tests latest-run lookup ownership with real SQL,
+and that `!rp` passes over newer empty and archived runs to the newest saved one.
 It delays completed replies to verify run changes and overlapping requests, and
 occupies native workers to prove obsolete queued lookups are cancelled before
 execution. Mode-change and disconnect scenarios call their production cancellation
