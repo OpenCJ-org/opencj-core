@@ -131,6 +131,7 @@ _restoreRunState(runID, instanceNumber, runRows)
     self openCJ\healthRegen::resetHealthRegen();
     self openCJ\shellShock::resetShellShock();
     self openCJ\checkpointPointers::showCheckpointPointers();
+    self openCJ\bounceHints::showBounceHints();
 }
 
 // Capture the owner, map and native history generation for this load operation.

@@ -43,6 +43,7 @@ placeKeys(rows)
         checkpoint.allowEle = false;
         checkpoint.allowOldSchool = false;
         checkpoint.heightAbove = 0;
+        checkpoint.bounceSpots = [];
         keys[i] = openCJ\checkpointCreation::_encode(checkpoint);
     }
     return keys;
@@ -228,7 +229,7 @@ readPublishedDraft(mapId, routeName)
 {
     areaRows = self openCJ\checkpointOperation::query(
         "SELECT a.cpID,b.bigBrotherID,c.finishRouteID,a.vertices,a.allowDoubleRPG," +
-        "c.onGround,c.allowSave,c.elevate,a.platformRef,a.heightAbove,c.oldschool " +
+        "c.onGround,c.allowSave,c.elevate,a.platformRef,a.heightAbove,c.oldschool,a.bounceSpots " +
         "FROM checkpointAreas a " +
         "JOIN checkpoints c ON c.cpID=a.cpID " +
         "LEFT JOIN checkpointBrothers b ON b.cpID=a.cpID " +
@@ -258,6 +259,11 @@ readPublishedDraft(mapId, routeName)
         checkpoint.platformRef = areaRows[i][8];
         checkpoint.heightAbove = float(areaRows[i][9]);
         checkpoint.allowOldSchool = int(areaRows[i][10]);
+        checkpoint.bounceSpots = openCJ\checkpointBounce::decodeSpots(areaRows[i][11]);
+        if(!isDefined(checkpoint.bounceSpots))
+        {
+            return self fail("Stored bounce spots are invalid; draft retained");
+        }
         checkpoint.finish = isDefined(finishRouteId);
         checkpointIds[i] = checkpointId;
         if(i)
@@ -446,6 +452,10 @@ sameRequirements(first, second)
 {
     if(!openCJ\checkpointHeight::same(first, second) || first.double != second.double ||
        first.allowEle != second.allowEle || first.allowOldSchool != second.allowOldSchool)
+    {
+        return false;
+    }
+    if(!openCJ\checkpointBounce::sameSpots(first.bounceSpots, second.bounceSpots))
     {
         return false;
     }

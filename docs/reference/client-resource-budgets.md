@@ -212,6 +212,18 @@ The choices add **no HUD elements, configstrings, shaders or fonts**; they reuse
 `openCJ_statistics` client cvar. At most two lines of 22 visible characters keep the
 text left of the run mode icons; remaining names are counted as "+N".
 
+### Bounce hints
+
+`!bouncehints` (on by default) adds one material (`opencj_bounce_hint`, a renamed
+copy of the checkpoint tint world-sprite material), one 512x512 RGBA image with
+mips (about 1.4 MB, in the IWD) and one script shader precache (44 -> 45 of 255).
+It adds **no models, menus, sounds or effects**. Each icon is a waypoint HUD
+element created only while it is shown and destroyed when hidden, at most four
+per player (one per bounce spot of the next checkpoints), so players with no
+bounce ahead use none. With four icons the per-player current bucket peaks at
+29/31 in the first-party scenario (30/31 with the old school badge); a route
+rarely shows more than one.
+
 ### Clip holograms
 
 `!showdemos` adds one resident model asset (`opencj_clip_hologram`) with one

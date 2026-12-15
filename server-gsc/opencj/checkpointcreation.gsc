@@ -39,8 +39,8 @@ commandHelp(commandName)
     return "Edit checkpoints. Usage: !cp select <number|next|prev|previous|last> | detect | " +
            "confirm | new | edit [number|last] | alternative | area [next|prev|previous] | " +
            "replace | delete [area|areas] | undo | discard | corner | height [units] | " +
-           "finish | allow <ele|os|rpg> | ground | allowsave | teleport <number> | " +
-           "insert | postsert | presert. Drafts: !cpc open <route>.";
+           "finish | allow <ele|os|rpg> | bounce [last|clear] | ground | allowsave | " +
+           "teleport <number> | insert | postsert | presert. Drafts: !cpc open <route>.";
 }
 
 // Command names are explicit: an unknown action can never become a route name.
@@ -48,7 +48,7 @@ commandNamespace(action)
 {
     creationActions = strTok("open list reset rename split merge save close test finalize publish", " ");
     checkpointActions = strTok(
-        "detect corner confirm alternative area undo finish allow ground " +
+        "detect corner confirm alternative area undo finish allow bounce ground " +
         "allowsave height select edit new discard postsert presert insert replace delete teleport " +
         "deletearea previous prev next", " ");
     if (isInArray(action, creationActions))
@@ -91,6 +91,8 @@ commandSyntax(action, commandName)
         return "!cp delete [area|areas]";
     case "allow":
         return "!cp allow <ele|os|rpg>";
+    case "bounce":
+        return "!cp bounce [last|clear]";
     case "teleport":
         return "!cp teleport <number>";
     }
@@ -168,7 +170,8 @@ editorCommandAction(commandArguments, commandName)
         minimumArguments = 3;
         maximumArguments = 17; // One action and up to 16 network route names.
     }
-    else if (action == "edit" || action == "delete" || action == "height" || action == "area")
+    else if (action == "edit" || action == "delete" || action == "height" || action == "area" ||
+             action == "bounce")
     {
         maximumArguments = 2;
     }
@@ -314,6 +317,15 @@ command(commandArguments)
             return;
         }
     }
+    if (action == "bounce")
+    {
+        action = bounceAction(commandArguments);
+        if (!isDefined(action))
+        {
+            self sendLocalChatMessage("Use " + commandSyntax("bounce") + ".", true);
+            return;
+        }
+    }
     if (action == "teleport")
     {
         self teleportCommand(commandArguments[1]);
@@ -324,6 +336,24 @@ command(commandArguments)
         action = "previous";
     }
     self _action(action, areaDirection);
+}
+
+// The editor action for !cp bounce [last|clear]; undefined for an unknown word.
+// Bounce spots belong to the checkpoint the bounce leads to, like allowances.
+bounceAction(commandArguments)
+{
+    if (commandArguments.size == 1)
+    {
+        return "bounce";
+    }
+    switch (toLower(commandArguments[1]))
+    {
+    case "last":
+        return "bouncelast";
+    case "clear":
+        return "bounceclear";
+    }
+    return undefined;
 }
 
 // The editor action that toggles the named allowance; undefined for an unknown name.
@@ -585,6 +615,7 @@ _empty()
     checkpoint.allowEle = false;
     checkpoint.allowOldSchool = false;
     checkpoint.heightAbove = 0;
+    checkpoint.bounceSpots = [];
     return checkpoint;
 }
 
@@ -596,6 +627,15 @@ _encode(checkpoint)
     for (i = 0; i < checkpoint.alternatives.size; i++)
     {
         encodedCheckpoint += "|p" + openCJ\checkpointArea::encode(checkpoint.alternatives[i]);
+    }
+    // Bounce spots follow the areas as "b" entries; rows without spots are unchanged.
+    if (isDefined(checkpoint.bounceSpots))
+    {
+        for (i = 0; i < checkpoint.bounceSpots.size; i++)
+        {
+            encodedCheckpoint +=
+                "|b" + openCJ\checkpointBounce::encodeSpot(checkpoint.bounceSpots[i]);
+        }
     }
     // Old school is the newest field, so it also writes the platform and height before it.
     if (checkpoint.heightAbove > 0 || checkpoint.allowOldSchool)
@@ -706,7 +746,26 @@ _decode(row)
         }
         checkpoint.platformRef = fields[6];
     }
-    encodedAreas = strTok(fields[2], "|");
+    encodedEntries = strTok(fields[2], "|");
+    encodedAreas = [];
+    for (i = 0; i < encodedEntries.size; i++)
+    {
+        if (encodedEntries[i][0] != "b")
+        {
+            encodedAreas[encodedAreas.size] = encodedEntries[i];
+            continue;
+        }
+        if (checkpoint.bounceSpots.size >= openCJ\checkpointBounce::maxSpots())
+        {
+            return undefined;
+        }
+        spot = openCJ\checkpointBounce::decodeSpot(getSubStr(encodedEntries[i], 1));
+        if (!isDefined(spot))
+        {
+            return undefined;
+        }
+        checkpoint.bounceSpots[checkpoint.bounceSpots.size] = spot;
+    }
     maxAreasPerCheckpoint = 8;
     if (encodedAreas.size > maxAreasPerCheckpoint)
     {
@@ -1202,7 +1261,8 @@ _action(action, areaDirection)
     // When the panel shows the last checkpoint, property keys edit that checkpoint.
     if ((action == "finish" || action == "double" || action == "ele" || action == "oldschool" ||
         action == "ground" || action == "allowsave" || action == "height" ||
-        action == "heightset") &&
+        action == "heightset" || action == "bounce" || action == "bouncelast" ||
+        action == "bounceclear") &&
        !isDefined(self.cpc.insertAfter) && self.cpc.selected == self.cpc.rows.size &&
        self.cpc.rows.size > 0 && self.cpc.draft.points.size == 0 &&
        self.cpc.draft.alternatives.size == 0)
@@ -1266,6 +1326,15 @@ _action(action, areaDirection)
         break;
     case "oldschool":
         self.cpc.draft.allowOldSchool = !self.cpc.draft.allowOldSchool;
+        break;
+    case "bounce":
+        self openCJ\checkpointBounce::addAimedSpot();
+        break;
+    case "bouncelast":
+        self openCJ\checkpointBounce::addLastSpot();
+        break;
+    case "bounceclear":
+        self openCJ\checkpointBounce::clearSpots();
         break;
     case "allowsave":
         self.cpc.draft.allowSave = !self.cpc.draft.allowSave;
@@ -2534,6 +2603,7 @@ _finalizeDraft()
     self openCJ\playerRuns::stopRun(true);
     self openCJ\huds\hudProgressBar::onSpawnPlayer();
     self openCJ\checkpointPointers::showCheckpointPointers();
+    self openCJ\bounceHints::showBounceHints();
     self sendLocalChatMessage("Checkpoints for " + routeName + " finalized and ready to play.");
 }
 
@@ -2844,6 +2914,12 @@ propertyPanelText(propertyCheckpoint)
         doubleRPG = "Yes";
     }
     panelText += "\nAllow double RPG to here: " + doubleRPG + " [!cp allow rpg]";
+    bounceSpotCount = 0;
+    if (isDefined(propertyCheckpoint.bounceSpots))
+    {
+        bounceSpotCount = propertyCheckpoint.bounceSpots.size;
+    }
+    panelText += "\nBounce spots to here: " + bounceSpotCount + " [!cp bounce]";
     if (isDefined(self.cpc.heightTarget))
     {
         panelText = "Extra height: +" + openCJ\checkpointHeight::above(propertyCheckpoint) +
@@ -2977,7 +3053,7 @@ drawCheckpointActions(preview)
             lineCount++;
         }
     }
-    // Five rows keep all six property lines inside the panel background.
+    // Five rows keep all seven property lines inside the panel background.
     minimumLineCount = 5;
     if (lineCount < minimumLineCount)
     {
@@ -3053,6 +3129,7 @@ drawSelectionNeighborhood(preview)
         previousIndex--;
     }
     self _outlineGroup(preview.checkpoint, outlineColor);
+    self openCJ\checkpointBounce::drawSpots(preview.checkpoint);
     if (isDefined(nextCheckpoint))
     {
         label = "Next #" + (nextIndex + 1 + int(preview.inserting));
@@ -3061,10 +3138,12 @@ drawSelectionNeighborhood(preview)
             label += " FINISH";
         }
         self _previewGroup(nextCheckpoint, label, "0.2 0.6 1 1");
+        self openCJ\checkpointBounce::drawSpots(nextCheckpoint);
         if (preview.checkpoint.points.size > 0)
         {
-            self _line(_center(openCJ\checkpointMoving::points(preview.checkpoint)),
-                       _center(openCJ\checkpointMoving::points(nextCheckpoint)), "0.2 0.6 1 1");
+            self openCJ\checkpointBounce::drawJump(
+                _center(openCJ\checkpointMoving::points(preview.checkpoint)), nextCheckpoint,
+                "0.2 0.6 1 1");
         }
     }
     if (isDefined(previousCheckpoint))
@@ -3080,8 +3159,9 @@ drawSelectionNeighborhood(preview)
         }
         if (preview.checkpoint.points.size > 0)
         {
-            self _line(_center(openCJ\checkpointMoving::points(previousCheckpoint)),
-                       _center(openCJ\checkpointMoving::points(preview.checkpoint)), "1 0.8 0 1");
+            self openCJ\checkpointBounce::drawJump(
+                _center(openCJ\checkpointMoving::points(previousCheckpoint)), preview.checkpoint,
+                "1 0.8 0 1");
         }
         else if (preview.inserting && isDefined(nextCheckpoint))
         {

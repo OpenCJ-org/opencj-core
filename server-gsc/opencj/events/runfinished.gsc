@@ -9,6 +9,7 @@ main(checkpoint, timeOffsetMs, routeName)
     {
         self iprintln("^5Finished while paused");
         self openCJ\checkpointPointers::onRunFinished(checkpoint);
+        self openCJ\bounceHints::onRunFinished();
         return;
     }
     if(!self openCJ\playerRuns::hasRunID() || self openCJ\cheating::isCheating())
@@ -64,6 +65,7 @@ main(checkpoint, timeOffsetMs, routeName)
     // Record notices also decide which finishes are notable enough for Discord.
     self thread openCJ\recordNotices::onRunFinished(runID);
     self openCJ\checkpointPointers::onRunFinished(checkpoint);
+    self openCJ\bounceHints::onRunFinished();
     self openCJ\showRecords::onRunFinished(checkpoint);
     self openCJ\huds\hudProgressBar::onRunFinished(checkpoint);
     self openCJ\statistics::onRunFinished();

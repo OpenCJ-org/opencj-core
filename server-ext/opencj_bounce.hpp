@@ -40,6 +40,7 @@ void Gsc_Bounce_SetBoost(int clientNum);
 void Gsc_Bounce_GetBoost(int clientNum);
 void Gsc_Bounce_SetEasier(int clientNum);
 void Gsc_Bounce_IsEasier(int clientNum);
+void Gsc_Bounce_GetLast(int clientNum);
 }
 #endif
 #endif

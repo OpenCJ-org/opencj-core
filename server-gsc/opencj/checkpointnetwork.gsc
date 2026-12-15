@@ -1290,7 +1290,8 @@ sameCheckpoint(firstCheckpoint, secondCheckpoint)
         return false;
     }
     if(firstCheckpoint.finish != secondCheckpoint.finish ||
-       firstCheckpoint.double != secondCheckpoint.double)
+       firstCheckpoint.double != secondCheckpoint.double ||
+       !openCJ\checkpointBounce::sameSpots(firstCheckpoint.bounceSpots, secondCheckpoint.bounceSpots))
     {
         return false;
     }

@@ -1309,6 +1309,7 @@ stopDemo(loadClipSave, isSwitchingDemo)
     self.eventQueue = [];
     self openCJ\buttonPress::resetButtons();
     self openCJ\checkpointPointers::showCheckpointPointers();
+    self openCJ\bounceHints::showBounceHints();
     self openCJ\showRecords::onSpawnPlayer();
     self openCJ\huds\hudStatistics::onSpawnPlayer();
     self openCJ\huds\hudProgressBar::onSpawnPlayer();
@@ -1854,6 +1855,7 @@ demoDisplayStart()
     // Do not dispatch gameplay events: viewing a recording must not change a run.
     self openCJ\showRecords::hideForSpectators();
     self openCJ\checkpointPointers::_hideCheckpointPointers();
+    self openCJ\bounceHints::hideBounceHints();
     self openCJ\huds\hudStatistics::hideForSpectators();
     self openCJ\huds\hudProgressBar::_hideProgressBar();
     self openCJ\huds\hudSpeedometer::_hideSpeedometer();

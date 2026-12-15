@@ -1,0 +1,32 @@
+{
+  "texture_size_px": 512,
+  "supersample_factor": 4,
+  "format": "CoD4 RGBA, complete mip chain, clamp U/V",
+  "material_template": "opencj_checkpoint_tint",
+  "files": {
+    "assets/bounce-hint/bounce-hint.svg": {
+      "sha256": "652326f8779358ad3f7ed69185584900debe1a37aae7ec8a8eea1ee7d1cc5e88",
+      "bytes": 1192
+    },
+    "source/build_bounce_hint.py": {
+      "sha256": "d0eb239c02d0b9cd4ec12ae9a2a481d289bf0e0c5e7da738648b14405691ed12",
+      "bytes": 5167
+    },
+    "source/texture_source/opencj_bounce_hint.tga": {
+      "sha256": "f011188cd50663c8a2b7a711d626af519358d10e848de36abef6125453d237e2",
+      "bytes": 1048620
+    },
+    "cod4/images/opencj_bounce_hint.iwi": {
+      "sha256": "5717a7d4715c60f3173e03b2c6672ed6c32f9c7e55f38c6f13e6dd9ad25f5c78",
+      "bytes": 1398128
+    },
+    "cod4/materials/opencj_bounce_hint": {
+      "sha256": "4b91b3dfe25a736fd5e74ffd0a7690dff6ed4824a5afee00ded6704d862283e1",
+      "bytes": 160
+    },
+    "assets/bounce-hint/bounce-hint.png": {
+      "sha256": "6854959f5cf2bc990450875db4ff7b7aaa9419b91c517d8fdfa5fbd30f76c296",
+      "bytes": 30991
+    }
+  }
+}

@@ -36,6 +36,7 @@
 // Players call a weak hop a mini bounce: it rises a little at most, and it is
 // a failed bounce. This only reads the movement; it never changes it.
 #include <math.h>
+#include <string.h>
 
 extern "C" void PM_ProjectVelocity(const float *velocityIn, const float *planeNormal,
                                    float *velocityOut);
@@ -108,6 +109,12 @@ struct BounceContactClient
     // and whether it was a real bounce.
     bool hasContact;
     bool realBounce;
+    // The latest real bounce: where the player was when it ended the jump and
+    // the face it bounced on. History, so a spawn, load or teleport keeps it.
+    bool hasLastBounce;
+    int lastBounceCommandTime;
+    float lastBounceOrigin[3];
+    float lastBounceFaceNormal[3];
 };
 
 static BounceContactClient contactClients[MAX_CLIENTS];
@@ -258,7 +265,14 @@ extern "C" void opencj_bounceResetClient(int clientNum)
     state = BounceAssistClient();
     state.boostScale = boostScale;
     state.easierBounce = easierBounce;
-    contactClients[clientNum] = BounceContactClient();
+    BounceContactClient &contact = contactClients[clientNum];
+    BounceContactClient lastBounce = contact;
+    contact = BounceContactClient();
+    contact.hasLastBounce = lastBounce.hasLastBounce;
+    contact.lastBounceCommandTime = lastBounce.lastBounceCommandTime;
+    memcpy(contact.lastBounceOrigin, lastBounce.lastBounceOrigin, sizeof(contact.lastBounceOrigin));
+    memcpy(contact.lastBounceFaceNormal, lastBounce.lastBounceFaceNormal,
+           sizeof(contact.lastBounceFaceNormal));
 }
 
 extern "C" void __attribute__((force_align_arg_pointer))
@@ -529,6 +543,15 @@ static void recordJumpEndingContact(const pmove_t *movementContext, const pml_t 
         sortJumpEndingContact(playerState, movementFrame, commandTime, stockBounceThisMove);
     contact->realBounce = sorted == JumpEndingContact::Bounce;
     contact->hasContact = true;
+    if (contact->realBounce)
+    {
+        // The ground trace that ends the jump found the bounce face below.
+        contact->hasLastBounce = true;
+        contact->lastBounceCommandTime = commandTime;
+        memcpy(contact->lastBounceOrigin, playerState->origin, sizeof(contact->lastBounceOrigin));
+        memcpy(contact->lastBounceFaceNormal, movementFrame->groundTrace.normal,
+               sizeof(contact->lastBounceFaceNormal));
+    }
     opencj_jumpStatsJumpEndingContact(movementContext, contact->realBounce);
 }
 
@@ -553,6 +576,26 @@ extern "C" bool opencj_bounceTakeRealBounce(int clientNum)
     }
     contact.hasContact = false;
     return contact.realBounce;
+}
+
+// GSC: self getLastBounce(). The player's latest real bounce as an array
+// [origin, face normal, command time in ms], or undefined when this player has
+// not bounced since connecting.
+extern "C" void Gsc_Bounce_GetLast(int clientNum)
+{
+    if (!isValidClientNum(clientNum) || !contactClients[clientNum].hasLastBounce)
+    {
+        stackPushUndefined();
+        return;
+    }
+    const BounceContactClient &contact = contactClients[clientNum];
+    stackMakeArray();
+    stackPushVector(contact.lastBounceOrigin);
+    stackPushArrayNext();
+    stackPushVector(contact.lastBounceFaceNormal);
+    stackPushArrayNext();
+    stackPushInt(contact.lastBounceCommandTime);
+    stackPushArrayNext();
 }
 
 extern "C" bool opencj_bounceSetBoostScale(int clientNum, float boostScale)

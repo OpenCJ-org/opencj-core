@@ -15,6 +15,7 @@ main() // Threaded
     // Unranked players can save and load positions before visiting a checkpoint.
     self openCJ\checkpoints::resetPlayerCheckpointsToStart();
     self openCJ\checkpointPointers::onPlayerConnect();
+    self openCJ\bounceHints::onPlayerConnect();
     self openCJ\showRecords::onPlayerConnect();
     self openCJ\country::onPlayerConnect();
     self openCJ\noclip::onPlayerConnect();

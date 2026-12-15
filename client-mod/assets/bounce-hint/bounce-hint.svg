@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="512" height="512" viewBox="0 0 28 28" color="#ffffff">
+  <title>OpenCJ bounce hint</title>
+  <desc>A path that runs level into a steep bounce face and leaves it upward, drawn
+  for OpenCJ in the checkpoint waypoint's style: strokes over a black contrast edge.
+  The HUD tints the icon with the route color; the face is mid gray, so it shows as
+  a darker shade of that color. The face is about 71 degrees and the path leaves at
+  66 degrees, turning next to the face; the arrow head passes above the face's top,
+  and every part keeps a gap wider than the contrast edge from the face.</desc>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <g id="contrast-edge" stroke="#000000" stroke-width="4.6">
+      <path d="M18.0 26.5 L21.5 16.5" />
+      <path d="M3 19.0 L14.3 19.0 L20.8 4.4" />
+      <path d="M22.0 10.4 L20.8 4.4 L15.6 7.5" />
+    </g>
+    <path id="face" d="M18.0 26.5 L21.5 16.5" stroke="#8c8c8c" stroke-width="2.2" />
+    <g id="route-color" stroke="currentColor" stroke-width="2.2">
+      <path d="M3 19.0 L14.3 19.0 L20.8 4.4" />
+      <path d="M22.0 10.4 L20.8 4.4 L15.6 7.5" />
+    </g>
+  </g>
+</svg>
