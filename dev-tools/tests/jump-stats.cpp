@@ -257,6 +257,54 @@ static void bounceHeightComparesTheRiseWithTheCap()
     checkInt(JumpStats_BounceHeightPercent(jump.bounce), JUMPSTATS_UNAVAILABLE, "no bounce");
 }
 
+// Jump stats show a bounce only once the contact that ends the jump confirms it;
+// Pmove can still cut a stepped bounce to a weak hop ("mini bounce").
+static void onlyRealBouncesAreRecorded()
+{
+    const float faceNormal[3] = {0.0f, -0.93f, 0.36f};
+    const float approach[3] = {0.0f, 400.0f, -300.0f};
+    const float laterApproach[3] = {0.0f, 600.0f, -300.0f};
+    const int bounceCommandTime = 5000;
+    JumpStatsJump jump;
+    JumpStatsPendingBounce pending = {};
+
+    JumpStats_Begin(jump);
+    JumpStats_HoldBounce(pending, bounceCommandTime, approach, faceNormal, 250.0f, true, 250.0f,
+                         250.0f);
+    check(!jump.bounce.happened, "a held bounce is not shown before its contact");
+    JumpStats_SettleBounce(jump, pending, bounceCommandTime, false);
+    check(!jump.bounce.happened, "a weak hop is not shown as a bounce");
+    check(!jump.hopBounced, "a weak hop leaves the hop free to record a bounce");
+
+    JumpStats_HoldBounce(pending, bounceCommandTime, approach, faceNormal, 250.0f, true, 250.0f,
+                         250.0f);
+    JumpStats_SettleBounce(jump, pending, bounceCommandTime, true);
+    check(jump.bounce.happened, "a real bounce is shown");
+    checkInt(int(jump.bounce.approachSpeed), 400, "the shown bounce has its approach speed");
+    checkInt(int(jump.bounce.upSpeed), 250, "the shown bounce has its upward speed");
+    JumpStats_SettleBounce(jump, pending, bounceCommandTime, true);
+    checkInt(int(jump.bounce.approachSpeed), 400, "a settled bounce is not recorded twice");
+
+    JumpStats_Begin(jump);
+    JumpStats_HoldBounce(pending, bounceCommandTime, approach, faceNormal, 250.0f, true, 250.0f,
+                         250.0f);
+    JumpStats_SettleBounce(jump, pending, bounceCommandTime + 8, true);
+    check(!jump.bounce.happened, "a contact of another command does not confirm a held bounce");
+    JumpStats_SettleBounce(jump, pending, bounceCommandTime, true);
+    check(!jump.bounce.happened, "a held bounce is forgotten after any contact");
+
+    // A bunny hop chain keeps its earlier real bounce when a later hop only weak hops.
+    JumpStats_Begin(jump);
+    JumpStats_HoldBounce(pending, bounceCommandTime, approach, faceNormal, 250.0f, true, 250.0f,
+                         250.0f);
+    JumpStats_SettleBounce(jump, pending, bounceCommandTime, true);
+    JumpStats_ContinueChain(jump);
+    JumpStats_HoldBounce(pending, bounceCommandTime + 400, laterApproach, faceNormal, 40.0f, true,
+                         250.0f, 40.0f);
+    JumpStats_SettleBounce(jump, pending, bounceCommandTime + 400, false);
+    checkInt(int(jump.bounce.approachSpeed), 400, "a later weak hop keeps the chain's bounce");
+}
+
 int main()
 {
     keysChooseTheSide();
@@ -268,5 +316,6 @@ int main()
     displayValuesStayInRange();
     bounceAngleIsMeasuredIntoTheFace();
     bounceHeightComparesTheRiseWithTheCap();
+    onlyRealBouncesAreRecorded();
     std::printf("JUMP STATS COMPLETE checks=%d\n", checks);
 }

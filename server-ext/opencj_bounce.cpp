@@ -29,6 +29,12 @@
 //
 // Like the per-player RPG push this runs on the server only; the client
 // predicts the stock movement and is corrected by the next snapshot.
+//
+// Bounce reports, for every player: the face contact that ends a jump is sorted
+// into a real bounce, a weak hop or no bounce (a slide along the face or a fall
+// onto it), so that CodeCallback_PlayerBounced reports only real bounces.
+// Players call a weak hop a mini bounce: it rises a little at most, and it is
+// a failed bounce. This only reads the movement; it never changes it.
 #include <math.h>
 
 extern "C" void PM_ProjectVelocity(const float *velocityIn, const float *planeNormal,
@@ -77,6 +83,35 @@ struct BounceAssistClient
 
 static BounceAssistClient bounceClients[MAX_CLIENTS];
 
+// What the bounce face contact that ends a jump was (see the top of this file).
+enum class JumpEndingContact
+{
+    // Not redirected upward along the face: a slide along it or a fall onto it.
+    NoBounce,
+    // A stock bounce that Pmove cut at the end of the command to the distance
+    // the player moved, because the face stopped them.
+    WeakHop,
+    // Rises along the face: a stock bounce, or one a tutorial assist starts.
+    Bounce,
+};
+
+// Followed for every player, assisted or not.
+struct BounceContactClient
+{
+    // The current PM_StepSlideMove; only valid for the command time beside it.
+    int moveCommandTime;
+    // Its stepped path was projected along a bounce face during a jump.
+    bool redirectedAlongFace;
+    // That path was kept and rises: a stock bounce.
+    bool hasStockBounce;
+    // The contact that ended the jump, until the end of the command takes it,
+    // and whether it was a real bounce.
+    bool hasContact;
+    bool realBounce;
+};
+
+static BounceContactClient contactClients[MAX_CLIENTS];
+
 static bool isValidClientNum(int clientNum)
 {
     return clientNum >= 0 && clientNum < MAX_CLIENTS;
@@ -106,6 +141,60 @@ static bool isJumping(const playerState_t *playerState)
 {
     return playerState->pm_type == NORMAL_MOVEMENT_TYPE &&
            (playerState->pm_flags & PMF_JUMPING_FLAG) != 0;
+}
+
+static BounceContactClient *contactClient(const playerState_t *playerState)
+{
+    if (!playerState || !isValidClientNum(playerState->clientNum))
+    {
+        return nullptr;
+    }
+    return &contactClients[playerState->clientNum];
+}
+
+static void startContactMove(const pmove_t *movementContext)
+{
+    BounceContactClient *contact = contactClient(movementContext->ps);
+    if (!contact)
+    {
+        return;
+    }
+    contact->moveCommandTime = movementContext->cmd.serverTime;
+    contact->redirectedAlongFace = false;
+    contact->hasStockBounce = false;
+}
+
+static void noteContactRedirect(const pmove_t *movementContext, const float *planeNormal,
+                                bool redirected)
+{
+    BounceContactClient *contact = contactClient(movementContext->ps);
+    if (!contact || contact->moveCommandTime != movementContext->cmd.serverTime)
+    {
+        return;
+    }
+    if (redirected && isJumping(movementContext->ps) && isBounceFace(planeNormal))
+    {
+        contact->redirectedAlongFace = true;
+    }
+}
+
+// The stepped path was kept, after the height cap: redirected along a bounce
+// face and rising, this move was a stock bounce (the assists below use the
+// same rule; a slide still falls along the face).
+static void noteSteppedJumpKept(const pmove_t *movementContext)
+{
+    BounceContactClient *contact = contactClient(movementContext->ps);
+    if (!contact)
+    {
+        return;
+    }
+    bool redirectedThisMove = contact->redirectedAlongFace &&
+                              contact->moveCommandTime == movementContext->cmd.serverTime;
+    contact->redirectedAlongFace = false;
+    if (redirectedThisMove && movementContext->ps->velocity[2] > 0)
+    {
+        contact->hasStockBounce = true;
+    }
 }
 
 static void setBounceStart(BounceAssistClient &state, const float *velocity, int contactTime)
@@ -150,11 +239,13 @@ extern "C" void opencj_bounceInitClient(int clientNum)
     BounceAssistClient &state = bounceClients[clientNum];
     state = BounceAssistClient();
     state.boostScale = STOCK_BOUNCE_BOOST_SCALE;
+    contactClients[clientNum] = BounceContactClient();
 }
 
-// Forgets the current move and any bounce velocity still waiting for the next
-// command, keeping the player's assist settings: a spawn, load or teleport
-// must never start with the velocity of a bounce from before it.
+// Forgets the current move, any bounce velocity still waiting for the next
+// command and any contact not yet reported, keeping the player's assist
+// settings: a spawn, load or teleport must never start with the velocity or
+// the report of a bounce from before it.
 extern "C" void opencj_bounceResetClient(int clientNum)
 {
     if (!isValidClientNum(clientNum))
@@ -167,12 +258,14 @@ extern "C" void opencj_bounceResetClient(int clientNum)
     state = BounceAssistClient();
     state.boostScale = boostScale;
     state.easierBounce = easierBounce;
+    contactClients[clientNum] = BounceContactClient();
 }
 
 extern "C" void __attribute__((force_align_arg_pointer))
 OpenCJ_StepSlideMoveStart(pmove_t *movementContext)
 {
     opencj_jumpStatsStepSlideMoveStart(movementContext);
+    startContactMove(movementContext);
     BounceAssistClient *state = assistedClient(movementContext->ps);
     if (!state)
     {
@@ -205,6 +298,7 @@ OpenCJ_StepProjectVelocity(const float *velocityIn, const float *planeNormal, fl
     {
         opencj_jumpStatsBounceRedirect(movementContext, velocityBefore, planeNormal);
     }
+    noteContactRedirect(movementContext, planeNormal, changedByProjection);
 
     BounceAssistClient *state = assistedClient(movementContext->ps);
     if (!state || !isJumping(movementContext->ps) || !isBounceFace(planeNormal))
@@ -226,6 +320,7 @@ extern "C" void __attribute__((force_align_arg_pointer))
 OpenCJ_SteppedJumpKept(pmove_t *movementContext)
 {
     opencj_jumpStatsSteppedJumpKept(movementContext);
+    noteSteppedJumpKept(movementContext);
     BounceAssistClient *state = assistedClient(movementContext->ps);
     if (!state)
     {
@@ -348,8 +443,7 @@ static void refineStockBounce(BounceAssistClient &state, playerState_t *playerSt
     setBounceStart(state, bounceVelocity, commandTime);
 }
 
-extern "C" void __attribute__((force_align_arg_pointer))
-OpenCJ_SteepContactWhileJumping(pmove_t *movementContext, pml_t *movementFrame)
+static void applyAssistsAtSteepContact(pmove_t *movementContext, pml_t *movementFrame)
 {
     BounceAssistClient *state = assistedClient(movementContext->ps);
     if (!state)
@@ -388,6 +482,77 @@ OpenCJ_SteepContactWhileJumping(pmove_t *movementContext, pml_t *movementFrame)
     {
         setBounceStart(*state, bounceVelocity, commandTime);
     }
+}
+
+// Whether a tutorial assist starts a bounce velocity in the next command
+// because of this contact.
+static bool hasAssistedBounceStart(int clientNum, int contactTime)
+{
+    const BounceAssistClient &state = bounceClients[clientNum];
+    return state.hasBounceStart && state.bounceStartContactTime == contactTime;
+}
+
+static JumpEndingContact sortJumpEndingContact(const playerState_t *playerState,
+                                               const pml_t *movementFrame, int commandTime,
+                                               bool stockBounceThisMove)
+{
+    if (hasAssistedBounceStart(playerState->clientNum, commandTime))
+    {
+        return JumpEndingContact::Bounce;
+    }
+    if (!stockBounceThisMove)
+    {
+        return JumpEndingContact::NoBounce;
+    }
+    if (willLowerVelocity(playerState, movementFrame))
+    {
+        return JumpEndingContact::WeakHop;
+    }
+    return JumpEndingContact::Bounce;
+}
+
+// Sorts the bounce face contact that is about to end this player's jump, tells
+// jump stats whether it was a real bounce and keeps that until
+// opencj_bounceTakeRealBounce reads it after the command.
+static void recordJumpEndingContact(const pmove_t *movementContext, const pml_t *movementFrame)
+{
+    playerState_t *playerState = movementContext->ps;
+    BounceContactClient *contact = contactClient(playerState);
+    if (!contact || !isJumping(playerState))
+    {
+        return;
+    }
+    int commandTime = movementContext->cmd.serverTime;
+    bool stockBounceThisMove = contact->hasStockBounce && contact->moveCommandTime == commandTime;
+    contact->hasStockBounce = false;
+    JumpEndingContact sorted =
+        sortJumpEndingContact(playerState, movementFrame, commandTime, stockBounceThisMove);
+    contact->realBounce = sorted == JumpEndingContact::Bounce;
+    contact->hasContact = true;
+    opencj_jumpStatsJumpEndingContact(movementContext, contact->realBounce);
+}
+
+extern "C" void __attribute__((force_align_arg_pointer))
+OpenCJ_SteepContactWhileJumping(pmove_t *movementContext, pml_t *movementFrame)
+{
+    applyAssistsAtSteepContact(movementContext, movementFrame);
+    // After the assists, so that a bounce one of them starts here counts.
+    recordJumpEndingContact(movementContext, movementFrame);
+}
+
+extern "C" bool opencj_bounceTakeRealBounce(int clientNum)
+{
+    if (!isValidClientNum(clientNum))
+    {
+        return false;
+    }
+    BounceContactClient &contact = contactClients[clientNum];
+    if (!contact.hasContact)
+    {
+        return false;
+    }
+    contact.hasContact = false;
+    return contact.realBounce;
 }
 
 extern "C" bool opencj_bounceSetBoostScale(int clientNum, float boostScale)

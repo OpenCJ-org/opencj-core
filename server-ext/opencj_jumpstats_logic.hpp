@@ -263,6 +263,53 @@ inline void JumpStats_SetBounce(JumpStatsJump &jump, const float *approachVeloci
     bounce.uncappedUpSpeed = uncappedUpSpeed;
 }
 
+// A bounce the stepped path found, held until the contact that ends the jump
+// in the same command shows whether it was real: Pmove may still cut it to a
+// weak hop ("mini bounce") at the end of the command (server-ext/opencj_bounce.cpp).
+struct JumpStatsPendingBounce
+{
+    bool held;
+    int commandTime;
+    float approachVelocity[3];
+    float faceNormal[3];
+    float upSpeed;
+    bool capKnown;
+    float capUpSpeed;
+    float uncappedUpSpeed;
+};
+
+// Holds a bounce found in the command at commandTime, with the arguments of
+// JumpStats_SetBounce; it replaces one held before.
+inline void JumpStats_HoldBounce(JumpStatsPendingBounce &pending, int commandTime,
+                                 const float *approachVelocity, const float *faceNormal,
+                                 float upSpeed, bool capKnown, float capUpSpeed,
+                                 float uncappedUpSpeed)
+{
+    pending.held = true;
+    pending.commandTime = commandTime;
+    memcpy(pending.approachVelocity, approachVelocity, sizeof(pending.approachVelocity));
+    memcpy(pending.faceNormal, faceNormal, sizeof(pending.faceNormal));
+    pending.upSpeed = upSpeed;
+    pending.capKnown = capKnown;
+    pending.capUpSpeed = capUpSpeed;
+    pending.uncappedUpSpeed = uncappedUpSpeed;
+}
+
+// The contact that ends the jump in the command at commandTime: records that
+// command's held bounce when the contact was a real bounce, and forgets the
+// held bounce either way. A weak hop leaves an earlier hop's bounce in place.
+inline void JumpStats_SettleBounce(JumpStatsJump &jump, JumpStatsPendingBounce &pending,
+                                   int commandTime, bool realBounce)
+{
+    const bool heldThisCommand = pending.held && pending.commandTime == commandTime;
+    pending.held = false;
+    if (!heldThisCommand || !realBounce) {
+        return;
+    }
+    JumpStats_SetBounce(jump, pending.approachVelocity, pending.faceNormal, pending.upSpeed,
+                        pending.capKnown, pending.capUpSpeed, pending.uncappedUpSpeed);
+}
+
 // The rise the bounce gives above the contact point as whole percent of the most
 // it can give, rounded down. With gravity g a rise is v^2 / 2g, so the share of
 // the rise is the square of the share of the capped upward speed. The frame rate

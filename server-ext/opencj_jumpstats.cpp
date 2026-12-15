@@ -7,8 +7,10 @@
 // - In free flight PM_AirMove accelerates once; around that the horizontal speed
 //   before, the best the frame could reach and the free-flight result are noted.
 // - PM_StepSlideMove may meet a bounce face: the projection along it and the
-//   engine's upward speed cap are noted, and the bounce is recorded when the
+//   engine's upward speed cap are noted, and the bounce is held when the
 //   stepped path is kept rising.
+// - The ground trace's contact that ends the jump records the held bounce only
+//   when it was a real bounce, not a weak hop (opencj_jumpStatsJumpEndingContact).
 // - After the command the frame counts when the speed matches free flight (no
 //   wall or face touched), and touching ground lands the hop. The jump ends
 //   JUMPSTATS_BUNNY_HOP_MS later unless the player jumps again (a bunny hop).
@@ -83,6 +85,8 @@ struct JumpStatsClient
     bool hasCap;
     float capUpSpeed;
     float uncappedUpSpeed;
+    // A bounce of the current command, until the contact that ends the jump.
+    JumpStatsPendingBounce pendingBounce;
 };
 
 static JumpStatsClient jumpStatsClients[MAX_CLIENTS];
@@ -122,6 +126,7 @@ static void forgetMoveEvidence(JumpStatsClient &client)
     client.airFrameAccelerated = false;
     client.hasRedirect = false;
     client.hasCap = false;
+    client.pendingBounce.held = false;
 }
 
 static float roundedHorizontalSpeed(const float *velocity)
@@ -313,12 +318,25 @@ extern "C" void opencj_jumpStatsSteppedJumpKept(pmove_t *movementContext)
     const bool rises = playerState->velocity[2] > 0;
     if (client->hasRedirect && rises)
     {
-        JumpStats_SetBounce(client->jump, client->redirectVelocity, client->redirectNormal,
-                            playerState->velocity[2], client->hasCap, client->capUpSpeed,
-                            client->uncappedUpSpeed);
+        JumpStats_HoldBounce(client->pendingBounce, movementContext->cmd.serverTime,
+                             client->redirectVelocity, client->redirectNormal,
+                             playerState->velocity[2], client->hasCap, client->capUpSpeed,
+                             client->uncappedUpSpeed);
     }
     client->hasRedirect = false;
     client->hasCap = false;
+}
+
+extern "C" void opencj_jumpStatsJumpEndingContact(const pmove_t *movementContext,
+                                                  bool realBounce)
+{
+    JumpStatsClient *client = jumpingClient(movementContext->ps);
+    if (!client)
+    {
+        return;
+    }
+    JumpStats_SettleBounce(client->jump, client->pendingBounce, movementContext->cmd.serverTime,
+                           realBounce);
 }
 
 extern "C" void opencj_jumpStatsAfterCommand(int clientNum, const playerState_t *playerState,

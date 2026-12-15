@@ -7,6 +7,8 @@
 // bounce boost scales the velocity a bounce leaves with, and easier bounce makes
 // a bounce happen where the stock movement code would let the jump slide off a
 // bounce face. With both off every hook below leaves the stock result untouched.
+// The same hooks also sort, for every player, the face contact that ends a jump,
+// so that only real bounces are reported to scripts.
 extern "C" {
 void opencj_bounceInitClient(int clientNum);
 // Keeps the settings, forgets the movement in progress (spawn, load, teleport).
@@ -15,6 +17,13 @@ void opencj_bounceResetClient(int clientNum);
 // outside 1..2 (1 is stock).
 bool opencj_bounceSetBoostScale(int clientNum, float boostScale);
 bool opencj_bounceSetEasier(int clientNum, bool enabled);
+
+// True once, after the command, when that command's contact with a bounce face
+// ended the jump with a real bounce: one that rises along the face (a stock
+// bounce, or one a tutorial assist starts).
+// A weak hop ("mini bounce"), a slide or a fall onto the face is not one.
+// Forgets the contact either way.
+bool opencj_bounceTakeRealBounce(int clientNum);
 
 // Called by PM_StepSlideMove (assembly) when it starts, after the stepped path's
 // velocity projection and when it keeps the stepped path of a jump.

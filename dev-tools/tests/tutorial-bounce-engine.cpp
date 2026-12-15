@@ -11,6 +11,9 @@
 // easier bounce leaves stock bounces alone, turns most failed bounces into
 // bounces, below the jump line only, capped like a stock bounce and once per
 // jump; neither assist touches a player who did not jump or another player.
+// Every player's bounce report (opencj_bounceTakeRealBounce, which drives
+// CodeCallback_PlayerBounced) comes once, in the command of each stock or added
+// bounce, and never for a weak hop, a slide or a fall onto the face.
 // What it does not prove: how a real client's prediction looks after the
 // server-side change, oblique approaches, or human timing.
 //
@@ -31,6 +34,7 @@ extern "C"
 
 typedef bool (*SetBoostScaleFunction)(int clientNum, float boostScale);
 typedef bool (*SetEasierFunction)(int clientNum, bool enabled);
+typedef bool (*TakeRealBounceFunction)(int clientNum);
 
 static const int TEST_CLIENT_NUM = 0;
 // A slot whose assist settings must never affect TEST_CLIENT_NUM.
@@ -68,6 +72,7 @@ static int failures;
 static int weaponIndex;
 static SetBoostScaleFunction setBoostScale;
 static SetEasierFunction setEasier;
+static TakeRealBounceFunction takeRealBounce;
 
 static void check(bool passed, const char *label, double got)
 {
@@ -116,6 +121,9 @@ struct Trajectory
     float startVelocity[3];
     int stepCount;
     TrajectoryStep steps[MAX_COMMANDS];
+    // The engine reported a real bounce after this command. Kept apart from the
+    // steps, which must hash the same on an engine without bounce reports.
+    bool reportedBounce[MAX_COMMANDS];
 };
 
 static BounceFace faces[MAX_FACES];
@@ -346,6 +354,9 @@ static void runScenario(const Scenario &scenario, Trajectory &trajectory)
     for (int elapsedMs = 0; elapsedMs < MAX_SCENARIO_MS; elapsedMs += scenario.frameMs)
     {
         runCommand(state, previous, scenario.frameMs);
+        // Read after every command, as opencj_onClientMoveCommand does.
+        trajectory.reportedBounce[trajectory.stepCount] =
+            takeRealBounce && takeRealBounce(TEST_CLIENT_NUM);
         TrajectoryStep &step = trajectory.steps[trajectory.stepCount++];
         memcpy(step.origin, state.origin, sizeof(step.origin));
         memcpy(step.velocity, state.velocity, sizeof(step.velocity));
@@ -789,6 +800,165 @@ static void checkAssistsNeedJumpBelowJumpLine()
           "the assists never bounce above the jump line", aboveJumpLine.bounced);
 }
 
+struct ReportSummary
+{
+    int stockBounces;
+    int reportedOnTime;
+    int unexpectedReports;
+    int smallRiseReports;
+    int repeatedReports;
+    // Contacts the old rule (jump flag cleared, vertical speed went up) reported.
+    int oldRuleFailedBounces;
+};
+
+static int reportCount(const Trajectory &trajectory)
+{
+    int count = 0;
+    for (int i = 0; i < trajectory.stepCount; ++i)
+    {
+        if (trajectory.reportedBounce[i])
+        {
+            ++count;
+        }
+    }
+    return count;
+}
+
+// The detection this change replaced: the jump flag has just cleared and the
+// vertical speed went up, and is not exactly 0.
+static bool oldRuleReportsAt(const Trajectory &trajectory, const Scenario &scenario, int stepIndex)
+{
+    const TrajectoryStep &step = trajectory.steps[stepIndex];
+    bool flagCleared = wasJumpingBefore(trajectory, scenario, stepIndex) &&
+                       (step.flags & PMF_JUMPING_FLAG) == 0;
+    bool speedWentUp = step.velocity[2] > velocityBefore(trajectory, stepIndex)[2];
+    return flagCleared && speedWentUp && step.velocity[2] != 0;
+}
+
+// A rising redirect below this test's own bounce threshold: the trajectory
+// cannot tell it from a hop, but it is not a weak hop or a slide.
+static bool isSmallRiseAt(const Trajectory &trajectory, const Scenario &scenario, int stepIndex)
+{
+    float upSpeed = trajectory.steps[stepIndex].velocity[2];
+    return wasJumpingBefore(trajectory, scenario, stepIndex) && upSpeed > 0 &&
+           upSpeed <= MIN_BOUNCE_RISE && !isVelocityFromDistanceMoved(trajectory, stepIndex);
+}
+
+static void countReports(const Scenario &scenario, ReportSummary &summary)
+{
+    int bounceIndex = firstStockBounce(stockTrajectory, scenario);
+    if (reportCount(stockTrajectory) > 1)
+    {
+        ++summary.repeatedReports;
+    }
+    if (bounceIndex >= 0)
+    {
+        ++summary.stockBounces;
+        if (stockTrajectory.reportedBounce[bounceIndex])
+        {
+            ++summary.reportedOnTime;
+        }
+    }
+    for (int i = 0; i < stockTrajectory.stepCount; ++i)
+    {
+        bool reported = stockTrajectory.reportedBounce[i];
+        if (bounceIndex < 0 && oldRuleReportsAt(stockTrajectory, scenario, i) && !reported)
+        {
+            ++summary.oldRuleFailedBounces;
+        }
+        if (!reported || i == bounceIndex)
+        {
+            continue;
+        }
+        if (isSmallRiseAt(stockTrajectory, scenario, i))
+        {
+            ++summary.smallRiseReports;
+        }
+        else
+        {
+            ++summary.unexpectedReports;
+        }
+    }
+}
+
+static void checkStockBounceReports()
+{
+    ReportSummary summary;
+    memset(&summary, 0, sizeof(summary));
+    forEachScenario(true, JUMP_LINE_HEIGHT, [&](const Scenario &scenario) {
+        runScenario(scenario, stockTrajectory);
+        if (stockTrajectory.started)
+        {
+            countReports(scenario, summary);
+        }
+    });
+    Plugin_Printf("TUTORIAL BOUNCE reports: %d of %d stock bounces reported in their command, "
+                  "%d unexpected, %d small rises, %d repeated, %d failed bounces the old rule "
+                  "reported\n",
+                  summary.reportedOnTime, summary.stockBounces, summary.unexpectedReports,
+                  summary.smallRiseReports, summary.repeatedReports,
+                  summary.oldRuleFailedBounces);
+    check(summary.stockBounces > 0 && summary.reportedOnTime == summary.stockBounces,
+          "every stock bounce is reported in the command of the bounce",
+          summary.stockBounces - summary.reportedOnTime);
+    check(summary.unexpectedReports == 0,
+          "a weak hop, a slide or a fall onto the face is never reported",
+          summary.unexpectedReports);
+    check(summary.repeatedReports == 0, "a jump is reported at most once",
+          summary.repeatedReports);
+    check(summary.oldRuleFailedBounces > 0,
+          "the sweep has failed bounces the old rule reported, so the difference is tested",
+          summary.oldRuleFailedBounces);
+    int startedWithoutJump = 0;
+    int reportsWithoutJump = 0;
+    forEachScenario(false, JUMP_LINE_HEIGHT, [&](const Scenario &scenario) {
+        runScenario(scenario, stockTrajectory);
+        if (stockTrajectory.started)
+        {
+            ++startedWithoutJump;
+        }
+        reportsWithoutJump += reportCount(stockTrajectory);
+    });
+    check(startedWithoutJump > 0 && reportsWithoutJump == 0,
+          "a player who did not jump is never reported", reportsWithoutJump);
+}
+
+// An added bounce is reported in its contact command: the command before the
+// added velocity starts, where the trajectories still agree.
+static void checkAddedBounceReports()
+{
+    int addedBounces = 0;
+    int reportedAdded = 0;
+    forEachScenario(true, JUMP_LINE_HEIGHT, [&](const Scenario &scenario) {
+        runScenario(scenario, stockTrajectory);
+        setAssists(TEST_CLIENT_NUM, 1.0f, true);
+        runScenario(scenario, easierTrajectory);
+        setAssists(TEST_CLIENT_NUM, 1.0f, false);
+        bool stockBounced = firstStockBounce(stockTrajectory, scenario) >= 0;
+        int differenceIndex = firstDifference(stockTrajectory, easierTrajectory);
+        if (!stockTrajectory.started || stockBounced || differenceIndex < 1 ||
+            differenceIndex >= easierTrajectory.stepCount)
+        {
+            return;
+        }
+        if (easierTrajectory.steps[differenceIndex].velocity[2] <= MIN_BOUNCE_RISE)
+        {
+            return;
+        }
+        ++addedBounces;
+        if (easierTrajectory.reportedBounce[differenceIndex - 1] &&
+            reportCount(easierTrajectory) == 1)
+        {
+            ++reportedAdded;
+        }
+    });
+    Plugin_Printf("TUTORIAL BOUNCE added bounce reports: %d of %d\n", reportedAdded,
+                  addedBounces);
+    check(addedBounces > 0 && reportedAdded == addedBounces,
+          "an easier-bounce bounce is reported once, in its contact command",
+          addedBounces - reportedAdded);
+}
+
 static void runTests()
 {
     weaponIndex = G_GetWeaponIndexForName("deserteagle_mp");
@@ -797,6 +967,8 @@ static void runTests()
     check(faceCount >= 2, "the map has wide bounce faces to test on", faceCount);
     setBoostScale = (SetBoostScaleFunction)dlsym(RTLD_DEFAULT, "opencj_bounceSetBoostScale");
     setEasier = (SetEasierFunction)dlsym(RTLD_DEFAULT, "opencj_bounceSetEasier");
+    takeRealBounce =
+        (TakeRealBounceFunction)dlsym(RTLD_DEFAULT, "opencj_bounceTakeRealBounce");
     if (weaponIndex > 0 && faceCount > 0)
     {
         checkStockSweep();
@@ -812,6 +984,18 @@ static void runTests()
         else
         {
             Plugin_Printf("TUTORIAL BOUNCE engine without bounce assists: stock sweep only\n");
+        }
+        if (takeRealBounce)
+        {
+            checkStockBounceReports();
+            if (setBoostScale && setEasier)
+            {
+                checkAddedBounceReports();
+            }
+        }
+        else
+        {
+            Plugin_Printf("TUTORIAL BOUNCE engine without bounce reports: report checks skipped\n");
         }
     }
     opencj_initMovement(TEST_CLIENT_NUM);

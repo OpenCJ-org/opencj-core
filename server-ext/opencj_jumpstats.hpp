@@ -29,6 +29,9 @@ void opencj_jumpStatsStepSlideMoveStart(pmove_t *movementContext);
 void opencj_jumpStatsBounceRedirect(pmove_t *movementContext, const float *velocityIn,
                                     const float *faceNormal);
 void opencj_jumpStatsSteppedJumpKept(pmove_t *movementContext);
+// PM_GroundTrace's bounce face contact that ends the jump: realBounce is the
+// same decision that reports CodeCallback_PlayerBounced (opencj_bounce.cpp).
+void opencj_jumpStatsJumpEndingContact(const pmove_t *movementContext, bool realBounce);
 // Jump_ClampVelocity: the upward speed cap for the current height (0 at the
 // jump line) and the upward speed before it. Also declared in opencj_main.hpp.
 void opencj_jumpStatsCapUpSpeed(int clientNum, float capUpSpeed, float uncappedUpSpeed);
