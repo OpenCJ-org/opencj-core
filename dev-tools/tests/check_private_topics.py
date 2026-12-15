@@ -1,9 +1,8 @@
-"""Keep material that belongs in the private tools repository out of opencj-core.
+"""Keep material that does not belong in opencj-core out of it.
 
 Core holds what builds, runs or documents the OpenCJ game server, the mod and
-the Discord bridge. Research and tooling outside that (for example map
-decompilation, bots and solvers, demo analysis and anti-cheat plans) belongs in
-the private tools repository. This check refuses:
+the Discord bridge. Research and tooling outside that do not belong here. This
+check refuses:
 
 - any file under `docs/research/`, which core no longer uses;
 - the path patterns and phrases listed in the untracked file at
@@ -34,8 +33,7 @@ ZERO_SHA = "0" * 40
 MAX_TEXT_BYTES = 4 * 1024 * 1024
 BINARY_SNIFF_BYTES = 8192
 MOVE_ADVICE = (
-    "Move this material to its feature folder in the private tools repository "
-    "(research under <folder>/docs/research/). Do not bypass the hook or edit the "
+    "Keep this material out of opencj-core. Do not bypass the hook or edit the "
     "topic list without the maintainer's approval."
 )
 
@@ -223,7 +221,7 @@ def main(arguments):
     else:
         raise SystemExit(__doc__)
     if problems:
-        print("Material for the private tools repository found in opencj-core:")
+        print("Material that does not belong in opencj-core:")
         print("\n".join(problems))
         print(MOVE_ADVICE)
         return 1

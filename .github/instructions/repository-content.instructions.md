@@ -37,22 +37,17 @@ The documentation folders above are at the core repository root. Do not
 recreate their old locations under `dev-tools/docs/`. Update the relevant
 index and links when adding or moving public documentation.
 
-## Keep other work in the private tools repository
+## Keep other work out of core
 
 Core holds what builds, runs or documents the OpenCJ game server, the mod and
-the Discord bridge. Research, exploratory findings, designs and tools that
-are not part of that belong in the private tools repository named in the
-private operator notes: for example map decompilation and generation, movement
-bots and solvers, offline demo analysis, and anti-cheat research or detection
-plans, which stay private even as proposals. Put such research in the folder
-for that feature or tool, under its `docs/research/`; create the folder when
-none exists yet. Core has no `docs/research/` folder.
+the Discord bridge. Research, exploratory findings, designs and tools outside
+that do not belong here, not even as proposals. Core has no `docs/research/`
+folder.
 
 The `private-topics` check enforces this in the `.githooks/pre-commit` and
 `.githooks/pre-push` hooks. It refuses `docs/research/` and the paths and
 phrases listed in the untracked `info/private-topics` file of the Git
-directory. When it refuses a change, move the material to the private tools
-repository. Do not bypass the hooks or weaken the list without the
+directory. When it refuses a change, keep the material out of core. Do not bypass the hooks or weaken the list without the
 maintainer's approval.
 
 ## Decide what may be public

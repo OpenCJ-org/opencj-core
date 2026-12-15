@@ -107,8 +107,7 @@ and update its incoming links. Migration files and Git history already record
 implementation chronology; current guides should not become feature changelogs.
 
 Keep reusable accepted decisions and proposals in their established folders
-with explicit status and assumptions; research belongs in the private tools
-repository. Do not treat a proposal, research
+with explicit status and assumptions. Do not treat a proposal, research
 recommendation or old investigation as implementation approval. A superseded
 decision must point to its replacement and leave the normal setup path. Retain
 compatibility requirements and useful reasons; age alone does not make them
@@ -190,10 +189,9 @@ capture, and remove Steam login state on success and failure. Validate host
 installers on disposable hosts; report mocked Windows/elevation checks separately
 from real installation or authenticated Steam acquisition.
 
-## Server installation
+## Releases and shared build inputs
 
-The production installer, server administration and the website are not part of
-this repository. Keep `VERSION` and the release notes current. Keep shared build
+Keep `VERSION` and the release notes current. Keep shared build
 inputs (`dev-tools/Dockerfile`, `server-db/tools`, the bootstrap and backup
 scripts, the shared helpers in `dev-tools/setup` and `discord-integration/`)
 compatible with existing installations, and describe a change to them in its

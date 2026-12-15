@@ -19,7 +19,7 @@ Use one maintained page for each procedure or behavior. Component READMEs should
 point to it; avoid separate manuals that must be edited in parallel. See the
 [documentation index](../README.md#which-pages-describe-current-behavior) for
 current-reference versus decision/proposal status. Research and tools outside
-core belong in the private tools repository (see the
+core do not belong here (see the
 [file placement rule](../../.github/instructions/repository-content.instructions.md)).
 
 Personal host instructions, deployment records, backup inventories, raw test
