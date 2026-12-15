@@ -24,7 +24,6 @@ import json
 import cairosvg
 from PIL import Image
 
-from build_loading_backgrounds import encode_background
 from build_map_previews import build_material, load_material_template
 from build_mode_icons import MATERIAL_TEMPLATE as ICON_TEMPLATE
 from build_mode_icons import clone_badge_material, encode_badge_texture
@@ -45,7 +44,10 @@ GENERIC_SOURCE_IMAGE = COD4 / "images/opencj_loading_3.iwi"
 # window, a region with the 53:30 shape of the vote panel's picture cell. The band
 # texture is stretched, so the crop's pixel shape differs from its screen shape.
 GENERIC_CROP = (0.40, 0.45, 0.743, 0.987)
-GENERIC_SIZE_PX = (256, 128)
+# The map list shows the picture at 218 x 120 units (about 490 x 270 pixels at 1080p),
+# the vote panel at 53 x 30. 1024 x 512 keeps the large preview sharp, and the mip
+# chain keeps the small cell from shimmering.
+GENERIC_SIZE_PX = (1024, 512)
 PREVIEW_PROPERTIES_TEMPLATE = "opencj_rank_1"
 
 
@@ -84,7 +86,7 @@ def generic_map_picture():
             round(band.height * bottom),
         )
     )
-    return crop.resize(GENERIC_SIZE_PX, Image.Resampling.LANCZOS).convert("RGB")
+    return crop.resize(GENERIC_SIZE_PX, Image.Resampling.LANCZOS).convert("RGBA")
 
 
 def prepare_outputs():
@@ -112,7 +114,7 @@ def prepare_outputs():
             csv_lines.insert(csv_lines.index("material," + ICON_TEMPLATE) + 1, entry)
 
     generic = generic_map_picture()
-    outputs[COD4 / "images" / (GENERIC_MATERIAL + ".iwi")] = encode_background(generic)
+    outputs[COD4 / "images" / (GENERIC_MATERIAL + ".iwi")] = encode_badge_texture(generic)
     outputs[COD4 / "materials" / GENERIC_MATERIAL] = build_material(
         load_material_template(), GENERIC_MATERIAL, GENERIC_SIZE_PX
     )

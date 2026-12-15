@@ -23,8 +23,9 @@ python client-mod/source/build_vote_images.py
 It renders the SVGs (256 px, 128 px for the check; RGBA, complete mip chain),
 writes `source/texture_source/*.tga` and `cod4/images/*.iwi`, clones the
 materials from the compiled 2D badge material `opencj_icon_fps_any` and adds
-their GDT entries after it; the generic picture is DXT1 without mips, cloned from
-the 2D preview material like the map previews. It adds the `mod.csv` lines once.
+their GDT entries after it; the generic picture is 1024x512 RGBA with a complete
+mip chain (sharp in the map list's large preview, steady in the vote panel's
+small cell), cloned from the 2D preview material like the map previews. It adds the `mod.csv` lines once.
 `manifest.json` records the inputs and outputs; the PNG files are review previews.
 
 ## Provenance

@@ -333,8 +333,8 @@ compiled comparison and client rendering are separate checks.
 
 The [vote panel](ui/votes.md) adds four materials and images: `opencj_vote_extend`
 and `opencj_vote_end` (256x256 RGBA with mips, copies of the 2D badge material),
-`opencj_vote_check` (128x128) and `opencj_map_generic` (256x128 DXT1, a copy of the
-2D preview material), all loaded with `mod.ff`. On the most recent figures above
+`opencj_vote_check` (128x128) and `opencj_map_generic` (1024x512 RGBA with mips, about
+2.8 MB, a copy of the 2D preview material), all loaded with `mod.ff`. On the most recent figures above
 (images 2,096 of 2,400, materials 1,626 of 2,048) that is about 2,100 (87.5%) and
 1,630 (79.6%); a source count, not a measured peak. The `Vote` menu in `hud.menu`
 grows from five to about forty items (no new menu, script-menu name or font).

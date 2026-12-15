@@ -4,10 +4,27 @@
 #define ADDPREFIX(val)          OPENCJDVAR("maplist_")val
 
 // Exit button
-#define EXITBTN_ORG_X           (OUTER_FRAME_ORG_X + OUTER_FRAME_SIZE_X - EXITBTN_SIZE_X - 10)
-#define EXITBTN_ORG_Y           (OUTER_FRAME_ORG_Y + (H_SEP_ORG_Y / 2) - (EXITBTN_SIZE_Y / 2))
-#define EXITBTN_SIZE_X          26
-#define EXITBTN_SIZE_Y          22
+// Teal panel style (.agents/skills/opencj-menus/references/opencj-style.md).
+#define ML_PANEL_COLOR          .015 .025 .03 .98
+#define ML_SECTION_COLOR        .035 .065 .075 1
+#define ML_DIVIDER_COLOR        .10 .23 .26 .65
+#define ML_TEXT_COLOR           .90 .94 .95 1
+#define ML_MUTED_COLOR          .50 .59 .62 1
+#define ML_BUTTON_COLOR         .10 .19 .22 .95
+#define ML_HOVER_COLOR          .08 .38 .44 1
+#define ML_SELECTED_COLOR       0 .8 .85 .1
+#define ML_FIELD_COLOR          .17 .21 .23 .98
+#define ML_FIELD_BORDER_COLOR   .3 .55 .6 1
+#define ML_DANGER_COLOR         .28 .065 .07 1
+#define ML_DANGER_TEXT_COLOR    1 .65 .65 1
+#define ML_DANGER_HOVER_COLOR   .55 .10 .12 1
+
+#define ML_INSET                10
+#define ML_TITLE_Y              (OUTER_FRAME_ORG_Y + 13)
+#define ML_TITLE_H              24
+// OPENCJ_CLOSE_BUTTON draws a 26 x 22 button.
+#define ML_CLOSE_X              (OUTER_FRAME_ORG_X + OUTER_FRAME_SIZE_X - ML_INSET - 26)
+#define ML_CLOSE_Y              (ML_TITLE_Y + ((ML_TITLE_H - 22) / 2))
 
 #define SPACER                  10
 
@@ -57,20 +74,23 @@
 #define MAP_DEC_X                       (RIGHT_CONTENT_X + 2)
 #define MAP_DEC_Y                       (RIGHT_CONTENT_Y + 2 + MAPIMAGE_Y_SIZE)
 
-#define MAPLIST_BTN_PLAY_ORG_Y          (MAP_DEC_Y + 98)
-#define MAPLIST_BTN_PLAY_ORG_X          (RIGHT_CONTENT_X + SPACER) 
-
-#define MAPLIST_BTN_SIZE_X              (RIGHT_CONTENT_X_SIZE / 2 - (SPACER*2))
-#define MAPLIST_BTN_SIZE_Y              15
-#define MAPLIST_BTN_SPACING             1
-#define MAPLIST_BTN_GROUP_SPACING       10
-// For active buttons:
-#define MAPLIST_BTN_BACKCOLOR           NO_COLOR
-#define MAPLIST_BTN_FORECOLOR           WHITE_COLOR
-#define MAPLIST_BTN_FONT                UI_FONT_NORMAL
-#define MAPLIST_BTN_FONTSIZE            0.24
-// For inactive buttons:
-#define IBTN_BACKCOLOR                  LIGHTGREY_COLOR
+// The map buttons sit inside the map information section, ML_BUTTON_INSET from its
+// edges, so their edges never touch the section's edge. With these sizes the first
+// row starts 7 units below the last route row (check-map-route-menu.py wants 6).
+#define ML_BUTTON_INSET         5
+#define ML_BUTTON_GAP           4
+#define ML_BUTTON_H             17
+#define ML_BUTTON_W             ((RIGHT_CONTENT_X_SIZE - (2 * ML_BUTTON_INSET) - ML_BUTTON_GAP) / 2)
+#define ML_BUTTON_LEFT_X        (RIGHT_CONTENT_X + ML_BUTTON_INSET)
+#define ML_BUTTON_RIGHT_X       (ML_BUTTON_LEFT_X + ML_BUTTON_W + ML_BUTTON_GAP)
+#define ML_BUTTON_ROW2_Y        (RIGHT_CONTENT_Y + RIGHT_CONTENT_Y_SIZE - ML_BUTTON_INSET - ML_BUTTON_H)
+#define ML_BUTTON_ROW1_Y        (ML_BUTTON_ROW2_Y - ML_BUTTON_GAP - ML_BUTTON_H)
+#define ML_BUTTON_FULL_W        ((2 * ML_BUTTON_W) + ML_BUTTON_GAP)
+// Extend time and Vote end map share the row beside the search field, at its two
+// ends; the wide gap between them keeps a misclick from starting the other vote.
+#define ML_TOP_BUTTON_W         100
+#define ML_TOP_BUTTON_Y         (OUTER_FRAME_ORG_Y + H_SEP_ORG_Y + 10)
+#define ML_END_BUTTON_X         (RIGHT_CONTENT_X + RIGHT_CONTENT_X_SIZE - ML_TOP_BUTTON_W)
 
 #define WHEN_PAGE_S_MAX     (dvarInt(ADDPREFIX("page")) < dvarInt(ADDPREFIX("pagemax")))
 #define WHEN_PAGE_G_ONE     (dvarInt(ADDPREFIX("page")) > 1)
@@ -81,6 +101,103 @@
 
 #define WHEN_NO_SEARCH_TEXT        (dvarString(ADDPREFIX("textfield")) == "")
 
+
+// One map in the list: no fill on its section, teal on hover. The response stays
+// "click_map<index>", which server-gsc/opencj/menus/maplist.gsc reads.
+#define ML_MAP_ROW(_name, _idx, orgX, orgY) \
+    itemDef \
+    { \
+        name            _name \
+        type            ITEM_TYPE_BUTTON \
+        style           WINDOW_STYLE_FILLED \
+        rect            DEFAULT_RECT(orgX orgY MAP_CELL_SIZE_X MAP_CELL_SIZE_Y) \
+        backcolor       NO_COLOR \
+        forecolor       ML_TEXT_COLOR \
+        textfont        UI_FONT_NORMAL \
+        textscale       0.23 \
+        textalign       ITEM_ALIGN_MIDDLE_LEFT \
+        textalignx      6 \
+        dvar            ADDPREFIX("map"#_idx) \
+        dvartest        ADDPREFIX("map"#_idx) \
+        hidedvar        { "" } \
+        visible         when(WHEN_MAPSELECTED_NOT(_idx)) \
+        mouseEnter \
+        { \
+            setitemcolor _name backcolor ML_HOVER_COLOR; \
+            play "mouse_over"; \
+        } \
+        mouseExit \
+        { \
+            setitemcolor _name backcolor NO_COLOR; \
+        } \
+        action \
+        { \
+            play "mouse_click"; \
+            scriptMenuResponse "click_map"#_idx; \
+        } \
+    }
+
+// The selected map: cyan tint and text, with a 2-unit cyan bar on its left.
+#define ML_MAP_ROW_SELECTED(_name, _idx, orgX, orgY) \
+    itemDef \
+    { \
+        name            _name \
+        type            ITEM_TYPE_BUTTON \
+        style           WINDOW_STYLE_FILLED \
+        rect            DEFAULT_RECT(orgX orgY MAP_CELL_SIZE_X MAP_CELL_SIZE_Y) \
+        backcolor       ML_SELECTED_COLOR \
+        forecolor       HIGHLIGHT_COLOR \
+        textfont        UI_FONT_NORMAL \
+        textscale       0.23 \
+        textalign       ITEM_ALIGN_MIDDLE_LEFT \
+        textalignx      6 \
+        dvar            ADDPREFIX("map"#_idx) \
+        visible         when(WHEN_MAPSELECTED(_idx)) \
+        action \
+        { \
+            play "mouse_click"; \
+            scriptMenuResponse "click_map"#_idx; \
+        } \
+    } \
+    itemDef \
+    { \
+        style           WINDOW_STYLE_FILLED \
+        rect            DEFAULT_RECT(orgX orgY 2 MAP_CELL_SIZE_Y) \
+        backcolor       HIGHLIGHT_COLOR \
+        visible         when(WHEN_MAPSELECTED(_idx)) \
+        decoration \
+    }
+
+// A filled button whose response is "click_<name>".
+#define ML_BUTTON(_name, _text, _visibility, _backColor, _foreColor, _hoverColor, orgX, orgY, sizeX, sizeY) \
+    itemDef \
+    { \
+        name            _name \
+        type            ITEM_TYPE_BUTTON \
+        style           WINDOW_STYLE_FILLED \
+        rect            DEFAULT_RECT(orgX orgY sizeX sizeY) \
+        backcolor       _backColor \
+        forecolor       _foreColor \
+        textfont        UI_FONT_NORMAL \
+        textscale       0.22 \
+        textalign       ITEM_ALIGN_MIDDLE_CENTER \
+        text            _text \
+        visible         when(_visibility) \
+        mouseEnter \
+        { \
+            setitemcolor _name backcolor _hoverColor; \
+            play "mouse_over"; \
+        } \
+        mouseExit \
+        { \
+            setitemcolor _name backcolor _backColor; \
+        } \
+        action \
+        { \
+            play "mouse_click"; \
+            scriptMenuResponse "click_"#_name; \
+        } \
+    }
 
 // Palette matches mapRoutes::paletteIndex; CoD4 only supports exp forecolor A.
 #define ROUTE_ROW(_name, _idx, _col, _row, _palette, _red, _green, _blue) \
@@ -121,45 +238,31 @@
             close self;
         }
 
-        // Background
-        FIXED_RECT(BG_COLOR, OUTER_FRAME_ORG_X, OUTER_FRAME_ORG_Y, OUTER_FRAME_SIZE_X, OUTER_FRAME_SIZE_Y)
-        
-        // Header Bar Blue
-        itemDef
-        {
-            style       WINDOW_STYLE_FILLED
-            backcolor   HIGHLIGHT_COLOR
-            rect        DEFAULT_RECT(0 0 OUTER_FRAME_SIZE_X 5)
-            origin      OUTER_FRAME_ORG_X (OUTER_FRAME_ORG_Y - 5)
-            visible     1
-            decoration
-        }
-        //Header text
-        FIXED_RECT_TXTLEFT_SCALED("Maplist", 0.40, NO_COLOR, WHITE_COLOR, OUTER_FRAME_ORG_X, (OUTER_FRAME_ORG_Y), 300, 50)
-
-        //Exit button
+        // Panel, accent strip, title, close button and divider.
+        FIXED_RECT(ML_PANEL_COLOR, OUTER_FRAME_ORG_X, OUTER_FRAME_ORG_Y, OUTER_FRAME_SIZE_X, OUTER_FRAME_SIZE_Y)
+        FIXED_RECT(HIGHLIGHT_COLOR, OUTER_FRAME_ORG_X, OUTER_FRAME_ORG_Y, OUTER_FRAME_SIZE_X, 2)
+        FIXED_RECT_TXT(1, "MAP LIST",
+            UI_FONT_NORMAL, ITEM_TEXTSTYLE_NORMAL,
+            .32, ITEM_ALIGN_MIDDLE_LEFT, 0, 0, NO_COLOR, HIGHLIGHT_COLOR,
+            LEFT_CONTENT_X, ML_TITLE_Y, 300, ML_TITLE_H)
         OPENCJ_CLOSE_BUTTON(exit, close self;
-        close opencj_ingame, EXITBTN_ORG_X, EXITBTN_ORG_Y)
+        close opencj_ingame, ML_CLOSE_X, ML_CLOSE_Y)
+        FIXED_RECT(ML_DIVIDER_COLOR, LEFT_CONTENT_X, (OUTER_FRAME_ORG_Y + H_SEP_ORG_Y),
+            (OUTER_FRAME_SIZE_X - (2 * ML_INSET)), 1)
 
-        //Header Sep
-        FIXED_RECT(BG_NAVSEP_COLOR, OUTER_FRAME_ORG_X, (OUTER_FRAME_ORG_Y + H_SEP_ORG_Y), OUTER_FRAME_SIZE_X, 1)
-        
         //****************************************************************************************************************//
         //
         //  LEFT CONTENT // MAPPLIST
         //
         //****************************************************************************************************************//
 
-        //Content Border
-        FIXED_RECT_BORDER(NO_COLOR, 1, WHITE_TRANSPARENT_COLOR, LEFT_CONTENT_X, LEFT_CONTENT_Y, LEFT_CONTENT_X_SIZE, LEFT_CONTENT_Y_SIZE)
+        // Map list section
+        FIXED_RECT(ML_SECTION_COLOR, LEFT_CONTENT_X, LEFT_CONTENT_Y, LEFT_CONTENT_X_SIZE, LEFT_CONTENT_Y_SIZE)
 
-        //Search box border
-        FIXED_RECT_BORDER(NO_COLOR, 1, WHITE_TRANSPARENT_COLOR, LEFT_CONTENT_X, (OUTER_FRAME_ORG_Y + H_SEP_ORG_Y + 10), 250, SEARCHBAR_SIZE_Y)
-
-        //Search field
-        FIXED_RECT_DVARLEFT_SCALED(ADDPREFIX("textfield"), NO_COLOR, WHITE_COLOR, 0.25, LEFT_CONTENT_X, (OUTER_FRAME_ORG_Y + H_SEP_ORG_Y + 10), 250, SEARCHBAR_SIZE_Y)
-        FIXED_RECT_DVARLEFT_SCALED(ADDPREFIX("textfield"), NO_COLOR, WHITE_COLOR, 0.25, LEFT_CONTENT_X, (OUTER_FRAME_ORG_Y + H_SEP_ORG_Y + 10), 250, SEARCHBAR_SIZE_Y)
-        FIXED_RECT_TXTLEFT_WHEN("Type to search..", WHEN_NO_SEARCH_TEXT, NO_COLOR, WHITE_COLOR, LEFT_CONTENT_X, (OUTER_FRAME_ORG_Y + H_SEP_ORG_Y + 10), 250, SEARCHBAR_SIZE_Y)
+        // Search field
+        FIXED_RECT_BORDER(ML_FIELD_COLOR, 1, ML_FIELD_BORDER_COLOR, LEFT_CONTENT_X, (OUTER_FRAME_ORG_Y + H_SEP_ORG_Y + 10), 250, SEARCHBAR_SIZE_Y)
+        FIXED_RECT_DVARLEFT_SCALED(ADDPREFIX("textfield"), NO_COLOR, ML_TEXT_COLOR, 0.25, LEFT_CONTENT_X, (OUTER_FRAME_ORG_Y + H_SEP_ORG_Y + 10), 250, SEARCHBAR_SIZE_Y)
+        FIXED_RECT_TXTLEFT_WHEN("Type to search..", WHEN_NO_SEARCH_TEXT, NO_COLOR, ML_MUTED_COLOR, LEFT_CONTENT_X, (OUTER_FRAME_ORG_Y + H_SEP_ORG_Y + 10), 250, SEARCHBAR_SIZE_Y)
 
         //Keys to execute
         execKey "1" { exec "inputkey 1"; }
@@ -207,61 +310,57 @@
         // Map entry's (Colums)
         //
         //****************************************//
-        // Colum 1
-        BUTTON_RECT_DVAR_WHEN_COLOR(map0, ADDPREFIX("map0"),    WHEN_MAPSELECTED_NOT(0), BT_COLOR, WHITE_COLOR, UI_FONT_NORMAL,  0.23, MAP_COL_ORG_X_IDX(0),  MAP_COL_ORG_Y_IDX(0),  MAP_CELL_SIZE_X, MAP_CELL_SIZE_Y)
-        BUTTON_RECT_DVAR_WHEN_COLOR(map1, ADDPREFIX("map1"),    WHEN_MAPSELECTED_NOT(1), BT_COLOR, WHITE_COLOR, UI_FONT_NORMAL,  0.23, MAP_COL_ORG_X_IDX(1),  MAP_COL_ORG_Y_IDX(1),  MAP_CELL_SIZE_X, MAP_CELL_SIZE_Y)
-        BUTTON_RECT_DVAR_WHEN_COLOR(map2, ADDPREFIX("map2"),    WHEN_MAPSELECTED_NOT(2), BT_COLOR, WHITE_COLOR, UI_FONT_NORMAL,  0.23, MAP_COL_ORG_X_IDX(2),  MAP_COL_ORG_Y_IDX(2),  MAP_CELL_SIZE_X, MAP_CELL_SIZE_Y)
-        BUTTON_RECT_DVAR_WHEN_COLOR(map3, ADDPREFIX("map3"),    WHEN_MAPSELECTED_NOT(3), BT_COLOR, WHITE_COLOR, UI_FONT_NORMAL,  0.23, MAP_COL_ORG_X_IDX(3),  MAP_COL_ORG_Y_IDX(3),  MAP_CELL_SIZE_X, MAP_CELL_SIZE_Y)
-        BUTTON_RECT_DVAR_WHEN_COLOR(map4, ADDPREFIX("map4"),    WHEN_MAPSELECTED_NOT(4), BT_COLOR, WHITE_COLOR, UI_FONT_NORMAL,  0.23, MAP_COL_ORG_X_IDX(4),  MAP_COL_ORG_Y_IDX(4),  MAP_CELL_SIZE_X, MAP_CELL_SIZE_Y)
-        BUTTON_RECT_DVAR_WHEN_COLOR(map5, ADDPREFIX("map5"),    WHEN_MAPSELECTED_NOT(5), BT_COLOR, WHITE_COLOR, UI_FONT_NORMAL,  0.23, MAP_COL_ORG_X_IDX(5),  MAP_COL_ORG_Y_IDX(5),  MAP_CELL_SIZE_X, MAP_CELL_SIZE_Y)
-        BUTTON_RECT_DVAR_WHEN_COLOR(map6, ADDPREFIX("map6"),    WHEN_MAPSELECTED_NOT(6), BT_COLOR, WHITE_COLOR, UI_FONT_NORMAL,  0.23, MAP_COL_ORG_X_IDX(6),  MAP_COL_ORG_Y_IDX(6),  MAP_CELL_SIZE_X, MAP_CELL_SIZE_Y)
-        BUTTON_RECT_DVAR_WHEN_COLOR(map7, ADDPREFIX("map7"),    WHEN_MAPSELECTED_NOT(7), BT_COLOR, WHITE_COLOR, UI_FONT_NORMAL,  0.23, MAP_COL_ORG_X_IDX(7),  MAP_COL_ORG_Y_IDX(7),  MAP_CELL_SIZE_X, MAP_CELL_SIZE_Y)
-        BUTTON_RECT_DVAR_WHEN_COLOR(map8, ADDPREFIX("map8"),    WHEN_MAPSELECTED_NOT(8), BT_COLOR, WHITE_COLOR, UI_FONT_NORMAL,  0.23, MAP_COL_ORG_X_IDX(8),  MAP_COL_ORG_Y_IDX(8),  MAP_CELL_SIZE_X, MAP_CELL_SIZE_Y)
-        BUTTON_RECT_DVAR_WHEN_COLOR(map9, ADDPREFIX("map9"),    WHEN_MAPSELECTED_NOT(9), BT_COLOR, WHITE_COLOR, UI_FONT_NORMAL,  0.23, MAP_COL_ORG_X_IDX(9),  MAP_COL_ORG_Y_IDX(9),  MAP_CELL_SIZE_X, MAP_CELL_SIZE_Y)
-        
-        //Selected
-        BUTTON_RECT_DVAR_WHEN_COLOR(map0, ADDPREFIX("map0"),    WHEN_MAPSELECTED(0), BRIGHT_BLUE_COLOR_01, HIGHLIGHT_COLOR, UI_FONT_NORMAL,  0.23, MAP_COL_ORG_X_IDX(0),  MAP_COL_ORG_Y_IDX(0),  MAP_CELL_SIZE_X, MAP_CELL_SIZE_Y)
-        BUTTON_RECT_DVAR_WHEN_COLOR(map1, ADDPREFIX("map1"),    WHEN_MAPSELECTED(1), BRIGHT_BLUE_COLOR_01, HIGHLIGHT_COLOR, UI_FONT_NORMAL,  0.23, MAP_COL_ORG_X_IDX(1),  MAP_COL_ORG_Y_IDX(1),  MAP_CELL_SIZE_X, MAP_CELL_SIZE_Y)
-        BUTTON_RECT_DVAR_WHEN_COLOR(map2, ADDPREFIX("map2"),    WHEN_MAPSELECTED(2), BRIGHT_BLUE_COLOR_01, HIGHLIGHT_COLOR, UI_FONT_NORMAL,  0.23, MAP_COL_ORG_X_IDX(2),  MAP_COL_ORG_Y_IDX(2),  MAP_CELL_SIZE_X, MAP_CELL_SIZE_Y)
-        BUTTON_RECT_DVAR_WHEN_COLOR(map3, ADDPREFIX("map3"),    WHEN_MAPSELECTED(3), BRIGHT_BLUE_COLOR_01, HIGHLIGHT_COLOR, UI_FONT_NORMAL,  0.23, MAP_COL_ORG_X_IDX(3),  MAP_COL_ORG_Y_IDX(3),  MAP_CELL_SIZE_X, MAP_CELL_SIZE_Y)
-        BUTTON_RECT_DVAR_WHEN_COLOR(map4, ADDPREFIX("map4"),    WHEN_MAPSELECTED(4), BRIGHT_BLUE_COLOR_01, HIGHLIGHT_COLOR, UI_FONT_NORMAL,  0.23, MAP_COL_ORG_X_IDX(4),  MAP_COL_ORG_Y_IDX(4),  MAP_CELL_SIZE_X, MAP_CELL_SIZE_Y)
-        BUTTON_RECT_DVAR_WHEN_COLOR(map5, ADDPREFIX("map5"),    WHEN_MAPSELECTED(5), BRIGHT_BLUE_COLOR_01, HIGHLIGHT_COLOR, UI_FONT_NORMAL,  0.23, MAP_COL_ORG_X_IDX(5),  MAP_COL_ORG_Y_IDX(5),  MAP_CELL_SIZE_X, MAP_CELL_SIZE_Y)
-        BUTTON_RECT_DVAR_WHEN_COLOR(map6, ADDPREFIX("map6"),    WHEN_MAPSELECTED(6), BRIGHT_BLUE_COLOR_01, HIGHLIGHT_COLOR, UI_FONT_NORMAL,  0.23, MAP_COL_ORG_X_IDX(6),  MAP_COL_ORG_Y_IDX(6),  MAP_CELL_SIZE_X, MAP_CELL_SIZE_Y)
-        BUTTON_RECT_DVAR_WHEN_COLOR(map7, ADDPREFIX("map7"),    WHEN_MAPSELECTED(7), BRIGHT_BLUE_COLOR_01, HIGHLIGHT_COLOR, UI_FONT_NORMAL,  0.23, MAP_COL_ORG_X_IDX(7),  MAP_COL_ORG_Y_IDX(7),  MAP_CELL_SIZE_X, MAP_CELL_SIZE_Y)
-        BUTTON_RECT_DVAR_WHEN_COLOR(map8, ADDPREFIX("map8"),    WHEN_MAPSELECTED(8), BRIGHT_BLUE_COLOR_01, HIGHLIGHT_COLOR, UI_FONT_NORMAL,  0.23, MAP_COL_ORG_X_IDX(8),  MAP_COL_ORG_Y_IDX(8),  MAP_CELL_SIZE_X, MAP_CELL_SIZE_Y)
-        BUTTON_RECT_DVAR_WHEN_COLOR(map9, ADDPREFIX("map9"),    WHEN_MAPSELECTED(9), BRIGHT_BLUE_COLOR_01, HIGHLIGHT_COLOR, UI_FONT_NORMAL,  0.23, MAP_COL_ORG_X_IDX(9),  MAP_COL_ORG_Y_IDX(9),  MAP_CELL_SIZE_X, MAP_CELL_SIZE_Y)
-        
-        // Colum 2
-        BUTTON_RECT_DVAR_WHEN_COLOR(map10, ADDPREFIX("map10"),   WHEN_MAPSELECTED_NOT(10), BT_COLOR, WHITE_COLOR, UI_FONT_NORMAL,  0.23, MAP2_COL_ORG_X_IDX(0),  MAP2_COL_ORG_Y_IDX(0),  MAP2_CELL_SIZE_X, MAP2_CELL_SIZE_Y)
-        BUTTON_RECT_DVAR_WHEN_COLOR(map11, ADDPREFIX("map11"),   WHEN_MAPSELECTED_NOT(11), BT_COLOR, WHITE_COLOR, UI_FONT_NORMAL,  0.23, MAP2_COL_ORG_X_IDX(1),  MAP2_COL_ORG_Y_IDX(1),  MAP2_CELL_SIZE_X, MAP2_CELL_SIZE_Y)
-        BUTTON_RECT_DVAR_WHEN_COLOR(map12, ADDPREFIX("map12"),   WHEN_MAPSELECTED_NOT(12), BT_COLOR, WHITE_COLOR, UI_FONT_NORMAL,  0.23, MAP2_COL_ORG_X_IDX(2),  MAP2_COL_ORG_Y_IDX(2),  MAP2_CELL_SIZE_X, MAP2_CELL_SIZE_Y)
-        BUTTON_RECT_DVAR_WHEN_COLOR(map13, ADDPREFIX("map13"),   WHEN_MAPSELECTED_NOT(13), BT_COLOR, WHITE_COLOR, UI_FONT_NORMAL,  0.23, MAP2_COL_ORG_X_IDX(3),  MAP2_COL_ORG_Y_IDX(3),  MAP2_CELL_SIZE_X, MAP2_CELL_SIZE_Y)
-        BUTTON_RECT_DVAR_WHEN_COLOR(map14, ADDPREFIX("map14"),   WHEN_MAPSELECTED_NOT(14), BT_COLOR, WHITE_COLOR, UI_FONT_NORMAL,  0.23, MAP2_COL_ORG_X_IDX(4),  MAP2_COL_ORG_Y_IDX(4),  MAP2_CELL_SIZE_X, MAP2_CELL_SIZE_Y)
-        BUTTON_RECT_DVAR_WHEN_COLOR(map15, ADDPREFIX("map15"),   WHEN_MAPSELECTED_NOT(15), BT_COLOR, WHITE_COLOR, UI_FONT_NORMAL,  0.23, MAP2_COL_ORG_X_IDX(5),  MAP2_COL_ORG_Y_IDX(5),  MAP2_CELL_SIZE_X, MAP2_CELL_SIZE_Y)
-        BUTTON_RECT_DVAR_WHEN_COLOR(map16, ADDPREFIX("map16"),   WHEN_MAPSELECTED_NOT(16), BT_COLOR, WHITE_COLOR, UI_FONT_NORMAL,  0.23, MAP2_COL_ORG_X_IDX(6),  MAP2_COL_ORG_Y_IDX(6),  MAP2_CELL_SIZE_X, MAP2_CELL_SIZE_Y)
-        BUTTON_RECT_DVAR_WHEN_COLOR(map17, ADDPREFIX("map17"),   WHEN_MAPSELECTED_NOT(17), BT_COLOR, WHITE_COLOR, UI_FONT_NORMAL,  0.23, MAP2_COL_ORG_X_IDX(7),  MAP2_COL_ORG_Y_IDX(7),  MAP2_CELL_SIZE_X, MAP2_CELL_SIZE_Y)
-        BUTTON_RECT_DVAR_WHEN_COLOR(map18, ADDPREFIX("map18"),   WHEN_MAPSELECTED_NOT(18), BT_COLOR, WHITE_COLOR, UI_FONT_NORMAL,  0.23, MAP2_COL_ORG_X_IDX(8),  MAP2_COL_ORG_Y_IDX(8),  MAP2_CELL_SIZE_X, MAP2_CELL_SIZE_Y)
-        BUTTON_RECT_DVAR_WHEN_COLOR(map19, ADDPREFIX("map19"),   WHEN_MAPSELECTED_NOT(19), BT_COLOR, WHITE_COLOR, UI_FONT_NORMAL,  0.23, MAP2_COL_ORG_X_IDX(9),  MAP2_COL_ORG_Y_IDX(9),  MAP2_CELL_SIZE_X, MAP2_CELL_SIZE_Y)
-        
-        //Selected
-        BUTTON_RECT_DVAR_WHEN_COLOR(map10, ADDPREFIX("map10"),   WHEN_MAPSELECTED(10), BRIGHT_BLUE_COLOR_01, HIGHLIGHT_COLOR, UI_FONT_NORMAL,  0.23, MAP2_COL_ORG_X_IDX(0),  MAP2_COL_ORG_Y_IDX(0),  MAP2_CELL_SIZE_X, MAP2_CELL_SIZE_Y)
-        BUTTON_RECT_DVAR_WHEN_COLOR(map11, ADDPREFIX("map11"),   WHEN_MAPSELECTED(11), BRIGHT_BLUE_COLOR_01, HIGHLIGHT_COLOR, UI_FONT_NORMAL,  0.23, MAP2_COL_ORG_X_IDX(1),  MAP2_COL_ORG_Y_IDX(1),  MAP2_CELL_SIZE_X, MAP2_CELL_SIZE_Y)
-        BUTTON_RECT_DVAR_WHEN_COLOR(map12, ADDPREFIX("map12"),   WHEN_MAPSELECTED(12), BRIGHT_BLUE_COLOR_01, HIGHLIGHT_COLOR, UI_FONT_NORMAL,  0.23, MAP2_COL_ORG_X_IDX(2),  MAP2_COL_ORG_Y_IDX(2),  MAP2_CELL_SIZE_X, MAP2_CELL_SIZE_Y)
-        BUTTON_RECT_DVAR_WHEN_COLOR(map13, ADDPREFIX("map13"),   WHEN_MAPSELECTED(13), BRIGHT_BLUE_COLOR_01, HIGHLIGHT_COLOR, UI_FONT_NORMAL,  0.23, MAP2_COL_ORG_X_IDX(3),  MAP2_COL_ORG_Y_IDX(3),  MAP2_CELL_SIZE_X, MAP2_CELL_SIZE_Y)
-        BUTTON_RECT_DVAR_WHEN_COLOR(map14, ADDPREFIX("map14"),   WHEN_MAPSELECTED(14), BRIGHT_BLUE_COLOR_01, HIGHLIGHT_COLOR, UI_FONT_NORMAL,  0.23, MAP2_COL_ORG_X_IDX(4),  MAP2_COL_ORG_Y_IDX(4),  MAP2_CELL_SIZE_X, MAP2_CELL_SIZE_Y)
-        BUTTON_RECT_DVAR_WHEN_COLOR(map15, ADDPREFIX("map15"),   WHEN_MAPSELECTED(15), BRIGHT_BLUE_COLOR_01, HIGHLIGHT_COLOR, UI_FONT_NORMAL,  0.23, MAP2_COL_ORG_X_IDX(5),  MAP2_COL_ORG_Y_IDX(5),  MAP2_CELL_SIZE_X, MAP2_CELL_SIZE_Y)
-        BUTTON_RECT_DVAR_WHEN_COLOR(map16, ADDPREFIX("map16"),   WHEN_MAPSELECTED(16), BRIGHT_BLUE_COLOR_01, HIGHLIGHT_COLOR, UI_FONT_NORMAL,  0.23, MAP2_COL_ORG_X_IDX(6),  MAP2_COL_ORG_Y_IDX(6),  MAP2_CELL_SIZE_X, MAP2_CELL_SIZE_Y)
-        BUTTON_RECT_DVAR_WHEN_COLOR(map17, ADDPREFIX("map17"),   WHEN_MAPSELECTED(17), BRIGHT_BLUE_COLOR_01, HIGHLIGHT_COLOR, UI_FONT_NORMAL,  0.23, MAP2_COL_ORG_X_IDX(7),  MAP2_COL_ORG_Y_IDX(7),  MAP2_CELL_SIZE_X, MAP2_CELL_SIZE_Y)
-        BUTTON_RECT_DVAR_WHEN_COLOR(map18, ADDPREFIX("map18"),   WHEN_MAPSELECTED(18), BRIGHT_BLUE_COLOR_01, HIGHLIGHT_COLOR, UI_FONT_NORMAL,  0.23, MAP2_COL_ORG_X_IDX(8),  MAP2_COL_ORG_Y_IDX(8),  MAP2_CELL_SIZE_X, MAP2_CELL_SIZE_Y)
-        BUTTON_RECT_DVAR_WHEN_COLOR(map19, ADDPREFIX("map19"),   WHEN_MAPSELECTED(19), BRIGHT_BLUE_COLOR_01, HIGHLIGHT_COLOR, UI_FONT_NORMAL,  0.23, MAP2_COL_ORG_X_IDX(9),  MAP2_COL_ORG_Y_IDX(9),  MAP2_CELL_SIZE_X, MAP2_CELL_SIZE_Y)
-        
+        // Column 1
+        ML_MAP_ROW(map0, 0, MAP_COL_ORG_X_IDX(0), MAP_COL_ORG_Y_IDX(0))
+        ML_MAP_ROW(map1, 1, MAP_COL_ORG_X_IDX(1), MAP_COL_ORG_Y_IDX(1))
+        ML_MAP_ROW(map2, 2, MAP_COL_ORG_X_IDX(2), MAP_COL_ORG_Y_IDX(2))
+        ML_MAP_ROW(map3, 3, MAP_COL_ORG_X_IDX(3), MAP_COL_ORG_Y_IDX(3))
+        ML_MAP_ROW(map4, 4, MAP_COL_ORG_X_IDX(4), MAP_COL_ORG_Y_IDX(4))
+        ML_MAP_ROW(map5, 5, MAP_COL_ORG_X_IDX(5), MAP_COL_ORG_Y_IDX(5))
+        ML_MAP_ROW(map6, 6, MAP_COL_ORG_X_IDX(6), MAP_COL_ORG_Y_IDX(6))
+        ML_MAP_ROW(map7, 7, MAP_COL_ORG_X_IDX(7), MAP_COL_ORG_Y_IDX(7))
+        ML_MAP_ROW(map8, 8, MAP_COL_ORG_X_IDX(8), MAP_COL_ORG_Y_IDX(8))
+        ML_MAP_ROW(map9, 9, MAP_COL_ORG_X_IDX(9), MAP_COL_ORG_Y_IDX(9))
+        // Column 2
+        ML_MAP_ROW(map10, 10, MAP2_COL_ORG_X_IDX(0), MAP2_COL_ORG_Y_IDX(0))
+        ML_MAP_ROW(map11, 11, MAP2_COL_ORG_X_IDX(1), MAP2_COL_ORG_Y_IDX(1))
+        ML_MAP_ROW(map12, 12, MAP2_COL_ORG_X_IDX(2), MAP2_COL_ORG_Y_IDX(2))
+        ML_MAP_ROW(map13, 13, MAP2_COL_ORG_X_IDX(3), MAP2_COL_ORG_Y_IDX(3))
+        ML_MAP_ROW(map14, 14, MAP2_COL_ORG_X_IDX(4), MAP2_COL_ORG_Y_IDX(4))
+        ML_MAP_ROW(map15, 15, MAP2_COL_ORG_X_IDX(5), MAP2_COL_ORG_Y_IDX(5))
+        ML_MAP_ROW(map16, 16, MAP2_COL_ORG_X_IDX(6), MAP2_COL_ORG_Y_IDX(6))
+        ML_MAP_ROW(map17, 17, MAP2_COL_ORG_X_IDX(7), MAP2_COL_ORG_Y_IDX(7))
+        ML_MAP_ROW(map18, 18, MAP2_COL_ORG_X_IDX(8), MAP2_COL_ORG_Y_IDX(8))
+        ML_MAP_ROW(map19, 19, MAP2_COL_ORG_X_IDX(9), MAP2_COL_ORG_Y_IDX(9))
+        // The selected map, drawn over its row.
+        ML_MAP_ROW_SELECTED(map0_selected, 0, MAP_COL_ORG_X_IDX(0), MAP_COL_ORG_Y_IDX(0))
+        ML_MAP_ROW_SELECTED(map1_selected, 1, MAP_COL_ORG_X_IDX(1), MAP_COL_ORG_Y_IDX(1))
+        ML_MAP_ROW_SELECTED(map2_selected, 2, MAP_COL_ORG_X_IDX(2), MAP_COL_ORG_Y_IDX(2))
+        ML_MAP_ROW_SELECTED(map3_selected, 3, MAP_COL_ORG_X_IDX(3), MAP_COL_ORG_Y_IDX(3))
+        ML_MAP_ROW_SELECTED(map4_selected, 4, MAP_COL_ORG_X_IDX(4), MAP_COL_ORG_Y_IDX(4))
+        ML_MAP_ROW_SELECTED(map5_selected, 5, MAP_COL_ORG_X_IDX(5), MAP_COL_ORG_Y_IDX(5))
+        ML_MAP_ROW_SELECTED(map6_selected, 6, MAP_COL_ORG_X_IDX(6), MAP_COL_ORG_Y_IDX(6))
+        ML_MAP_ROW_SELECTED(map7_selected, 7, MAP_COL_ORG_X_IDX(7), MAP_COL_ORG_Y_IDX(7))
+        ML_MAP_ROW_SELECTED(map8_selected, 8, MAP_COL_ORG_X_IDX(8), MAP_COL_ORG_Y_IDX(8))
+        ML_MAP_ROW_SELECTED(map9_selected, 9, MAP_COL_ORG_X_IDX(9), MAP_COL_ORG_Y_IDX(9))
+        ML_MAP_ROW_SELECTED(map10_selected, 10, MAP2_COL_ORG_X_IDX(0), MAP2_COL_ORG_Y_IDX(0))
+        ML_MAP_ROW_SELECTED(map11_selected, 11, MAP2_COL_ORG_X_IDX(1), MAP2_COL_ORG_Y_IDX(1))
+        ML_MAP_ROW_SELECTED(map12_selected, 12, MAP2_COL_ORG_X_IDX(2), MAP2_COL_ORG_Y_IDX(2))
+        ML_MAP_ROW_SELECTED(map13_selected, 13, MAP2_COL_ORG_X_IDX(3), MAP2_COL_ORG_Y_IDX(3))
+        ML_MAP_ROW_SELECTED(map14_selected, 14, MAP2_COL_ORG_X_IDX(4), MAP2_COL_ORG_Y_IDX(4))
+        ML_MAP_ROW_SELECTED(map15_selected, 15, MAP2_COL_ORG_X_IDX(5), MAP2_COL_ORG_Y_IDX(5))
+        ML_MAP_ROW_SELECTED(map16_selected, 16, MAP2_COL_ORG_X_IDX(6), MAP2_COL_ORG_Y_IDX(6))
+        ML_MAP_ROW_SELECTED(map17_selected, 17, MAP2_COL_ORG_X_IDX(7), MAP2_COL_ORG_Y_IDX(7))
+        ML_MAP_ROW_SELECTED(map18_selected, 18, MAP2_COL_ORG_X_IDX(8), MAP2_COL_ORG_Y_IDX(8))
+        ML_MAP_ROW_SELECTED(map19_selected, 19, MAP2_COL_ORG_X_IDX(9), MAP2_COL_ORG_Y_IDX(9))
+
         //****************************************//
         //
         // Paging control
         //
         //****************************************//
-        //Box border
-        FIXED_RECT_BORDER(NO_COLOR, 1, WHITE_TRANSPARENT_COLOR, PAGING_CONTENT_X, PAGING_CONTENT_Y, LEFT_CONTENT_X_SIZE, 30)
+        // Paging section
+        FIXED_RECT(ML_SECTION_COLOR, PAGING_CONTENT_X, PAGING_CONTENT_Y, LEFT_CONTENT_X_SIZE, 30)
         
         // Normal prev page button (page > 1)
         SEL_SHADER_RECT_WHEN(prevpage,    "opencj_icon_leftarrow",  WHITE_COLOR, WHEN_PAGE_G_ONE,  BOARD_PREV_PAGE_BTN_ORG_X,  BOARD_NEXT_PAGE_BTN_ORG_Y,  12, 12)
@@ -278,9 +377,14 @@
         //
         //****************************************//
 
-        BUTTON_RECT_BORDER_TXT(maplist_extendtime, "Extend Time (30min)", "", MAPLIST_BTN_BACKCOLOR, MAPLIST_BTN_FORECOLOR, MAPLIST_BTN_FONT, MAPLIST_BTN_FONTSIZE, (RIGHT_CONTENT_X + 2), (RIGHT_CONTENT_Y - 15 - MAPLIST_BTN_SIZE_Y), (RIGHT_CONTENT_X_SIZE - 3), 25, WHITE_TRANSPARENT_COLOR, 1)
+        ML_BUTTON(maplist_extendtime, "Extend time (30m)", 1, ML_BUTTON_COLOR, ML_TEXT_COLOR, ML_HOVER_COLOR,
+            RIGHT_CONTENT_X, ML_TOP_BUTTON_Y, ML_TOP_BUTTON_W, SEARCHBAR_SIZE_Y)
+        // Ending the map needs no selection.
+        ML_BUTTON(maplist_end, "Vote end map", 1, ML_DANGER_COLOR, ML_DANGER_TEXT_COLOR, ML_DANGER_HOVER_COLOR,
+            ML_END_BUTTON_X, ML_TOP_BUTTON_Y, ML_TOP_BUTTON_W, SEARCHBAR_SIZE_Y)
 
-        FIXED_RECT_BORDER(NO_COLOR, 1, WHITE_TRANSPARENT_COLOR, RIGHT_CONTENT_X, RIGHT_CONTENT_Y, RIGHT_CONTENT_X_SIZE, RIGHT_CONTENT_Y_SIZE)
+        // Map information section
+        FIXED_RECT(ML_SECTION_COLOR, RIGHT_CONTENT_X, RIGHT_CONTENT_Y, RIGHT_CONTENT_X_SIZE, RIGHT_CONTENT_Y_SIZE)
 
         DVARSHADER_RECT_WHEN("loadimage", ADDPREFIX("loadimage"), WHEN_MAPSELECTED_ANY, (RIGHT_CONTENT_X + 2), (RIGHT_CONTENT_Y + 2), MAPIMAGE_X_SIZE, MAPIMAGE_Y_SIZE)
 
@@ -415,21 +519,12 @@
         ROUTE_ROW(route9_color10, 9, 1, 4, 10, 0.666666667, 0.000000000, 0.000000000)
         ROUTE_ROW(route9_color11, 9, 1, 4, 11, 1.000000000, 0.501960784, 0.800000000)
 
-        BUTTON_RECT_BORDER_TXT_WHEN(maplist_vote, WHEN_MAPSELECTED_ANY, "Vote", "", MAPLIST_BTN_BACKCOLOR, MAPLIST_BTN_FORECOLOR, MAPLIST_BTN_FONT, MAPLIST_BTN_FONTSIZE, MAPLIST_BTN_PLAY_ORG_X, MAPLIST_BTN_PLAY_ORG_Y, MAPLIST_BTN_SIZE_X, MAPLIST_BTN_SIZE_Y, WHITE_TRANSPARENT_COLOR, 0.5)
-        BUTTON_RECT_BORDER_TXT_WHEN(maplist_nominate, WHEN_MAPSELECTED_ANY, "Nominate", "",
-            MAPLIST_BTN_BACKCOLOR, MAPLIST_BTN_FORECOLOR, MAPLIST_BTN_FONT, MAPLIST_BTN_FONTSIZE,
-            (MAPLIST_BTN_PLAY_ORG_X + SPACER + SPACER + MAPLIST_BTN_SIZE_X), MAPLIST_BTN_PLAY_ORG_Y,
-            MAPLIST_BTN_SIZE_X, MAPLIST_BTN_SIZE_Y, WHITE_TRANSPARENT_COLOR, 0.5)
-        BUTTON_RECT_BORDER_TXT_WHEN(maplist_showrecords, WHEN_MAPSELECTED_ANY, "Show records", "",
-            MAPLIST_BTN_BACKCOLOR, MAPLIST_BTN_FORECOLOR, MAPLIST_BTN_FONT, MAPLIST_BTN_FONTSIZE,
-            MAPLIST_BTN_PLAY_ORG_X, (MAPLIST_BTN_PLAY_ORG_Y + SPACER + MAPLIST_BTN_SIZE_Y),
-            MAPLIST_BTN_SIZE_X, MAPLIST_BTN_SIZE_Y, WHITE_TRANSPARENT_COLOR, 0.5)
-        // Ending the map needs no selection.
-        BUTTON_RECT_BORDER_TXT(maplist_end, "Vote end map", "",
-            MAPLIST_BTN_BACKCOLOR, MAPLIST_BTN_FORECOLOR, MAPLIST_BTN_FONT, MAPLIST_BTN_FONTSIZE,
-            (MAPLIST_BTN_PLAY_ORG_X + SPACER + SPACER + MAPLIST_BTN_SIZE_X),
-            (MAPLIST_BTN_PLAY_ORG_Y + SPACER + MAPLIST_BTN_SIZE_Y),
-            MAPLIST_BTN_SIZE_X, MAPLIST_BTN_SIZE_Y, WHITE_TRANSPARENT_COLOR, 0.5)
+        ML_BUTTON(maplist_vote, "Vote", WHEN_MAPSELECTED_ANY, ML_BUTTON_COLOR, ML_TEXT_COLOR, ML_HOVER_COLOR,
+            ML_BUTTON_LEFT_X, ML_BUTTON_ROW1_Y, ML_BUTTON_W, ML_BUTTON_H)
+        ML_BUTTON(maplist_nominate, "Nominate", WHEN_MAPSELECTED_ANY, ML_BUTTON_COLOR, ML_TEXT_COLOR, ML_HOVER_COLOR,
+            ML_BUTTON_RIGHT_X, ML_BUTTON_ROW1_Y, ML_BUTTON_W, ML_BUTTON_H)
+        ML_BUTTON(maplist_showrecords, "Show records", WHEN_MAPSELECTED_ANY, ML_BUTTON_COLOR, ML_TEXT_COLOR,
+            ML_HOVER_COLOR, ML_BUTTON_LEFT_X, ML_BUTTON_ROW2_Y, ML_BUTTON_FULL_W, ML_BUTTON_H)
 
         /*itemDef
 		{
