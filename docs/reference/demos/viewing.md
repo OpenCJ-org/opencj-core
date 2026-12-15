@@ -48,6 +48,10 @@ available while the menu is closed. Menu responses are ignored outside playback.
 Walkthroughs play only the successful path and shorten setup time without
 moving the player abruptly:
 
+- Playback starts at the attempt: 1.5 seconds before the first time the player
+  leaves the ground, or at the last load before that when it is later. Walking
+  to the start spot, saving and failed attempts are not shown. A range that
+  starts in the air (a hop chain) keeps its start.
 - Still waiting on the ground (same position and view) of a second or more is
   cut to 0.2 seconds; both ends of the pause stay.
 - Other grounded setup of 1.5 seconds or more (walking back, lining up, turning
@@ -58,8 +62,9 @@ moving the player abruptly:
   0.5 seconds around each RPG shot and checkpoint arrival, loads and the
   requested range ends.
 
-Speedrun and low-RPG playback are unchanged. The time display counts the
-shortened walkthrough.
+Low-RPG playback starts at the attempt in the same way and otherwise plays the
+successful path at recorded speed. Speedrun playback is unchanged. The time
+display counts the shortened walkthrough.
 
 The preferred demo type (`!prefdemotype`) and the playback-bar kind tabs are
 described in [selection](selection.md). Ghost racing, guided loops and combined

@@ -23,6 +23,7 @@ main()
     viewer spawn((0, 0, 100), (0, 0, 0));
     verifyTimelineStyles(viewer);
     verifyDestinationLoad(viewer);
+    verifyHopChain(viewer);
     verifyPhysicalSetup(viewer);
     verifyIdleTrimming(viewer);
     verifyActiveMotionRetention(viewer);
@@ -81,23 +82,21 @@ verifyTimelineStyles(viewer)
     check(playbackTiming[1] == 1299, "speedrun duration includes setup and failed attempts");
     viewer skipPlaybackFrames(20);
     check(viewer readPlaybackFrame_flags() == 0, "speedrun includes failed airborne attempt");
+    // Lessons start at the run-up: the first takeoff leaves the ground after frame
+    // 1239, so playback begins 30 frames (1.5 s) earlier at 1210, after the load at 40.
+    // The failed attempt, the load and the walk in between are dropped. Every frame
+    // from 1210 to 1299 plays (run-up, jump, landing, checkpoint arrival).
     frameRange = viewer demoPlaybackStyle(1, 0, 1299);
     playbackTiming = viewer demoPlaybackTime(0, 1299);
-    check(playbackTiming[1] == 1279, "low-RPG skips failures but keeps setup");
-    check(viewer skipPlaybackKeyFrames(20) == 40, "successful path crosses failed section");
-    // Walkthrough: the failed attempt is cut; the 1169 frames of grounded setup between
-    // the load (40) and the run-up (1210) play three times faster; the run-up, the
-    // jump and its landing keep their recorded speed.
+    check(playbackTiming[1] == 89, "low-RPG starts at the run-up, got " + playbackTiming[1]);
+    check(viewer skipPlaybackFrames(0) == 1210, "low-RPG drops the walk to the start spot");
     frameRange = viewer demoPlaybackStyle(2, 0, 1299);
     playbackTiming = viewer demoPlaybackTime(0, 1299);
-    check(playbackTiming[1] == 501, "walkthrough fast-forwards setup, got " + playbackTiming[1]);
-    check(viewer skipPlaybackFrames(0) == 0, "walkthrough retains approach to save location");
-    check(viewer skipPlaybackKeyFrames(20) == 40, "walkthrough cuts only the failed attempt");
-    check(viewer skipPlaybackKeyFrames(2) == 44, "grounded setup plays three frames per step");
-    check(viewer skipPlaybackKeyFrames(390) == 1210, "fast-forward ends where the run-up starts");
+    check(playbackTiming[1] == 89, "walkthrough starts at the run-up, got " + playbackTiming[1]);
+    check(viewer skipPlaybackFrames(0) == 1210, "walkthrough drops the walk to the start spot");
     check(viewer skipPlaybackKeyFrames(30) == 1240, "run-up keeps its recorded speed");
     check(viewer demoSeekCheckpoint(1) == 1280, "next checkpoint follows edited timeline");
-    check(viewer demoSeekCheckpoint(-1) == 0, "previous checkpoint follows edited timeline");
+    check(viewer demoSeekCheckpoint(-1) == 1210, "previous checkpoint follows edited timeline");
     frameRange = demoFindSegment(decodedDemoID, 17, (0, 0, 100), 0, 1);
     check(isDefined(frameRange) && frameRange[1] == 1289,
           "successful checkpoint segment includes grounded landing tail");
@@ -137,6 +136,46 @@ verifyDestinationLoad(viewer)
     editedRange = viewer demoPlaybackStyle(2, 40, 119);
     check(editedRange[0] == 40,
           "starting at destination preserves successful movement before saves");
+    destroyDemo(sourceDemoID);
+}
+
+// A chain of hops through the destination plays until the player settles, and a
+// lesson starts at the last load when that is after the run-up's start.
+verifyHopChain(viewer)
+{
+    // Frames: 0-29 ground at 17 (load at 15), 30-39 air, 40-41 hop on 18, 42-51 air,
+    // 52-53 hop on 19, 54-63 air, 64-99 ground on 19.
+    sourceDemoID = 1800000089;
+    createDemo(sourceDemoID);
+    for(i = 0; i < 100; i++)
+    {
+        checkpointID = 17;
+        if(i >= 40)
+        {
+            checkpointID = 18;
+        }
+        if(i >= 52)
+        {
+            checkpointID = 19;
+        }
+        flags = 8192;
+        if((i >= 30 && i < 40) || (i >= 42 && i < 52) || (i >= 54 && i < 64))
+        {
+            flags = 0;
+        }
+        addFrameToDemo(sourceDemoID, (i, 0, 100), (0, 0, 0), 1, flags, 0, int(i == 15), 0, 125,
+                       checkpointID);
+    }
+    viewer selectPlaybackDemo(sourceDemoID);
+    lessonRange = demoFindSegment(sourceDemoID, 17, (0, 0, 100), 0, 1);
+    // Ten grounded frames from the final landing at 64 settle the player at 73.
+    check(isDefined(lessonRange) && lessonRange[1] == 73,
+          "hop chain plays until the player settles");
+    editedRange = viewer demoPlaybackStyle(2, lessonRange[0], lessonRange[1]);
+    // The run-up would start at frame 0 (takeoff after 29); the load at 15 is later.
+    check(editedRange[0] == 15, "lesson starts at the last load after the run-up start");
+    editedRange = viewer demoPlaybackStyle(2, 45, 99);
+    check(editedRange[0] == 45, "a range that starts in the air keeps its start");
     destroyDemo(sourceDemoID);
 }
 

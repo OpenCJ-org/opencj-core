@@ -50,6 +50,10 @@ argument: strict location matching. The original four/five-argument Any% calls
 retain their whole-run fallback; automatic selection disables that fallback.
 The first two return fields remain start/end frame; fields 2 and 3 contain the
 segment's RPG-shot count and sample count, honoring the skip-failed-frames flag.
+A checkpoint segment ends once the player has settled after arriving: half a
+second on the ground in a row. Hops from the destination (bunny hops, chained
+jumps) continue the segment, through later checkpoints too, for at most 20
+seconds; a load or failed section ends it.
 
 This uses existing `demoWinners` / `demoRuns` / `demoChunks` data. It does not
 create demos, index new variations, migrate the schema, or change retained

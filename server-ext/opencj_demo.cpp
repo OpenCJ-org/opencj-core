@@ -2218,6 +2218,45 @@ static std::vector<bool> walkthroughRealTimeFrames(const sDemo_t &demo, int begi
     return realTime;
 }
 
+// Lessons (low-RPG and walkthrough playback) start at the attempt itself: the
+// run-up before the range's first takeoff (DEMO_TAKEOFF_LEAD_FRAMES), or the last
+// load before that takeoff when it is later. Walking to the start spot and saving
+// are dropped. Playback begins there, so nothing visibly jumps. A range that starts
+// in the air (a chain) or never leaves the ground keeps its start. timeline holds
+// the successful frames in order.
+static int findLessonStart(const sDemo_t &demo, const std::vector<int> &timeline, int begin,
+                           int end)
+{
+    auto position = std::lower_bound(timeline.begin(), timeline.end(), begin);
+    const auto rangeEnd = std::upper_bound(timeline.begin(), timeline.end(), end);
+    if (position == rangeEnd || !(demo.pDemoFrames[*position].flags & DEMO_GROUNDED))
+    {
+        return begin;
+    }
+    const int climbingFlags = DEMO_LADDER | DEMO_MANTLING;
+    int attemptStart = begin;
+    for (; position + 1 < rangeEnd; ++position)
+    {
+        const int frameIndex = *position;
+        const sDemoFrame_t &frame = demo.pDemoFrames[frameIndex];
+        const sDemoFrame_t &next = demo.pDemoFrames[*(position + 1)];
+        if (frame.loadNow)
+        {
+            attemptStart = frameIndex;
+        }
+        const bool standsOnGround =
+            (frame.flags & DEMO_GROUNDED) != 0 && (frame.flags & climbingFlags) == 0;
+        const bool nextLeavesGround =
+            (next.flags & DEMO_GROUNDED) == 0 || (next.flags & climbingFlags) != 0;
+        // A load is a cut, not a takeoff.
+        if (standsOnGround && nextLeavesGround && !next.loadNow)
+        {
+            return std::max(attemptStart, frameIndex - DEMO_TAKEOFF_LEAD_FRAMES + 1);
+        }
+    }
+    return begin;
+}
+
 // Walkthroughs drop still waiting and fast-forward the rest of the grounded setup
 // (walking back, lining up, turning). Every retained step stays within playback
 // interpolation, so the player never visibly teleports.
@@ -2293,6 +2332,13 @@ void Gsc_Demo_PlaybackStyle(int client)
         {
             timeline.push_back(i);
         }
+    }
+    if (style == DEMO_SUCCESSFUL_PATH || style == DEMO_WALKTHROUGH)
+    {
+        // Seeking and the time display must not reach the dropped lead-in either.
+        begin = findLessonStart(*demo, timeline, begin, end);
+        timeline.erase(timeline.begin(),
+                       std::lower_bound(timeline.begin(), timeline.end(), begin));
     }
     if (style == DEMO_WALKTHROUGH)
     {
@@ -2403,8 +2449,47 @@ static float demoOriginDistanceSquared(const sDemoFrame_t &frame, const float or
     return distanceSquared;
 }
 
-// Include the checkpoint's departure and up to half a second of its landing.
-// A new load, takeoff, failed section or checkpoint stops that landing tail.
+// A chain of hops from the destination (bunny hops, chained jumps) is part of the
+// arrival: 20 s at 20 Hz bounds how far one arrival can extend.
+constexpr int DEMO_ARRIVAL_CHAIN_MAX_FRAMES = 400;
+
+// Return the last frame of an arrival: once the player has been on the ground for
+// DEMO_LANDING_TAIL_FRAMES in a row. Hopping on keeps the segment going, across later
+// checkpoints too, so a chain is never cut in the air. A load or a failed section
+// ends it at the frame before.
+static int findArrivalEnd(const sDemo_t &demo, int arrivalIndex, bool skipFailures)
+{
+    int lastIndex = arrivalIndex;
+    int groundedFrames = 0;
+    if (demo.pDemoFrames[arrivalIndex].flags & DEMO_GROUNDED)
+    {
+        groundedFrames = 1;
+    }
+    const int lastAllowedIndex =
+        std::min(demo.size - 1, arrivalIndex + DEMO_ARRIVAL_CHAIN_MAX_FRAMES);
+    for (int nextIndex = arrivalIndex + 1;
+         groundedFrames < DEMO_LANDING_TAIL_FRAMES && nextIndex <= lastAllowedIndex;
+         ++nextIndex)
+    {
+        const sDemoFrame_t &frame = demo.pDemoFrames[nextIndex];
+        if ((skipFailures && !frame.isKeyFrame) || frame.loadNow)
+        {
+            break;
+        }
+        lastIndex = nextIndex;
+        if (frame.flags & DEMO_GROUNDED)
+        {
+            ++groundedFrames;
+        }
+        else
+        {
+            groundedFrames = 0;
+        }
+    }
+    return lastIndex;
+}
+
+// Include the checkpoint's departure and its arrival (see findArrivalEnd).
 static DemoFrameRange findCheckpointDemoRange(const sDemo_t &demo, int checkpointId,
                                               bool skipFailures)
 {
@@ -2426,24 +2511,7 @@ static DemoFrameRange findCheckpointDemoRange(const sDemo_t &demo, int checkpoin
         }
         else if (range.first >= 0)
         {
-            range.last = index;
-            const int destinationCheckpoint = frame.checkpointId;
-            int groundedFrames = (frame.flags & DEMO_GROUNDED) ? 1 : 0;
-            for (int nextIndex = index + 1;
-                 groundedFrames > 0 && groundedFrames < DEMO_LANDING_TAIL_FRAMES &&
-                 nextIndex < demo.size;
-                 ++nextIndex)
-            {
-                const sDemoFrame_t &landingFrame = demo.pDemoFrames[nextIndex];
-                if ((skipFailures && !landingFrame.isKeyFrame) || landingFrame.loadNow ||
-                    landingFrame.checkpointId != destinationCheckpoint ||
-                    !(landingFrame.flags & DEMO_GROUNDED))
-                {
-                    break;
-                }
-                range.last = nextIndex;
-                ++groundedFrames;
-            }
+            range.last = findArrivalEnd(demo, index, skipFailures);
             break;
         }
     }
