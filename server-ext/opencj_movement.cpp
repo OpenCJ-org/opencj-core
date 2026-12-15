@@ -28,6 +28,12 @@ static constexpr float MIN_REFERENCE_DIRECTION_LENGTH = 0.0001f;
 // per command and passes this within a few commands. The limit itself still
 // applies to any gain.
 static constexpr float LIMITED_JUMP_MIN_REMOVED_SPEED = 0.5f;
+// A single-key command is limited only when it accelerates like a strafe: at least
+// this share of the most speed one air step can add at this speed and frame time.
+// Holding A or D to steer towards a landing puts the key at a poor angle and gains far
+// less, so the limit leaves it alone (owner's rule, 2026-12-15). A halfbeat played
+// below this share gains less than half of what fullbeat gains, so it stays slower.
+static constexpr float HALFBEAT_MIN_STRAFE_GAIN_SHARE = 0.5f;
 
 extern "C" void OpenCJ_PM_Accelerate(playerState_t *playerState, const pml_t *movementFrame,
                                      const float *wishDirection, float wishSpeed,
@@ -121,6 +127,36 @@ static void opencj_recordHalfbeatCorrection(int clientNum, float removedSpeed)
     }
 }
 
+// The most horizontal speed one air acceleration step could add at this speed, frame
+// time and wish speed, for a wish direction on the same side as wishDirection. The
+// engine adds min(acceleration x wish speed x frame time, wish speed - velocity . wish
+// direction), so the best direction is the one whose velocity component just leaves
+// room for the full step. Measured with the engine's own acceleration routine.
+static float bestStrafeGain(const playerState_t *playerState, const pml_t *movementFrame,
+                            const float *wishDirection, float wishSpeed)
+{
+    const float speed = hypotf(playerState->velocity[0], playerState->velocity[1]);
+    const float fullStep = AIR_ACCELERATION * wishSpeed * movementFrame->frametime;
+    if (speed < MIN_REFERENCE_DIRECTION_LENGTH) {
+        playerState_t straightState = *playerState;
+        OpenCJ_PM_Accelerate(&straightState, movementFrame, wishDirection, wishSpeed,
+                             AIR_ACCELERATION);
+        return hypotf(straightState.velocity[0], straightState.velocity[1]) - speed;
+    }
+    const float velocityX = playerState->velocity[0] / speed;
+    const float velocityY = playerState->velocity[1] / speed;
+    // Turn towards the side the player steers to; +1 turns counter-clockwise.
+    const float steeringCross = velocityX * wishDirection[1] - velocityY * wishDirection[0];
+    const float turnSide = steeringCross < 0 ? -1.0f : 1.0f;
+    const float angleCosine = fminf(1.0f, fmaxf(-1.0f, (wishSpeed - fullStep) / speed));
+    const float angleSine = turnSide * sqrtf(1.0f - angleCosine * angleCosine);
+    const float bestDirection[3] = {velocityX * angleCosine - velocityY * angleSine,
+                                    velocityY * angleCosine + velocityX * angleSine, 0};
+    playerState_t bestState = *playerState;
+    OpenCJ_PM_Accelerate(&bestState, movementFrame, bestDirection, wishSpeed, AIR_ACCELERATION);
+    return hypotf(bestState.velocity[0], bestState.velocity[1]) - speed;
+}
+
 // Called only at the original PM_AirMove acceleration site, before collision/
 // bounce resolution. The engine owns these pointers for the duration of the call.
 // The reference uses the same engine function, player state, wish speed, view
@@ -172,8 +208,16 @@ static void accelerateAirFrame(pmove_t *movementContext, pml_t *movementFrame,
             CJ_InputSign(movementContext->cmd.rightmove) * movementFrame->right[1],
         0};
     const float referenceLength = hypotf(referenceDirection[0], referenceDirection[1]);
+    const float bestGain = bestStrafeGain(playerState, movementFrame, wishDirection, wishSpeed);
     OpenCJ_PM_Accelerate(playerState, movementFrame, wishDirection, wishSpeed, AIR_ACCELERATION);
     if (referenceLength < MIN_REFERENCE_DIRECTION_LENGTH) {
+        return;
+    }
+    const float actualGain = hypotf(playerState->velocity[0], playerState->velocity[1]) -
+                             hypotf(priorVelocity[0], priorVelocity[1]);
+    const bool steeringOnly =
+        bestGain > 0 && actualGain < HALFBEAT_MIN_STRAFE_GAIN_SHARE * bestGain;
+    if (steeringOnly) {
         return;
     }
     referenceDirection[0] /= referenceLength;

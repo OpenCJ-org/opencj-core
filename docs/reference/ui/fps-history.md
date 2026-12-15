@@ -114,8 +114,17 @@ load/resume/start reset tracking. A 50 ms loop synchronizes remaining policy
 changes and reports the first limited jump after a load or run start:
 "Limited halfbeat acceleration (!allowhalfbeat)".
 
-The limit applies to every gain above the reference, however small. The message
-appears only for a jump in which the limit removed at least 0.5 u/s of
+Only a single-key command that accelerates like a strafe is limited: one that
+gains at least half of the most speed one air step can add at that speed and
+frame time (the engine's acceleration with the wish direction at the angle where
+its speed limit just allows the full step). Holding A or D to steer towards a
+landing puts the key at a poor angle and gains far less, so it is left alone. A
+halfbeat played below that share gains less than half of what fullbeat gains, so
+it stays slower; waiting or changing keys does not change this test.
+
+The limit applies to every gain above the reference, however small, in the
+commands it covers. The message appears only for a jump in which the limit
+removed at least 0.5 u/s of
 horizontal speed in total. A W+A -> D -> W+D key overlap at a fullbeat switch
 removes about 0.05 to 0.2 u/s per command at 333 FPS (up to 0.5 at 125 FPS), so
 an occasional overlap stays silent. A real halfbeat phase at 320 to 500 u/s

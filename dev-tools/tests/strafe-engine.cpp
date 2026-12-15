@@ -255,10 +255,12 @@ static void testLimitedJumpReporting() {
     opencj_setHalfbeatCorrection(CORRECTION_CLIENT_NUM, CORRECTION_ENABLED);
 
     startJumpWithDiagonal(playerState, 1000);
-    accelerateHalfbeatCommand(playerState, 1003, 5);
+    // A view 30 degrees left of the velocity puts D 60 degrees right of it, close to
+    // the best halfbeat angle at 320 u/s (54 degrees).
+    accelerateHalfbeatCommand(playerState, 1003, 30);
     opencj_halfbeatStats_t afterOverlap = readHalfbeatStats();
     check(afterOverlap.correctionCount == 1 && afterOverlap.removedSpeed > 0 &&
-              afterOverlap.removedSpeed < 0.1f,
+              afterOverlap.removedSpeed < 0.5f,
           "one D command at a switch is limited by a small amount");
     check(afterOverlap.limitedJumpCount == 0, "a small limit in a jump is not reported");
     land(playerState, 1006);
@@ -266,8 +268,6 @@ static void testLimitedJumpReporting() {
     startJumpWithDiagonal(playerState, 1009);
     const int halfbeatCommandCount = 30;
     for (int commandIndex = 1; commandIndex <= halfbeatCommandCount; ++commandIndex) {
-        // A view 30 degrees left of the velocity puts D 60 degrees right of it, close
-        // to the best halfbeat angle at 320 u/s (54 degrees).
         accelerateHalfbeatCommand(playerState, 1009 + 3 * commandIndex, 30);
     }
     opencj_halfbeatStats_t afterHalfbeat = readHalfbeatStats();
@@ -282,6 +282,34 @@ static void testLimitedJumpReporting() {
     }
     check(readHalfbeatStats().limitedJumpCount == 2, "the next halfbeat jump is reported again");
     opencj_initMovement(CORRECTION_CLIENT_NUM);
+}
+
+// Hold D for 300 ms after a W+A jump with the view a fixed angle left of the velocity
+// and return the speed the limit removed.
+static float removedWhileHoldingD(float viewOffsetDegrees) {
+    playerState_t playerState;
+    opencj_initMovement(CORRECTION_CLIENT_NUM);
+    opencj_setHalfbeatCorrection(CORRECTION_CLIENT_NUM, CORRECTION_ENABLED);
+    startJumpWithDiagonal(playerState, 1000);
+    const int heldCommandCount = 100;
+    for (int commandIndex = 1; commandIndex <= heldCommandCount; ++commandIndex) {
+        accelerateHalfbeatCommand(playerState, 1000 + 3 * commandIndex, viewOffsetDegrees);
+    }
+    opencj_halfbeatStats_t stats = readHalfbeatStats();
+    opencj_initMovement(CORRECTION_CLIENT_NUM);
+    return stats.removedSpeed;
+}
+
+// Holding D to steer towards a landing puts it at a poor angle; only D that gains at
+// least half of the best strafe gain is limited (HALFBEAT_MIN_STRAFE_GAIN_SHARE). At
+// 320 u/s and 333 FPS the share is one half with D about 73 degrees from the velocity.
+static void testSteeringIsNotLimited() {
+    check(removedWhileHoldingD(0) == 0, "D across the velocity (steering) is not limited");
+    check(removedWhileHoldingD(10) == 0, "D 80 degrees from the velocity gains 29% and is not limited");
+    check(removedWhileHoldingD(14) == 0, "D 76 degrees from the velocity gains 41% and is not limited");
+    check(removedWhileHoldingD(22) >= 0.5f,
+          "D 68 degrees from the velocity gains 63% and is limited");
+    check(removedWhileHoldingD(36) >= 0.5f, "D at the best strafe angle is limited");
 }
 
 static void testConstantSpeedTurn() {
@@ -387,6 +415,7 @@ static void run() {
     testExcludedMovement();
     testHalfbeatKeySequences();
     testLimitedJumpReporting();
+    testSteeringIsNotLimited();
     opencj_initMovement(CORRECTION_CLIENT_NUM);
     Plugin_Printf("STRAFE NATIVE COMPLETE failures=%d checks=%d\n", failures, checks);
 }
