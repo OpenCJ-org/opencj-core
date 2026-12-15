@@ -40,14 +40,16 @@ asset exports too. A notice for one asset does not license unrelated assets.
 
 ## Map preview artwork
 
-The [manifest](../../client-mod/source/map_previews.json) records 43 original
-loading images and two game captures. OpenCJ retains them based on the
+The [manifest](../../client-mod/source/map_previews.json) records the original
+loading images of the installed maps, scaled to the preview size and packed
+into shared sheets, and two game captures. OpenCJ retains them based on the
 maintainer's understanding of the community's established map-sharing practice.
 No formal asset license or separate permission text has been recorded; this
 retention decision is not a verified unrestricted license grant.
 
 The [attribution notice](../../client-mod/licenses/map-previews.txt) records
-mapper credits and source links and is included in client packages.
+mapper credits where they were researched, lists the other maps and is included
+in client packages.
 The [map catalogue](maps/catalogue.md) contains the detailed source evidence for
 the first ten previews; the manifest and notice record the sources of the rest.
 Map artwork and underlying game assets are not relicensed by the project AGPL.

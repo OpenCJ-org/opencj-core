@@ -360,6 +360,9 @@
             rect VOTE_CELL_X VOTE_CELL_Y VOTE_CELL_W VOTE_CELL_H
             style WINDOW_STYLE_DVAR_SHADER
             dvar "openCJ_mapvoteImage"
+            // The preview sheet's cell, passed to its shader in the colour's alpha.
+            forecolor 1 1 1 1
+            exp forecolor A ((dvarInt("openCJ_mapvoteImageSelector") + 0.25) / 255.0)
             visible when (VOTE_KIND("map"))
             decoration
         }

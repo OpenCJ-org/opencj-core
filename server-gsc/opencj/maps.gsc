@@ -5,16 +5,30 @@ isPoolMap(mapName)
     return isDefined(level.poolMapNames) && isDefined(level.poolMapNames[toLower(mapName)]);
 }
 
-// The map's own preview when the client mod ships it, otherwise the generic map
-// picture; a client draws the engine placeholder for a material it lacks.
+// The preview sheet that holds the map's picture when the client mod ships one,
+// otherwise the generic map picture; a client draws the engine placeholder for a
+// material it lacks. previewSelector() says which cell of the sheet to draw.
 previewImage(mapName)
 {
-    mapName = toLower(mapName);
-    if (openCJ\mapPreviews::hasShippedPreview(mapName))
+    previewCell = openCJ\mapPreviews::previewCell(toLower(mapName));
+    if (!isDefined(previewCell))
     {
-        return "loadscreen_" + mapName;
+        return "opencj_map_generic";
     }
-    return "opencj_map_generic";
+    return "opencj_map_previews_" + int(previewCell / openCJ\mapPreviews::cellsPerSheet());
+}
+
+// The value the menus pass in the preview's colour alpha, as (value + 0.25) / 255:
+// the cell on previewImage()'s sheet counted from 1, or 255 for the generic picture,
+// whose plain 2D material then draws at full opacity.
+previewSelector(mapName)
+{
+    previewCell = openCJ\mapPreviews::previewCell(toLower(mapName));
+    if (!isDefined(previewCell))
+    {
+        return level.genericPreviewSelector;
+    }
+    return previewCell % openCJ\mapPreviews::cellsPerSheet() + 1;
 }
 
 // Uber-admins may vote for any installed map; everyone else only for pool maps.
@@ -30,6 +44,7 @@ canVoteMap(mapName, permissionMask)
 
 onInit()
 {
+    level.genericPreviewSelector = 255;
     level.maps = [];
     level.mapNames = [];
     level.poolMapNames = [];

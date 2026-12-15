@@ -190,6 +190,42 @@ class VideoShaderBuildTests(unittest.TestCase):
         self.assertEqual(after, before)
 
 
+class PreviewShaderInputTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        root = Path(self.directory.name)
+        installation = root / "ModTools"
+        self.paths = builder.BuildPaths(
+            installation / "Mods/opencj/cod4/_preview", installation, root / "game"
+        )
+
+    def stage_techset(self, shader_name):
+        techset = self.paths.stage / "techsets" / (shader_name + ".techset")
+        techset.parent.mkdir(parents=True, exist_ok=True)
+        techset.write_text('"unlit": ' + shader_name + ";")
+
+    def test_staged_preview_techset_adds_its_shader(self):
+        self.stage_techset(builder.PREVIEW_SHADER_NAME)
+
+        shaders = builder.shader_inputs(self.paths)
+
+        self.assertEqual(
+            [name for name, _, _ in shaders], [builder.SHADER_NAME, builder.PREVIEW_SHADER_NAME]
+        )
+        self.assertEqual(shaders[1][1], self.paths.preview_shader_source)
+
+    def test_preview_without_video_does_not_require_video_inputs(self):
+        self.stage_techset(builder.PREVIEW_SHADER_NAME)
+
+        with self.assertRaises(ValueError) as raised:
+            builder.validate_inputs(self.paths)
+
+        missing = str(raised.exception)
+        self.assertIn(str(self.paths.preview_shader_source), missing)
+        self.assertNotIn(str(self.paths.video_manifest), missing)
+
+
 class VideoAssetManifestTests(unittest.TestCase):
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()

@@ -1,7 +1,8 @@
 # Map preview assets
 
-The map browser uses bundled `loadscreen_<mapname>` materials and the generic
-map picture `opencj_map_generic` for maps without one. See the [asset guide](../../client-mod/assets/map-previews/README.md)
+The map browser and votes draw previews from bundled preview sheets
+(`opencj_map_previews_<n>`, one cell per map) and the generic map picture
+`opencj_map_generic` for maps without one. See the [asset guide](../../client-mod/assets/map-previews/README.md)
 for source images, provenance and generation.
 
 Capture instructions depend on the operator's game client and capture tool.
