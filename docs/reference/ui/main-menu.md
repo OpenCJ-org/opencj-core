@@ -55,9 +55,8 @@ offline render does not establish real-client appearance or navigation.
 
 ## Moving background
 
-For a new scene or visual revision, use the
-[rendering skill](../../../.agents/skills/render-opencj-menu-animation/SKILL.md).
-It connects scene authoring, motion review and the existing packaging tools.
+A new scene or visual revision goes through scene authoring, motion review and the
+existing packaging tools below.
 
 The background is an offline render of genuine CoD4 character and weapon meshes
 using stock movement clips. Small matching platforms float above steep bounces

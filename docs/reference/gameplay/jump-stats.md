@@ -60,7 +60,7 @@ All numbers come from the engine's own movement on the server
   height left below the jump line (takeoff height plus jump height), and reports
   that cap to the jump stats. The rise is proportional to the square of the
   upward speed, so the height share is `(up speed / cap)^2`; the frame rate during
-  the rise changes the real peak somewhat ([bounces](../../../.agents/skills/cj-movement-mechanics/references/surfaces.md)).
+  the rise changes the real peak somewhat.
   Each hop bounces at most once (stock CoD4 has no second bounce in a jump); a
   bunny hop chain shows its newest bounce.
 - **RPG.** The same timing as the `rpgtiming` print

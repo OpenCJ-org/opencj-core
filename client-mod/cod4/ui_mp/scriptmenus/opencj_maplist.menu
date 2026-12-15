@@ -4,7 +4,7 @@
 #define ADDPREFIX(val)          OPENCJDVAR("maplist_")val
 
 // Exit button
-// Teal panel style (.agents/skills/opencj-menus/references/opencj-style.md).
+// Teal panel style shared with the other OpenCJ panels.
 #define ML_PANEL_COLOR          .015 .025 .03 .98
 #define ML_SECTION_COLOR        .035 .065 .075 1
 #define ML_DIVIDER_COLOR        .10 .23 .26 .65

@@ -27,13 +27,5 @@ rebuilding them with the Mod Tools, compiler research, generated maps) are not
 part of this repository. Do that work in the private repository the operator
 notes name, not here.
 
-Reusable skills have one maintained body in [.agents/skills](.agents/skills).
-Use relevant skills and read their current bodies before applying them; mandatory
-repository rules apply even when no skill is selected. See
-[agent configuration](docs/development/agents.md) for discovery and remote loaders.
-
-Keep skills current. When work turns up something a skill should know (an
-engine or tool behaviour, a pitfall, a measured number), ask the user whether to
-add it to that skill. When a task has to be repeated, or can only be done in a
-roundabout way, and a skill of its own would make it repeatable, propose that
-skill. Ask first; do not change or create skills unasked.
+Agent skills are not part of this repository. Mandatory repository rules apply
+whether or not a skill is used.

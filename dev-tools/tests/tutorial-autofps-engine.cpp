@@ -187,8 +187,8 @@ static int updateController(AutoFpsController &controller, playerState_t &state,
 
 static void checkDirectionalChoices()
 {
-    // Independent engine measurements in the movement skill establish these
-    // broad standard-FPS bands at 320 u/s, away from their rounding cutoffs.
+    // Independent engine measurements establish these broad standard-FPS bands
+    // at 320 u/s, away from their rounding cutoffs.
     const float headings[] = {45, 70, 88};
     const int expectedFrameRates[] = {333, 250, 125};
     const char *labels[] = {

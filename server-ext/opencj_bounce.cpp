@@ -1,10 +1,10 @@
 #include "opencj_bounce.hpp"
 #include "opencj_jumpstats.hpp"
 #ifdef COD4
-// Tutorial bounce assists. See cj-movement-mechanics (references/surfaces.md)
-// for how a stock bounce works: during a jump, PM_StepSlideMove steps the hull
-// up, slides again and traces down; when the trace finds a bounce face, the
-// velocity is projected along it (PM_ProjectVelocity), the stepped path is kept
+// Tutorial bounce assists. How a stock bounce works: during a jump,
+// PM_StepSlideMove steps the hull up, slides again and traces down; when the
+// trace finds a bounce face, the velocity is projected along it
+// (PM_ProjectVelocity), the stepped path is kept
 // if it got further, and the upward speed is capped at the jump line. The next
 // ground trace finds the steep face and ends the jump, so a jump bounces once.
 //

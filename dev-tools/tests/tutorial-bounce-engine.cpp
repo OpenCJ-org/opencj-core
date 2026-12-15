@@ -416,8 +416,7 @@ static bool wasJumpingBefore(const Trajectory &trajectory, const Scenario &scena
     return (trajectory.steps[stepIndex - 1].flags & PMF_JUMPING_FLAG) != 0;
 }
 
-// A stock bounce turns the fall of a jump into a rise in one command
-// (cj-movement-mechanics, measuring.md). A failed bounce can also leave the face
+// A stock bounce turns the fall of a jump into a rise in one command. A failed bounce can also leave the face
 // rising: as a weak hop, whose velocity is the distance moved, which a bounce's
 // never is, or by sliding up the face after the jump has ended.
 static bool isStockBounceAt(const Trajectory &trajectory, const Scenario &scenario, int stepIndex)

@@ -346,7 +346,7 @@ Implemented in `server-ext/opencj_bounce.cpp`, with hooks in the engine's
 player connects to the slot, and the script sets them with every run mode or
 assist change. With both off, movement is identical to the stock engine.
 
-A stock bounce (see the `cj-movement-mechanics` skill, `surfaces.md`) is the
+A stock bounce is the
 step-up path of a jump finding a bounce face below the jump line (takeoff
 height plus 39) and projecting the velocity along it, capped so the rise
 reaches about the jump line. At the end of every command Pmove also replaces

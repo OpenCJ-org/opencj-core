@@ -466,8 +466,7 @@ folders check that only listed pictures are replaced, under their own names, tha
 the map's IWD stays unchanged, that another map version is refused without
 touching earlier output, that rebuilds are byte-identical and that invalid list
 entries are rejected. The group does not load game assets or start a game; whether
-the game shows the override is checked in game, as the
-[add-map skill](../../.agents/skills/add-opencj-map/references/explicit-pictures.md) describes.
+the game shows the override is checked in game.
 
 ### Saves on moving platforms
 
@@ -920,24 +919,6 @@ assets. `steam_assets.py --instance-dir INSTANCE_DIR --image RELEASE_IMAGE
 without a Steam account. It cannot prove account licensing, a complete game download,
 master-list registration or a real player's authentication. The full flow removes
 Steam login/cache state after successful asset publication.
-
-## Agent instructions and skills
-
-Run `python3 -B dev-tools/scripts/test.py portable agent-skills-unit` for shared
-Codex/Claude discovery, canonical metadata and local Claude imports. The checks
-use temporary synthetic skill directories and the current repository; they need
-Python and Linux symlink support, with no network or application services.
-They verify configuration integrity, not model compliance or gameplay.
-
-`agent-loaders-windows` runs `dev-tools/tests/test_agent_loaders.ps1` under
-Windows PowerShell 5.1 or later. It creates an owned temporary home, verifies
-identical loaders for every entry of a two-skill catalogue, full original
-preservation, removal of legacy duplicates,
-repeat installation and rejected traversal input, then injects a move failure
-to verify rollback. It removes only its temporary home; no real agent settings
-or SSH connection are used. In an SSH-only administrative workspace, read the
-test and installer into memory and pass the installer as `-InstallerScript`.
-See [agent configuration](agents.md) for the maintained installation procedure.
 
 ## Fresh game files during migration
 

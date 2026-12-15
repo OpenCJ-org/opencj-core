@@ -9,8 +9,7 @@
 // acos((wishspeed - step) / speed). The choice below scores a small set of
 // candidate angles with the engine's own acceleration and rounding: one in each
 // interval where the rounded result cannot change, plus samples where the speed
-// limit shortens the step. See the cj-movement-mechanics skill
-// (references/strafing.md) for the mechanics.
+// limit shortens the step.
 //
 // Many angles usually give the same rounded result. When the direction the
 // player's own view gives for the keys is one of them, the command uses exactly
