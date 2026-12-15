@@ -17,16 +17,37 @@ save yet, the run restarts instead (the same run ID when nothing of it has been
 stored). Only while the saves are still being read does the mode apply, and loading
 an earlier save undoes it.
 
-## Three ways the server notices FPS
+## What decides a run's FPS mode
 
-1. **Reported `com_maxfps`.** A normal client tells the server its FPS setting when
-   it changes. This is applied immediately, but the server's flood protection can
-   drop quick repeated updates, and a modified client can report anything.
-2. **Average frame time.** The engine averages the last 20 command times and reports
-   a new rounded average; scripts apply it once it has held for 0.2 s. This catches
-   sustained FPS, including a PC capped at 250/333 that only renders around 200.
-3. **Fast frames.** The engine checks every command, so FPS used for only a few
-   frames (for example while gliding up a bounce) is caught. This is described below.
+Only the frames the player moved with. The engine checks the frame time of every
+movement command it simulates (the [rules](#fast-frame-rules) below), so FPS used
+for only a few frames, for example while gliding up a bounce, is caught.
+
+The FPS a client reports (`com_maxfps`) and the engine's average of the last 20
+command times are shown to players (overlay, spectators, FPS history) but never
+change a run. A reported value can be stale (the server's flood protection drops
+quick repeated updates) or false (a modified client), and an average turns a
+stutter, an alt-tab or a map change into a fake FPS: at a steady 333 one stutter
+reads as 200, and alt-tabbing reads as an FPS below 125. A run start, a spawn or a
+load therefore only sets the mode (125, or the save's mode); the next frames decide
+the rest. CoD2 has no frame rules and still uses the reported FPS.
+
+## When an FPS counts
+
+An FPS only changes a run where it can change movement, so standing around never
+does. The engine decides per command:
+
+- **In the air** at the start or the end of the command: every air frame, the
+  takeoff and the landing, bunny hop contacts, and steep faces, so bounces and
+  slides count.
+- **On slick ground** (no friction, strafed like air).
+- **Other walkable ground:** only 500 and 1000 FPS, and only while moving (movement
+  keys or any horizontal speed).
+
+A frame that does not count neither adds to nor breaks a run of frames below. So
+switching to hax on the ground just before a jump is still caught in the air, and a
+load is no special moment: a player who still plays at a faster FPS is caught on
+their first jump after it.
 
 ## FPS overlay delivery
 
@@ -79,44 +100,42 @@ nudges its clock by 1 ms (2 ms after extrapolating), so one isolated frame runs 
 ms shorter or longer than its cap: 7 ms at 125, 2 ms at 250, 2 or 1 ms at 333.
 Nudges never come in consecutive commands, so every rule needs fast frames in a row.
 
-- **125 runs:** 3 frames in a row shorter than 8 ms. If any of those three is a
-  250/333 frame (4 or 3 ms), the run becomes mix, because a weak PC that switched to
-  250/333 can dip to 5-7 ms. Otherwise it becomes hax.
-- **Mix runs** (and 125 runs), hax when either:
-  - 3 frames in a row of 2 ms or less (500/1000 FPS); or
-  - a clean step: at least 5 of the previous 8 frames exactly 3, 4 or 8 ms (one
-    of these values), then 3 frames in a row of 5-7 ms (142/167/200).
+Every frame time other than 8, 4 and 3 ms is hax, in every run and whatever the
+client did before: the physics of a frame depends only on its length. Lag only
+makes single odd frames, so the rules need several in a row:
+
+- **Faster than 125:** 3 frames in a row shorter than 8 ms make a 125 run mix.
+- **Hax frames:** 3 frames in a row shorter than 8 ms that are not 3 or 4 ms (1000,
+  500, 200, 167 or 142 FPS) make the run hax.
+- **Below 125:** 3 frames in a row of 9-50 ms (20-111 FPS), within 1 ms of each
+  other, make the run hax. A cap repeats its length up to rounding (60 FPS gives 17,
+  17, 16 ms); lag and stutters make longer frames of varying length. Frames longer
+  than the server's 50 ms are a stalled game.
+- **Too many odd frames:** frames shorter than 8 ms (in a 125 run: mix) or hax
+  frames (in a mix run: hax), more often within 100 ms than clock nudges explain.
+  Nudges come at most once per snapshot, so the allowance is the snapshots the
+  server sends in 100 ms plus 2: 4 at the default `sv_fps` 20.
 - **Hax runs:** nothing more to prove.
 - **Tutorial runs** are excluded; tutorial changes the player's FPS on purpose and
-  its runs never rank. The other two ways still apply there.
+  its runs never rank. The FPS wheel and tutorial AutoFPS still offer or use hax
+  rates only when the player's own `!hax` setting allows them.
 
-Changes go through the same path as the other two ways, so the `!standard`/`!hax`
-settings, load-back or restart and the no-downgrade rule apply unchanged. The engine reports
-each finding once; a load, a run start, a spawn or a resumed run re-arms it.
-
-### What is not caught
-
-- In a mix run, 142/167/200 frames that do not follow a steady cap, or that are not
-  3 in a row (for example a modified client alternating 333 and 200 frames, or one
-  that fakes irregular frames before switching). Timing cannot tell these apart from
-  a weak PC capped at 250/333, which the owner chose not to punish.
-- Fewer than 3 fast frames in a row. A modified client that alternates hax and
-  normal frames (for example 1, 8, 1, 8 ms) looks like clock nudges and is not
-  caught here.
-- A save made in the few milliseconds between the first fast frame and the finding
-  keeps the earlier mode.
+Findings go through `openCJ\fps::setFPSMode`, so the `!standard`/`!hax` settings,
+load-back or restart and the no-downgrade rule apply. The engine reports each
+finding once; a load, a run start, a spawn or a resumed run re-arms it.
 
 ### What this can cost honest players
 
-- A PC that holds 333 well but stutters, and then runs exactly 5-7 ms for 3 frames
-  in a row, makes a mix run hax.
-- A PC that switches from 125 to 250/333 but can only render 142-200 for its first
-  frames makes a 125 run hax, as the average already does when that lasts 0.2 s.
+- A PC that cannot hold its 250/333 cap in the air and makes 5-7 ms frames (3 in a
+  row, or more often than nudges explain) is playing with 142-200 physics, so the run
+  becomes hax. Capping at a rate the PC holds avoids it.
+- A PC that renders a steady 20-111 FPS in the air makes the run hax.
 - Clock nudges were first assumed rare. Counting 3 fast frames within 0.1 s then
   made honest 333 players hax in game (about 14 times a minute in a simulation of
   OpenCJ's timing), so the rules now need frames in a row. Simulated 125, 250 and
-  333 clients under lag, loss, jitter and hitches prove nothing under these rules;
-  a real client trace has not been checked.
+  333 clients under lag, loss, jitter, hitches and server frame rates from 10 to
+  1000 prove nothing beyond their cap under these rules, every frame counted as an
+  air frame; a real client trace has not been checked.
 
 ## Implementation
 
@@ -124,9 +143,13 @@ each finding once; a load, a run start, a spawn or a resumed run re-arms it.
   `server-ext/opencj_fps.cpp`; `resetFastFrameReports` method in
   `server-ext/gsc_custom_player.cpp`.
 - CoD4x: `reportFastFrames` in `src/opencj_main.cpp` runs after each simulated
-  command and calls `CodeCallback_FastFrames(modeFor125Run, haxForMixRun)`.
+  command and calls `CodeCallback_FastFrames(modeFor125Run, haxForMixRun)`. It
+  passes the player's ground and movement state and `sv_fps`, and traces for slick
+  ground only for a frame on the ground that could add evidence and would not
+  count otherwise.
 - Scripts: `openCJ\events\fpsChange::onFastFrames` and
-  `openCJ\fps::getFPSModeForFastFrames`.
+  `openCJ\fps::getFPSModeForFastFrames`. `openCJ\fps::reportedFPSDecidesMode` keeps
+  the reported FPS deciding only on CoD2.
 
 Tests: `native-unit` (`fps-fast-frames.cpp` for the rules, `engine-input.cpp` for the
 callback) and the focused `fps-fast-frames.gsc` fixture. See

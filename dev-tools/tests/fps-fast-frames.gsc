@@ -25,15 +25,15 @@ verify125Runs()
 {
     check(newMode("125", "hax", false) == "hax", "brief hax makes a 125 run hax");
     check(newMode("125", "mix", false) == "mix", "250/333 frames make a 125 run mix");
-    check(newMode("125", "hax", true) == "hax", "a clean step makes a 125 run hax");
+    check(newMode("125", "hax", true) == "hax", "hax frames make a 125 run hax");
     check(!isDefined(newMode("125", undefined, false)), "no finding keeps a 125 run");
 }
 
 verifyMixRuns()
 {
-    check(newMode("mix", "hax", true) == "hax", "frames a 250/333 cap cannot explain make mix hax");
+    check(newMode("mix", "hax", true) == "hax", "hax frames make a mix run hax");
     check(!isDefined(newMode("mix", "hax", false)),
-          "142/167/200 frames that could be a weak PC leave a mix run");
+          "a finding that proves nothing for a mix run leaves it");
     check(!isDefined(newMode("mix", "mix", false)), "250/333 frames leave a mix run");
 }
 

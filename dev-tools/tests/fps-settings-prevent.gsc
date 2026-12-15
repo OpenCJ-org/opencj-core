@@ -7,6 +7,9 @@
 // for the next frame (eventHandler::whileAlive) and not happen at once (R15).
 // Processing the queued load is covered by the run restart decision in
 // beta-hardening.gsc; this fixture checks what the detection itself decides.
+// In CoD4 only those findings change a run: the averaged frame time and the FPS a
+// client reports are shown but never decide, so a stutter, an alt-tab or a stale
+// value cannot make a run hax or load the player back.
 // The test client has no account and writes no SQL.
 main()
 {
@@ -35,6 +38,9 @@ main()
         player checkStandardWithoutSaves();
         player checkHaxAllowed();
         player checkHaxWhileSavesLoad();
+        player checkAverageAfterStutter();
+        player checkAverageAfterAltTab();
+        player checkReportedFPS();
     }
     printf("FPS SETTINGS PREVENT COMPLETE failures=" + level.settingsPreventFailures +
            " checks=" + level.settingsPreventChecks + "\n");
@@ -134,6 +140,46 @@ checkHaxWhileSavesLoad()
     check(self.FPSMode == "hax", "while saves load, the hax finding applies to the run");
     check(!isDefined(self.eventQueue["load"]), "while saves load, the run is not restarted");
     self.historySaves = undefined;
+}
+
+// The engine's averaged frame time reaches scripts through fpsChange::onPmoveFPSChange,
+// which applies it after it held for 0.2 s.
+reportAveragedFrameTime(averageFrameMs)
+{
+    averageHoldSeconds = 0.2;
+    self thread openCJ\events\fpsChange::onPmoveFPSChange(averageFrameMs);
+    wait (averageHoldSeconds + 0.1);
+}
+
+// At a steady 333, one stutter makes the 20-command average 5 ms, which reads as 200 FPS.
+checkAverageAfterStutter()
+{
+    self startRun(true, true);
+    self.FPSMode = "mix";
+    stutterAverageFrameMs = 5;
+    self reportAveragedFrameTime(stutterAverageFrameMs);
+    check(self.FPSMode == "mix", "a 5 ms average after a stutter leaves a mix run");
+    check(self.FPS == 200, "the averaged FPS is still shown");
+}
+
+// Alt-tabbing makes long frames; their average reads as an FPS below 125.
+checkAverageAfterAltTab()
+{
+    self startRun(true, false);
+    altTabAverageFrameMs = 40;
+    self reportAveragedFrameTime(altTabAverageFrameMs);
+    check(self.FPSMode == "125", "a 40 ms average after alt-tabbing leaves a 125 run");
+    check(!isDefined(self.eventQueue["load"]), "a 40 ms average after alt-tabbing loads nothing");
+}
+
+// The FPS a client reports can be stale or false; its frames decide instead.
+checkReportedFPS()
+{
+    self startRun(false, false);
+    self openCJ\fps::onFPSChange(250);
+    check(self.FPSMode == "125", "a reported 250 FPS alone leaves a 125 run");
+    check(!isDefined(self.eventQueue["load"]), "a reported 250 FPS alone loads nothing");
+    check(self.FPS == 250, "the reported FPS is still shown");
 }
 
 check(passed, description)

@@ -82,14 +82,17 @@ main(backwardsCount)
     self openCJ\huds\hudSpeedometer::onLoadPosition();
     self openCJ\huds\hudFpsWheel::onLoadPosition();
 
-    // Set FPSMode. If save had non-hax non-mix, then the FPS mode should depend on the user's current FPS instead`
-    currFPS = self openCJ\fps::getCurrentFPS();
-    newFPSMode = self openCJ\fps::getNewFPSModeStrByFPS(save.FPSMode, currFPS);
-    // We first force the save FPS mode, and then try to set new FPS mode based on the user's current FPS
-    // This is to prevent the user from loading with hax and keeping mix, for example
-    // But it will still properly try to load the player back if their settings disallow hax but they had previously used hax during noclip, for example
+    // The run continues in the save's FPS mode. In CoD4 the engine judges the frames
+    // after the load like any others, so a player who still plays at a faster FPS is
+    // caught on the first frames that can change movement.
     self openCJ\fps::forceFPSMode(save.FPSMode);
-    self openCJ\fps::setFPSMode(newFPSMode);
+    if (openCJ\fps::reportedFPSDecidesMode())
+    {
+        // CoD2: the FPS mode also depends on the user's current FPS, so that loading
+        // with hax cannot keep mix. A setting that disallows the FPS loads back again.
+        currFPS = self openCJ\fps::getCurrentFPS();
+        self openCJ\fps::setFPSMode(self openCJ\fps::getNewFPSModeStrByFPS(save.FPSMode, currFPS));
+    }
 
     self openCJ\events\spawnPlayer::setSharedSpawnVars(giveRPG, false);
     self openCJ\savePosition::printLoadSuccess();

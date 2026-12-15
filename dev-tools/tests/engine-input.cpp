@@ -7,6 +7,9 @@
 #include <vector>
 
 serverStatic_t svs = {};
+// The server frame rate the fast-frame rules read; OpenCJ servers run the default 20.
+static cvar_t serverFrameRate = {};
+cvar_t *sv_fps = &serverFrameRate;
 static gentity_t playerEntity = {};
 static gclient_t playerClient = {};
 static std::vector<int> arguments;
@@ -15,6 +18,9 @@ static int releasedThreadCount;
 static int lastCallbackHook;
 static unsigned int lastArgumentCount;
 static int checks;
+// The ground trace stands in for the map: it reports slick ground when asked to.
+static int groundTraceCount;
+static bool groundIsSlick;
 
 static void check(bool passed, const char *scenario)
 {
@@ -49,6 +55,16 @@ void Scr_FreeThread(short threadId)
 {
     assert(threadId == 7);
     ++releasedThreadCount;
+}
+
+void G_TraceCapsule(trace_t *results, const float *start, const float *mins, const float *maxs,
+                    const float *end, int passEntityNum, int contentmask)
+{
+    ++groundTraceCount;
+    *results = trace_t();
+    results->fraction = 0.25f;
+    results->normal[2] = 1;
+    results->sflags = groundIsSlick ? SLICK_SURFACE_FLAG : 0;
 }
 
 static void checkInputChanges()
@@ -107,10 +123,11 @@ static void checkInputChanges()
 
 static void runCommandFrames(client_t *client, int frameMs, int frameCount)
 {
+    const usercmd_t noKeys = {};
     for (int frame = 0; frame < frameCount; ++frame)
     {
         playerClient.ps.commandTime += frameMs;
-        reportFastFrames(client);
+        reportFastFrames(client, &noKeys);
     }
 }
 
@@ -129,8 +146,10 @@ static void checkFastFrameReports()
     const int frameMs125 = 8;
     const int frameMs200 = 5;
 
+    // In the air, where every frame counts.
+    playerClient.ps.groundEntityNum = ENTITYNUM_NONE;
     playerClient.ps.commandTime = 50000;
-    reportFastFrames(client);
+    runCommandFrames(client, frameMs125, 1);
     runCommandFrames(client, frameMs125, steadyFrames);
     check(callbackCount == callbacksBefore, "steady 125 command times call no script");
 
@@ -150,8 +169,8 @@ static void checkFastFrameReports()
     runCommandFrames(client, frameMs200, 3);
     check(arguments.empty(), "after leaving play, the first command only sets the start");
     runCommandFrames(client, frameMs200, 1);
-    check(arguments == std::vector<int>({0, FAST_FRAMES_HAX}),
-          "re-armed reports return; no clean step from a steady cap, so mix stays");
+    check(arguments == std::vector<int>({1, FAST_FRAMES_HAX}),
+          "re-armed reports return: 200 FPS frames are hax for 125 and mix runs");
 
     arguments.clear();
     opencj_callbacks[OPENCJ_CB_FASTFRAMES] = 0;
@@ -160,17 +179,72 @@ static void checkFastFrameReports()
     check(arguments.empty(), "a missing script callback is skipped");
 
     FastFrameReport report;
-    const bool rejectsNegativeIndex = !opencj_observeFrameTime(-1, 0, &report);
-    const bool rejectsIndexPastLimit = !opencj_observeFrameTime(MAX_CLIENTS, 0, &report);
-    check(rejectsNegativeIndex && rejectsIndexPastLimit, "invalid client indices are rejected");
+    const FrameMovement inTheAir = {false, false, true};
+    const int snapshotsPerSecond = 20;
+    const bool rejectsNegativeIndex =
+        !opencj_observeFrameTime(-1, 0, &inTheAir, snapshotsPerSecond, &report);
+    const bool rejectsIndexPastLimit =
+        !opencj_observeFrameTime(MAX_CLIENTS, 0, &inTheAir, snapshotsPerSecond, &report);
+    const bool rejectsMissingMovement =
+        !opencj_observeFrameTime(0, 0, nullptr, snapshotsPerSecond, &report);
+    check(rejectsNegativeIndex && rejectsIndexPastLimit && rejectsMissingMovement,
+          "invalid client indices and a missing movement are rejected");
+    const bool surfaceRejectsBadIndex = !opencj_frameNeedsGroundSurface(-1, 0, &inTheAir);
+    const bool surfaceRejectsMissingMovement = !opencj_frameNeedsGroundSurface(0, 0, nullptr);
+    check(surfaceRejectsBadIndex && surfaceRejectsMissingMovement,
+          "the ground surface question rejects bad input");
     opencj_forgetFrameTime(MAX_CLIENTS);
     opencj_rearmFastFrameReports(-1);
     check(callbackCount == releasedThreadCount, "every fast-frame callback thread was released");
 }
 
+// Standing on walkable ground, fast frames do not count unless the ground is slick.
+// The engine asks the map only for frames that could add evidence that way.
+static void checkGroundFrames()
+{
+    client_t *client = &svs.clients[0];
+    client->gentity = &playerEntity;
+    playerEntity.client = &playerClient;
+    opencj_callbacks[OPENCJ_CB_FASTFRAMES] = 42;
+    opencj_clearPlayerFPS(0);
+    arguments.clear();
+    groundIsSlick = false;
+    groundTraceCount = 0;
+    const int frameMs125 = 8;
+    const int frameMs200 = 5;
+    const int steadyFrames = 40;
+
+    playerClient.ps.groundEntityNum = 0;
+    playerClient.ps.commandTime = 60000;
+    runCommandFrames(client, frameMs125, steadyFrames);
+    const int tracesAt125 = groundTraceCount;
+    const int callbacksBefore = callbackCount;
+    runCommandFrames(client, frameMs200, 20);
+    check(callbackCount == callbacksBefore,
+          "200 FPS frames standing on the ground call no script");
+    check(tracesAt125 == 0 && groundTraceCount == 20,
+          "only the fast ground frames look for slick ground");
+
+    groundIsSlick = true;
+    runCommandFrames(client, frameMs200, 2);
+    check(callbackCount == callbacksBefore, "two fast frames on slick ground are not enough");
+    runCommandFrames(client, frameMs200, 1);
+    check(callbackCount == callbacksBefore + 1 &&
+              arguments == std::vector<int>({1, FAST_FRAMES_HAX}),
+          "the third 200 FPS frame on slick ground is reported");
+    const int tracesAfterReport = groundTraceCount;
+    runCommandFrames(client, frameMs200, 5);
+    check(groundTraceCount == tracesAfterReport,
+          "once everything is reported, no more traces are made");
+    groundIsSlick = false;
+    check(callbackCount == releasedThreadCount, "every ground-frame callback thread was released");
+}
+
 int main()
 {
+    serverFrameRate.integer = 20;
     checkInputChanges();
     checkFastFrameReports();
+    checkGroundFrames();
     std::printf("ENGINE INPUT COMPLETE checks=%d\n", checks);
 }

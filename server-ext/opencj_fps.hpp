@@ -8,9 +8,15 @@ bool opencj_updatePlayerFPS(int, int, int *);
 void opencj_clearPlayerFPS(int);
 
 // Observe the command time after the engine simulated one movement command of a
-// playing client. Returns true and fills the report when the frames prove more
-// than was already reported; see opencj_fps_evidence.hpp.
-bool opencj_observeFrameTime(int clientNum, int commandTimeMs, FastFrameReport *report);
+// playing client, and how the player moved in it. serverSnapshotsPerSecond is sv_fps.
+// Returns true and fills the report when the frames prove more than was already
+// reported; see opencj_fps_evidence.hpp.
+bool opencj_observeFrameTime(int clientNum, int commandTimeMs, const FrameMovement *movement,
+                             int serverSnapshotsPerSecond, FastFrameReport *report);
+// Whether the engine must find out if the player stands on slick ground before
+// observing this command time: only when that decides whether the frame counts.
+bool opencj_frameNeedsGroundSurface(int clientNum, int commandTimeMs,
+                                    const FrameMovement *movement);
 // The client stopped playing; the next command only sets the starting time.
 void opencj_forgetFrameTime(int clientNum);
 // Report the same evidence again after a load, run start or resume set the FPS mode.

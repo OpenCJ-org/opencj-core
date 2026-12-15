@@ -88,13 +88,25 @@ static bool isValidClientNum(int clientNum)
     return clientNum >= 0 && clientNum < MAX_CLIENTS;
 }
 
-bool opencj_observeFrameTime(int clientNum, int commandTimeMs, FastFrameReport *report)
+bool opencj_observeFrameTime(int clientNum, int commandTimeMs, const FrameMovement *movement,
+                             int serverSnapshotsPerSecond, FastFrameReport *report)
 {
-    if (!isValidClientNum(clientNum) || !report)
+    if (!isValidClientNum(clientNum) || !movement || !report)
     {
         return false;
     }
-    return FPS_ObserveCommandTime(opencj_frameTimeEvidence[clientNum], commandTimeMs, *report);
+    return FPS_ObserveCommandTime(opencj_frameTimeEvidence[clientNum], commandTimeMs, *movement,
+                                  serverSnapshotsPerSecond, *report);
+}
+
+bool opencj_frameNeedsGroundSurface(int clientNum, int commandTimeMs,
+                                    const FrameMovement *movement)
+{
+    if (!isValidClientNum(clientNum) || !movement)
+    {
+        return false;
+    }
+    return FPS_NeedsGroundSurface(opencj_frameTimeEvidence[clientNum], commandTimeMs, *movement);
 }
 
 void opencj_forgetFrameTime(int clientNum)

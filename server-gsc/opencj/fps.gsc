@@ -24,8 +24,21 @@ onSpawnPlayer()
 {
     // Spawning and resuming set the FPS mode again, so report fast frames against it
     self resetFastFrameReports();
-    // It may be that the player switched to haxFPS while in spectator mode
-    self setFPSMode(self getNewFPSModeStrByFPS(self getCurrentFPSMode(), self getCurrentFPS()));
+    if (reportedFPSDecidesMode())
+    {
+        // It may be that the player switched to haxFPS while in spectator mode
+        self setFPSMode(self getNewFPSModeStrByFPS(self getCurrentFPSMode(), self getCurrentFPS()));
+    }
+}
+
+// Whether the FPS a client reports, or its averaged frame time, changes a run's FPS
+// mode. In CoD4 only the frames the player moved with do, judged by the engine where
+// they can change movement (server-ext/opencj_fps_evidence.hpp): a reported value can
+// be stale or false, and an average turns a stutter, alt-tab or map change into a
+// fake FPS. CoD2 has no frame rules and keeps using the reported FPS.
+reportedFPSDecidesMode()
+{
+    return (getCodVersion() == 2);
 }
 
 _onSettingAllowHax(newVal)
@@ -46,24 +59,31 @@ _onSettingAllowMix(newVal)
 
 onRunStarted()
 {
-    // Start by forcing the most basic FPS, and 'upgrade' it when the user's current FPS is not allowed according to the mode
+    // Start in the most basic FPS mode. Frames that need more raise it (in CoD2 the
+    // reported FPS, below).
     self forceFPSMode("125");
-    // Start with the player's setting. This may be updated based on their current FPS
+    // Start with the player's setting. A detected mode the setting allows updates it.
     self.allowHax = self openCJ\settings::getSetting(level.allowHaxStr);
     self.allowMix = self openCJ\settings::getSetting(level.allowMixStr);
 
-    // Initialize the player's FPS mode
     fps = self _getFPSFromUserInfo();
-    if(!isDefined(fps))
+    if (reportedFPSDecidesMode())
     {
-        fps = 1000;
-        self setFPSMode("hax"); // No FPS available, play it safe
-    }
-    else
-    {
-        self setFPSMode(self getNewFPSModeStrByFPS(undefined, fps));
+        // Initialize the player's FPS mode
+        if(!isDefined(fps))
+        {
+            self setFPSMode("hax"); // No FPS available, play it safe
+        }
+        else
+        {
+            self setFPSMode(self getNewFPSModeStrByFPS(undefined, fps));
+        }
     }
 
+    if (!isDefined(fps))
+    {
+        fps = 1000; // Shown until the client reports its FPS
+    }
     self.FPS = fps;
 }
 
@@ -111,7 +131,7 @@ onFPSChange(newFPS) // Not called with undefined FPS
     self.FPS = newFPS;
 
     // Update the FPS mode. This may be accepted or prevented based on user settings.
-    if (self openCJ\playerRuns::modeDetectionActive())
+    if (reportedFPSDecidesMode() && self openCJ\playerRuns::modeDetectionActive())
     {
         self setFPSMode(self getNewFPSModeStrByFPS(self getCurrentFPSMode(), newFPS));
     }
@@ -134,8 +154,8 @@ onFastFrames(modeFor125Run, haxForMixRun)
 
 // Return the FPS mode that fast frames prove for a run, or undefined to keep it.
 // modeFor125Run is "mix", "hax" or undefined: what the frames prove when the run is 125.
-// haxForMixRun is true when the frames also prove hax for a mix run, where 142/167/200
-// frames alone could be a weak PC capped at 250/333.
+// haxForMixRun is true when the frames also prove hax for a mix run. Frames that only
+// prove a 125 run faster than 125 are 250/333 frames, which a mix run allows.
 getFPSModeForFastFrames(currentFPSMode, modeFor125Run, haxForMixRun, isTutorialRun)
 {
     // Tutorial changes the player's FPS on purpose and its runs never rank

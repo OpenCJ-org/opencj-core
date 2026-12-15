@@ -668,18 +668,31 @@ its grants. The game's own login and the server log line are not exercised.
 ### FPS fast frames
 
 `fps-fast-frames.cpp` in `native-unit` feeds synthetic command times through the
-production [fast-frame rules](../reference/gameplay/fps-modes.md). It checks that
-3 hax frames in a row in a 125 run, 500/1000 frames in a row and a clean step from
-a steady cap to 142/167/200 are found; that steady 125/250/333, normal switches, a
-weak PC at 125, a weak or stuttering PC at 333, clock nudges at 125 and 333 (three
-within 0.1 s included), alternating frames, lag jumps, repeated times and spawns
-find nothing new; and that
-a finding is reported once until re-armed. `engine-input.cpp` checks that the
-engine measures the simulated command time and calls the script with the right
-arguments once per finding. The focused `fps-fast-frames.gsc` fixture checks in
-the real VM how findings change 125, mix, hax and tutorial runs. No real game
-client is used, so actual client frame times, including honest clock corrections,
-are not measured.
+production [fast-frame rules](../reference/gameplay/fps-modes.md). A frame-time
+matrix runs every frame time from 1 to 60 ms against an independent statement of
+the rule (8, 4 and 3 ms are 125/250/333, everything else up to 50 ms is hax): three
+frames in the air or on slick ground after 125, 250 or 333 prove exactly that, two
+prove nothing, cycled binds, standing at 1000 and loads before the jump hide
+nothing, walking counts only 500/1000, standing nothing, hax frames alternating with
+125/250/333 frames are caught, and honest clock nudges at 20 and 30 snapshots a
+second prove only their category. Further scenarios check that
+3 hax frames in a row (1000/500/200/167/142) in any run, also right after cycling
+binds, a steady cap below 125 in the air, and too many odd frames (1, 8, 1, 8 ms,
+5, 3, 5, 3 ms and similar) are found; that steady 125/250/333, normal switches, a
+weak PC at 125, a PC dipping irregularly at 333, clock nudges at 125, 250 and 333
+(three within 0.1 s included, and on a fast LAN server), sparse alternation, lag
+jumps, repeated times and spawns find nothing new; that standing and walking
+frames count only at 500/1000 while moving, while takeoffs, landings, bunny hops
+and slick ground count, and that a switch on the ground before a jump is caught in
+the air; that a load decides nothing until the next air frame; and that a finding
+is reported once until re-armed. `engine-input.cpp` checks that the engine passes
+the simulated command time and the player's ground state, looks for slick ground
+only when that decides, and calls the script with the right arguments once per
+finding. The focused `fps-fast-frames.gsc` fixture checks in the real VM how
+findings change 125, mix, hax and tutorial runs; `fps-settings-prevent.gsc` also
+checks that an averaged frame time after a stutter or alt-tab and a reported FPS
+change no run. No real game client is used, so actual client frame times, including
+honest clock corrections, are not measured.
 
 ### Chat limits and retention
 
