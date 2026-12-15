@@ -271,8 +271,9 @@ stored with the checkpoint marked retired. Before migration the old geometry is
 saved beside the draft as `.before-migration-<time>.b`. The layout replacement and
 history changes share the publication transaction, so failures roll everything back.
 Unfinished old-layout runs are archived; their saves remain stored but cannot resume.
-Old demos and winner references remain stored (`ready=2`) but are excluded from
-playback and future winner comparison. A new recording can become the demo winner
+When a migration retires a checkpoint, the route's old demos and winner references
+remain stored (`ready=2`) but are excluded from playback and future winner
+comparison; in-place edits and insertions keep them playable. A new recording can become the demo winner
 without beating the retained historical result. Other players must reset an open
 run on this route before it can be migrated. In-flight demo saves briefly block
 migration; retry finalizing after they finish. Both checks are repeated right

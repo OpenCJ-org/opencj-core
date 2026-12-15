@@ -427,12 +427,17 @@ replaceLayout(checkpointIdsSql, retainedIdsSql, mapId, routeName)
         checkpointIdsSql + ")" +
         " OR EXISTS(SELECT 1 FROM playerSaves s WHERE s.runID=r.runID AND s.checkpointID IN " +
         checkpointIdsSql + "))";
-    // Keep old footage, but exclude it from playback and winner comparison.
+    // Keep old footage, but exclude it from playback and winner comparison once a
+    // checkpoint it may have passed is retired. In-place edits and insertions keep
+    // every recorded checkpoint ID, and the route's finishes stay ranked, so their
+    // demos stay playable.
     archivedDemoState = 2;
     queries[queries.size] = "UPDATE demoRuns SET ready=" + archivedDemoState +
                             " WHERE mapID=" + mapId +
                             " AND routeID IN (SELECT routeID FROM routes WHERE mapID=" + mapId +
-                            " AND routeName=" + openCJ\util::dbStr(routeName) + ")";
+                            " AND routeName=" + openCJ\util::dbStr(routeName) + ")" +
+                            " AND EXISTS(SELECT 1 FROM checkpoints WHERE cpID IN " +
+                            checkpointIdsSql + " AND cpID NOT IN " + retainedIdsSql + ")";
     statements = [];
     for(i = 0; i < queries.size; i++)
     {

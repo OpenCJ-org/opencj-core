@@ -126,8 +126,16 @@ checkRouteMigration(editor)
               "(runID,cpID,timePlayed,saveCount,loadCount,explosiveJumps,explosiveLaunches,doubleExplosives)" +
               " VALUES(1," + middleId + ",1000,0,0,0,0,0),(2," + middleId + ",1000,0,0,0,0,0)")),
           "seed historical checkpoint references");
+    check(isDefined(openCJ\mySQL::mysqlSyncQuery(
+              "INSERT INTO demoRuns" +
+              "(runID,mapID,FPSMode,modeMask,timePlayed,explosiveJumps,frameCount,ready,routeID)" +
+              " SELECT 1,1,'mix',0,1000,0,1,1,routeID FROM routes" +
+              " WHERE routeName='fixture_route'")),
+          "seed a playable demo of the completed run");
     editor.cpc.rows[1] = row(250, false, true);
     check(publishDraft(editor), "one changed checkpoint publishes with history");
+    checkScalar("SELECT ready FROM demoRuns WHERE runID=1", 1,
+                "in-place edit keeps the route's demo playable");
     checkScalar("SELECT cpID FROM checkpointAreas WHERE ordinal=1", middleId,
                 "geometry replacement retains checkpoint identity");
     checkScalar("SELECT COUNT(*) FROM checkpointStatistics", 2, "migration preserves statistics");
@@ -172,6 +180,8 @@ checkRouteMigration(editor)
     checkScalar("SELECT cpID FROM checkpointAreas WHERE ordinal=1", finishId, "finish ID survives deletion");
     checkScalar("SELECT retired FROM checkpoints WHERE cpID=" + alternativeId, 1,
                 "alternative retires with its group");
+    checkScalar("SELECT ready FROM demoRuns WHERE runID=1", 2,
+                "retiring a checkpoint archives the route's demo");
 }
 
 // Fail after earlier inserts, then verify the owner rolls back the complete transaction.
