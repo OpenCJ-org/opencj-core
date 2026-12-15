@@ -15,7 +15,34 @@ onInit()
 
     level.vote = undefined;
     level.autoExtendThreshold = 5 * 60; // Seconds remaining before an automatic extend vote.
+
+    _initVoteRules();
+
     thread _autoExtendTimeLoop();
+}
+
+// Thresholds, pauses and the countdown strip of player votes. Runs during level init.
+_initVoteRules()
+{
+    // A map vote passes only when this share of the active players votes yes, so
+    // players who are busy jumping and do not vote keep the map.
+    level.mapVoteYesPercent = 60;
+    // A new map cannot be voted away at once, and a failed map vote pauses the next one.
+    level.mapVoteProtectedStartSeconds = 10 * 60;
+    level.mapVotePauseAfterFailSeconds = 5 * 60;
+    level.mapVoteBlockedUntilMs = 0;
+    level.voteDurationSeconds = 30;
+    // Titles longer than this many characters use the vote panel's smaller title
+    // text. Every map name up to 17 characters keeps 10% of the title width free at
+    // the normal size; mp_raymanadventure (18) would keep only 7.6 of 89 units.
+    level.voteLongTitleCharacters = 17;
+    // The countdown strip runs along the vote panel's top edge (hud.menu VOTE_X, VOTE_Y, VOTE_W).
+    level.votePanelLeftUnits = -170;
+    level.votePanelTopUnits = -83;
+    level.votePanelWidthUnits = 160;
+    level.voteTimeStripHeightUnits = 2;
+    // The countdown strip draws with this material; precaching it twice is harmless.
+    precacheShader("white");
 }
 
 onCmdRestartMap(args)
@@ -43,7 +70,7 @@ _autoExtendTimeLoop() // For auto extend time
         if (!level.hasRequestedAutoExtend && (level.remainingTimeSeconds < level.autoExtendThreshold))
         {
             // Always call an auto extend vote when the time is low enough
-            _setupVote(undefined, "Vote: extend time (30m)", undefined);
+            _setupVote(undefined, "Extend time (30m)", undefined);
             level.hasRequestedAutoExtend = true;
         }
         wait .1;
@@ -98,6 +125,11 @@ vote(args) // args[0] = map, extend, yes/no
         return;
     }
 
+    if((voteAction == "map" || voteAction == "end") && !self _mayStartMapVote())
+    {
+        return;
+    }
+
     if(voteAction == "map")
     {
         requestedMapName = toLower(args[1]);
@@ -111,6 +143,64 @@ vote(args) // args[0] = map, extend, yes/no
     {
         self thread _doVoteEnd();
     }
+}
+
+// New maps and the minutes after a failed map vote are protected from map votes,
+// except for uber-admins and a player who is the only active player.
+_mayStartMapVote()
+{
+    if (self _skipsVoteCooldown() || self _isOnlyActivePlayer())
+    {
+        return true;
+    }
+
+    protectedSecondsLeft = level.mapVoteProtectedStartSeconds
+        - int(openCJ\timeLimit::getTimePassedMs() / 1000);
+    if (protectedSecondsLeft > 0)
+    {
+        self sendLocalChatMessage("Map votes open " + _minutesText(protectedSecondsLeft)
+            + " after the map started", true);
+        return false;
+    }
+
+    pausedSecondsLeft = int((level.mapVoteBlockedUntilMs - getTime()) / 1000);
+    if (pausedSecondsLeft > 0)
+    {
+        self sendLocalChatMessage("A map vote just failed. Map votes open again in "
+            + _minutesText(pausedSecondsLeft), true);
+        return false;
+    }
+    return true;
+}
+
+// Whole minutes, rounded up, for messages about waiting times.
+_minutesText(seconds)
+{
+    minutes = int((seconds + 59) / 60);
+    if (minutes == 1)
+    {
+        return "1 minute";
+    }
+    return minutes + " minutes";
+}
+
+// True when no other logged-in player is active (not AFK).
+_isOnlyActivePlayer()
+{
+    players = getEntArray("player", "classname");
+    for (i = 0; i < players.size; i++)
+    {
+        otherPlayer = players[i];
+        if (otherPlayer == self || !otherPlayer openCJ\login::isLoggedIn())
+        {
+            continue;
+        }
+        if (!otherPlayer openCJ\AFK::isAFK())
+        {
+            return false;
+        }
+    }
+    return true;
 }
 
 // True for the words !vote understands: a ballot (yes/no, also without an active
@@ -132,15 +222,13 @@ onPlayerLogin()
 {
     if(isDefined(level.vote))
     {
-        self _setMapVoteImage(level.vote.mapImage);
-        self _writeVoteCountString();
-        self _writeVoteString();
+        self _showVoteTimeStrip();
+        // A new active player raises the number of yes votes a vote needs.
+        level _updateVoteCount();
     }
     else
     {
-        self setClientCvar("openCJ_voteTimeString", "");
-        self setClientCvar("openCJ_voteHeaderString", "");
-        self _setMapVoteImage();
+        self _clearVoteDisplay();
     }
 
     newPlayerCooldownSeconds = 5 * 60;
@@ -202,9 +290,10 @@ getMapImage(mapName)
     return "default";
 }
 
+// The leaving player is still in the player list during this callback.
 onPlayerDisconnect()
 {
-    level _updateVoteCount();
+    level _updateVoteCount(self);
 }
 
 onAFKChanged(isNowAFK)
@@ -217,18 +306,6 @@ queueAutoExtendVote()
     if (!isDefined(level.hasAutoExtended) || !level.hasAutoExtended && !level.isAutoExtendQueued)
     {
         level.isAutoExtendQueued = true;
-    }
-}
-
-_setMapVoteImage(image)
-{
-    if(isDefined(image))
-    {
-        self setClientCvar("openCJ_mapvoteImage", image);
-    }
-    else
-    {
-        self setClientCvar("openCJ_mapvoteImage", "");
     }
 }
 
@@ -254,15 +331,14 @@ _doVoteMap(requestedMapName)
         return;
     }
 
-    _setupVote(selectedMapName, "Vote: change map\n  " + selectedMapName, self);
+    _setupVote(selectedMapName, selectedMapName, self);
 }
 
 _doVoteExtend()
 {
     self endon("disconnect");
 
-    // Create the vote object that serves as a hudElem
-    _setupVote(undefined, "Vote: extend time (30m)", self);
+    _setupVote(undefined, "Extend time (30m)", self);
 }
 
 // Vote to end the map now; a passed vote starts the end-of-map vote at once.
@@ -274,12 +350,12 @@ _doVoteEnd()
         self iprintln("The map is already ending");
         return;
     }
-    _setupVote(undefined, "Vote: end map now", self, "end");
+    _setupVote(undefined, "End map now", self, "end");
 }
 
 // Create one shared vote, clear old ballots, and start its timer if still needed.
 // A vote changes to mapName when given, ends the map for voteKind "end", and
-// otherwise extends the time.
+// otherwise extends the time. voteTitle is the panel's title line.
 _setupVote(mapName, voteTitle, initiatingPlayer, voteKind)
 {
     // Only one vote at a time
@@ -303,26 +379,32 @@ _setupVote(mapName, voteTitle, initiatingPlayer, voteKind)
     if (isDefined(mapName))
     {
         level.vote.map = mapName;
+        level.vote.kind = "map";
     }
     else if (isDefined(voteKind) && voteKind == "end")
     {
         level.vote.endMap = true;
+        level.vote.kind = "end";
     }
     else
     {
         level.vote.extend = true;
+        level.vote.kind = "extend";
     }
     level.vote.mapImage = getMapImage(mapName);
     level.vote.yesCount = 0;
     level.vote.noCount = 0;
-    voteDurationSeconds = 30;
-    level.vote.timeLeft = voteDurationSeconds;
+    level.vote.timeLeft = level.voteDurationSeconds;
 
     // Initialize all players' initial votes
     players = getEntArray("player", "classname");
     for (i = 0; i < players.size; i++)
     {
         players[i].vote = undefined;
+        if (players[i] openCJ\login::isLoggedIn())
+        {
+            players[i] _showVoteTimeStrip();
+        }
     }
 
     // Let everyone know
@@ -330,13 +412,13 @@ _setupVote(mapName, voteTitle, initiatingPlayer, voteKind)
     {
         iprintln(initiatingPlayer.name + " ^7started a vote");
         initiatingPlayer.vote = true;
-        // Add the player's vote
-        level _updateVoteCount();
     }
     else
     {
         iprintln("Automatic extend time vote");
     }
+    // Publishes the panel to everyone, or decides the vote at once (a player alone).
+    level _updateVoteCount();
 
     // Keep monitoring the vote
     if (isDefined(level.vote)) // Could have already passed/failed immediately
@@ -395,7 +477,12 @@ _findMapByName(searchText)
     return undefined;
 }
 
-_updateVoteCount()
+// Count the ballots and decide the vote as soon as its result can no longer change:
+// it passes once enough players voted yes, and fails once yes cannot reach that
+// number even if every remaining active player voted yes. Otherwise everyone's
+// panel is refreshed. leavingPlayer is a disconnecting player whose ballot no
+// longer counts; it is still in the player list during the disconnect callback.
+_updateVoteCount(leavingPlayer)
 {
     if(!isDefined(level.vote))
     {
@@ -404,80 +491,193 @@ _updateVoteCount()
 
     yesCount = 0;
     noCount = 0;
-    totalEligiblePlayers = 0;
+    eligibleCount = 0;
 
     players = getEntArray("player", "classname");
     for(i = 0; i < players.size; i++)
     {
-        if(players[i] openCJ\login::isLoggedIn())
+        voter = players[i];
+        if (isDefined(leavingPlayer) && voter == leavingPlayer)
         {
-            if(isDefined(players[i].vote))
+            continue;
+        }
+        if (!voter openCJ\login::isLoggedIn())
+        {
+            continue;
+        }
+        if (isDefined(voter.vote))
+        {
+            if (voter.vote)
             {
-                if(players[i].vote)
-                {
-                    yesCount++;
-                }
-                else
-                {
-                    noCount++;
-                }
-
-                // Player has voted so they were eligible
-                totalEligiblePlayers++;
+                yesCount++;
             }
-            else if (!players[i] openCJ\AFK::isAFK())
+            else
             {
-                // Player has not voted and is not AFK
-                totalEligiblePlayers++;
+                noCount++;
             }
+            // A player who voted counts, also after going AFK.
+            eligibleCount++;
+        }
+        else if (!voter openCJ\AFK::isAFK())
+        {
+            eligibleCount++;
         }
     }
 
     level.vote.yesCount = yesCount;
     level.vote.noCount = noCount;
+    level.vote.yesNeeded = _yesVotesNeeded(eligibleCount);
+    level.vote.noVotesToFail = eligibleCount - level.vote.yesNeeded + 1;
 
-    // Check if votes have passed a ratio to succeed or fail the vote now
-    voteThreshold = int(totalEligiblePlayers / 2);
-    if(noCount > voteThreshold)
-    {
-        _voteFailed();
-    }
-    else if(yesCount > voteThreshold)
+    // With nobody active the vote simply runs out and fails.
+    if (eligibleCount > 0 && yesCount >= level.vote.yesNeeded)
     {
         _voteSuccess();
+        return;
     }
-    else
+    if (eligibleCount > 0 && noCount >= level.vote.noVotesToFail)
     {
-        for(i = 0; i < players.size; i++)
+        _voteFailed();
+        return;
+    }
+
+    for(i = 0; i < players.size; i++)
+    {
+        if (isDefined(leavingPlayer) && players[i] == leavingPlayer)
         {
-            if(players[i] openCJ\login::isLoggedIn())
-            {
-                players[i] _writeVoteCountString();
-            }
+            continue;
+        }
+        if(players[i] openCJ\login::isLoggedIn())
+        {
+            players[i] _publishVote();
         }
     }
 }
 
-_getVoteCountString()
+// Yes votes a vote needs out of eligibleCount active players: more than half for
+// an extension, mapVoteYesPercent (rounded up) for a map change or end.
+_yesVotesNeeded(eligibleCount)
 {
-    voteYesStr = "Yes: ";
-    voteNoStr = "No:   ";
+    if (level.vote.kind == "extend")
+    {
+        return int(eligibleCount / 2) + 1;
+    }
+    // Round up: 60% of 4 players is 2.4, so 3 must vote yes.
+    roundUpPercent = 99;
+    return int((eligibleCount * level.mapVoteYesPercent + roundUpPercent) / 100);
+}
 
-    if(isDefined(self.vote))
+// Fraction of a side's target reached, for the result bar; 1 when there is no target.
+_fractionOfTarget(count, target)
+{
+    if (target <= 0)
+    {
+        return 1;
+    }
+    if (count >= target)
+    {
+        return 1;
+    }
+    return count / target;
+}
+
+// Send this player everything the vote panel shows. The countdown is sent each
+// second by the vote timer; the strip along the top animates on its own.
+_publishVote()
+{
+    vote = level.vote;
+    yesStillNeeded = vote.yesNeeded - vote.yesCount;
+    if (yesStillNeeded < 1)
+    {
+        yesStillNeeded = 1;
+    }
+
+    ownBallot = "";
+    if (isDefined(self.vote))
     {
         if (self.vote)
         {
-            voteYesStr += "^2";
+            ownBallot = "yes";
         }
         else
         {
-            voteNoStr += "^1";
+            ownBallot = "no";
         }
     }
-    voteYesStr += level.vote.yesCount;
-    voteNoStr += level.vote.noCount;
 
-    return voteYesStr + "^7\n" + voteNoStr + "^7";
+    titleSize = "normal";
+    if (vote.str.size > level.voteLongTitleCharacters)
+    {
+        titleSize = "small";
+    }
+
+    displayValues = [];
+    displayValues["openCJ_voteKind"] = vote.kind;
+    displayValues["openCJ_mapvoteImage"] = vote.mapImage;
+    displayValues["openCJ_voteTitleSize"] = titleSize;
+    displayValues["openCJ_voteStatus"] = "Needs " + yesStillNeeded + " more yes";
+    displayValues["openCJ_voteYes"] = "" + vote.yesCount;
+    displayValues["openCJ_voteNo"] = "" + vote.noCount;
+    displayValues["openCJ_voteYesFill"] = "" + _fractionOfTarget(vote.yesCount, vote.yesNeeded);
+    displayValues["openCJ_voteNoFill"] = "" + _fractionOfTarget(vote.noCount, vote.noVotesToFail);
+    displayValues["openCJ_voteMine"] = ownBallot;
+    displayValues["openCJ_voteTimeString"] = vote.timeLeft + "s";
+    displayValues["openCJ_voteHeaderString"] = vote.str;
+    self thread setALotOfCvars(displayValues, "vote");
+}
+
+// Hide the vote panel and its countdown strip for this player.
+_clearVoteDisplay()
+{
+    clearedValues = [];
+    clearedValues["openCJ_voteHeaderString"] = "";
+    clearedValues["openCJ_voteTimeString"] = "";
+    clearedValues["openCJ_voteMine"] = "";
+    clearedValues["openCJ_mapvoteImage"] = "";
+    self thread setALotOfCvars(clearedValues, "vote");
+    self _destroyVoteTimeStrip();
+}
+
+// Draw the countdown strip along the top of the vote panel; the menu draws the dark
+// track under it. The client shrinks the strip smoothly until the vote's end, so the
+// server does not resend it every second. It is a HUD element because a menu item
+// only changes size when the server sends a new value. One element per player keeps
+// the per-player HUD bucket below 90% (docs/reference/client-resource-budgets.md).
+_showVoteTimeStrip()
+{
+    self _destroyVoteTimeStrip();
+    stripWidthUnits = int(level.votePanelWidthUnits * level.vote.timeLeft / level.voteDurationSeconds);
+    if (stripWidthUnits < 1)
+    {
+        return;
+    }
+
+    strip = newClientHudElem(self);
+    strip.horzAlign = "right";
+    strip.vertAlign = "bottom";
+    strip.alignX = "left";
+    strip.alignY = "top";
+    strip.x = level.votePanelLeftUnits;
+    strip.y = level.votePanelTopUnits;
+    strip.color = (0, 0.8, 0.85);
+    strip.alpha = 1;
+    // Foreground elements draw after the HUD menus, so the strip covers the menu's track.
+    strip.foreground = true;
+    strip.hideWhenInMenu = true;
+    strip.archived = false;
+    strip setShader("white", stripWidthUnits, level.voteTimeStripHeightUnits);
+    // scaleOverTime needs a positive size; one unit is not visible on the panel edge.
+    strip scaleOverTime(level.vote.timeLeft, 1, level.voteTimeStripHeightUnits);
+    self.voteTimeStrip = strip;
+}
+
+_destroyVoteTimeStrip()
+{
+    if (isDefined(self.voteTimeStrip))
+    {
+        self.voteTimeStrip destroy();
+        self.voteTimeStrip = undefined;
+    }
 }
 
 _destroyVote()
@@ -487,35 +687,10 @@ _destroyVote()
     players = getEntArray("player", "classname");
     for(i = 0; i < players.size; i++)
     {
-        players[i] _writeVoteString();
-        players[i] _setMapVoteImage();
+        players[i] _clearVoteDisplay();
     }
     // Finish cleanup before this notification can stop the calling timer.
     level notify("vote_finished");
-}
-
-_writeVoteString()
-{
-    if (isDefined(level.vote))
-    {
-        timeStr = "" + level.vote.timeLeft;
-        if (level.vote.timeLeft < 5)
-        {
-            timeStr = "^1" + timeStr;
-        }
-        self setClientCvar("openCJ_voteTimeString", timeStr);
-        self setClientCvar("openCJ_voteHeaderString", level.vote.str);
-    }
-    else
-    {
-        self setClientCvar("openCJ_voteTimeString", "");
-        self setClientCvar("openCJ_voteHeaderString", "");
-    }
-}
-
-_writeVoteCountString()
-{
-    self setClientCvar("openCJ_voteCounts", self _getVoteCountString());
 }
 
 // Publish the countdown only while this timer still owns the active vote.
@@ -528,17 +703,6 @@ _monitorVote()
         return;
     }
 
-    // Update the votes and menu for each player
-    players = getEntArray("player", "classname");
-    for(i = 0; i < players.size; i++)
-    {
-        if(!players[i] openCJ\login::isLoggedIn())
-        {
-            continue;
-        }
-        players[i] _writeVoteCountString();
-    }
-
     // Each timer belongs to one vote, including the final check after its wait.
     for(remainingSeconds = activeVote.timeLeft; remainingSeconds > 0; remainingSeconds--)
     {
@@ -547,15 +711,13 @@ _monitorVote()
             return;
         }
 
-        // Update the vote string for everyone
         activeVote.timeLeft = remainingSeconds;
         players = getEntArray("player", "classname");
         for(i = 0; i < players.size; i++)
         {
             if(players[i] openCJ\login::isLoggedIn())
             {
-                players[i] _setMapVoteImage(level.vote.mapImage);
-                players[i] _writeVoteString();
+                players[i] setClientCvar("openCJ_voteTimeString", remainingSeconds + "s");
             }
         }
 
@@ -569,8 +731,13 @@ _monitorVote()
     }
 }
 
+// A failed map change or map end pauses further map votes for everyone.
 _voteFailed()
 {
+    if (level.vote.kind != "extend")
+    {
+        level.mapVoteBlockedUntilMs = getTime() + level.mapVotePauseAfterFailSeconds * 1000;
+    }
     iprintln("Vote ^1failed^7");
     _destroyVote();
 }

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 24 24">
+  <title>OpenCJ end map vote</title>
+  <desc>A muted road stop sign: grey-white rim, dark red face with a thin inner line and
+  a grey-white bar. Kept dark so it does not pull attention from players who are jumping.</desc>
+  <polygon points="20.50,15.52 15.52,20.50 8.48,20.50 3.50,15.52 3.50,8.48 8.48,3.50 15.52,3.50 20.50,8.48" fill="#b9c4c8"/>
+  <polygon points="19.59,15.14 15.14,19.59 8.86,19.59 4.41,15.14 4.41,8.86 8.86,4.41 15.14,4.41 19.59,8.86" fill="#8e3030"/>
+  <polygon points="18.80,14.82 14.82,18.80 9.18,18.80 5.20,14.82 5.20,9.18 9.18,5.20 14.82,5.20 18.80,9.18" fill="none" stroke="#6a1a1d" stroke-width="0.55"/>
+  <rect x="7.05" y="10.66" width="9.91" height="2.69" rx="0.7" fill="#c9d3d6"/>
+</svg>

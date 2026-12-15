@@ -133,6 +133,7 @@ setSharedSpawnVars(giveRPG, isSpawn)
     self openCJ\playerModels::setPlayerModel();
 
     self openCJ\checkpointPointers::showCheckpointPointers();
+    self openCJ\bounceHints::showBounceHints();
 
     if(getCodVersion() == 2)
         self setContents(256);

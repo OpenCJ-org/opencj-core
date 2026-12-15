@@ -170,6 +170,7 @@ refreshGameplayRoutes()
         if (!player openCJ\checkpointCreation::isEditing())
         {
             player openCJ\checkpointPointers::onCheckpointsChanged();
+            player openCJ\bounceHints::onCheckpointsChanged();
         }
     }
     return true;
@@ -389,7 +390,8 @@ addCheckpointStatements(statements, entry, areaIndex, existingId, mapID, routeID
     return statements;
 }
 
-// Store an area's geometry, height and platform in one statement.
+// Store an area's geometry, height, platform and bounce spots in one statement.
+// Like allowDoubleRPG, every area of a checkpoint carries the checkpoint's spots.
 areaStatement(entry, areaIdSql, ordinal, mapID)
 {
     checkpoint = entry.cp;
@@ -399,14 +401,22 @@ areaStatement(entry, areaIdSql, ordinal, mapID)
     {
         platformRefSql = openCJ\util::dbStr(checkpoint.platformRef);
     }
+    bounceSpotsSql = "NULL";
+    bounceSpotsText = openCJ\checkpointBounce::encodeSpots(checkpoint.bounceSpots);
+    if (isDefined(bounceSpotsText))
+    {
+        bounceSpotsSql = openCJ\util::dbStr(bounceSpotsText);
+    }
     return openCJ\checkpointOperation::statement(
         "INSERT INTO checkpointAreas " +
-        "(cpID,mapID,draftName,ordinal,vertices,allowDoubleRPG,heightAbove,platformRef) " +
+        "(cpID,mapID,draftName,ordinal,vertices,allowDoubleRPG,heightAbove,platformRef,bounceSpots) " +
         "VALUES (" + areaIdSql + "," + mapID + "," + openCJ\util::dbStr(self.cpc.route) + "," +
         ordinal + "," + verticesSql + "," + int(checkpoint.double) + "," +
-        floatToPreciseString(checkpoint.heightAbove) + "," + platformRefSql + ") " +
+        floatToPreciseString(checkpoint.heightAbove) + "," + platformRefSql + "," +
+        bounceSpotsSql + ") " +
         "ON DUPLICATE KEY UPDATE vertices=VALUES(vertices),allowDoubleRPG=VALUES(allowDoubleRPG)," +
-        "heightAbove=VALUES(heightAbove),platformRef=VALUES(platformRef)",
+        "heightAbove=VALUES(heightAbove),platformRef=VALUES(platformRef)," +
+        "bounceSpots=VALUES(bounceSpots)",
         "Failed to save checkpoint area");
 }
 
@@ -571,6 +581,12 @@ loadAreas()
         sectionColorHex = areaRows[i][4];
         platformRef = areaRows[i][5];
         heightAbove = float(areaRows[i][6]);
+        // Invalid stored spots only lose the hint, never the checkpoint.
+        bounceSpots = openCJ\checkpointBounce::decodeSpots(areaRows[i][7]);
+        if (!isDefined(bounceSpots))
+        {
+            bounceSpots = [];
+        }
         checkpoint = openCJ\checkpoints::getCheckpointByID(checkpointId);
         points = openCJ\checkpointArea::decode(vertices);
         if (!isDefined(checkpoint) || !isDefined(points))
@@ -588,6 +604,7 @@ loadAreas()
             checkpoint.platformRef = platformRef;
         }
         checkpoint.allowDoubleRPG = allowDoubleRpg;
+        checkpoint.bounceSpots = bounceSpots;
         checkpoint.routeInfo = level.checkpointRoutes[draftName];
         if (isDefined(sectionColorHex))
         {
@@ -637,18 +654,31 @@ readAreaMetadata(mapID)
 {
     sectionColumns = openCJ\mySQL::mysqlSyncQuery(
         "SHOW COLUMNS FROM checkpointAreas LIKE 'sectionName'");
-    if (!isDefined(sectionColumns))
+    bounceColumns = openCJ\mySQL::mysqlSyncQuery(
+        "SHOW COLUMNS FROM checkpointAreas LIKE 'bounceSpots'");
+    if (!isDefined(sectionColumns) || !isDefined(bounceColumns))
     {
         return undefined;
     }
+    // A database from before migration 040 still loads, without bounce spots.
+    bounceSpotsColumn = "NULL";
+    if (bounceColumns.size)
+    {
+        bounceSpotsColumn = "bounceSpots";
+    }
     query =
-        "SELECT cpID,vertices,allowDoubleRPG,draftName,NULL,platformRef,heightAbove " +
-        "FROM checkpointAreas WHERE mapID=" + mapID;
+        "SELECT cpID,vertices,allowDoubleRPG,draftName,NULL,platformRef,heightAbove," +
+        bounceSpotsColumn + " FROM checkpointAreas WHERE mapID=" + mapID;
     if (sectionColumns.size)
     {
+        if (bounceColumns.size)
+        {
+            bounceSpotsColumn = "a.bounceSpots";
+        }
         query =
             "SELECT a.cpID,a.vertices,a.allowDoubleRPG,a.draftName," +
-            "CONCAT('#',LPAD(HEX(s.colorRGB),6,'0')),a.platformRef,a.heightAbove " +
+            "CONCAT('#',LPAD(HEX(s.colorRGB),6,'0')),a.platformRef,a.heightAbove," +
+            bounceSpotsColumn + " " +
             "FROM checkpointAreas a " +
             "LEFT JOIN checkpointSectionColors s ON s.mapID=a.mapID AND s.sectionName=a.sectionName " +
             "WHERE a.mapID=" + mapID;
@@ -666,7 +696,7 @@ unchangedPublished(entries, existingAreas)
     }
     areaRows = self openCJ\checkpointOperation::query(
         "SELECT a.vertices,a.allowDoubleRPG,c.onGround,c.finishRouteID,c.allowSave," +
-        "c.elevate,a.platformRef,a.heightAbove,r.routeName,c.oldschool " +
+        "c.elevate,a.platformRef,a.heightAbove,r.routeName,c.oldschool,a.bounceSpots " +
         "FROM checkpointAreas a " +
         "JOIN checkpoints c ON c.cpID=a.cpID " +
         "LEFT JOIN routes r ON r.routeID=c.finishRouteID " +
@@ -688,7 +718,13 @@ unchangedPublished(entries, existingAreas)
         storedHeightAbove = float(areaRows[i][7]);
         storedRouteName = areaRows[i][8];
         storedAllowOldSchool = int(areaRows[i][9]);
+        storedBounceSpots = openCJ\checkpointBounce::decodeSpots(areaRows[i][10]);
         checkpoint = entries[i].cp;
+        if(!isDefined(storedBounceSpots) ||
+           !openCJ\checkpointBounce::sameSpots(storedBounceSpots, checkpoint.bounceSpots))
+        {
+            return false;
+        }
         if(!isDefined(storedPoints) || storedPoints.size != entries[i].points.size ||
            storedDoubleRpg != int(checkpoint.double) || storedOnGround != int(checkpoint.onGround))
         {

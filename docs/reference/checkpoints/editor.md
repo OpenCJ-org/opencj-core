@@ -149,6 +149,9 @@ Additional commands:
 | `!cp allow rpg` | Toggle double-RPG permission **while approaching this checkpoint** (also `!cp allow doublerpg`); Confirm applies it |
 | `!cp allow ele` | Toggle elevator permission **while approaching this checkpoint** |
 | `!cp allow os` | Toggle [old school](../gameplay/old-school.md) permission **while approaching this checkpoint** (also `!cp allow oldschool`) |
+| `!cp bounce` | Add a [bounce spot](../gameplay/bounce-hints.md) **for the jump to this checkpoint**: the bounce face under the crosshair (at most four per checkpoint); Confirm applies it |
+| `!cp bounce last` | Add the bounce face of your own latest real bounce, at the middle of that face; bounce on another face and repeat to add more |
+| `!cp bounce clear` | Remove this checkpoint's bounce spots |
 | `!cp teleport <number>` | Go to the middle of a confirmed checkpoint to inspect it, and select it unless an edit is pending, you are inserting or testing |
 | `!cp ground` | Toggle required ground contact |
 | `!cp allowsave` | Toggle saving permission at the checkpoint |

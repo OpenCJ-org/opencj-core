@@ -3,6 +3,7 @@
 main(checkpointPassed)
 {
     self openCJ\checkpointPointers::onCheckpointsChanged();
+    self openCJ\bounceHints::onCheckpointsChanged();
     self openCJ\showRecords::onCheckpointsChanged();
     self openCJ\huds\hudProgressBar::onCheckpointsChanged(checkpointPassed);
     self openCJ\elevate::onCheckpointsChanged();

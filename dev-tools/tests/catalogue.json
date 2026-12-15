@@ -202,6 +202,18 @@
       "mode": "script"
     },
     {
+      "id": "settings-init-order",
+      "category": "portable",
+      "description": "Modules that register a player setting in onInit start after the last settings reset in events/init.gsc, so the setting is not discarded (a missing setting drops the player at spawn).",
+      "requires": "Tracked GSC sources.",
+      "effects": "Read-only source check; does not start a server.",
+      "files": [
+        "dev-tools/tests/check_settings_init_order.py"
+      ],
+      "commands": [],
+      "mode": "script"
+    },
+    {
       "id": "notification-assets",
       "category": "portable",
       "description": "Notification glow texture and material consistency.",
@@ -360,6 +372,19 @@
       ],
       "commands": [
         "python3 -B dev-tools/tests/run-demo-viewing-24.py mp_killhouse --fixture dev-tools/tests/old-school.gsc --completion-marker \"OLD SCHOOL COMPLETE\""
+      ]
+    },
+    {
+      "id": "bounce-spots",
+      "category": "integration",
+      "description": "Bounce spots: draft and database text forms, the four-spot and bounce-face limits, rows without spots unchanged, shared-route, migration and reset comparisons, migration keeping checkpoint IDs when spots are added, the face middle !cp bounce last snaps to, and getLastBounce for a player who has not bounced.",
+      "requires": "Built engine with the getLastBounce method; initialized Compose development checkout with licensed game/mod assets. mp_bouncer_training.",
+      "effects": "One isolated server container and synthetic client; gameplay database callbacks disabled.",
+      "files": [
+        "dev-tools/tests/bounce-spots.gsc"
+      ],
+      "commands": [
+        "python3 -B dev-tools/tests/run-demo-viewing-24.py mp_bouncer_training --fixture dev-tools/tests/bounce-spots.gsc --completion-marker \"BOUNCE SPOTS COMPLETE\""
       ]
     },
     {

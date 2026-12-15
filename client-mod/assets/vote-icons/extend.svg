@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 24 24">
+  <title>OpenCJ extend time vote</title>
+  <desc>A clock with a plus: more time for this map. White clock, plus in the vote panel's yes green.
+  The clock ring leaves a gap at the lower right where the plus sits.</desc>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2">
+    <path d="M21.9 13.3 A10 10 0 1 0 13.3 21.9" stroke="#e6f0f2" />
+    <path d="M12 6.5 V12 L15.6 13.8" stroke="#e6f0f2" />
+    <path d="M19 16 V22 M16 19 H22" stroke="#33cc4d" />
+  </g>
+</svg>

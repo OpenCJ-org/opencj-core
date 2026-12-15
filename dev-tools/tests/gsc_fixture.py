@@ -663,11 +663,24 @@ def has_libcod_mapping(container_name):
     return bool(result.stdout.strip())
 
 
+# Server settings a fixture needs beyond the defaults in server_command.
+FIXTURE_SETTINGS = {
+    # Three voters let one ballot change sides without deciding a map vote.
+    "voting.gsc": {"sv_maxclients": "3"},
+}
+
+
 def run_fixture(options, map_name):
     tag = "demo-viewing-24-" + uuid.uuid4().hex[:8]
     home = ROOT / "dev-tools/local" / tag
     source_hashes, _ = prepare_fixture(options, home)
-    return run_prepared_fixture(options, home, map_name, source_hashes)
+    return run_prepared_fixture(
+        options,
+        home,
+        map_name,
+        source_hashes,
+        extra_settings=FIXTURE_SETTINGS.get(options.fixture.name),
+    )
 
 
 def run_prepared_fixture(

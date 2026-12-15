@@ -50,6 +50,7 @@ main()
     self openCJ\jumpStats::onSpawnSpectator();
     self openCJ\showRecords::onSpawnSpectator();
     self openCJ\checkpointPointers::onSpawnSpectator();
+    self openCJ\bounceHints::onSpawnSpectator();
     self openCJ\huds\hudProgressBar::onSpawnSpectator();
     self openCJ\huds\hudOnScreenKeyboard::onSpawnSpectator();
     self openCJ\huds\hudJumpSlowdown::onSpawnSpectator();

@@ -1,7 +1,7 @@
 # Map preview assets
 
-The map browser uses bundled `loadscreen_<mapname>` materials and a separate
-missing-image fallback. See the [asset guide](../../client-mod/assets/map-previews/README.md)
+The map browser uses bundled `loadscreen_<mapname>` materials and the generic
+map picture `opencj_map_generic` for maps without one. See the [asset guide](../../client-mod/assets/map-previews/README.md)
 for source images, provenance and generation.
 
 Capture instructions depend on the operator's game client and capture tool.

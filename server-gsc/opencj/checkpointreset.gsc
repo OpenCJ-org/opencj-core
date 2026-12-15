@@ -185,7 +185,8 @@ sameRequirements(group, checkpoint)
        group.finish != isDefined(checkpoint.ender) || group.double != checkpoint.allowDoubleRPG ||
        group.onGround != checkpoint.onGround || group.allowSave != checkpoint.allowSave ||
        group.allowEle != checkpoint.isEleAllowed ||
-       group.allowOldSchool != checkpoint.isOldSchoolAllowed)
+       group.allowOldSchool != checkpoint.isOldSchoolAllowed ||
+       !openCJ\checkpointBounce::sameSpots(group.bounceSpots, checkpoint.bounceSpots))
     {
         return false;
     }
@@ -205,6 +206,10 @@ draftFromActive(checkpoint)
     group.allowSave = checkpoint.allowSave;
     group.allowEle = checkpoint.isEleAllowed;
     group.allowOldSchool = checkpoint.isOldSchoolAllowed;
+    if(isDefined(checkpoint.bounceSpots))
+    {
+        group.bounceSpots = checkpoint.bounceSpots;
+    }
     return group;
 }
 

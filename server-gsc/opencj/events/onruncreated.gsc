@@ -11,6 +11,7 @@ main()
     self openCJ\showRecords::onRunCreated();
     self openCJ\cheating::onRunCreated();
     self openCJ\checkpointPointers::onRunCreated();
+    self openCJ\bounceHints::onRunCreated();
     self openCJ\speedMode::onRunCreated();
     self openCJ\noclip::onRunCreated();
     self openCJ\elevate::onRunCreated();

@@ -144,6 +144,9 @@
 #define BTN_MAPLIST_SIZE_Y     BTN_SIZE_Y
 #define BTN_MAPLIST_ORG_X      BTN_SHOP_ORG_X
 #define BTN_MAPLIST_ORG_Y     (BTN_CLIPS_ORG_Y + BTN_CLIPS_SIZE_Y + BTN_SPACING)
+    // Tutorial sits halfway between Voting and Shop, which stays level with Leave.
+#define BTN_TUTORIAL_ORG_X     BTN_SHOP_ORG_X
+#define BTN_TUTORIAL_ORG_Y     ((BTN_MAPLIST_ORG_Y + BTN_MAPLIST_SIZE_Y + BTN_SHOP_ORG_Y - BTN_SIZE_Y) / 2)
 
 #define BTN_SERVERS_SIZE_X     BTN_SIZE_X
 #define BTN_SERVERS_SIZE_Y     BTN_SIZE_Y
@@ -389,10 +392,10 @@
         IG_NAV_BUTTON(btn_settings, "Game options", ACTION_COMMON;
         open main_options, BTN_BACKCOLOR,
             BTN_FORECOLOR, BTN_FONT, BTN_FONTSIZE, BTN_LEAVE_ORG_X, BTN_LB_ORG_Y, BTN_SIZE_X, BTN_SIZE_Y)
-        // Tutorial mode has its own group below the settings buttons, level with Clips.
+        // Tutorial mode has its own group in the left column, between Voting and Shop.
         IG_NAV_BUTTON(btn_tutorial, "Tutorial", ACTION_COMMON;
         open opencj_tutorial, BTN_BACKCOLOR,
-            BTN_FORECOLOR, BTN_FONT, BTN_FONTSIZE, BTN_LEAVE_ORG_X, BTN_CLIPS_ORG_Y, BTN_SIZE_X, BTN_SIZE_Y)
+            BTN_FORECOLOR, BTN_FONT, BTN_FONTSIZE, BTN_TUTORIAL_ORG_X, BTN_TUTORIAL_ORG_Y, BTN_SIZE_X, BTN_SIZE_Y)
         IG_NAV_BUTTON(btn_servers, "Servers", ACTION_SERVERS, BTN_BACKCOLOR,
             BTN_FORECOLOR, BTN_FONT, BTN_FONTSIZE, BTN_LEAVE_ORG_X,
             (BTN_LEAVE_ORG_Y - BTN_SIZE_Y - BTN_SPACING), BTN_SIZE_X, BTN_SIZE_Y)

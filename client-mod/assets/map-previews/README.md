@@ -19,7 +19,11 @@ for the recorded status.
 
 `source/map_previews.json` is an asset inventory, not a voting allowlist.
 Eligibility comes from `mapids.inRotation`. The shared preview helper serves
-the map list and end-map votes; absent artwork uses `opencj_missing_image`.
+the map list, end-map votes and the vote panel. It asks only for previews in
+this inventory, listed for the server in the generated
+`server-gsc/opencj/mappreviews.gsc` (`build_map_previews.py`, or
+`--server-list` for the list alone); absent artwork uses the generic map picture
+`opencj_map_generic` from [vote icons](../vote-icons/README.md).
 Intentional branding continues to use `opencj_logo_nobg`.
 
 ## Generate and package
