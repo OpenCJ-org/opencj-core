@@ -5,7 +5,7 @@ applyTo: "client-mod/**"
 # Client asset work
 
 Read the [asset library guide](../../client-mod/assets/README.md) and the
-[client deployment procedure](../../docs/operations/client-assets.md).
+[client deployment procedure](../../docs/development/client-assets.md).
 For substantial resource changes, also follow the
 [client resource review rule](client-resources.instructions.md).
 Keep editable artwork, generation inputs and required attribution together.

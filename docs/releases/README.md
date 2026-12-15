@@ -24,4 +24,4 @@ One or two sentences about the release.
 
 After the header, the site understands paragraphs, `## ` subheadings, `- `
 list items and `inline code`. Other Markdown is shown as plain text. A file
-with an invalid header is skipped and reported in the website generator's log.
+with an invalid header is skipped by the tools that read these notes.

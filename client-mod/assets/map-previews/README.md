@@ -38,7 +38,7 @@ The generator verifies source hashes and writes images, 2D materials and mod.csv
 entries. Original reused IWI pixels remain unchanged. Inspect the compiled
 materials and images, preserve unrelated IWD entries, and retain all license
 files. Follow the [preview guide](../../../docs/development/map-previews.md)
-and [client deployment procedure](../../../docs/operations/client-assets.md).
+and [client deployment procedure](../../../docs/development/client-assets.md).
 
 ## Bouncer Training replacements
 
@@ -92,5 +92,5 @@ entries:
 
 The image remains in the OpenCJ IWD; this loading zone is for OpenCJ clients
 with those assets installed. Keep the existing map-preview attribution notices.
-Follow the [client deployment procedure](../../../docs/operations/client-assets.md)
+Follow the [client deployment procedure](../../../docs/development/client-assets.md)
 for matching files, backups and server restart requirements.

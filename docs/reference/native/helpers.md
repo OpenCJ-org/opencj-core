@@ -57,7 +57,7 @@ runner checks process mappings before accepting a pass, so a leftover plugin
 cannot silently provide them. Download and FPS regression runners accept
 an exact script release as well as a candidate executable.
 
-Before native edits, follow [native-script-deployment.md](../../operations/native-scripts.md).
+Before native edits, follow [native-script-deployment.md](../../development/native-scripts.md).
 From `dev-tools`, build a separate target; do not replace the running executable while compiling:
 
 ~~~sh

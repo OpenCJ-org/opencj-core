@@ -19,9 +19,8 @@ retain their own build and runtime responsibilities.
 
 ## Start here
 
-The first release target is **beta-0.1.0**. Use `sudo bash opencj.sh install` for the interactive
-[server installer](docs/setup/server.md), including separate instances, shared
-databases and an optional independently supplied website.
+The first release target is **beta-0.1.0**. To run and test OpenCJ locally, follow the
+[development setup](docs/setup/development.md).
 
 Read the [development guide](dev-tools/README.md),
 [documentation index](docs/README.md) and

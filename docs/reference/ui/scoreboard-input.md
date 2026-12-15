@@ -34,4 +34,4 @@ reads unlinked compiled menus and checks command tokenization, preserved state
 and duplicate-startup behavior. Supply its explicit input directory; it does
 not control a game client. Hold/release behavior also needs an in-game check
 when the binding mechanism changes. Follow the
-[client-asset procedure](../../operations/client-assets.md) for build/deployment.
+[client-asset procedure](../../development/client-assets.md) for build/deployment.

@@ -1,7 +1,7 @@
 """Keep material that belongs in the private tools repository out of opencj-core.
 
-Core holds what builds, runs or documents OpenCJ servers, the mod, the website
-and the Discord bridge. Research and tooling outside that (for example map
+Core holds what builds, runs or documents the OpenCJ game server, the mod and
+the Discord bridge. Research and tooling outside that (for example map
 decompilation, bots and solvers, demo analysis and anti-cheat plans) belongs in
 the private tools repository. This check refuses:
 

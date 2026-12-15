@@ -28,14 +28,14 @@ python3 dev.py logs
 ```
 
 `build` stops the development server and performs a clean engine build. For a
-running installation, follow the [native/script deployment runbook](../docs/operations/native-scripts.md)
+running installation, follow the [native/script deployment runbook](../docs/development/native-scripts.md)
 and build a separate executable before a guarded deployment. The legacy engine
 makefile does not track all header dependencies.
 
 Current CoD4 helpers are built directly from `server-ext`; the standalone libcod
 submodule is for CoD2. See [native helpers](../docs/reference/native/helpers.md).
 Client assets need a separate Windows build and verified deployment;
-[matching files on disk alone may not prevent a download](../docs/operations/client-assets.md).
+[matching files on disk alone may not prevent a download](../docs/development/client-assets.md).
 
 ## Tests
 
@@ -55,7 +55,7 @@ licensed map/game inputs supplied by the operator. See the
 [preview asset guide](../docs/development/map-previews.md).
 
 Manual backups, runtime permissions and upgrades are covered in
-[database safety](../docs/operations/database.md). No automatic backups, game-client
+[database safety](../docs/development/database.md). No automatic backups, game-client
 control, or coding-guideline activation happens during setup.
 
 ## Local records

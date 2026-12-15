@@ -19,7 +19,7 @@ When setting or bumping `VERSION`, follow the [release notes rule](instructions/
 
 Install client builds (`mod.ff` and `z_opencj.iwd`) on the development server and
 the developer's game only with `dev-tools/scripts/dev_client_assets.py`; see the
-[client deployment procedure](../docs/operations/client-assets.md).
+[client deployment procedure](../docs/development/client-assets.md).
 
 Also follow the active [audit maintenance rules](instructions/audit-maintenance.instructions.md)
 to preserve privacy, licensing, fresh-install support, tool portability and current
@@ -41,7 +41,7 @@ stash as a side effect of setup or cleanup. Do not initialize optional nested
 engine submodules recursively.
 
 Before changing native interfaces called by GSC, read the
-[native/script deployment procedure](../docs/operations/native-scripts.md).
+[native/script deployment procedure](../docs/development/native-scripts.md).
 Use private local operator instructions, if present, before environment,
 deployment or game-control work. Their location is returned by
 `git rev-parse --git-path info/opencj-local.md`.

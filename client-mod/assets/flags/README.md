@@ -52,5 +52,5 @@ logs and hashes proving shared build inputs/outputs stayed unchanged.
 Before deployment, unlink and compare the full build with the live package,
 verify all SVG cells against decoded pixels, check both licenses and the image
 loader budget, and run exact-release GSC tests. Follow
-../../../docs/operations/client-assets.md for matching client/
+../../../docs/development/client-assets.md for matching client/
 server installation and the required full server-process restart.

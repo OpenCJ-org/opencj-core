@@ -51,7 +51,7 @@ regular names receive a temporary fallback and new preferred-name claims wait.
 
 Each operator supplies their own moderation policy. Review coverage and false positives, use exceptions where appropriate, and reset abusive preferred names missed by the filter. Updating rules does not silently rewrite existing account records.
 
-See [name-rule maintenance](../../operations/name-moderation.md) for hidden
+See [name-rule maintenance](../../development/name-rules.md) for hidden
 input, import/list/disable/exception commands, the helper's current container
 limitation, pinned source and license.
 No raw player names are sent to an external moderation service.

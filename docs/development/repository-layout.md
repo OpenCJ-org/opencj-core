@@ -7,10 +7,9 @@ server-ext build relationship.
 
 ## Documentation and instructions
 
-- `docs/setup/`: installation and first-run guides.
+- `docs/setup/`: development setup and first-run guides.
 - `docs/reference/`: current behavior and interfaces, grouped by component.
 - `docs/development/`: build, testing and investigation methods.
-- `docs/operations/`: reusable backup and deployment procedures.
 - `docs/decisions/`: accepted technical decisions and their reasons.
 - `docs/proposals/`: designs that are not implemented.
 - `.github/`: Copilot instructions and GitHub workflow configuration.

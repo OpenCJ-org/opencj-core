@@ -35,5 +35,5 @@ descriptions or old chat messages.
 
 Implementation: [migration 019](../../../server-db/migrations/019-route-identity.sql)
 and [checkpoint publication](../../../server-gsc/opencj/checkpointpublish.gsc).
-Use the complete [upgrade procedure](../../operations/database.md); migration
+Use the complete [upgrade procedure](../../development/database.md); migration
 numbers identify the schema change, not commands to replay on a current database.

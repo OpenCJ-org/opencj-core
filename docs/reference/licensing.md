@@ -117,7 +117,7 @@ A generator's source license does not license its inputs.
 
 The legacy Windows batch builder uses an externally installed
 [7-Zip](https://www.7-zip.org/download.html); see the
-[build instructions](../operations/client-assets.md#legacy-batch-builder).
+[build instructions](../development/client-assets.md#legacy-batch-builder).
 The bundled 4.42 executable has been removed, including from the history
 intended for publication. Private recovery copies remain available.
 The Python builder has no 7-Zip dependency. Any future installer or container

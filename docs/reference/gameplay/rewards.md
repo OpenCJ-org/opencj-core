@@ -48,12 +48,12 @@ changes and equipped slots stay consistent.
 
 ## Schema and maintenance
 
-Use the complete [setup/migration procedure](../../operations/database.md),
+Use the complete [setup/migration procedure](../../development/database.md),
 rather than applying isolated feature migrations from old notes.
 Migrations 009–011 introduce the challenge/shop structures; 020–023 preserve
 their references, historical ownership and awarded currency. Historical amounts
 not recorded before migration 023 cannot be reconstructed exactly; see
-[earned currency](../../operations/database.md#earned-currency-023).
+[earned currency](../../development/database.md#earned-currency-023).
 
 Disable awarded challenge definitions and purchased items instead of deleting
 them. Keep real account, award and purchase data out of public fixtures.

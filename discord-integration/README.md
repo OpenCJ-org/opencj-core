@@ -25,10 +25,10 @@ refuses from its own players (`%`, `&`, `~`, quotes, backslashes, control and
 non-ASCII characters), and at most 5 Discord messages per 5 seconds are relayed;
 further ones are skipped and counted in the bridge log.
 
-Managed password-protected servers keep the whole bridge off. Applying public access in setup activates a configured bridge.
+Run no bridge for a password-protected or otherwise hidden server: nothing about
+a hidden server may reach Discord.
 
-Installations made with `dev-tools/setup` set this up for you; these notes are for
-running it by hand.
+The notes below describe running the bridge yourself.
 
 ## Configuration
 

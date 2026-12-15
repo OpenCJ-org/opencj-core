@@ -50,7 +50,7 @@ fill covers wider displays without stretching text or icons. The main action
 is cyan and Quit uses the shared danger palette.
 
 Build and inspect the compiled menu with the
-[client-asset procedure](../../operations/client-assets.md). A source check or
+[client-asset procedure](../../development/client-assets.md). A source check or
 offline render does not establish real-client appearance or navigation.
 
 ## Moving background

@@ -187,7 +187,7 @@ Alpha zero does not free a HUD allocation or exclude it from the bucket.
 The [old school](gameplay/old-school.md) run badge is therefore created only while
 a marked run is shown and destroyed when hidden; it is not persistent.
 
-The installer supports up to 32 players. Persistent HUDs alone request
+OpenCJ servers support up to 32 players. Persistent HUDs alone request
 736/1,024 (71.9%). A source-permitted normal-play scenario with 16 checkpoint
 pointers and position HUD per player requests
 `32 * (23 + 16 + 4) = 1,376` elements, exceeding the shared pool by 352.

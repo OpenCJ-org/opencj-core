@@ -24,10 +24,10 @@ Ranking queries require it to be 0; it is set before a tutorial finish is record
 - Route and section colors use RGB metadata; route identity is described in
   [stable route IDs](route-identity.md).
 - Historical runs, checkpoint statistics, saves and earned rewards have
-  [reference and deletion protections](../../operations/database.md#historical-data-protection-021).
+  [reference and deletion protections](../../development/database.md#historical-data-protection-021).
 
 Migration 020 defines the cleanup and matching-reference constraints;
-later migrations strengthen data safety. The [migration procedure](../../operations/database.md)
+later migrations strengthen data safety. The [migration procedure](../../development/database.md)
 is the authority for installation and upgrades, not a list of old feature notes.
 
 ## Why some repeated values stay

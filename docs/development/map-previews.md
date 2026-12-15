@@ -15,4 +15,4 @@ observation cannot be established, let the player supply the capture.
 
 Use the actual map image; record the source, crop and conversion in asset
 provenance. Generate matching images/materials, inspect the compiled output,
-and follow the [client deployment procedure](../operations/client-assets.md).
+and follow the [client deployment procedure](../development/client-assets.md).

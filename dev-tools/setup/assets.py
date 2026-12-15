@@ -1,11 +1,9 @@
 """Validate supplied game assets and extract bounded, checksum-verified archives."""
 
 import hashlib
-import os
 from pathlib import Path
 import shutil
 import tarfile
-import tempfile
 import time
 import urllib.parse
 import urllib.request
@@ -124,45 +122,3 @@ def validate_assets(directory, kind):
     for name in required:
         if not (directory / name).exists():
             raise ValueError(f'Missing {kind} asset: {name}')
-
-
-def shared_assets_root(instance_dir):
-    """One read-only copy of game files, maps and compiled mod files for every installation on a host.
-
-    Installations live side by side in the host directory (for example /srv/opencj/main-eu),
-    so the shared copy is their sibling /srv/opencj/assets.
-    """
-    return instance_dir.parent / 'assets'
-
-
-def prepare_assets(source, kind, instance_dir, expected_sha256=''):
-    """Use supplied directories read-only; publish an extracted archive only after validation."""
-    supplied = Path(source).expanduser()
-    if supplied.is_dir():
-        directory = supplied.resolve()
-        validate_assets(directory, kind)
-        return directory
-    assets_dir = shared_assets_root(instance_dir)
-    assets_dir.mkdir(mode=0o755, exist_ok=True)
-    assets_dir.chmod(0o755)
-    installed = assets_dir / kind
-    if installed.exists():
-        validate_assets(installed, kind)
-        return installed
-    with tempfile.TemporaryDirectory(prefix=f'.{kind}-', dir=assets_dir) as temporary:
-        stage = Path(temporary)
-        archive = supplied.resolve()
-        if source.startswith('https://'):
-            archive = stage / 'download'
-            download_archive(source, archive, expected_sha256)
-        elif not archive.is_file():
-            raise ValueError('Asset input must be a directory, archive, or HTTPS URL')
-        elif expected_sha256 and sha256_file(archive) != expected_sha256:
-            raise ValueError('Asset archive checksum mismatch')
-        extracted = stage / 'files'
-        extracted.mkdir()
-        extract_archive(archive, extracted)
-        validate_assets(extracted, kind)
-        extracted.chmod(0o755)
-        os.replace(extracted, installed)
-    return installed

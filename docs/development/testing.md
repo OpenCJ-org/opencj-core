@@ -13,32 +13,6 @@ game assets or network access. SQL-client and backup-stream tests use short-live
 Discord uses a temporary Unix socket. Failures,
 empty unit suites and skipped unit tests produce a nonzero exit status.
 
-Migration preservation tests also exercise the real 2 GiB free-space reserve.
-If `/tmp` is a smaller memory-backed filesystem, as on a small Debian VM, run
-with `TMPDIR=/var/tmp` to use disk-backed temporary storage with more than 2 GiB free.
-This changes test scratch storage, not the installer's asset staging directory.
-
-The setup tests cover interactive prompt defaults, width, color opt-out and redirected output.
-They check resume announcements from saved installation records and quiet progress in plain output.
-They verify section numbering for each server in a host plan, single-instance restore and
-adding a server that shares a database. Discord settings and the host website have separate headings.
-DNS tests exercise website and game names with no resolver cache utility installed.
-They check single-key copy examples and the port-change command for IPv4, IPv6 and unknown addresses.
-They check Ubuntu/Debian Docker repository selection, security-only
-APT policies and required/current/unknown kernel reboot states with mocked host commands.
-Recovery checks cover a running release's container-only links, preserved drafts and rejection
-of unexpected configuration links. They also check root-versus-sudo hardening defaults and refusal without
-administrator login/sudo proof. They also run real Bash processes: the idle timer
-is present only in interactive SSH login shells, is not exported to child scripts,
-and expires at a prompt after a foreground command finishes. The PTY expiry check
-uses the production profile generator with a one-second fixture timer; a separate
-check verifies that the configured 60-minute default produces 3600 seconds.
-Wizard tests use synthetic source paths and mock network/administration boundaries. They check
-development-path derivation, CSV player shutdown guards, confirmed host-key persistence with OpenSSH banner comments,
-changed-key refusal, compatibility with explicit known_hosts paths, and read-only source
-privilege selection before export. Privilege selection never retries an export operation.
-These portable checks do not reload SSH or perform a real network login.
-
 CI uses this same command. A portable pass is not an engine, database,
 compiled-client or performance pass.
 
@@ -70,7 +44,7 @@ to their listed harnesses, not standalone commands.
 
 | Change | Catalogue group |
 | --- | --- |
-| Setup/configuration/target selection | `setup-unit`, `server-setup`, `setup-recovery` |
+| Development setup and target selection | `setup-unit` |
 | Test registration or launcher | `discovery-unit` |
 | Version bump or release note | `release-notes-unit` |
 | GeoIP parsing and import | `geoip-unit`, `geoip-database`, `geoip-engine` |
@@ -81,7 +55,6 @@ to their listed harnesses, not standalone commands.
 | Admin unlock and admin codes | `permissions-unit`, `admin-codes-sql`, `focused-gsc` |
 | Login tokens, account creation or the installation log | `login-tokens-sql` |
 | Chat limits, command budget or chat retention | `focused-gsc`, `chat-retention-sql` |
-| Nightly run pruning (abandoned and empty runs) or its settings | `setup-unit`, `run-pruning-sql` |
 | Challenge routes, shop or finish ranking | `feature-sql`, `notification-sql` |
 | Challenge catalogue keys, ranks and progress | `focused-gsc` |
 | Notification and finish-sound lifetimes | `notifications-engine` |
@@ -101,7 +74,6 @@ to their listed harnesses, not standalone commands.
 | TAS mode, `!tas` or TAS auto | `tas-mode`, `notification-sql`, `notifications-engine` |
 | FPS mode detection or fast frames | `native-unit`, `focused-gsc` |
 | Discord bridge | `discord-socket` |
-| Website generator | `web-unit` |
 
 ### Noclip speed controls
 
@@ -196,7 +168,7 @@ Build the Compose services needed by the selected runner. Native protocol tests
 need the `build` image, but no game server. Engine fixtures need a matching CoD4
 binary, licensed game/maps and compiled mod assets. They launch their own server
 and do not require a live server restart. Test scripts and native interfaces must
-match; see [native/script deployment](../operations/native-scripts.md).
+match; see [native/script deployment](../development/native-scripts.md).
 
 Runners start their containers through `dev-tools` Compose with the checkout's
 own `dev-tools/.env`, which mounts `SOURCE_ROOT` as `/workspace`. In a worktree
@@ -780,10 +752,7 @@ parsing, text escaping for both directions, the mention allow list and the
 configuration parser. It checks the wording of every channel message, that
 moderation messages and renames never go to the public channel, map changes
 named after a recent vote, map pool changes, and the online/offline messages of
-public main servers, which name the server. The setup suite checks that a private
-server has no active bridge, that applying public access enables its saved bridge,
-and that an interrupted repair of an older private installation can resume. The
-watchdog and `opencj status` do not report a silenced private bridge as down. The
+public main servers, which name the server. The
 listener reports connects and disconnects, but the 30-second offline delay itself
 runs in the Discord client. It needs neither discord.py nor a Discord account, so it
 does not exercise the Discord client, a real channel, the compiled engine natives
@@ -835,151 +804,3 @@ from that directory. On Windows, additionally verify bind paths containing space
 the runtime volume's Linux symlinks. Simulating Windows configuration in Linux
 unit tests or running the Windows Compose overlay on Linux is not an actual
 Windows/Docker Desktop pass. Neither check establishes a human game connection.
-
-### Release installer
-
-The `server-setup` group launches actual independent installations using the
-single-script setup implementation. Supply licensed game and compiled mod asset
-directories explicitly. It builds images in Docker, uses separate volumes,
-networks, ports and synthetic data, and checks actual game-protocol replies.
-It covers repeat-run process/data preservation, rejected bootstrap/DDL and unsafe
-gameplay privileges, independent
-and shared databases, real SSH forwarding with disposable keys, and a synthetic
-optional website project. It removes only resources it created; cleanup failure
-makes the run fail. Evidence stays under ignored `dev-tools/local/`.
-
-It does not install Docker onto the host, configure a real rented VM, exercise
-Claude's not-yet-supplied website or connect a human game client. The portable
-setup tests additionally exercise rejected inputs, archive traversal/special
-files, missing/checksummed downloads, secret boundaries and edited-file
-preservation. They do not establish live network behavior.
-
-## Operational setup and migration checks
-
-Run `server-setup` as root only on a disposable Ubuntu 24.04 or Debian 13 host. It creates
-restricted Linux service accounts as well as isolated Docker resources; running
-it against an administrator's workstation does not prove fresh-host provisioning.
-The `setup-unit` group (including `test_operations_setup.py`: off-site retention,
-download modes, HTTPS routing, prompts, shared assets, firewall rules, crash alerts
-and map validation) covers account-scoped backup receiver SSH configuration and repeat setup, transfer checksums, runtime retry preservation,
-accepted-database replacement refusal, player guards, topology dependencies,
-website grant boundaries and backup stream/retention limits. Migration reader tests cover
-export membership, cutover receipt checks and repeat confirmation, bounded source lock contention, vault commands and private export downloads, scoped SSH configuration and rollback, saved-plan
-conversion, agent ownership and recovery of a database started for an offline source export. Prompt checks exercise the SteamCMD-to-source handoff at narrow
-terminal widths and execute the displayed multiline command against a synthetic argument recorder.
-
-For a fresh-host acceptance exercise, use `sudo opencj install --plan PRIVATE_PLAN`
-on a disposable Ubuntu VM without Docker. Supply a synthetic migration source and
-select main, an independent acceptance copy, a clean map-test database and the
-actual website. Check table inventories, runtime hashes, restricted Linux/SQL
-accounts, HTTP generation, repeat preservation and configured systemd timers.
-Exercise an interrupted unaccepted import separately, then rerun without `--plan`.
-Only after synthetic migration passes should an explicitly authorized production
-rehearsal export real data; its source must resume with the captured map and
-original database write settings. Keep all exports and evidence private and remove
-only owned fixture resources. These checks are not a 32-player soak or human
-in-game validation.
-
-## Setup recovery and Steam acquisition
-
-`setup-unit` includes deferred configuration, unknown console status, older migration
-prefixes, damaged gzip input, interrupted asset publication, shared-writer fencing,
-Steam download completion/privacy and receiver mount refusal. `test_release_groups.py`
-covers `upgrade NAME` with mixed releases: only the named database group is fenced and
-upgraded, the `opencj` link and host jobs stay unchanged, a plain upgrade leaves a
-group staged by another checkout alone, and commands, `install` and `add-server` from
-the wrong checkout are refused before they change anything. These are offline
-checks with synthetic files and mocked administrative commands.
-
-On a disposable Ubuntu 24.04 or Debian 13 host, after building a reviewed release image and
-supplying licensed game/client assets, run:
-
-```sh
-sudo python3 -B dev-tools/tests/run-setup-recovery.py --disposable-host \
-  --game-dir GAME_DIR --mod-dir MOD_DIR --image RELEASE_IMAGE
-```
-
-This runs real Docker/MySQL configuration, restore and refresh paths with two games
-sharing one synthetic database and a separate snapshot source. It upgrades only the
-snapshot source's database group first and checks that the shared pair keeps its
-release, containers and records, that the `opencj` link and watchdog unit stay as they
-were, and that commands for the older pair are refused. It also interrupts
-an upgrade after file replacement, resumes it with a synthetic next migration, rebuilds a
-newer commit of the same release while restoring its map, verifies separate
-runtime grants and fills a temporary 1 GiB receiver filesystem as an unprivileged
-user. Only operator answers and the already-completed image build are substituted.
-It creates and removes fixture users, containers, volumes and a systemd mount unit;
-it changes the disposable host's `opencj` command link. Never run it on a live host.
-Private results stay under the fixture's ignored `dev-tools/local/` directory.
-
-SteamCMD needs a separate authenticated test: choose `steamcmd` as fresh game assets,
-sign in only through the terminal, and verify an actual server using the resulting
-assets. `steam_assets.py --instance-dir INSTANCE_DIR --image RELEASE_IMAGE
---bootstrap-only` checks official downloads, non-root SteamCMD startup and self-update
-without a Steam account. It cannot prove account licensing, a complete game download,
-master-list registration or a real player's authentication. The full flow removes
-Steam login/cache state after successful asset publication.
-
-## Fresh game files during migration
-
-`setup-unit` covers the fresh SteamCMD choice, maps-only export validation,
-source-selection retry rejection, base-file preservation and download failure
-before source maintenance.
-
-Run `sudo python3 -B dev-tools/tests/run-fresh-game-migration.py --game-dir GAME_DIR
---mod-dir MOD_DIR --map MAP_NAME` on Linux with Docker, rsync and the explicitly
-supplied licensed files. It starts two network-isolated MySQL 8.0 containers
-with synthetic data and copies one real map/mod package into owned staging.
-It verifies the database snapshot/restore, independent subsequent writes,
-unchanged fresh base files, map/draft transfer, repeated import preservation and
-refusal to overwrite a newer editor draft. Containers, volumes, copied files
-and credentials are removed; a private result remains under `dev-tools/local`.
-
-This exercises resume after game-file publication. It does not repeat interactive
-Steam authentication/download, source-server cutover or in-game acceptance. Use
-the existing SteamCMD and server-setup/recovery scenarios for those boundaries.
-
-
-## Encrypted recovery export
-
-The `setup-unit` group includes offline file selection, archive/path boundaries,
-hidden password prompts, noninteractive/deferred handoffs, retry preservation,
-bounded subprocess failures and database-state restoration. These tests mock
-external encryption/administration and do not establish cryptographic correctness.
-
-Run `sudo python3 -B dev-tools/tests/run-encrypted-recovery.py` on Linux with Docker
-Compose, a cached `mysql:8.0` image, GnuPG, gzip and rsync. It generates a disposable
-installation with synthetic secrets, website credentials and checkpoint drafts.
-Root is required to reproduce production secret-file ownership. Only its database service starts; no licensed game assets, game engine, host
-service or live installation is used. An internal Docker network and distinct
-volume isolate the fixture. A second, network-isolated MySQL container restores
-the decrypted dump and checks rows, a view and a stored procedure.
-
-It also generates a protected automatic-backup key, removes that private key from
-the installation, and executes the nightly dump with no password prompt. It checks
-legacy gzip conversion, repeat key preservation, public-key import for unattended
-setup, rejection of private-key inputs, encrypted local rsync transport, receiver
-retention and restoration of the received ciphertext with the offline key. SSH
-authentication is not exercised by this local transport fixture. The portable
-`setup-unit` checks cover missing/replaced recipients, plaintext-upload refusal,
-failed dumps, interrupted conversion and stream time/space/size limits.
-
-The integration checks actual GnuPG encryption/decryption, rejection of wrong
-passwords and modified ciphertext, file permissions, exact recovered files,
-existing-export preservation, independent later SQL writes and restoration of an
-on-demand database's stopped state. It removes its containers, network, volumes,
-credentials and generated files, retaining only a private result under
-`dev-tools/local/`. It does not test a rented-host rebuild, user password-manager
-integration, or real gameplay; these remain operator acceptance steps.
-
-
-### Protected fast downloads
-
-`python3 -B dev-tools/tests/run_fast_downloads.py --tomcrypt-library /path/to/pinned-engine/lib/libtomcrypt.a`
-compiles the production native signer and runs an isolated nginx service on a
-loopback port. Supply the 32-bit library produced by the pinned engine build;
-Linux, gcc multilib and Docker Compose are required. It checks the native HMAC
-against Python, HTTP byte ranges, invalid/expired/wrong-IP tickets, path restrictions,
-32 simultaneous synthetic transfers, readiness failure on key mismatch, and rotation.
-Owned containers, networks and temporary files are removed on success or failure.
-This proves the native/HTTP contract, not real client download UX or internet throughput.

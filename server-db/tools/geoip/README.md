@@ -14,7 +14,7 @@ you deliberately enable the separate background updater.
 
 Use `server-db/` and `dev-tools/` inside the same core checkout. Supply MySQL 8.0
 and a Docker network reachable by the updater. It does not create the game DB.
-Start with [database setup/upgrades](../../../docs/operations/database.md).
+Start with [database setup/upgrades](../../../docs/development/database.md).
 
 Run the commands below from `dev-tools` with the intended installation's Compose
 variables selected. Resolve its database and choose a separate updater project:

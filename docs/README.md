@@ -3,9 +3,8 @@
 | Folder | Contents |
 | --- | --- |
 | [Setup](setup/development.md) | Prerequisites, configuration and first run |
-| [Development](development/testing.md) | Tests, build methods and repository layout |
+| [Development](development/testing.md) | Tests, build methods, database and client-asset procedures, repository layout |
 | Reference | Current [gameplay](reference/gameplay/camera.md), [UI](reference/ui/commands.md), [checkpoints](reference/checkpoints/editor.md), [demos](reference/demos/viewing.md), [database](reference/database/data-model.md), [native](reference/native/helpers.md) and [map catalogue](reference/maps/catalogue.md) behavior |
-| [Operations](operations/database.md) | Reusable database, native/script and client-asset procedures |
 | [Decisions](decisions/spectator-fps.md) | Accepted choices and their reasons |
 | [Proposals](proposals/map-download-authorization.md) | Unimplemented designs |
 
@@ -52,12 +51,9 @@ more detailed than the current guide.
 - Database: [data model](reference/database/data-model.md), [route identity](reference/database/route-identity.md), [save integrity](reference/database/save-integrity.md), [SQL adapter](reference/database/sql-adapter.md), [demo publication](reference/database/demo-publication.md), [query performance](reference/database/query-performance.md).
 - Native: [helpers](reference/native/helpers.md), [memory ownership](reference/native/memory.md), [download cvars](reference/native/download-cvars.md), [specular scale](reference/native/specular-scale.md).
 - Maps: [catalogue and attribution](reference/maps/catalogue.md).
-- Website: [overview and configuration](../web/README.md), [release notes](releases/README.md).
-- Development: [repository layout](development/repository-layout.md), [testing](development/testing.md), [performance workloads](development/performance.md), [sticky walls](development/sticky-walls.md), [preview assets](development/map-previews.md).
-- Operations: [database](operations/database.md), [name-rule maintenance](operations/name-moderation.md), [client assets](operations/client-assets.md), [native/scripts](operations/native-scripts.md).
+- Releases: [release notes](releases/README.md).
+- Development: [repository layout](development/repository-layout.md), [testing](development/testing.md), [performance workloads](development/performance.md), [sticky walls](development/sticky-walls.md), [preview assets](development/map-previews.md), [database](development/database.md), [name rules](development/name-rules.md), [client assets](development/client-assets.md), [native/scripts](development/native-scripts.md).
 
 See [reviewable code cleanup](development/code-cleanup.md) for preserving feature
 history and original blame during the approved readability work.
 
-- [Install a server](setup/server.md): beta instances, databases and optional website.
-- [Beta readiness](operations/beta-readiness.md): remaining source and acceptance limits.

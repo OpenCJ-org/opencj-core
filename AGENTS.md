@@ -27,5 +27,8 @@ rebuilding them with the Mod Tools, compiler research, generated maps) are not
 part of this repository. Do that work in the private repository the operator
 notes name, not here.
 
+Production server installation, server administration and the website are not
+part of this repository either; the private operator notes say where they are.
+
 Agent skills are not part of this repository. Mandatory repository rules apply
 whether or not a skill is used.

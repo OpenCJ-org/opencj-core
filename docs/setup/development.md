@@ -3,7 +3,7 @@
 Use the separate development setup for Windows or Linux. It builds the Linux
 engine in Docker and prepares a private local database. OpenCJ has no host
 service, scheduled task or automatic restart policy; you control it with
-`dev.py`. For an operational server, use the [server installer](server.md).
+`dev.py`.
 
 ## Client mod and existing profiles
 
@@ -11,7 +11,7 @@ Development advertises `mods/opencj_dev` to game clients. Install the developmen
 `mod.ff` and IWD files in that client folder so public servers using
 `mods/opencj` can retain their own release. Use
 `dev-tools/scripts/dev_client_assets.py` for this (see the
-[client deployment procedure](../operations/client-assets.md)); the development
+[client deployment procedure](../development/client-assets.md)); the development
 server advertises its OpenCJ IWD under a per-build name that the script matches. The development launcher keeps
 administrative files and script release pins under `runtime/mods/opencj` and
 creates `runtime/mods/opencj_dev` as a relative link to it. This preserves existing
@@ -215,7 +215,7 @@ Connect your game client to `127.0.0.1:28961` for the defaults. For a remote
 client, select a reachable bind address and handle your own firewall settings.
 No automatic backups or schema upgrades are performed. Ordinary `down` retains
 the database and Windows runtime volume; do not use `down --volumes` or remove
-volumes to stop development. See [database safety](../operations/database.md).
+volumes to stop development. See [database safety](../development/database.md).
 
 For an existing development checkout, run `scripts/setup-dev.py` once to build
 the database-tools image before using the updated lifecycle commands.
@@ -250,7 +250,7 @@ a live volume.
 ## Existing databases and verification
 
 Back up first, stop writers and use `server-db/tools/migrate.py status` and the
-[database upgrade procedure](../operations/database.md). The supported
+[database upgrade procedure](../development/database.md). The supported
 `adopt-020` operation recognizes only its specific historical schema.
 
 Portable setup tests cover generated Windows settings, installer command boundaries,

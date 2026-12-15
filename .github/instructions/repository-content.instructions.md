@@ -16,9 +16,9 @@ just as carefully as new files.
   and scoped instructions in `.github/instructions/*.instructions.md`, with
   the appropriate `applyTo` scope. Keep `AGENTS.md` entry points small and
   link to those instructions.
-- Put installation guides in `docs/setup/`, build and testing methods in
-  `docs/development/`, current behavior in `docs/reference/`, and reusable
-  operating procedures in `docs/operations/`.
+- Put setup guides in `docs/setup/`, build, testing, database and other
+  development procedures in `docs/development/`, and current behavior in
+  `docs/reference/`.
 - Put accepted technical decisions in `docs/decisions/` and proposed designs
   for core features in `docs/proposals/`. State whether a design is accepted,
   proposed or superseded. Describe findings about implemented behavior in
@@ -39,8 +39,8 @@ index and links when adding or moving public documentation.
 
 ## Keep other work in the private tools repository
 
-Core holds what builds, runs or documents OpenCJ servers, the mod, the website
-and the Discord bridge. Research, exploratory findings, designs and tools that
+Core holds what builds, runs or documents the OpenCJ game server, the mod and
+the Discord bridge. Research, exploratory findings, designs and tools that
 are not part of that belong in the private tools repository named in the
 private operator notes: for example map decompilation and generation, movement
 bots and solvers, offline demo analysis, and anti-cheat research or detection

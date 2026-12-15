@@ -17,7 +17,7 @@ jump editor. On other maps the same account permission applies on development an
 installed servers alike.
 Use matching native code, scripts and compiled client assets; the current
 property panel uses client UI assets.
-See [native/script deployment](../../operations/native-scripts.md).
+See [native/script deployment](../../development/native-scripts.md).
 
 ## Checkpoint actions and draft actions
 
@@ -284,7 +284,7 @@ before COMMIT, because the database work takes several server frames. Routes
 with more than about 300 areas are refused for automatic migration, because one
 migration statement lists every checkpoint ID of the route.
 
-Use the full [migration procedure](../../operations/database.md) before
+Use the full [migration procedure](../../development/database.md) before
 deploying matching scripts. Migration 012 introduced retirement; later
 migrations add route identity and data-safety requirements. Restarting alone
 does not apply any of them.

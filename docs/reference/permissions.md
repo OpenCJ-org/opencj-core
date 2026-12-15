@@ -52,7 +52,7 @@ Only `uber` (bit 0) can:
   ban or change the permissions of an uber-admin.
 
 The uber bit itself can never be granted or revoked in the game. Set it with the
-database owner's console (see [first administrator](../setup/server.md#first-administrator)):
+database owner's console:
 
 ```sql
 UPDATE playerInformation SET permissions = permissions | 1 WHERE playerID = <id>;

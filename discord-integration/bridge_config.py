@@ -9,7 +9,7 @@ import re
 
 SUPPORTED_GAMES = ('cod4', 'cod2')
 SOCKET_PATH_ENVIRONMENT_VARIABLE = 'OPENCJ_DISCORD_SOCKET'
-# Discord IDs ("snowflakes"); the same pattern as dev-tools/setup/configuration.py.
+# Discord IDs ("snowflakes") are 15 to 22 digits.
 DISCORD_ID_PATTERN = re.compile(r'[0-9]{15,22}')
 # Each allowed user's name is looked up on Discord, so keep the list small.
 MENTIONABLE_USERS_MAX_COUNT = 25

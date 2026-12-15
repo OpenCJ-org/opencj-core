@@ -15,16 +15,15 @@ Each server keeps one row in `gameServers` (migration 031) up to date:
   server therefore drops out within three minutes without any cleanup.
 - A server with a join password (`g_password`) keeps its row but marks it
   unlisted; it never appears in any browser.
-- Setup fills `opencj_server_id` and `opencj_server_address` automatically.
-  Installed servers use their instance name as the ID; development servers use
-  their Compose project name (long names get a bounded, distinct suffix).
+- The development setup fills `opencj_server_id` (its Compose project name; long
+  names get a bounded, distinct suffix) and `opencj_server_address`
+  automatically. Other installations set both in their server configuration.
 - The address uses the chosen DNS name or IPv4 address and published game port.
-  Without an explicit host, setup uses the concrete bind IP or the host's default
-  IPv4 route for `0.0.0.0`. A host plan's supplied `public_ipv4` takes precedence
-  over route detection for wildcard binds. Automatic selection is saved for retries.
+  Without an explicit host, the development setup uses the concrete bind IP or the
+  host's default IPv4 route for `0.0.0.0`. Automatic selection is saved for retries.
   Behind NAT, supply the public hostname/IP if players connect from outside the LAN.
-- `opencj_server_location` is an optional two-letter country code, such as `NL`,
-  collected by the production setup wizard. The browser uses the scoreboard flag
+- `opencj_server_location` is an optional two-letter country code, such as `NL`.
+  The browser uses the scoreboard flag
   atlas; blank or unknown codes show a question mark. It is not inferred from IP
   addresses. Development setup accepts `--server-country NL`; an existing server
   can set the cvar in its private configuration for the next map start. Old free-text

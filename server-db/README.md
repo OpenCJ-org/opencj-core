@@ -6,13 +6,13 @@ Do not apply individual feature migrations based on an old setup note.
 
 - [Fresh development database](../docs/setup/development.md): empty-database
   bootstrap, complete migrations and generated configuration.
-- [Database operations](../docs/operations/database.md): backups, tracked upgrades,
+- [Database operations](../docs/development/database.md): backups, tracked upgrades,
   runtime permissions and recovery.
 - [Data model](../docs/reference/database/data-model.md), [route identity](../docs/reference/database/route-identity.md)
   and [save integrity](../docs/reference/database/save-integrity.md).
 - [Challenges and shop](../docs/reference/gameplay/rewards.md): catalogue,
   competitive rank, earned currency and ownership.
-- [Name-rule maintenance](../docs/operations/name-moderation.md): private policy,
+- [Name-rule maintenance](../docs/development/name-rules.md): private policy,
   helper scope and source licensing.
 - [Demo publication](../docs/reference/database/demo-publication.md) and
   [query performance](../docs/reference/database/query-performance.md).
