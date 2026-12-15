@@ -78,6 +78,7 @@ to their listed harnesses, not standalone commands.
 | Admin unlock and admin codes | `permissions-unit`, `admin-codes-sql`, `focused-gsc` |
 | Login tokens, account creation or the installation log | `login-tokens-sql` |
 | Chat limits, command budget or chat retention | `focused-gsc`, `chat-retention-sql` |
+| Nightly run pruning (abandoned and empty runs) or its settings | `setup-unit`, `run-pruning-sql` |
 | Challenge routes, shop or finish ranking | `feature-sql`, `notification-sql` |
 | Challenge catalogue keys, ranks and progress | `focused-gsc` |
 | Notification and finish-sound lifetimes | `notifications-engine` |
