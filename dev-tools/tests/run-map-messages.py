@@ -8,7 +8,7 @@ from gsc_fixture import parse_options
 from gsc_fixture import prepare_fixture
 from gsc_fixture import run_prepared_fixture
 
-MAPS = ("mp_blue2", "mp_christmas", "mp_descent_v2", "mp_to_the_moon")
+MAPS = ("mp_aphex", "mp_blue2", "mp_christmas", "mp_descent_v2", "mp_to_the_moon")
 
 # An optional receiver on the same line, then the print call. A call without a
 # receiver runs on the level and reaches every player.

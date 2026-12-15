@@ -568,7 +568,7 @@
     {
       "id": "map-messages",
       "category": "integration",
-      "description": "Blue2, Christmas, Descent v2 and To the Moon print nothing at map start or on a timer. Route choices, end-room credits, secret hints and finish messages reach only the touching player of two synthetic clients, finishes keep the creator credit, and removed credits, taunts, adverts and old contacts stay silent. The runner records each iPrintLn and iPrintLnBold with its receiver in private script copies.",
+      "description": "Aphex, Blue2, Christmas, Descent v2 and To the Moon print nothing at map start or on a timer. Route choices, end-room credits, secret hints and finish messages reach only the touching player of two synthetic clients, finishes keep the creator credit, and removed credits, taunts, adverts and old contacts stay silent. The runner records each iPrintLn and iPrintLnBold with its receiver in private script copies.",
       "requires": "Initialized Compose, matching engine/compiled mod and named map assets. Shared --binary/--scripts/--baseline selection.",
       "effects": "Isolated fixture servers and synthetic clients; gameplay database callbacks disabled; private source/engine hash evidence.",
       "files": [
@@ -1119,8 +1119,8 @@
     {
       "id": "map-script-cleanup",
       "category": "integration",
-      "description": "Eleven map initializations (including Christmas keeping the stock jump height), invalid trigger actors, contact-only teleports and later-load safety, native boost impulse parity, five-key secret and owned ride mover cleanup.",
-      "requires": "Initialized Compose, matching engine and compiled mod; all eleven named map assets. Supports --binary and --scripts.",
+      "description": "Twelve map initializations (including Christmas keeping the stock jump height), invalid trigger actors, contact-only teleports and later-load safety, native boost impulse parity, five-key secret and owned ride mover cleanup.",
+      "requires": "Initialized Compose, matching engine and compiled mod; all twelve named map assets. Supports --binary and --scripts.",
       "effects": "Isolated fixture containers and synthetic clients; gameplay database callbacks disabled; private engine/source hash evidence. No checkpoint simulation.",
       "files": [
         "dev-tools/tests/run-map-script-cleanup.py",

@@ -305,6 +305,14 @@ checkFinishes()
         check(isDefined(self.christmasFinished) && isDefined(self.christmasFinished["part1"]),
               "Christmas finish announced once per player");
     }
+    if (mapName == "mp_aphex")
+    {
+        trigger = getEnt("easy_finish", "targetname");
+        trigger notify("trigger", self);
+        wait 0.05;
+        check(isDefined(self.aphexFinished) && isDefined(self.aphexFinished["easy_finish"]),
+              "Aphex finish announced once per player");
+    }
     if (mapName == "mp_glados")
     {
         start = getEnt("easyStartTrigger", "targetname");

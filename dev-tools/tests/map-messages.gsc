@@ -25,6 +25,10 @@ main()
     check(first.testPrints.size == 0 && second.testPrints.size == 0, "no player message after map start");
 
     mapName = getDvar("mapname");
+    if (mapName == "mp_aphex")
+    {
+        checkAphex(first, second);
+    }
     if (mapName == "mp_blue2")
     {
         checkBlue2(first, second);
@@ -68,6 +72,18 @@ recordPrint(message)
         return;
     }
     level.testBroadcasts[level.testBroadcasts.size] = message;
+}
+
+checkAphex(first, second)
+{
+    // The bhop pad hint stays; the credit moved from the timer to the finishes.
+    touchTrigger("bhop_trigger", first, second, true);
+    names = strTok("easy_finish inter_finish hard_finish", " ");
+    for (i = 0; i < names.size; i++)
+    {
+        messages = touchTrigger(names[i], first, second, true);
+        check(containsText(messages, "noxe"), "finish keeps the creator credit: " + names[i]);
+    }
 }
 
 checkBlue2(first, second)
