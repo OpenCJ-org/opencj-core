@@ -1,6 +1,7 @@
 // Exercise the admin unlock with real engine clients: locked permissions, entering
 // a code through the code window (the only way), lockouts, keeping an unlock
-// across a map change, issuing codes and keeping codes out of chat. The database,
+// across a map change and a reconnect, !admin lock, issuing codes and keeping codes
+// out of chat. The database,
 // the CoD4x player ID and the address are replaced in this fixture's script copy
 // only (see gsc_fixture.py); the SQL functions are covered by admin-codes-sql.py.
 main()
@@ -43,6 +44,8 @@ main()
     verifyCodeWindow(admin);
     verifyMapChange(admin);
     verifyDisconnectAndNoConsoleForm(admin);
+    verifyReconnect(admin);
+    verifyOwnLock(admin);
     verifyCodesStayOutOfChat(admin, moderator);
     verifyIssuing(admin, moderator);
     verifyGrantedPermissions(moderator);
@@ -57,6 +60,9 @@ verifyDevelopmentUnlock(admin)
 {
     kickFlag = openCJ\permissions::permissionNamed("kick").flag;
     admin openCJ\adminUnlock::onPlayerDisconnect();
+    // Leaving after the earlier code unlock remembers it; these checks need a new
+    // connection without one.
+    openCJ\adminUnlock::forgetReconnectUnlock(admin.login_playerID);
     level.fakeInstallationID = "installation-a";
     setCvar("opencj_dev_admins", "1:installation-a");
     setCvar("opencj_environment", "");
@@ -81,6 +87,9 @@ verifyDevelopmentUnlock(admin)
     check(level.unlockQueries == queriesBefore, "development unlock does not submit an admin code");
     check(getCvar("opencj_admin_unlock_" + admin getEntityNumber()) == "",
           "development access is not remembered as a code unlock");
+    admin openCJ\adminUnlock::onPlayerDisconnect();
+    check(getCvar(reconnectDvar(admin)) == "",
+          "development access is not remembered for a reconnect");
     admin openCJ\adminUnlock::onAccountPermissionsLoaded(kickFlag);
     check(admin.permissions == kickFlag, "a map reload rechecks the approved development pair");
     setCvar("opencj_environment", "production");
@@ -263,12 +272,105 @@ verifyDisconnectAndNoConsoleForm(admin)
           "an unlock is remembered for the connection");
     admin openCJ\adminUnlock::onPlayerDisconnect();
     check(getCvar("opencj_admin_unlock_" + admin getEntityNumber()) == "",
-          "disconnecting forgets the unlock");
+          "disconnecting forgets the unlock for the slot");
+    check(getCvar(reconnectDvar(admin)) != "",
+          "disconnecting after a code unlock remembers it for a reconnect");
 
-    // Unlock again for the checks that follow.
+    // Unlock again with the code for the checks that follow.
+    openCJ\adminUnlock::forgetReconnectUnlock(admin.login_playerID);
     admin openCJ\adminUnlock::onAccountPermissionsLoaded(uberFlag);
+    check(admin.permissions == 0, "without the reconnect record a new connection is locked");
     admin enterCode("7abcdefg");
     wait 0.1;
+}
+
+// A code unlock comes back after a reconnect within 12 hours, only for the same
+// account, installation and address, and only once per disconnect. Expects the
+// admin unlocked with a code; leaves them unlocked with a code.
+verifyReconnect(admin)
+{
+    uberFlag = openCJ\permissions::permissionNamed("uber").flag;
+    slotDvar = "opencj_admin_unlock_" + admin getEntityNumber();
+
+    admin openCJ\adminUnlock::onPlayerDisconnect();
+    admin loginAgain(uberFlag);
+    check(admin.permissions == uberFlag && admin openCJ\adminUnlock::isUnlocked(),
+          "the same account, installation and address reconnecting is unlocked");
+    check(getCvar(reconnectDvar(admin)) == "", "the reconnect record is used only once");
+    admin loginAgain(uberFlag);
+    check(admin.permissions == uberFlag, "an unlock after a reconnect survives a map change");
+
+    admin openCJ\adminUnlock::onPlayerDisconnect();
+    level.fakeAddress = "198.51.100.7";
+    admin loginAgain(uberFlag);
+    check(admin.permissions == 0 && admin openCJ\adminUnlock::isLocked(),
+          "a reconnect from another address is locked");
+    check(getCvar(reconnectDvar(admin)) == "",
+          "a reconnect that does not match discards the record");
+    level.fakeAddress = "203.0.113.5";
+    admin loginAgain(uberFlag);
+    check(admin.permissions == 0, "the original address cannot use the discarded record");
+
+    admin unlockWithCode();
+    admin openCJ\adminUnlock::onPlayerDisconnect();
+    level.fakeInstallationID = "installation-b";
+    admin loginAgain(uberFlag);
+    check(admin.permissions == 0, "a reconnect from another installation is locked");
+    level.fakeInstallationID = "installation-a";
+
+    // Records written as onPlayerDisconnect would have, at chosen ages.
+    allowedSeconds = openCJ\adminUnlock::reconnectUnlockSeconds();
+    secondsPerMinute = 60;
+    admin writeReconnectRecord(getRealTime() - allowedSeconds - secondsPerMinute);
+    admin loginAgain(uberFlag);
+    check(admin.permissions == 0, "a reconnect more than 12 hours after disconnecting is locked");
+    admin writeReconnectRecord(getRealTime() + secondsPerMinute);
+    admin loginAgain(uberFlag);
+    check(admin.permissions == 0, "a record from the future is not trusted");
+    admin writeReconnectRecord(getRealTime() - allowedSeconds + secondsPerMinute);
+    admin loginAgain(uberFlag);
+    check(admin.permissions == uberFlag, "a reconnect just under 12 hours later is unlocked");
+    check(getCvar(slotDvar) != "", "the reconnect unlock is remembered for map changes");
+
+    // Codes revoked on another server sharing the database, or a running lockout.
+    admin openCJ\adminUnlock::onPlayerDisconnect();
+    level.fakeCode.exists = false;
+    admin loginAgain(uberFlag);
+    check(admin.permissions == 0,
+          "a reconnect stays locked when the account has no code for the installation");
+    level.fakeCode.exists = true;
+    admin writeReconnectRecord(getRealTime());
+    level.fakeCode.lockSeconds = 120;
+    admin loginAgain(uberFlag);
+    check(admin.permissions == 0, "a reconnect stays locked during a code lockout");
+    resetFakeCode();
+
+    // Permissions that were all taken away must not come back from an old record.
+    admin openCJ\adminUnlock::onPlayerDisconnect();
+    admin loginAgain(0);
+    admin loginAgain(uberFlag);
+    check(admin.permissions == 0, "a login without permissions discards the record");
+    admin unlockWithCode();
+}
+
+// !admin lock locks the caller now and for the next reconnect; the code still works.
+verifyOwnLock(admin)
+{
+    uberFlag = openCJ\permissions::permissionNamed("uber").flag;
+    lockArguments = [];
+    lockArguments[0] = "lock";
+    admin writeReconnectRecord(getRealTime());
+    admin openCJ\adminUnlock::onAdminCommand(lockArguments);
+    check(admin.permissions == 0 && admin openCJ\adminUnlock::isLocked(),
+          "!admin lock locks the player's permissions at once");
+    check(getCvar("opencj_admin_unlock_" + admin getEntityNumber()) == "" &&
+              getCvar(reconnectDvar(admin)) == "",
+          "!admin lock forgets the unlock for map changes and reconnects");
+    admin openCJ\adminUnlock::onPlayerDisconnect();
+    admin loginAgain(uberFlag);
+    check(admin.permissions == 0, "after !admin lock a reconnect needs the code");
+    admin unlockWithCode();
+    check(admin.permissions == uberFlag, "the code unlocks again after !admin lock");
 }
 
 // A code typed into chat by mistake is never shown to anyone.
@@ -354,6 +456,8 @@ verifyRevoking(admin, moderator)
     wait 0.1;
     check(level.revokeQueries.size == 0, "a moderator cannot revoke codes");
 
+    // As if the moderator also had a recent unlock from an earlier connection.
+    moderator writeReconnectRecord(getRealTime());
     admin openCJ\adminUnlock::onAdminCommand(revokeArguments);
     wait 0.1;
     check(level.revokeQueries.size == 1 &&
@@ -362,6 +466,8 @@ verifyRevoking(admin, moderator)
     check(moderator.permissions == 0 && moderator openCJ\adminUnlock::isLocked() &&
               getCvar(moderatorDvar) == "",
           "the online player is locked again at once and the unlock is forgotten");
+    check(getCvar(reconnectDvar(moderator)) == "",
+          "revoking codes also forgets the unlock for a reconnect");
     check(moderator openCJ\adminUnlock::storedPermissions() == kickFlag,
           "revoking codes leaves the stored permissions untouched");
 }
@@ -412,6 +518,33 @@ enterCode(fieldText)
 {
     self announceCode();
     self sendCommand1(fieldText);
+}
+
+// A new login of the same client, as after a reconnect or a map change. The fake
+// database answers at once; the wait covers the reconnect check's thread anyway.
+loginAgain(storedMask)
+{
+    self openCJ\adminUnlock::onAccountPermissionsLoaded(storedMask);
+    wait 0.1;
+}
+
+unlockWithCode()
+{
+    self enterCode("7abcdefg");
+    wait 0.1;
+}
+
+reconnectDvar(player)
+{
+    return "opencj_admin_reconnect_" + player.login_playerID;
+}
+
+// The record a disconnect leaves for this player's current fake installation and
+// address: "<disconnect time> <account>:<installation>:<address>".
+writeReconnectRecord(disconnectSeconds)
+{
+    identity = self.login_playerID + ":" + level.fakeInstallationID + ":" + level.fakeAddress;
+    setCvar(reconnectDvar(self), disconnectSeconds + " " + identity);
 }
 
 prepareClient(playerID, spawnOrigin)

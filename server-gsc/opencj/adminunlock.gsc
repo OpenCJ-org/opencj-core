@@ -1,7 +1,8 @@
 #include openCJ\util;
 
 // Admin unlock: an account that holds permissions can use them only after its
-// admin code was entered in this connection. The login token alone is not enough:
+// admin code was entered on this server, in this connection or (see "Keeping an
+// unlock across a reconnect") shortly before it. The login token alone is not enough:
 // it is stored in the player's game files and sent to every server that runs the
 // mod, so it can be copied. Read docs/reference/permissions.md before changing
 // who may do what here. Explicit development allowlisting is the only CoD4
@@ -24,7 +25,8 @@ onInit()
     precacheMenu(level.adminUnlockMenu);
     command = openCJ\commands_base::registerCommand(
         "admin",
-        "Unlock your admin permissions. Usage: !admin (opens the code window). " +
+        "Unlock your admin permissions. Usage: !admin (opens the code window), " +
+        "!admin lock (lock them again, also for your next reconnect). " +
         "Uber-admins: !admin setup <player> issues a code, !admin revoke <player> removes " +
         "a player's codes.",
         ::onAdminCommand, 0, undefined);
@@ -49,17 +51,30 @@ codeWaitMs()
     return 1000;
 }
 
+// How long after disconnecting a code unlock still applies when the same account
+// reconnects from the same game installation and address. Long enough for an
+// evening's reconnects and crashes, short enough that a shared computer does not
+// stay unlocked for days on a server that runs for weeks.
+reconnectUnlockSeconds()
+{
+    hoursAllowed = 12;
+    secondsPerHour = 3600;
+    return hoursAllowed * secondsPerHour;
+}
+
 // ---------------------------------------------------------------------------
 // Permissions held and permissions in effect
 // ---------------------------------------------------------------------------
 
-// Called at login with the permissions stored for the account. They take effect at
-// once only when there are none to protect, or when this same connection unlocked
-// them before a map change.
+// Called at login, and again after every map change, with the permissions stored
+// for the account. They take effect at once only when there are none to protect,
+// when this same connection unlocked them before a map change, or when the same
+// account, installation and address unlocked them before a recent reconnect.
 onAccountPermissionsLoaded(storedMask)
 {
     self.adminStoredPermissions = storedMask;
     self.adminUnlocked = false;
+    self _cancelReconnectCheck();
     if(getCodVersion() != 4)
     {
         // Only CoD4 has the code window and the player ID a code belongs to.
@@ -67,9 +82,14 @@ onAccountPermissionsLoaded(storedMask)
         return;
     }
 
+    // Both checks run first and always: each discards a remembered unlock that does
+    // not match this connection, and reading the account's reconnect record consumes
+    // it, so it cannot outlive the connection that took over.
     unlockSurvived = self _unlockSurvivedMapChange();
+    unlockedBeforeReconnect = self _unlockSurvivedReconnect();
     if(storedMask == 0)
     {
+        self _forgetUnlock();
         self openCJ\permissions::setPermissions(0);
         return;
     }
@@ -84,6 +104,11 @@ onAccountPermissionsLoaded(storedMask)
         return;
     }
     self openCJ\permissions::setPermissions(0);
+    if(unlockedBeforeReconnect)
+    {
+        self thread _confirmReconnectUnlock(storedMask);
+        return;
+    }
     self sendLocalChatMessage("Your admin permissions are locked. Type !admin to unlock them.");
 }
 
@@ -193,9 +218,124 @@ _unlockSurvivedMapChange()
     return false;
 }
 
+// Remember a code unlock for this connection, so it survives map changes.
+_rememberUnlock()
+{
+    setCvar(self _unlockDvar(), self _connectionIdentity());
+}
+
+// Whether this connection unlocked with a code (not by the development list, which
+// is never remembered) and still matches the connection that did.
+_hasRememberedUnlock()
+{
+    rememberedIdentity = getCvar(self _unlockDvar());
+    return rememberedIdentity != "" && rememberedIdentity == self _connectionIdentity();
+}
+
 _forgetUnlock()
 {
     setCvar(self _unlockDvar(), "");
+}
+
+// ---------------------------------------------------------------------------
+// Keeping an unlock across a reconnect
+// ---------------------------------------------------------------------------
+
+// When a player who unlocked with a code disconnects, the unlock is remembered for
+// reconnectUnlockSeconds() in a server dvar per account: the disconnect time and
+// the connection identity (account, installation, address). A reconnect from the
+// same identity within that time is unlocked without the code, once the database
+// confirms the account still has a usable code for that installation. A copied login token
+// gives an attacker neither the installation nor the address, so the code still
+// protects against it. A server restart clears all dvars, and nothing is shared
+// with other servers. Reading the record always consumes it: it is used at most
+// once, and a later disconnect writes a new one. Revoking codes and !admin lock
+// clear it. At most one dvar exists per account that unlocked on this server.
+_reconnectDvar(accountPlayerID)
+{
+    return "opencj_admin_reconnect_" + accountPlayerID;
+}
+
+// Called at login (and after map changes). Returns true when this connection
+// matches the account's remembered unlock and it is recent enough.
+_unlockSurvivedReconnect()
+{
+    accountPlayerID = self openCJ\login::getPlayerID();
+    if(!isDefined(accountPlayerID) || int(accountPlayerID) <= 0)
+    {
+        return false;
+    }
+    reconnectDvar = _reconnectDvar(accountPlayerID);
+    record = getCvar(reconnectDvar);
+    if(record == "")
+    {
+        return false;
+    }
+    setCvar(reconnectDvar, "");
+
+    // "<disconnect time in getRealTime() seconds> <connection identity>"
+    recordParts = strTok(record, " ");
+    if(recordParts.size != 2)
+    {
+        return false;
+    }
+    disconnectSeconds = int(recordParts[0]);
+    rememberedIdentity = recordParts[1];
+    secondsSinceDisconnect = getRealTime() - disconnectSeconds;
+    // A clock that went backwards gives a negative age; do not trust that record.
+    if(secondsSinceDisconnect < 0 || secondsSinceDisconnect > reconnectUnlockSeconds())
+    {
+        return false;
+    }
+    return rememberedIdentity == self _connectionIdentity();
+}
+
+// Unlock a reconnect that matched its record, but only while the account still has
+// a code for this installation that is not locked out. Codes may have been revoked
+// on another server that shares the database, which cannot clear this server's
+// record. Permissions stay locked until the database answers.
+_confirmReconnectUnlock(storedMask)
+{
+    self endon("disconnect");
+    checkNumber = self.adminReconnectCheck;
+    accountPlayerID = self openCJ\login::getPlayerID();
+    installationID = openCJ\mySQL::escapeString(self getPlayerID());
+    codeState = self _readCodeState(accountPlayerID, installationID);
+    // A newer login, !admin lock or a revoke cancels the check; a code unlock or a
+    // permission change while waiting makes it obsolete.
+    checkIsCurrent = self.adminReconnectCheck == checkNumber;
+    if(!checkIsCurrent || self isUnlocked() || self storedPermissions() != storedMask)
+    {
+        return;
+    }
+    codeIsUsable = isDefined(codeState) && codeState.exists && codeState.lockSeconds == 0;
+    if(!codeIsUsable)
+    {
+        self sendLocalChatMessage("Your admin permissions are locked. Type !admin to unlock them.");
+        return;
+    }
+    self.adminUnlocked = true;
+    self _rememberUnlock();
+    self openCJ\permissions::setPermissions(storedMask);
+    printf("Admin unlock: player " + accountPlayerID + " unlocked again after a reconnect\n");
+    self sendLocalChatMessage("Your admin permissions are unlocked again: you entered your " +
+                              "code on this server recently. Type !admin lock to lock them.");
+}
+
+// Make a running _confirmReconnectUnlock ignore its answer.
+_cancelReconnectCheck()
+{
+    if(!isDefined(self.adminReconnectCheck))
+    {
+        self.adminReconnectCheck = 0;
+    }
+    self.adminReconnectCheck++;
+}
+
+// Clear an account's reconnect record, for example after its codes were revoked.
+forgetReconnectUnlock(accountPlayerID)
+{
+    setCvar(_reconnectDvar(accountPlayerID), "");
 }
 
 onPlayerDisconnect()
@@ -204,6 +344,12 @@ onPlayerDisconnect()
     {
         return;
     }
+    if(self isUnlocked() && self _hasRememberedUnlock())
+    {
+        accountPlayerID = self openCJ\login::getPlayerID();
+        setCvar(_reconnectDvar(accountPlayerID),
+                getRealTime() + " " + self _connectionIdentity());
+    }
     self _forgetUnlock();
 }
 
@@ -211,14 +357,25 @@ onPlayerDisconnect()
 // Commands
 // ---------------------------------------------------------------------------
 
-// !admin opens the code window; !admin setup <player> issues a code and
-// !admin revoke <player> removes a player's codes. Anything else may be a code
-// typed into chat, which is refused without being shown or logged.
+// !admin opens the code window, !admin lock locks the caller again, !admin setup
+// <player> issues a code and !admin revoke <player> removes a player's codes.
+// Anything else may be a code typed into chat, which is refused without being
+// shown or logged.
 onAdminCommand(commandArguments)
 {
     if(commandArguments.size == 0)
     {
         self openCodeWindow();
+        return;
+    }
+    if(toLower(commandArguments[0]) == "lock")
+    {
+        if(commandArguments.size != 1)
+        {
+            self sendLocalChatMessage("Usage: !admin lock", true);
+            return;
+        }
+        self _lockOwnPermissions();
         return;
     }
     if(toLower(commandArguments[0]) == "setup")
@@ -267,6 +424,29 @@ openCodeWindow()
     self closeMenu();
     self closeInGameMenu();
     self openMenu(level.adminUnlockMenu);
+}
+
+// !admin lock: give up this connection's unlock and the remembered reconnect unlock,
+// for example before leaving a shared computer. The code stays valid.
+_lockOwnPermissions()
+{
+    accountPlayerID = self openCJ\login::getPlayerID();
+    if(isDefined(accountPlayerID) && int(accountPlayerID) > 0)
+    {
+        forgetReconnectUnlock(accountPlayerID);
+    }
+    self _cancelReconnectCheck();
+    if(!self isUnlocked())
+    {
+        self sendLocalChatMessage("Your admin permissions are not unlocked.");
+        return;
+    }
+    self.adminUnlocked = false;
+    self _forgetUnlock();
+    self openCJ\permissions::setPermissions(0);
+    printf("Admin unlock: player " + accountPlayerID + " locked their permissions\n");
+    self sendLocalChatMessage("Your admin permissions are locked. Type !admin to unlock " +
+                              "them with your code.");
 }
 
 // Issue a new code for an online player. The database decides and generates; the
@@ -367,6 +547,8 @@ _revokeCodes(targetText)
     }
     printf("Admin unlock: player " + actorPlayerID + " revoked the codes of player " +
            target.playerID + "\n");
+    // An offline target must not be unlocked by a reconnect either.
+    forgetReconnectUnlock(target.playerID);
     // Look the target up again: they may have left while the database answered.
     onlineTarget = getPlayerByPlayerID(target.playerID);
     if(isDefined(onlineTarget))
@@ -389,6 +571,7 @@ _lockAgain()
 {
     wasUnlocked = self isUnlocked();
     self.adminUnlocked = false;
+    self _cancelReconnectCheck();
     self _forgetUnlock();
     if(!wasUnlocked)
     {
@@ -602,7 +785,7 @@ _submitCode(code)
     }
 
     self.adminUnlocked = true;
-    setCvar(self _unlockDvar(), self _connectionIdentity());
+    self _rememberUnlock();
     self openCJ\permissions::setPermissions(self.adminStoredPermissions);
     printf("Admin unlock: player " + self openCJ\login::getPlayerID() + " unlocked\n");
     self _reportOutcome("Admin permissions unlocked: " +

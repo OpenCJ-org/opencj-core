@@ -62,8 +62,9 @@ The player must reconnect for a database change to take effect.
 
 ## Admin unlock
 
-Permissions take effect only after the account's **admin code** was entered in the
-current connection. Until then an account that holds permissions behaves like any
+Permissions take effect only after the account's **admin code** was entered on
+this server, in the current connection or, from the same game installation and
+address, shortly before a reconnect (see below). Until then an account that holds permissions behaves like any
 other account, except that others still treat it by the permissions it holds: a
 locked uber-admin cannot be muted, kicked or renamed by a moderator.
 
@@ -86,8 +87,17 @@ anyone admin powers.
   which characters a code never contains. No chat or
   console command takes a code, and a chat line or `!pm` that contains a
   code-shaped word from an account with permissions is not sent.
-- An unlock lasts until the player disconnects or the server restarts. It survives
-  map changes for the same account, installation and address.
+- An unlock survives map changes for the same account, installation and address.
+- After a code unlock, a reconnect within **12 hours** of disconnecting is unlocked
+  without the code, but only for the same account from the same installation and
+  address, and only while the account still has a code for that installation that
+  is not locked out (the server asks the database first). A copied token alone has
+  neither the installation nor the address. Each disconnect allows one such
+  reconnect; one from another installation or address is locked and also ends it.
+  The server keeps this in memory only: a server restart ends it, and other
+  servers never see it. Development unlocks are never remembered this way.
+- `!admin lock` locks the player's own permissions at once and ends the reconnect
+  unlock, for example before leaving a shared computer. The code stays valid.
 - Every third wrong code in a row starts a lockout: 2 minutes, then 4, 8 and so
   on, up to one day. A correct code ends the series.
 - Permissions granted in game stay locked until the target has a code and enters
@@ -95,7 +105,8 @@ anyone admin powers.
 - `!admin revoke <player>` (uber-admins, online or offline target by playerID)
   deletes every code of that account, for example when a code leaked or an admin
   left. The stored permissions are untouched but cannot be unlocked until a new
-  code is issued; an online target is locked again at once. Nobody revokes their
+  code is issued; an online target is locked again at once, and reconnect unlocks
+  end on every server. Nobody revokes their
   own codes. Use `!permissions revoke` to take the permissions themselves away.
 
 The first uber-admin's code comes from the database console, after that account

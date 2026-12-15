@@ -656,8 +656,12 @@ code unlocks, that whatever follows the announcement is never run as a command o
 sent as chat (it counts as an attempt also when it cannot be a code),
 that a console command with a code is not accepted, that a code never reaches the
 engine's command handler or chat, lockouts, the unlock surviving a map change only for the
-same account, installation and address, and that code-shaped words from an account
-with permissions are kept out of chat. The database, the CoD4x player ID and the
+same account, installation and address, the 12-hour reconnect unlock (same identity
+only, once per disconnect, refused when expired, from the future, without a code
+or during a lockout, and cleared by !admin lock and by revoking codes), and that
+code-shaped words from an account with permissions are kept out of chat. The fake
+database answers at once, so a reconnect check that is cancelled while it waits
+for the database is not exercised. The database, the CoD4x player ID and the
 address are replaced in the fixture's script copy; a reference value checks that
 the game hashes a code as the database does. It does not load the compiled menu,
 so the code window itself, pasting into it and a real map change are not exercised.
