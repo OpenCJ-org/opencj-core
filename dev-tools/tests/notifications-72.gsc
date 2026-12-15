@@ -523,8 +523,26 @@ verifyCheckpointReplies(player)
     privateMessageCount = level.n72Private.size;
     player openCJ\recordNotices::checkpoint(1002, 1, 8000);
     check(level.n72Private.size == privateMessageCount + 1 &&
-              level.n72Private[privateMessageCount].text == "Checkpoint passed | ^20:01.000 ahead",
+              level.n72Private[privateMessageCount].text == "Checkpoint passed | ^2-0:01.000^7 | ^2-1 RPG",
           "checkpoint split uses comparable completed run");
+    player.settingValues["lbsort"] = "rpgs";
+    privateMessageCount = level.n72Private.size;
+    player openCJ\recordNotices::checkpoint(1002, 1, 8000);
+    check(level.n72Private.size == privateMessageCount + 1 &&
+              level.n72Private[privateMessageCount].text ==
+                  "Checkpoint passed | ^2-1 RPG^7 | ^2-0:01.000",
+          "RPG leaderboard sort shows the RPG difference before the time");
+    player.settingValues["lbsort"] = "time";
+    comparedRows = [];
+    comparedRows[0] = [];
+    comparedRows[0][0] = "9000";
+    comparedRows[0][1] = "0";
+    check(openCJ\recordNotices::checkpointMessage(comparedRows, "time", 9500, 0) ==
+              "Checkpoint passed | ^1+0:00.500",
+          "routes without RPGs show only the time difference");
+    check(openCJ\recordNotices::checkpointMessage(comparedRows, "rpgs", 9000, 2) ==
+              "Checkpoint passed | ^1+2 RPGs^7 | ^7+0:00.000",
+          "equal split time and extra RPGs are both shown");
     level.n72DelayCheckpoint = true;
     level.n72CheckpointWaiting = false;
     privateMessageCount = level.n72Private.size;

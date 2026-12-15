@@ -433,46 +433,61 @@ checkpoint(runID, cpID, timePlayed)
     self iprintln(message);
 }
 
-// An unavailable comparison still reports the checkpoint itself.
+// An unavailable comparison still reports the checkpoint itself. Both differences are
+// shown, the leaderboard sort's metric first; the RPG part is left out on routes where
+// neither run used an RPG.
 checkpointMessage(rows, metric, timePlayed, rpgCount)
 {
     message = "Checkpoint passed";
-    if(isDefined(rows) && rows.size && rows[0].size == 2)
+    if(!isDefined(rows) || !rows.size || rows[0].size != 2)
     {
-        if(metric == "rpgs")
-        {
-            difference = rpgCount - int(rows[0][1]);
-            if(difference < 0)
-            {
-                message += " | ^2" + (0 - difference) + " fewer RPGs";
-            }
-            else if(difference > 0)
-            {
-                message += " | ^1" + difference + " more RPGs";
-            }
-            else
-            {
-                message += " | same RPG count";
-            }
-        }
-        else
-        {
-            difference = timePlayed - int(rows[0][0]);
-            if(difference < 0)
-            {
-                message += " | ^2" + formatTimeString(0 - difference, false) + " ahead";
-            }
-            else if(difference > 0)
-            {
-                message += " | ^1" + formatTimeString(difference, false) + " behind";
-            }
-            else
-            {
-                message += " | same split time";
-            }
-        }
+        return message;
     }
-    return message;
+    comparedTimeMs = int(rows[0][0]);
+    comparedRPGCount = int(rows[0][1]);
+    timeText = checkpointTimeDifferenceText(timePlayed - comparedTimeMs);
+    if(rpgCount == 0 && comparedRPGCount == 0)
+    {
+        return message + " | " + timeText;
+    }
+    rpgText = checkpointRPGDifferenceText(rpgCount - comparedRPGCount);
+    if(metric == "rpgs")
+    {
+        return message + " | " + rpgText + "^7 | " + timeText;
+    }
+    return message + " | " + timeText + "^7 | " + rpgText;
+}
+
+// Green is ahead, red is behind and white is level with the compared run.
+checkpointTimeDifferenceText(differenceMs)
+{
+    if(differenceMs < 0)
+    {
+        return "^2-" + formatTimeString(0 - differenceMs, false);
+    }
+    if(differenceMs > 0)
+    {
+        return "^1+" + formatTimeString(differenceMs, false);
+    }
+    return "^7+" + formatTimeString(0, false);
+}
+
+checkpointRPGDifferenceText(rpgDifference)
+{
+    unit = " RPGs";
+    if(rpgDifference == 1 || rpgDifference == -1)
+    {
+        unit = " RPG";
+    }
+    if(rpgDifference < 0)
+    {
+        return "^2" + rpgDifference + unit;
+    }
+    if(rpgDifference > 0)
+    {
+        return "^1+" + rpgDifference + unit;
+    }
+    return "^7+0" + unit;
 }
 
 // The scope covers every outstanding finish read owned by this connection.

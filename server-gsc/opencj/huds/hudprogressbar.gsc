@@ -21,9 +21,10 @@ onInit()
     level.progressBarTransitionSeconds = 0.05;
     // Quantized alpha steps keep the intended strength after network encoding.
     level.progressBarTrackAlpha = 112 / 255.0;
-    level.progressBarFillAlpha = 216 / 255.0;
+    level.progressBarFillAlpha = 176 / 255.0;
     level.progressBarTrackColor = (0.5, 0.5, 0.5);
-    level.progressBarFillColor = (0.2, 0.8, 0.3);
+    // A muted green keeps the steady bar readable without drawing the eye.
+    level.progressBarFillColor = (0.25, 0.65, 0.32);
     precacheShader(level.progressBarShader);
 }
 

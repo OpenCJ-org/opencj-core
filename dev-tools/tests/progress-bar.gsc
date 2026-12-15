@@ -58,7 +58,7 @@ verifyCheckpointPulses(player)
     player.checkpoints_checkpoint = checkpoint;
     player openCJ\huds\hudProgressBar::onRunRestored();
     check(player.previousProgressWidth == 128, "two of ten checkpoints occupies twenty percent");
-    check(near(fill.alpha, 216 / 255.0) && near(track.alpha, 112 / 255.0),
+    check(near(fill.alpha, 176 / 255.0) && near(track.alpha, 112 / 255.0),
           "restored run uses steady fill and track opacity");
     check(green(fill.color), "completed section is green");
     checkpoint.checkpointsFromStart = 4;
@@ -73,11 +73,11 @@ verifyCheckpointPulses(player)
     check(near(fill.alpha, 232 / 255.0) && near(track.alpha, 232 / 255.0),
           "green peak remains visible across a server tick");
     wait .20;
-    check(near(fill.alpha, 216 / 255.0) && near(track.alpha, 112 / 255.0),
+    check(near(fill.alpha, 176 / 255.0) && near(track.alpha, 112 / 255.0),
           "pulse restores steady opacity");
-    check(near(track.color[0], .5) && near(fill.color[1], .8), "pulse restores steady colors");
+    check(near(track.color[0], .5) && near(fill.color[1], .65), "pulse restores steady colors");
     player openCJ\huds\hudProgressBar::onCheckpointsChanged(true);
-    check(near(fill.alpha, 216 / 255.0), "unchanged checkpoint does not flash");
+    check(near(fill.alpha, 176 / 255.0), "unchanged checkpoint does not flash");
 
     return checkpoint;
 }
@@ -95,7 +95,7 @@ verifyOverlappingPulses(player, checkpoint)
     checkpoint.checkpointsTillEnd = 4;
     player openCJ\huds\hudProgressBar::onCheckpointsChanged(true);
     wait .25;
-    check(player.previousProgressWidth == 384 && near(fill.alpha, 216 / 255.0),
+    check(player.previousProgressWidth == 384 && near(fill.alpha, 176 / 255.0),
           "rapid checkpoint events settle to latest progress");
     check(player.progressBarTrack == track && player.progressBar == fill, "pulses reuse the same two HUDs");
 }
@@ -140,9 +140,9 @@ verifyFinishedRun(player, checkpoint)
     check(near(fill.alpha, 248 / 255.0) && green(fill.color),
           "finish receives stronger green pulse");
     wait .25;
-    check(near(fill.alpha, 216 / 255.0), "finish settles to full green");
+    check(near(fill.alpha, 176 / 255.0), "finish settles to full green");
     player openCJ\huds\hudProgressBar::onRunRestored();
-    check(near(fill.alpha, 216 / 255.0), "restoring a finished run does not pulse");
+    check(near(fill.alpha, 176 / 255.0), "restoring a finished run does not pulse");
 }
 
 // Spectating, death and explicit hiding must outlive any pending pulse.
