@@ -8,6 +8,7 @@ hasShippedPreview(mapName)
     {
     case "mp_12":
     case "mp_all_in":
+    case "mp_aphex":
     case "mp_blue2":
     case "mp_bouncer_training":
     case "mp_breeze_v2":

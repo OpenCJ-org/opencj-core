@@ -40,7 +40,7 @@ asset exports too. A notice for one asset does not license unrelated assets.
 
 ## Map preview artwork
 
-The [manifest](../../client-mod/source/map_previews.json) records 42 original
+The [manifest](../../client-mod/source/map_previews.json) records 43 original
 loading images and two game captures. OpenCJ retains them based on the
 maintainer's understanding of the community's established map-sharing practice.
 No formal asset license or separate permission text has been recorded; this

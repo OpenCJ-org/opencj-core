@@ -45,6 +45,7 @@ Original map loading images (map — mapper):
 - mp_minecraft — lethalbeast
 - mp_descent — =.VaRtaZiaN.=
 - mp_sierra — Funk (the loading image also names Stagox and Skorpik)
+- mp_aphex — Noxe
 
 OpenCJ game captures of starting areas (map — original mapper):
 - mp_bouncer_training — [TB]Mike (MiKeY-B0Y / pMod.MiKeY-B0Y)
@@ -61,7 +62,7 @@ Public source records:
 
 The source checkout contains detailed provenance and conversion records in
 client-mod/source/map_previews.json and docs/reference/maps/catalogue.md.
-The 42 original loading-image pixels are reused unchanged; matching menu
+The 43 original loading-image pixels are reused unchanged; matching menu
 materials were added. The two game captures were converted for the menu;
 the manifest records their source hashes and any crop or encoding details.
 

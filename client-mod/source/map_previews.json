@@ -512,6 +512,17 @@
       "width": 2048,
       "height": 2048,
       "kind": "original_loading_screen"
+    },
+    {
+      "map": "mp_aphex",
+      "material": "loadscreen_mp_aphex",
+      "image": "loadscreen_mp_aphex",
+      "source": "mp_aphex/mp_aphex.iwd:images/loadscreen_mp_aphex.iwi",
+      "imageSHA256": "86e9049933d3759f06dce6d8e9e89f5117526fbcb8473142452e0462eee5f738",
+      "sourceSHA256": "8992a8139f5ce50cceed24e2f64833aca1add0e9df7d339f144bf421dadf863d",
+      "width": 2048,
+      "height": 1024,
+      "kind": "original_loading_screen"
     }
   ],
   "fallback": {
