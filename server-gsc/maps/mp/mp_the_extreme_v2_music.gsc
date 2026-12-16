@@ -2,7 +2,13 @@
 //vistic-clan.net
 init()
 {
-
+    // The jukebox: each track plays for the player who walks in, and follows their
+    // map music setting.
+    thread track1();
+    thread track2();
+    thread track3();
+    thread track4();
+    thread trackOff();
 }
  
 track1()
@@ -63,11 +69,7 @@ trackOff()
             if(isdefined(who.extremeMusicRdm))
                 who.extremeMusicRdm=false;
 
-            for(i=1;i<5;i++)
-            {
-                who stoplocalsound("title"+i);
-                wait .05;
-            }
+            who ocj\map::ocjStopMusic();
         }
     }
 }
