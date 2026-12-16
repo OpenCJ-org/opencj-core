@@ -172,6 +172,8 @@ def verify_bans(game, checks):
     checks.expect(lift(UBER_ADMIN, BANNED_PLAYER, 1), 1, "uber-admin lifts the permanent ban")
     checks.expect(lift(UBER_ADMIN, BANNED_PLAYER, 1), -8, "nothing left to lift")
     checks.expect(lift(MODERATOR, MISSING_PLAYER, 0), -4, "missing target reported")
+    checks.expect(lift(PLAIN_PLAYER, BANNED_PLAYER, "NULL"), -1,
+                  "an unknown ban kind skips no permission check")
 
 
 def verify_name_reset(game, checks):
@@ -310,6 +312,35 @@ def verify_direct_writes_denied(game, checks):
         checks.expect(False, True, "gameplay cannot write bans except through banPlayer")
 
 
+def verify_account_columns(container, checks):
+    """Gameplay records the last address and installation, and nothing else of an account."""
+    with MySQL(container, "openCJ_cod4", runtime=True) as game:
+        game.query(f"UPDATE playerInformation SET lastIP = '203.0.113.9', lastClientID = NULL"
+                   f" WHERE playerID = {PLAIN_PLAYER};")
+        checks.expect(
+            game.query(f"SELECT lastIP FROM playerInformation WHERE playerID = {PLAIN_PLAYER};"),
+            "203.0.113.9", "gameplay still records the last address and installation")
+    checks.expect(is_denied(container, f"UPDATE playerInformation SET permissions = {UBER}"
+                                       f" WHERE playerID = {PLAIN_PLAYER};"), True,
+                  "gameplay cannot change permissions except through the routines")
+    checks.expect(is_denied(container, f"INSERT INTO playerInformation (playerName, permissions)"
+                                       f" VALUES ('direct', {UBER});"), True,
+                  "gameplay cannot create an account with permissions")
+
+
+def is_denied(container, query):
+    """True when MySQL refuses the query to the gameplay account for lack of a privilege.
+
+    A failed query closes its session, so each check uses a session of its own.
+    """
+    with MySQL(container, "openCJ_cod4", runtime=True) as game:
+        try:
+            game.query(query)
+        except RuntimeError as error:
+            return "denied" in str(error).lower()
+    return False
+
+
 def main():
     os.umask(0o077)
     name = "opencj-permissions-sql-" + uuid.uuid4().hex[:8]
@@ -346,6 +377,7 @@ def main():
                 verify_mutes(game, admin, checks)
         with MySQL(name, "openCJ_cod4", runtime=True) as game:
             verify_direct_writes_denied(game, checks)
+        verify_account_columns(name, checks)
     finally:
         if started:
             subprocess.run(["docker", "rm", "-f", "-v", name], check=True, capture_output=True)

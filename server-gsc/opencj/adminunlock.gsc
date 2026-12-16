@@ -476,7 +476,7 @@ _issueCode(targetText)
     }
     actorPlayerID = self openCJ\login::getPlayerID();
     rows = self openCJ\mySQL::mysqlAsyncWrite(
-        "SELECT issueAdminCode(" + actorPlayerID + ", " + target.playerID + ")",
+        "SELECT issueAdminCodeByAdmin(" + actorPlayerID + ", " + target.playerID + ")",
         "admin:" + target.playerID);
     self openCJ\moderation::endRequest();
     if(!hasResult(rows))
@@ -530,7 +530,7 @@ _revokeCodes(targetText)
     }
     actorPlayerID = self openCJ\login::getPlayerID();
     rows = self openCJ\mySQL::mysqlAsyncWrite(
-        "SELECT revokeAdminCodes(" + actorPlayerID + ", " + target.playerID + ")",
+        "SELECT revokeAdminCodesByAdmin(" + actorPlayerID + ", " + target.playerID + ")",
         "admin:" + target.playerID);
     self openCJ\moderation::endRequest();
     if(!hasResult(rows))
@@ -582,7 +582,7 @@ _lockAgain()
         "An uber-admin revoked your admin code. Your permissions are locked.", true);
 }
 
-// Translate revokeAdminCodes' negative result codes.
+// Translate revokeAdminCodesByAdmin's negative result codes (revokeAdminCodes, migration 033).
 _revokeFailureText(resultCode)
 {
     actorNotUber = -1;
@@ -604,7 +604,7 @@ _revokeFailureText(resultCode)
     return "Could not revoke the codes (code " + resultCode + ").";
 }
 
-// Translate issueAdminCode's negative result codes.
+// Translate issueAdminCodeByAdmin's negative result codes (issueAdminCode, migration 033).
 _issueFailureText(resultCode)
 {
     actorNotUber = -1;
