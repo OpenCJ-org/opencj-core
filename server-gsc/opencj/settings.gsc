@@ -124,7 +124,14 @@ onNewAccount()
 
 _clearSetting(name)
 {
-    self thread openCJ\mySQL::mysqlAsyncQueryNosave("DELETE FROM playerSettings WHERE playerID = " + self openCJ\login::getPlayerID() + " AND settingID = (SELECT settingID FROM settings WHERE setting = " + openCJ\mySQL::escapeString(name) + ")");
+    self thread openCJ\mySQL::mysqlAsyncQueryNosave(
+        "DELETE FROM playerSettings " +
+        "WHERE playerID = " + self openCJ\login::getPlayerID() +
+        " AND settingID = (" +
+            "SELECT settingID " +
+            "FROM settings " +
+            "WHERE settingName = " + dbStr(openCJ\mySQL::escapeString(name)) +
+        ")");
 }
 
 setSetting(name, val)
