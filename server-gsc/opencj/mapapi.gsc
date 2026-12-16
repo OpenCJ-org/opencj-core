@@ -93,3 +93,219 @@ deleteByProperty(name, property, isArray)
         }
     }
 }
+
+// OpenCJ's side of the mapper API. Map scripts cannot call this file (the engine
+// refuses references from map scripts to OpenCJ's scripts); they call ocj\map, which
+// calls these functions. State that decides runs and saves stays here, under
+// OpenCJ's private field names.
+
+// The sound OpenCJ plays for ocjTeleport's sound option. Nothing plays while the
+// client mod does not ship it.
+teleportSoundAlias()
+{
+    return "opencj_teleport";
+}
+
+// pm_flags bit that keeps a pushed player from ground friction for pm_time ms
+// (PMF_TIME_KNOCKBACK, see iw3xo movement.cpp).
+timeKnockbackFlag()
+{
+    return 256;
+}
+
+canActivate(player)
+{
+    if (!isDefined(player) || !isPlayer(player) || !isAlive(player))
+    {
+        return false;
+    }
+    if (player.sessionState != "playing")
+    {
+        return false;
+    }
+    if (player openCJ\noclip::hasNoclip())
+    {
+        return false;
+    }
+    return !(player openCJ\demos::isPlayingDemo());
+}
+
+// Whether a map may move this player now. Checkpoint editing and the end of the map
+// also forbid it, unlike using a map mechanism such as a door.
+canMapMovePlayer(player)
+{
+    if (!canActivate(player))
+    {
+        return false;
+    }
+    if (player openCJ\checkpointCreation::isEditing())
+    {
+        return false;
+    }
+    return !openCJ\events\onMapEnded::hasMapEnded();
+}
+
+// Places a player for a map teleport in the same frame: no yield, so a later load
+// always wins. Speed boosts end and the jump in progress is reported as it was,
+// as for a position load. Returns false when the player may not be moved.
+teleportPlayer(player, origin, angles, velocity)
+{
+    if (!canMapMovePlayer(player))
+    {
+        return false;
+    }
+    // Only the boost: a map teleport is not a travel boundary, so the map's own
+    // position-load handler keeps its state (mp_toxic's return teleport needs that).
+    player openCJ\mapBoost::cancelBoost();
+    player openCJ\jumpStats::onLoadPosition();
+    // Native placement unlinks and clears jump, sprint and carried velocity.
+    player setOriginAndAngles(origin, angles);
+    if (isDefined(velocity))
+    {
+        player setVelocity(velocity);
+    }
+    return true;
+}
+
+playTeleportSound(player)
+{
+    if (soundExists(teleportSoundAlias()))
+    {
+        player playLocalSound(teleportSoundAlias());
+    }
+}
+
+// Queues a position load like the load key, so it runs inside the game frame.
+requestLoadPosition(player)
+{
+    if (!canMapMovePlayer(player))
+    {
+        return false;
+    }
+    player openCJ\events\eventHandler::onLoadPositionRequest(0);
+    return true;
+}
+
+addNoSaveZone(trigger)
+{
+    if (!isDefined(trigger))
+    {
+        return;
+    }
+    if (!isDefined(level.mapNoSaveZones))
+    {
+        level.mapNoSaveZones = [];
+    }
+    level.mapNoSaveZones[level.mapNoSaveZones.size] = trigger;
+}
+
+isInNoSaveZone()
+{
+    if (!isDefined(level.mapNoSaveZones))
+    {
+        return false;
+    }
+    for (i = 0; i < level.mapNoSaveZones.size; i++)
+    {
+        zone = level.mapNoSaveZones[i];
+        if (isDefined(zone) && self isTouching(zone))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+// The map's handler for this player's next travel boundary (openCJ\mapBoost::cancel
+// calls it). Stored under OpenCJ's private field name: a map can only set it here.
+setPositionLoadHandler(player, function)
+{
+    player.mapPositionLoadHandler = function;
+}
+
+// Called at OpenCJ's travel boundary. The handler stays set until the map clears it,
+// as the cleaned map scripts expect. Map callbacks run under map rules, whoever calls
+// them.
+runPositionLoadHandler()
+{
+    if (!isDefined(self.mapPositionLoadHandler))
+    {
+        return;
+    }
+    self [[self.mapPositionLoadHandler]]();
+}
+
+// A push of speed units per second. The knockback time follows the engine's damage
+// push: the engine pushes damage x g_knockback / 250 (4 x damage at the default
+// 1000) and keeps friction off for 2 x damage ms, between 50 and 200.
+knockback(player, direction, speed)
+{
+    player addVelocity(vectorScale(vectorNormalize(direction), speed));
+    setKnockbackTime(player, int(speed / 2));
+}
+
+// The push of old maps that raised g_knockback and then damaged the player. Health
+// is not changed.
+damageKnockback(player, damage, direction, knockbackValue)
+{
+    // Stance is not taken into account; players who always crouch get the same push.
+    scaledDamage = damage * 0.3;
+    if (scaledDamage > 60)
+    {
+        scaledDamage = 60;
+    }
+    speed = scaledDamage * knockbackValue / 250.0;
+    player addVelocity(vectorScale(vectorNormalize(direction), speed));
+    // pm_time counts whole milliseconds and setPMFlags refuses a fraction.
+    setKnockbackTime(player, int(2 * scaledDamage));
+}
+
+setKnockbackTime(player, timeMs)
+{
+    if (player getPMTime() != 0)
+    {
+        return;
+    }
+    minimumTimeMs = 50;
+    maximumTimeMs = 200;
+    if (timeMs < minimumTimeMs)
+    {
+        timeMs = minimumTimeMs;
+    }
+    if (timeMs > maximumTimeMs)
+    {
+        timeMs = maximumTimeMs;
+    }
+    player setPMFlags(player getPMFlags() | timeKnockbackFlag(), timeMs);
+}
+
+// Damage is only an impulse mechanism here, not a permanent health reward.
+damageBoost(player, pulseCount, direction)
+{
+    originalHealth = player.health;
+    originalMaxHealth = player.maxhealth;
+    boostHealthReserve = 1000000;
+    for (i = 0; i < pulseCount; i++)
+    {
+        player.health = boostHealthReserve;
+        player.maxhealth = boostHealthReserve;
+        player finishPlayerDamage(player, player, 160, 0, "MOD_UNKNOWN", "bounce",
+                                  player.origin, anglesToForward(direction), "none", 0);
+    }
+    player.maxhealth = originalMaxHealth;
+    player.health = originalHealth;
+}
+
+// Protects name and, with indexes, name + firstIndex up to name + lastIndex.
+protectMover(name, firstIndex, lastIndex)
+{
+    openCJ\cheating::addProtectedMovingPlatform(name);
+    if (!isDefined(firstIndex) || !isDefined(lastIndex))
+    {
+        return;
+    }
+    for (i = firstIndex; i <= lastIndex; i++)
+    {
+        openCJ\cheating::addProtectedMovingPlatform(name + i);
+    }
+}

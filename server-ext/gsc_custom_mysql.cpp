@@ -1,4 +1,6 @@
 #include "gsc_custom_mysql.hpp"
+#include <string>
+#include <stdlib.h>
 #include "mysql_async_pool.hpp"
 #include "opencj_demo.hpp"
 
@@ -307,17 +309,53 @@ void gsc_mysql_async_stats()
     }
 }
 
+// The server's database settings (db_host, db_user, db_pass, db_port, db_base), read
+// here so they never pass through scripts: map scripts could otherwise read them from
+// script variables. The database name is db_base plus the game version, as before.
+struct DatabaseSettings
+{
+    std::string host;
+    std::string user;
+    std::string password;
+    std::string database;
+    int port;
+};
+
+static std::string databaseSetting(const char *name)
+{
+    cvar_t *setting = Cvar_FindVar(name);
+    if (setting == NULL)
+    {
+        return "";
+    }
+    return setting->string;
+}
+
+static DatabaseSettings readDatabaseSettings()
+{
+    DatabaseSettings settings;
+    settings.host = databaseSetting("db_host");
+    settings.user = databaseSetting("db_user");
+    settings.password = databaseSetting("db_pass");
+#ifdef COD4
+    settings.database = databaseSetting("db_base") + "4";
+#else
+    settings.database = databaseSetting("db_base") + "2";
+#endif
+    settings.port = atoi(databaseSetting("db_port").c_str());
+    return settings;
+}
+
 // Initialize the fixed pool and return slot numbers, never worker-owned connections.
+// GSC: mysql_async_initializer(<workerCount>); the connection settings come from the
+// server's db_* dvars.
 void gsc_mysql_async_initializer()
 {
-    char *host = NULL;
-    char *user = NULL;
-    char *password = NULL;
-    char *database = NULL;
-    int port = 0;
     int workerCount = 0;
-    if (!stackGetParams("ssssii", &host, &user, &password, &database, &port, &workerCount) ||
-        !sqlPoolInit(host, user, password, database, port, workerCount))
+    DatabaseSettings settings = readDatabaseSettings();
+    if (!stackGetParams("i", &workerCount) ||
+        !sqlPoolInit(settings.host.c_str(), settings.user.c_str(), settings.password.c_str(),
+                     settings.database.c_str(), settings.port, workerCount))
     {
         stackPushUndefined();
         return;
@@ -358,23 +396,22 @@ void gsc_mysql_reuse_connection()
     }
 }
 
+// GSC: mysql_real_connect(<connection>); the connection settings come from the
+// server's db_* dvars (see readDatabaseSettings).
 void gsc_mysql_real_connect()
 {
     int connectionHandle = 0;
-    int port = 0;
-    char *host = NULL;
-    char *user = NULL;
-    char *password = NULL;
-    char *database = NULL;
-    if (!stackGetParams("issssi", &connectionHandle, &host, &user, &password, &database, &port))
+    if (!stackGetParams("i", &connectionHandle))
     {
-        stackError(
-            "gsc_mysql_real_connect() one or more arguments is undefined or has a wrong type");
+        stackError("gsc_mysql_real_connect() expects the connection from mysql_init()");
         stackPushUndefined();
         return;
     }
 
-    MYSQL *connection = mysql_real_connect((MYSQL *)connectionHandle, host, user, password, database, port, NULL, 0);
+    DatabaseSettings settings = readDatabaseSettings();
+    MYSQL *connection = mysql_real_connect((MYSQL *)connectionHandle, settings.host.c_str(),
+                                           settings.user.c_str(), settings.password.c_str(),
+                                           settings.database.c_str(), settings.port, NULL, 0);
     bool reconnect = false;
     if (connection)
     {

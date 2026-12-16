@@ -34,14 +34,19 @@ start(boostScale)
     self.mapBoostOwned = undefined;
 }
 
+// OpenCJ's travel boundary (position load, spawn, death, spectating, noclip, demos,
+// editor travel): the map's position-load handler runs (ocjOnPositionLoad) and any
+// ramp boost ends.
 cancel()
 {
-    // Opt-in map restrictions must discard old samples at the same travel boundary.
-    // Maps without a registered callback, including GLaDOS, keep their behavior.
-    if (isDefined(self.mapMovementReset))
-    {
-        self [[self.mapMovementReset]]();
-    }
+    self openCJ\mapApi::runPositionLoadHandler();
+    self cancelBoost();
+}
+
+// Ends a ramp boost only; map teleports use this, so a map's section state survives
+// its own teleports.
+cancelBoost()
+{
     if(!isDefined(self.mapBoostOwned))
     {
         return;

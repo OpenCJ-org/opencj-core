@@ -47,11 +47,15 @@ initializeDatabase()
     {
         return false;
     }
-    // A refused connection must leave a clean, retryable pool.
+    // A refused connection must leave a clean, retryable pool. The natives read the
+    // connection settings themselves (scripts never see the credentials), so point
+    // db_port at an unused port for this attempt; the runner passes the real port
+    // as history192_db_port.
     unavailablePort = 1;
     workerCount = 4;
-    failedPool = mysql_async_initializer(getCvar("db_host"), getCvar("db_user"), getCvar("db_pass"),
-                                         databaseName, unavailablePort, workerCount);
+    setCvar("db_port", unavailablePort);
+    failedPool = mysql_async_initializer(workerCount);
+    setCvar("db_port", getCvar("history192_db_port"));
     check(!isDefined(failedPool), "failed pool initialization returns undefined without crashing");
     check(!isDefined(mysql_async_create_query("SELECT 1")),
           "query without an initialized pool fails immediately");

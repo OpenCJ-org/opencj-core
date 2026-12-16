@@ -13,7 +13,7 @@ import uuid
 from compose_environment import workspace_file, workspace_path
 
 ROOT = Path(__file__).resolve().parents[2]
-SCRIPT_FOLDERS = ("opencj", "maps")
+SCRIPT_FOLDERS = ("opencj", "maps", "ocj")
 SCRIPT_ERRORS = (
     "script compile error",
     "script runtime error",
