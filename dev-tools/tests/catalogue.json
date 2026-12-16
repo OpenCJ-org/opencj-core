@@ -1195,6 +1195,20 @@
       "commands": [
         "python3 -B dev-tools/tests/run-map-trigger-ownership.py"
       ]
+    },
+    {
+      "id": "stock-map-globals",
+      "category": "integration",
+      "description": "The stock level.players list that map scripts loop over: empty at game start, a client added once in join order right after \"connected\" and removed right after \"disconnect\" through the engine's real connect and disconnect callbacks, a reconnect appended without a leftover entry, and a client that leaves before its connect handler resumes never listed. mp_toxic's original Inter platform script rises on its trigger and lowers again after 60 idle seconds.",
+      "requires": "Initialized Compose, matching engine/compiled mod and the mp_toxic map assets. Supports --binary, --scripts and --baseline.",
+      "effects": "Isolated fixture server and synthetic clients; gameplay database callbacks disabled. The script copy keeps OpenCJ's connect and disconnect handlers but drops their calls into other components; the Inter trigger is fired by notify, not by a moving player.",
+      "files": [
+        "dev-tools/tests/run-stock-level-players.py",
+        "dev-tools/tests/stock-level-players.gsc"
+      ],
+      "commands": [
+        "python3 -B dev-tools/tests/run-stock-level-players.py"
+      ]
     }
   ]
 }

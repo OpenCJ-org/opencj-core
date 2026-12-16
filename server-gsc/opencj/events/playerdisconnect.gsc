@@ -30,10 +30,27 @@ main() // Threaded
 
     // Notify that the player is disconnected. After the next frame ends, player's "self" will really be gone
     self notify("disconnect");
+    // Like stock, remove the player right after "disconnect" and before the engine
+    // frees it, so map scripts that loop over level.players never reach a gone player.
+    self _removeFromLevelPlayers();
     waittillframeend;
 
     // Call all other functions after the player's self is gone (postDisconnect waits until the next frame)
     // 'self' cannot be used for these functions!
     openCJ\vote::onPlayerDisconnect();
     openCJ\serverList::onPlayerCountChanged();
+}
+
+// Keeps the stock level.players list (see maps/mp/gametypes/cj.gsc) in join order without self.
+_removeFromLevelPlayers()
+{
+    remainingPlayers = [];
+    for (i = 0; i < level.players.size; i++)
+    {
+        if (level.players[i] != self)
+        {
+            remainingPlayers[remainingPlayers.size] = level.players[i];
+        }
+    }
+    level.players = remainingPlayers;
 }

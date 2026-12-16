@@ -75,6 +75,7 @@ to their listed harnesses, not standalone commands.
 | TAS mode, `!tas` or TAS auto | `tas-mode`, `notification-sql`, `notifications-engine` |
 | FPS mode detection or fast frames | `native-unit`, `focused-gsc` |
 | Discord bridge | `discord-socket` |
+| Stock game-mode globals for map scripts, such as `level.players` | `stock-map-globals` |
 
 ### Noclip speed controls
 
@@ -496,6 +497,20 @@ Blue2 also triggers all 13 former weapon pickups with a non-player actor to
 detect residual player-weapon calls. These checks cover handler state and script
 errors, not client presentation or database records. Descent's map script no
 longer owns a separate start timer; OpenCJ owns run timing.
+
+### Stock map globals
+
+Map scripts written for stock game modes loop over `level.players`. The
+`stock-map-globals` runner requires mp_toxic and keeps the engine's connect and
+disconnect callbacks with OpenCJ's own handlers; in its script copy the handlers
+lose only their calls into other components, which need the database-backed
+start-up. Synthetic clients connect, leave, reconnect and leave before their
+connect handler resumes, and the list is checked after each step. mp_toxic's
+original Inter platform script then loops over the list for its 60 idle seconds.
+The trigger is fired by notify, so trigger volumes and player touch are not
+covered. `developer_script` stays off because mp_toxic runs `maps\mp\_load::main()`
+twice, which only a stock assert rejects; script runtime errors still stop the
+server.
 
 ### Command browser
 

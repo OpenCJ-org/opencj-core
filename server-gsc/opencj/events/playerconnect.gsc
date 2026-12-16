@@ -52,6 +52,13 @@ main() // Threaded
     self waittill("begin");
 
     level notify("connected", self);
+    // Stock adds the player to level.players here, after "connected", for map scripts.
+    // A player who left after "begin" but before this thread resumed is already gone;
+    // listing it would make map loops over level.players fail on a removed entity.
+    if (isDefined(self))
+    {
+        level.players[level.players.size] = self;
+    }
 
     self openCJ\events\playerConnected::main();
 }

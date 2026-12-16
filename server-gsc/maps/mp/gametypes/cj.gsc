@@ -4,6 +4,13 @@ main()
     {
         level.script = toLower(getcvar("mapname"));
     }
+
+    // Stock CoD4 game modes keep every joined player in level.players, and map
+    // scripts loop over it. Stock creates it empty at game start, just after the
+    // map's main(); creating it here also covers map code that runs in main().
+    // OpenCJ's connect and disconnect handlers keep it current. Maps can overwrite
+    // it, so OpenCJ only maintains it and never relies on its contents.
+    level.players = [];
 }
 
 onStartGameType()
