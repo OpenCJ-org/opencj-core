@@ -17,6 +17,8 @@ track1()
     for(;;)
     {
         trig waittill("trigger",who);
+        if(!ocj\map::ocjCanActivate(who))
+            continue;
         if(!isdefined(who.extremeMusic) || !who.extremeMusic)
             who musicSelected(true,"title1",false);
     }
@@ -28,6 +30,8 @@ track2()
     for(;;)
     {
         trig waittill("trigger",who);
+        if(!ocj\map::ocjCanActivate(who))
+            continue;
         if(!isdefined(who.extremeMusic) || !who.extremeMusic)
             who musicSelected(true,"title2",false);
     }
@@ -39,6 +43,8 @@ track3()
     for(;;)
     {
         trig waittill("trigger",who);
+        if(!ocj\map::ocjCanActivate(who))
+            continue;
         if(!isdefined(who.extremeMusic) || !who.extremeMusic)
             who musicSelected(true,"title3",false);
     }
@@ -50,6 +56,8 @@ track4()
     for(;;)
     {
         trig waittill("trigger",who);
+        if(!ocj\map::ocjCanActivate(who))
+            continue;
         if(!isdefined(who.extremeMusic) || !who.extremeMusic)
             who musicSelected(true,"title4",false);
     }
@@ -61,6 +69,8 @@ trackOff()
     for(;;)
     {
         trig waittill("trigger",who);
+        if(!ocj\map::ocjCanActivate(who))
+            continue;
         if(isdefined(who.extremeMusic) && who.extremeMusic==true)
         {
             who iprintln("^1Stopped ^7music");
