@@ -2,11 +2,13 @@
 """Exercise the admin code functions in a disposable, network-isolated MySQL.
 
 Bootstraps an empty schema with every migration, seeds synthetic accounts, then
-calls issueAdminCode and tryAdminUnlock through the gameplay account, as the game
-does. Proves who may issue a code, the code's shape and stored hash, that a code
+calls issueAdminCodeByAdmin, revokeAdminCodesByAdmin and tryAdminUnlock through the
+gameplay account, as the game does, and issueAdminCode(NULL, ...) as the database
+owner. Proves who may issue a code, the code's shape and stored hash, that a code
 belongs to one account on one game installation, and that wrong codes cause
-lockouts that double, and who may revoke codes. Does not run the engine or the GSC
-unlock code.
+lockouts that double, and who may revoke codes. Also proves the gameplay account
+cannot act as the owner, call the owner's functions or read the stored hashes.
+Does not run the engine or the GSC unlock code.
 """
 
 from pathlib import Path
@@ -105,19 +107,36 @@ def lock_seconds(session, player_id, installation):
         f" FROM adminCodes WHERE playerID = {player_id} AND clientID = '{installation}';"))
 
 
-def verify_issuing(game, checks):
-    def issue(actor, target):
-        return game.query(f"SELECT issueAdminCode({actor}, {target});")
+def is_denied(container, query):
+    """True when MySQL refuses the query to the gameplay account for lack of a privilege.
 
-    owner_code = issue("NULL", UBER_ADMIN)
+    A failed query closes its session, so each check uses a session of its own.
+    """
+    with MySQL(container, "openCJ_cod4", runtime=True) as game:
+        try:
+            game.query(query)
+        except RuntimeError as error:
+            return "denied" in str(error).lower()
+    return False
+
+
+def verify_issuing(game, admin, checks):
+    def issue(actor, target):
+        return game.query(f"SELECT issueAdminCodeByAdmin({actor}, {target});")
+
+    owner_code = admin.query(f"SELECT issueAdminCode(NULL, {UBER_ADMIN});")
     checks.expect(bool(CODE_PATTERN.fullmatch(owner_code)), True,
                   "the database owner issues a code of eight unambiguous characters, digit first")
-    salt, stored_hash = stored_code(game, UBER_ADMIN, UBER_INSTALLATION)
+    salt, stored_hash = stored_code(admin, UBER_ADMIN, UBER_INSTALLATION)
     checks.expect(stored_hash, code_hash(salt, owner_code),
                   "only the documented salted hash of the code is stored")
-    checks.expect(game.query(f"SELECT COUNT(*) FROM adminCodes WHERE codeHash = '{owner_code}'"
-                             f" OR salt = '{owner_code}';"), "0",
+    checks.expect(admin.query(f"SELECT COUNT(*) FROM adminCodes WHERE codeHash = '{owner_code}'"
+                              f" OR salt = '{owner_code}';"), "0",
                   "the code itself is not stored")
+    checks.expect(issue("NULL", UBER_ADMIN), "-1",
+                  "the gameplay account cannot issue a code as the database owner")
+    checks.expect(game.query(f"SELECT salt FROM adminCodes WHERE playerID = {UBER_ADMIN};"), salt,
+                  "the gameplay account reads the salt the unlock needs")
 
     moderator_code = issue(UBER_ADMIN, MODERATOR)
     checks.expect(bool(CODE_PATTERN.fullmatch(moderator_code)), True,
@@ -136,7 +155,7 @@ def verify_unlocking(game, admin, checks, moderator_code):
         return int(game.query(
             f"SELECT tryAdminUnlock({player_id}, '{installation}', '{submitted_hash}');"))
 
-    salt, _ = stored_code(game, MODERATOR, MODERATOR_INSTALLATION)
+    salt, _ = stored_code(admin, MODERATOR, MODERATOR_INSTALLATION)
     right_hash = code_hash(salt, moderator_code)
 
     checks.expect(attempt(MODERATOR, OTHER_INSTALLATION, right_hash), -1,
@@ -174,16 +193,16 @@ def verify_unlocking(game, admin, checks, moderator_code):
                 f" WHERE playerID = {MODERATOR};")
     checks.expect(attempt(MODERATOR, MODERATOR_INSTALLATION, right_hash.upper()), 1,
                   "after the lockout the right code unlocks, whatever the hash's letter case")
-    checks.expect(game.query(f"SELECT CONCAT(failedAttempts, ' ', lockedUntil IS NULL)"
-                             f" FROM adminCodes WHERE playerID = {MODERATOR};"), "0 1",
+    checks.expect(admin.query(f"SELECT CONCAT(failedAttempts, ' ', lockedUntil IS NULL)"
+                              f" FROM adminCodes WHERE playerID = {MODERATOR};"), "0 1",
                   "a correct code forgets the wrong attempts")
 
 
 def verify_replacement(game, admin, checks, moderator_code):
     for _ in range(3):
         game.query(f"SELECT tryAdminUnlock({MODERATOR}, '{MODERATOR_INSTALLATION}', '{WRONG_HASH}');")
-    new_code = game.query(f"SELECT issueAdminCode({UBER_ADMIN}, {MODERATOR});")
-    salt, stored_hash = stored_code(game, MODERATOR, MODERATOR_INSTALLATION)
+    new_code = game.query(f"SELECT issueAdminCodeByAdmin({UBER_ADMIN}, {MODERATOR});")
+    salt, stored_hash = stored_code(admin, MODERATOR, MODERATOR_INSTALLATION)
     checks.expect(stored_hash, code_hash(salt, new_code), "a new code replaces the previous one")
     checks.expect(lock_seconds(game, MODERATOR, MODERATOR_INSTALLATION), 0,
                   "a new code clears the lockout")
@@ -194,8 +213,8 @@ def verify_replacement(game, admin, checks, moderator_code):
     # A second installation gets its own code and leaves the first one valid.
     admin.query(f"UPDATE playerInformation SET lastClientID = '{OTHER_INSTALLATION}'"
                 f" WHERE playerID = {MODERATOR};")
-    other_code = game.query(f"SELECT issueAdminCode({UBER_ADMIN}, {MODERATOR});")
-    other_salt, _ = stored_code(game, MODERATOR, OTHER_INSTALLATION)
+    other_code = game.query(f"SELECT issueAdminCodeByAdmin({UBER_ADMIN}, {MODERATOR});")
+    other_salt, _ = stored_code(admin, MODERATOR, OTHER_INSTALLATION)
     checks.expect(int(game.query(
         f"SELECT tryAdminUnlock({MODERATOR}, '{OTHER_INSTALLATION}',"
         f" '{code_hash(other_salt, other_code)}');")), 1,
@@ -206,12 +225,12 @@ def verify_replacement(game, admin, checks, moderator_code):
         "the first installation's code keeps working")
 
 
-def verify_revoking(game, checks):
+def verify_revoking(game, admin, checks):
     def revoke(actor, target):
-        return int(game.query(f"SELECT revokeAdminCodes({actor}, {target});"))
+        return int(game.query(f"SELECT revokeAdminCodesByAdmin({actor}, {target});"))
 
     def codes_of(player_id):
-        return int(game.query(f"SELECT COUNT(*) FROM adminCodes WHERE playerID = {player_id};"))
+        return int(admin.query(f"SELECT COUNT(*) FROM adminCodes WHERE playerID = {player_id};"))
 
     checks.expect(revoke(MODERATOR, UBER_ADMIN), -1, "a moderator cannot revoke codes")
     checks.expect(revoke(UBER_ADMIN, UBER_ADMIN), -6, "nobody revokes their own codes")
@@ -227,19 +246,21 @@ def verify_revoking(game, checks):
     checks.expect(game.query(f"SELECT permissions FROM playerInformation"
                              f" WHERE playerID = {MODERATOR};"), str(KICK),
                   "revoking codes leaves the stored permissions untouched")
-    checks.expect(revoke("NULL", UBER_ADMIN), 1,
+    checks.expect(revoke("NULL", UBER_ADMIN), -1,
+                  "the gameplay account cannot revoke codes as the database owner")
+    checks.expect(int(admin.query(f"SELECT revokeAdminCodes(NULL, {UBER_ADMIN});")), 1,
                   "the database owner can revoke an uber-admin's code")
 
 
-def verify_direct_writes_denied(game, checks):
-    try:
-        game.query(f"UPDATE adminCodes SET failedAttempts = 0, lockedUntil = NULL;")
-    except RuntimeError as error:
-        checks.expect("denied" in str(error).lower(), True,
-                      "gameplay cannot change admin codes except through the functions")
-    else:
-        checks.expect(False, True,
-                      "gameplay cannot change admin codes except through the functions")
+def verify_direct_access_denied(container, checks):
+    checks.expect(is_denied(container, "UPDATE adminCodes SET failedAttempts = 0, lockedUntil = NULL;"),
+                  True, "gameplay cannot change admin codes except through the functions")
+    checks.expect(is_denied(container, f"SELECT issueAdminCode(NULL, {UBER_ADMIN});"), True,
+                  "the gameplay account cannot call the owner's issueAdminCode")
+    checks.expect(is_denied(container, f"SELECT revokeAdminCodes(NULL, {UBER_ADMIN});"), True,
+                  "the gameplay account cannot call the owner's revokeAdminCodes")
+    checks.expect(is_denied(container, "SELECT codeHash FROM adminCodes;"), True,
+                  "the gameplay account cannot read stored code hashes")
 
 
 def main():
@@ -269,12 +290,11 @@ def main():
         with MySQL(name, "openCJ_cod4") as admin:
             seed_accounts(admin)
             with MySQL(name, "openCJ_cod4", runtime=True) as game:
-                _, moderator_code = verify_issuing(game, checks)
+                _, moderator_code = verify_issuing(game, admin, checks)
                 verify_unlocking(game, admin, checks, moderator_code)
                 verify_replacement(game, admin, checks, moderator_code)
-                verify_revoking(game, checks)
-        with MySQL(name, "openCJ_cod4", runtime=True) as game:
-            verify_direct_writes_denied(game, checks)
+                verify_revoking(game, admin, checks)
+        verify_direct_access_denied(name, checks)
     finally:
         if started:
             subprocess.run(["docker", "rm", "-f", "-v", name], check=True, capture_output=True)

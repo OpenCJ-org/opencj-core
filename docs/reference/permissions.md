@@ -109,7 +109,8 @@ anyone admin powers.
   end on every server. Nobody revokes their
   own codes. Use `!permissions revoke` to take the permissions themselves away.
 
-The first uber-admin's code comes from the database console, after that account
+The first uber-admin's code comes from the database console, signed in as the
+database owner (the gameplay account may not call this), after that account
 logged in once from the installation it will use:
 
 ```sql
@@ -236,14 +237,16 @@ rules above under row locks, so a stale or crafted request cannot bypass them.
 | `playerHasPermission(player, bit)` | True for the bit or for uber. |
 | `setPlayerPermissions(actor, target, mask, grant)` | Grant/revoke one or more bits and record each change; negative result codes are listed in migration 030. |
 | `banPlayer(actor, target, seconds or NULL, reason)` | Create a temporary or permanent ban. |
-| `liftPlayerBan(actor, target, permanent)` | Lift active temporary or permanent bans. |
+| `liftPlayerBan(actor, target, permanent)` | Lift active temporary or permanent bans; a NULL `permanent` is refused (migration 041). |
 | `mutePlayer(actor, target, seconds)` | Requires `mute`. Creates a timed mute of the account, its last address and player ID. |
 | `unmutePlayer(actor, target)` | Requires `mute`. Lifts the running mutes that reach the target. |
 | `activeMuteSeconds(player, address, installation)` | Seconds left of the longest mute that reaches a login, or NULL. |
 | `resetPreferredNameByModerator(actor, target)` | Requires `names`; refuses uber targets for non-uber actors. |
-| `issueAdminCode(actor or NULL, target)` | Requires `uber` (NULL: the database owner). Returns a new code for the target's last used game installation; negative results are listed in migration 033. |
+| `issueAdminCode(actor or NULL, target)` | Database owner only (not granted to gameplay). Requires `uber` (NULL: the database owner). Returns a new code for the target's last used game installation; negative results are listed in migration 033. |
+| `issueAdminCodeByAdmin(actor, target)` | What the game calls: `issueAdminCode` for an uber-admin, refusing a NULL actor with `-1` (migration 041). |
 | `tryAdminUnlock(player, installation, hash)` | Compare an entered code's hash, count wrong attempts and apply lockouts. |
-| `revokeAdminCodes(actor or NULL, target)` | Requires `uber` (NULL: the database owner). Deletes all of the target's codes; refuses the actor's own account. |
+| `revokeAdminCodes(actor or NULL, target)` | Database owner only (not granted to gameplay). Requires `uber` (NULL: the database owner). Deletes all of the target's codes; refuses the actor's own account. |
+| `revokeAdminCodesByAdmin(actor, target)` | What the game calls: `revokeAdminCodes` for an uber-admin, refusing a NULL actor with `-1` (migration 041). |
 
 ## Login tokens and installations
 

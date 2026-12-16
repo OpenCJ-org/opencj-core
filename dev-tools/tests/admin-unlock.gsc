@@ -408,7 +408,7 @@ verifyIssuing(admin, moderator)
     admin openCJ\adminUnlock::onAdminCommand(setupArguments);
     wait 0.1;
     check(level.issueQueries.size == 1 &&
-              isSubStr(level.issueQueries[0], "issueAdminCode(1, 2)"),
+              isSubStr(level.issueQueries[0], "issueAdminCodeByAdmin(1, 2)"),
           "an unlocked uber-admin asks the database for a code for the player");
 
     setupArguments[1] = "999";
@@ -461,7 +461,7 @@ verifyRevoking(admin, moderator)
     admin openCJ\adminUnlock::onAdminCommand(revokeArguments);
     wait 0.1;
     check(level.revokeQueries.size == 1 &&
-              isSubStr(level.revokeQueries[0], "revokeAdminCodes(1, 2)"),
+              isSubStr(level.revokeQueries[0], "revokeAdminCodesByAdmin(1, 2)"),
           "an unlocked uber-admin asks the database to revoke the player's codes");
     check(moderator.permissions == 0 && moderator openCJ\adminUnlock::isLocked() &&
               getCvar(moderatorDvar) == "",
@@ -589,8 +589,8 @@ codeStateRead(query)
     return rows;
 }
 
-// Answers issueAdminCode, revokeAdminCodes and tryAdminUnlock as migration 033's
-// functions would.
+// Answers issueAdminCodeByAdmin, revokeAdminCodesByAdmin (migration 041) and
+// tryAdminUnlock (migration 033) as those functions would.
 adminWrite(query, key)
 {
     rows = [];

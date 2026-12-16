@@ -110,6 +110,20 @@ awards or purchases. Required data writes, temporary cleanup and reviewed stored
 routines remain available. Administrative routine definers preserve account
 creation rollback and atomic purchases. Passwords/accounts are not replaced.
 
+Gameplay reads each table and view by its own grant, not the whole schema, so
+some data stays out of its reach: it cannot read `playerLogin` (login token
+hashes; only `getPlayerID` and `createNewAccount` use them) or
+`adminCodes.codeHash` (it reads only `playerID`, `clientID`, `salt` and
+`lockedUntil`). In `playerInformation` it may update only `lastIP` and
+`lastClientID`; permissions change only through the permission routines. The
+owner-only routines `issueAdminCode` and `revokeAdminCodes` accept a NULL actor
+for the database owner and are not granted; the game calls
+`issueAdminCodeByAdmin` and `revokeAdminCodesByAdmin`, which refuse NULL. A
+table added by a later migration is readable once the policy is applied again;
+setup does that after migrating. These limits narrow what a leaked game
+database password reaches; an actor ID passed to a routine is still not proof
+of who acts.
+
 An optional legacy test database can be made read-only to gameplay with the
 `--readonly-database` option. Destructive tests use disposable containers and their own test/admin identity. Migration/recovery
 admin access remains available. No other host service/database is changed.

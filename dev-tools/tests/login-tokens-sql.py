@@ -128,13 +128,13 @@ def verify_conversion(admin, game, checks):
         "an installation in use before the migration counts as known")
 
 
-def verify_accounts(game, checks):
+def verify_accounts(game, admin, checks):
     accounts_before = int(game.query("SELECT COUNT(*) FROM playerInformation;"))
     new_account = game.query(f"SELECT createNewAccount({token_arguments(NEW_TOKEN)}, 'NewPlayer');")
     checks.expect(new_account.isdigit(), True, "a new token creates an account")
     checks.expect(game.query(f"SELECT getPlayerID({token_arguments(NEW_TOKEN)});"), new_account,
                   "the new account logs in with its token")
-    checks.expect(game.query(f"SELECT tokenHash FROM playerLogin WHERE playerID = {new_account};"),
+    checks.expect(admin.query(f"SELECT tokenHash FROM playerLogin WHERE playerID = {new_account};"),
                   token_hash(NEW_TOKEN), "a new token is stored as its documented hash")
     checks.expect(game.query(f"SELECT getPlayerID({token_arguments(UNKNOWN_TOKEN)});"), "NULL",
                   "an unknown token belongs to no account")
@@ -160,6 +160,17 @@ def verify_installations(game, checks, account):
     checks.expect(int(game.query(
         f"SELECT COUNT(*) FROM playerInstallations WHERE playerID = {account};")), 2,
         "each installation is stored once")
+
+
+def verify_token_hashes_hidden(game, checks):
+    try:
+        game.query("SELECT tokenHash FROM playerLogin;")
+    except RuntimeError as error:
+        checks.expect("denied" in str(error).lower(), True,
+                      "gameplay cannot read login token hashes; only the login functions do")
+    else:
+        checks.expect(False, True,
+                      "gameplay cannot read login token hashes; only the login functions do")
 
 
 def verify_direct_writes_denied(game, checks):
@@ -202,11 +213,14 @@ def main():
         with MySQL(name, "openCJ_cod4") as admin:
             with MySQL(name, "openCJ_cod4", runtime=True) as game:
                 verify_conversion(admin, game, checks)
-        with MySQL(name, "openCJ_cod4", runtime=True) as game:
-            new_account = verify_accounts(game, checks)
-            verify_installations(game, checks, new_account)
+        with MySQL(name, "openCJ_cod4") as admin:
+            with MySQL(name, "openCJ_cod4", runtime=True) as game:
+                new_account = verify_accounts(game, admin, checks)
+                verify_installations(game, checks, new_account)
         with MySQL(name, "openCJ_cod4", runtime=True) as game:
             verify_direct_writes_denied(game, checks)
+        with MySQL(name, "openCJ_cod4", runtime=True) as game:
+            verify_token_hashes_hidden(game, checks)
     finally:
         if started:
             subprocess.run(["docker", "rm", "-f", "-v", name], check=True, capture_output=True)
