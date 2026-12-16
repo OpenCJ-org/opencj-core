@@ -186,10 +186,21 @@ knockback(player, direction, speed)
 damageKnockback(player, damage, direction, knockbackValue)
 {
     // Stance is not taken into account; players who always crouch get the same push.
-    scaledDamage = damage * 0.3;
+    // As in the engine, damage and the scaled damage are whole numbers, and a hit
+    // without damage or with a scaled damage of 0 pushes nothing.
+    damage = int(damage);
+    if (damage <= 0)
+    {
+        return;
+    }
+    scaledDamage = int(damage * 0.3);
     if (scaledDamage > 60)
     {
         scaledDamage = 60;
+    }
+    if (scaledDamage == 0)
+    {
+        return;
     }
     speed = scaledDamage * knockbackValue / 250.0;
     player addVelocity(vectorScale(vectorNormalize(direction), speed));

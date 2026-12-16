@@ -104,7 +104,7 @@ generated stand-ins as MAP scripts. Gameplay servers never turn stand-ins on.
 
 | Map call | What happens |
 | --- | --- |
-| `finishPlayerDamage` with a stored `g_knockback` | The hit has no engine knockback; OpenCJ pushes only that player, `min(damage × 0.3, 60) × knockback / 250` units/s. |
+| `finishPlayerDamage` with a stored `g_knockback` | The hit has no engine knockback; OpenCJ pushes only that player, `min(int(damage × 0.3), 60) × knockback / 250` units/s, with whole-number damage as the engine uses; no push for damage of 0 or less. |
 | `setOrigin`, `setPlayerAngles`, `setOriginAndAngles`, player `spawn` | Nothing while OpenCJ blocks map movement for that player (set every frame by `whileAlive`); otherwise moves and marks the player so OpenCJ cancels boosts and jump measurement. |
 | weapon calls | Only `OCJ_MAP_WEAPON` weapons on their maps. |
 | `musicPlay`, `ambientPlay` | Sent per player, only to players with `mapmusic` on. The ambient track is configstring 821 (`n\<alias>\t\<end time>`), sent per player; its shared value stays empty and `setMapAudio` sends it again when a setting changes or a player joins. |
