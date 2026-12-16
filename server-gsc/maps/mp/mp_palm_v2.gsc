@@ -1,231 +1,114 @@
- main()
+// mp_palm_v2 by Furi. OpenCJ cleanup of the original map script:
+// - the welcome on the start platform and the credits shown after spawning are removed;
+//   the testers' thanks moved to the end room, and the Easy route's FPS note is shown
+//   when the player takes the Easy teleport;
+// - finish, roof and end-room messages reach only the player who touches them, once
+//   per connection; the crude jokes of the end and secret rooms stay removed;
+// - teleports use the shared helper instead of the map's own _teleport script: they act
+//   only while the player touches them, without the 0.1 second delay;
+// - the music menu, which changed the music for every player, stays removed.
+main()
 {
+    maps\mp\_load::main();
 
+    game["allies"] = "marines";
+    game["axis"] = "opfor";
+    game["attackers"] = "axis";
+    game["defenders"] = "allies";
+    game["allies_soldiertype"] = "desert";
+    game["axis_soldiertype"] = "desert";
 
-/////////////////////////////////////////////////
+    setdvar("r_specularcolorscale", "9");
 
- 	maps\mp\_load::main();
-	//maps\mp\_farbssong::main();
-	//maps\mp\_burnsong::main();
-	//maps\mp\_nowsong::main();
-        maps\mp\_teleport::main();
+    setdvar("r_glowbloomintensity0", ".25");
+    setdvar("r_glowbloomintensity1", ".25");
+    setdvar("r_glowskybleedintensity0", ".3");
+    setdvar("compassmaxrange", "1800");
+    setdvar("jump_slowdownEnable", "0");
+    setdvar("bg_falldamagemaxheight", "9999");
+    setdvar("bg_falldamageminheight", "9998");
 
- game["allies"] = "marines";
- game["axis"] = "opfor";
- game["attackers"] = "axis";
- game["defenders"] = "allies";
- game["allies_soldiertype"] = "desert";
- game["axis_soldiertype"] = "desert";
- 
- setdvar( "r_specularcolorscale", "9" );
-
- setdvar("r_glowbloomintensity0",".25");
- setdvar("r_glowbloomintensity1",".25");
- setdvar("r_glowskybleedintensity0",".3");
- setdvar("compassmaxrange","1800");
- setdvar("jump_slowdownEnable", "0" );
- setdvar("bg_falldamagemaxheight", "9999" );
- setdvar("bg_falldamageminheight", "9998" );
-  
-  thread getPlayer();
- thread msgwelcome();
- thread onPlayerConnect();
- thread msgpro();
- thread msgthanks();
- thread msghardfinish();
- thread msghardroof();
- thread msginter();
- thread msginterroof();
- thread msgeasyroof();
- thread msgfinishedeasy();
+    teleports();
+    messages();
 }
-getPlayer()
-{
-	return getEntArray( "player", "classname" );
-}
-onPlayerConnect()
-{
-	level endon("game_ended");
-	
-	for(;;)
-	{
-		level waittill("connected", player);
-		
-		player thread credits();
-	}
-}
- 
-/////////////////////////////////////////////////////////
-msgwelcome()
-{
-    trig = getent("msgwelcome","targetname");
 
-    while (1)
+teleports()
+{
+    // The original waited 0.1 seconds before and after each teleport.
+    cooldownSeconds = 0.1;
+    easyRouteNote = "Easy will require 250-125 FPS";
+    triggers = getEntArray("enter", "targetname");
+    for (i = 0; i < triggers.size; i++)
     {
-        trig waittill ("trigger", user );
-        if ( isPlayer( user ) && isAlive( user ) && !(isdefined( user.welcome ) ))
+        message = undefined;
+        if (isDefined(triggers[i].target) && triggers[i].target == "easy")
         {
-            wait 6;
-            if (isDefined(user))
-            {
-                user iprintlnbold ("Welcome to ^5mp_palm_v2");
-                user iprintlnbold ("Map created by ^1Furi"); 
-
-                user.welcome = true;
-            }
+            message = easyRouteNote;
         }
-        wait .05;
+        triggers[i] thread maps\mp\_opencj_map_players::transporter(cooldownSeconds, false, message);
     }
 }
-/////////////////////////////////////////////////////////////////////////////////////////////
-credits()
+
+messages()
 {
-	self waittill("spawned_player");
+    credit = "Map created by ^1Furi";
+    thread showOnce("msgfinishedeasy", textLines(" you finished ^2Easy Way!", credit), true);
+    thread showOnce("msginter", textLines(" you finished ^4Inter Way!", credit), true);
+    thread showOnce("msghardfinish", textLines(" has finished ^1Hard Way!", credit), true);
+    thread showOnce("msgeasyroof", textLines(" you landed on ^2Easy ^7roof!"), true);
+    thread showOnce("msginterroof", textLines(" you landed on ^4Inter ^7roof!"), true);
+    thread showOnce("msghardroof", textLines(" has landed on ^1Hard ^7roof!"), true);
 
-    self iprintln("Easy will require 250-125 FPS");
-    self iprintln("Thanks to Wez, V!RuS, Sycotic, Thee and Bone");
+    // The end room, reached from the finishes.
+    thread showOnce("msgpro", textLines(" is ^4Pro^7!"), true);
+    thanks = "Thanks to Wez, V!RuS, Sycotic, Thee and Bone for Testing and Mapping help!";
+    thread showOnce("msgthanks", textLines("Hope you ^1Enjoyed ^7mp_palm_v2!", thanks), false);
 }
-//////////////////////////////////////////////////////////////////////////////////
-/////////////////////////////////////////////////////////////////////////////////////////////
-/////////////////////////////////////////////////////////////////////////
-msgpro()
+
+textLines(first, second)
 {
-trig = getent("msgpro","targetname");
-
- while (1)
- {
-  trig waittill ("trigger", user );
-  if ( isPlayer( user ) && isAlive( user ) && !(isdefined( user.pro ) ))
-     {
-   iprintlnbold ("" + user.name + " is ^4Pro^7!");
-   user.pro = true;
-     }
- 
- wait .05;
- }
+    lines = [];
+    lines[0] = first;
+    if (isDefined(second))
+    {
+        lines[1] = second;
+    }
+    return lines;
 }
-/////////////////////////////////////////////////////////////////////////////////////////////
-///////////////////////////////////////////////////////////////////////////////
-msgthanks()
+
+// Shows the lines once per connection to the player who reaches the trigger. When
+// startsWithName is true, the first line follows the player's name.
+showOnce(triggerName, lines, startsWithName)
 {
-trig = getent("msgthanks","targetname");
-
- while (1)
- {
-  trig waittill ("trigger", user );
-  if ( isPlayer( user ) && isAlive( user ) && !(isdefined( user.thanks ) ))
-     {
-   iprintlnbold ("Hope you ^1Enjoyed ^7mp_palm_v2!");
-   user.thanks = true;
-     }
- 
- wait .05;
- }
+    trigger = getEnt(triggerName, "targetname");
+    if (!isDefined(trigger))
+    {
+        return;
+    }
+    for (;;)
+    {
+        trigger waittill("trigger", player);
+        if (!maps\mp\_opencj_map_players::canActivate(player))
+        {
+            continue;
+        }
+        if (!isDefined(player.palmMessagesShown))
+        {
+            player.palmMessagesShown = [];
+        }
+        if (isDefined(player.palmMessagesShown[triggerName]))
+        {
+            continue;
+        }
+        player.palmMessagesShown[triggerName] = true;
+        for (i = 0; i < lines.size; i++)
+        {
+            line = lines[i];
+            if (i == 0 && startsWithName)
+            {
+                line = player.name + line;
+            }
+            player iPrintLnBold(line);
+        }
+    }
 }
-/////////////////////////////////////////////////////////////////////////////////////////////
-msghardfinish()
-{
-trig = getent("msghardfinish","targetname");
-
- while (1)
- {
-  trig waittill ("trigger", user );
-  if ( isPlayer( user ) && isAlive( user ) && !(isdefined( user.hard ) ))
-     {
-   iprintlnbold ("" + user.name + " has finished ^1Hard Way!");
-user iprintlnbold ("Map created by ^1Furi");  
-   user.hard = true;
-     }
- 
- wait .05;
- }
-}
-/////////////////////////////////////////////////////////////////////////////////////////////
-msghardroof()
-{
-trig = getent("msghardroof","targetname");
-
- while (1)
- {
-  trig waittill ("trigger", user );
-  if ( isPlayer( user ) && isAlive( user ) && !(isdefined( user.hardroof ) ))
-     {
-   iprintlnbold ("" + user.name + " has landed on ^1Hard ^7roof!");
-   user.hardroof = true;
-     }
- 
- wait .05;
- }
-}
-/////////////////////////////////////////////////////////////////////////////////////////////
-msginter()
-{
-trig = getent("msginter","targetname");
-
- while (1)
- {
-  trig waittill ("trigger", user );
-  if ( isPlayer( user ) && isAlive( user ) && !(isdefined( user.interfinish ) ))
-     {
-   user iprintlnbold ("" + user.name + " you finished ^4Inter Way!");
-user iprintlnbold ("Map created by ^1Furi");  
-   user.interfinish = true;
-     }
- 
- wait .05;
- }
-}
-/////////////////////////////////////////////////////////////////////////////////////////////
-msginterroof()
-{
-trig = getent("msginterroof","targetname");
-
- while (1)
- {
-  trig waittill ("trigger", user );
-  if ( isPlayer( user ) && isAlive( user ) && !(isdefined( user.interroof ) ))
-     {
-   user iprintlnbold ("" + user.name + " you landed on ^4Inter ^7roof!");
-   user.interroof = true;
-     }
- 
- wait .05;
- }
-}
-/////////////////////////////////////////////////////////////////////////////////////////////
-msgfinishedeasy()
-{
-trig = getent("msgfinishedeasy","targetname");
-
- while (1)
- {
-  trig waittill ("trigger", user );
-  if ( isPlayer( user ) && isAlive( user ) && !(isdefined( user.easyfinish ) ))
-     {
-   user iprintlnbold ("" + user.name + " you finished ^2Easy Way!");
-user iprintlnbold ("Map created by ^1Furi");  
-   user.easyfinish = true;
-     }
- 
- wait .05;
- }
-}
-/////////////////////////////////////////////////////////////////////////////////////////////
-msgeasyroof()
-{
-trig = getent("msgeasyroof","targetname");
-
- while (1)
- {
-  trig waittill ("trigger", user );
-  if ( isPlayer( user ) && isAlive( user ) && !(isdefined( user.easyroof ) ))
-     {
-   user iprintlnbold ("" + user.name + " you landed on ^2Easy ^7roof!");
-   user.easyroof = true;
-     }
- 
- wait .05;
- }
-}
-/////////////////////////////////////////////////////////////////////////////////////////////
-

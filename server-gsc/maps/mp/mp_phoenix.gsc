@@ -1,3 +1,9 @@
+// mp_phoenix by Furi. OpenCJ cleanup of the original map script:
+// - the weapon pickups, the credit advert repeated every 15 minutes and the welcome
+//   messages after spawning are removed; the mapper, helper and sky credits now follow
+//   each finish message;
+// - finish messages and the credit room jokes reach only the player who touches them;
+// - teleports, the jump pad and the music menu act only for the touching player.
 main()
 {
 	maps\mp\mp_phoenix_effects::main();
@@ -20,14 +26,12 @@ main()
 
     precacheMenu(game["menu_music"]);
 
-	thread connectListener();
-
 	thread setupends();
 	thread setupscreen();
 	thread jumppad("pad1", 6, (-90,0,0), true);
 	thread rotate();
 	thread ThreadMenu();
-	thread playerMessage("credit1", false, "^5Sycotic ^7is Gay!");
+	thread playerMessage("credit1", false, "^5Sycotic ^7is Great!");
 	thread playerMessage("credit2", false, "^2Trickshot ^7married an elevator!");
 	thread playerMessage("credit3", false, "^6Toxic ^7is just Toxic!");
 	thread playerMessage("credit4", false, "^3Funk's ^7mapping blows!");
@@ -157,13 +161,13 @@ teleporter()
 
 setupends()
 {
-    getent("endeasy", "targetname") thread doend("finish_easy", "", " has finished ^2Easy ^7way!");
-    getent("endinter", "targetname") thread doend("finish_inter", "", " has finished ^3Inter ^7way!");
-    getent("endhard", "targetname") thread doend("finish_hard", "", " has finished ^6Hard ^7way!");
-    getent("endadv", "targetname") thread doend("finish_adv", "", " has finished ^5Advanced ^7way!");
-    getent("endbhop", "targetname") thread doend("finish_bhop", "", " has finished ^4Bhop ^7way!");
-    getent("endfun", "targetname") thread doend("finish_fun", "", " has finished ^6Fun ^7way!");
-    getent("endsecret", "targetname") thread doend("finish_secret", "", " has finished ^1Secret ^7way!");
+    getent("endeasy", "targetname") thread doend("finish_easy", "^2Easy");
+    getent("endinter", "targetname") thread doend("finish_inter", "^3Inter");
+    getent("endhard", "targetname") thread doend("finish_hard", "^6Hard");
+    getent("endadv", "targetname") thread doend("finish_adv", "^5Advanced");
+    getent("endbhop", "targetname") thread doend("finish_bhop", "^4Bhop");
+    getent("endfun", "targetname") thread doend("finish_fun", "^6Fun");
+    getent("endsecret", "targetname") thread doend("finish_secret", "^1Secret");
 }
 
 addtrigger(triggerName)
@@ -188,7 +192,9 @@ hastrigger(trig)
 	return true;
 }
 
-doend(item, msg1, msg2)
+// OpenCJ announces every finish itself; the map's message and the credits that the
+// original showed after spawning go to the finishing player only, once per route.
+doend(item, routeName)
 {
     while(true)
     {
@@ -200,7 +206,10 @@ doend(item, msg1, msg2)
         if(!player hastrigger(item))
         {
             player addtrigger(item);
-            iprintln(msg1 + player.name + msg2);
+            player iPrintLnBold("Congrats " + player.name + " You've finished " + routeName + " ^7way!");
+            player iPrintLnBold("Map created by ^1Furi^7!");
+            player iPrintLn("Special thanks to ^2Funk^7, ^2Sycotic^7, ^2Skazy^7 for all the help!");
+            player iPrintLn("Credit to ^3AlterEgo^7 for creating the custom sky!");
         }
     }
 }
@@ -246,34 +255,4 @@ activateJumpPad(player, strength, direction, checkGround)
     maps\mp\_opencj_map_players::startCooldown(player, 0.05);
     player maps\mp\_opencj_map::damageBoost(strength, direction);
     return true;
-}
-
-connectListener()
-	{
-	    level endon("game_ended");
-	    while (1) {
-	        level waittill("connected", player);
-	        player thread onPlayerSpawned();
-	    }
-	}
-	//called from connectListener
-	onPlayerSpawned() {
-	    self endon("disconnect");
-	    while (1) {
-	        self waittill("spawned_player");
-	        self thread welc_issue( "Welcome to ^5mp_phoenix^7!", "Map created by ^1Furi^7!", "Special thanks to ^2Funk^7, ^2Sycotic^7, ^2Skazy^2 for all the help!", "Credit to ^3AlterEgo^7 for creating the custom sky!", "Have fun!" );
-	    }
-	}
-
-	//Welcome Message
-welc_issue(welcome, mapper, helpers, skyCredit, farewell)
-{
-    if (isDefined(self.messageDone))
-    {
-        return;
-    }
-    self.messageDone = true;
-    self iPrintLn(welcome + " " + mapper);
-    self iPrintLn(helpers);
-    self iPrintLn(skyCredit);
 }

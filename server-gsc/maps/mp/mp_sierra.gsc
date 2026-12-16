@@ -1,111 +1,42 @@
+// mp_sierra by Funk, co-created by Stagox and Skorpiik. OpenCJ cleanup of the original map script:
+// - the weapon pickups, character models and GUID welcomes were removed by an earlier cleanup;
+// - the welcome lines on every spawn and the creator lines every 15 minutes are removed;
+// - the map's own route timers, checkpoint checks and best TEST time are removed, because
+//   OpenCJ times runs; each finish now gives a message to the finishing player only;
+// - the 3xP' Clan advert in the end room is removed; the end-room credits stay;
+// - teleports, found collectables, secret door checks, hints and music messages only reach
+//   the player who touches them; the reward-room checks answer at once instead of after three
+//   seconds, so their teleport cannot undo a later position load;
+// - the music room (formerly maps\mp\funk_music) lives here, so stopping the House Mix works.
 main()
-{  
-    maps\mp\funk_music::main();
+{
+    musicRoom();
     maps\mp\_load::main();
- 
+
     game["allies"] = "marines";
     game["axis"] = "opfor";
     game["attackers"] = "axis";
     game["defenders"] = "allies";
     game["allies_soldiertype"] = "desert";
     game["axis_soldiertype"] = "desert";
- 
+
     setdvar("r_specularcolorscale","9");
     setdvar("r_glowbloomintensity0",".25");
     setdvar("r_glowbloomintensity1",".25");
     setdvar("r_glowskybleedintensity0",".3");
     setdvar("compassmaxrange","1800");
-   
-    //Threads
-    thread connectListener();
+
     thread fx();
-    thread secretroom();
-    thread easysecret();
-    thread intersecret();
-    thread hardsecret();
-    thread gravsecret();
-    thread creatorspam();
-    thread pawz();
-	thread finland();
-    thread funendtele();
-	thread bhopsecret();
-	thread hardwt();
-   
-    thread pipes1();
-    thread pipes2();
-    thread secretele();
- 
-    //Timers
-    thread easy_timer_start();
-    thread easy_timer_end();
-    thread inter_timer_start();
-    thread inter_timer_end();
-    thread hard_timer_start();
-    thread hard_timer_end();
-    thread test_timer_start();
-    thread test_timer_end();
-    thread fun_timer_start();
-    thread fun_timer_end();
-    thread funky_timer_start();
-    thread funky_timer_end();
- 
-    //Pass the entity targetname, true if you want all to see (false if just player), and text you want to display (entity, showAll, message)
-    thread playerMessage("3xpclan", false, "^5<3 ^73xP' Clan ^5<3");
-    thread playerMessage("creator", false, "Map created by ^1Funk");
-    thread playerMessage("cocreator", false, "Co-Creators: \n^3Stagox \n^3Skorpiik");
-    thread playerMessage("drizz", false, "'\'Noodles are nicer when boiled'\'\n - Drizzjeh");
-    thread playerMessage("treax", false, "'\'Noob is gay'\'\n - Treaxer");
-    thread playerMessage("toxic", false, "'\'Tits getting big lately'\'\n - Toxic");
-    thread playerMessage("credits1", false, "Thank you to ^2Noob^7, ^2Skazy^7, ^2Boat^7, ^2BUSH1DO ^7and ^2Ultimate ^7for all of their mapping and scripting help!");
-    thread playerMessage("credits2", false, "Thank you to ^4NoobAim^7, ^4Moug^7, ^4Drizzjeh ^7and ^4Treaxer ^7for their constant testing!");
-    thread playerMessage("credits3", false, "Special thank you to ^6Drizzjeh ^7for making the ^4Intermediate ^7way Walkthrough!");
-    thread playerMessage("credits4", false, "Special thank you to ^6NoobAim ^7for performing the ^1Hard ^7way Walkthrough!");
-    thread playerMessage("credits5", false, "Thanks to all other testers for their feedback!");
-    thread playerMessage("mapinfo", false, "^1mp_sierra ^7created by ^1Funk^7\nv1.1\nReleased in 6.8.2018");
-    thread playerMessage("hawk", false, "^5hawk pls");
-    thread playerMessage("frisbee", false, "^5frisbee <3");
-    thread playerMessage("funky1", false, "^7Originally made in 2016, I hope you enjoyed!");
-    thread playerMessage("funky2", false, "^7Rest in Pepperonis ^5mp_funky^7!");
-	thread playerMessage("jack1", false, "^7Only Jack0p could land this...");
-	thread playerMessage("jack2", false, "^7Oh it's you... Welcome, Jack0p!");
- 
-    //Setup teleporters
-    teles = GetEntArray("teleport", "targetname");
-    for(i = 0; i < teles.size; i++)
-        teles[i] thread teleporter();
- 
-    //Setup elevator
-    level.eleReady = true;
-    eles = GetEntArray("trigger_armoryele", "targetname");
-    for(i = 0; i < eles.size; i++)
-        eles[i] thread armoryele();
- 
-    //Button/Key stuff for secrets
-    level.buttons_count = [];
-    level.buttons_count["^6BHOP^7"] = 0;
-    level.buttons_count["^2EASY^7"] = 0;
-    level.buttons_count["^4INTERMEDIATE^7"] = 0;
-    level.buttons_count["^1HARD^7"] = 0;
-    level.buttons_count["^3Gold Bar^7"] = 0;
- 
-    level.buttons_arr = [];
-    level.buttons_arr["^6BHOP^7"] = GetEntArray("button","targetname");
-    level.buttons_arr["^2EASY^7"] = GetEntArray("easy_button","targetname");
-    level.buttons_arr["^4INTERMEDIATE^7"] = GetEntArray("inter_button","targetname");
-    level.buttons_arr["^1HARD^7"] = GetEntArray("hard_button","targetname");
-    level.buttons_arr["^3Gold Bar^7"] = GetEntArray("grav_button","targetname");
- 
-    setupKeys("^6BHOP^7");
-    setupKeys("^2EASY^7");
-    setupKeys("^4INTERMEDIATE^7");
-    setupKeys("^1HARD^7");
-    setupKeys("^3Gold Bar^7");
-	
-	//Setup bestTime for testway
-    level.bestTime = undefined;
-    level.bestName = undefined;
- 
-    //FX Stuff
+    teleports();
+    elevators();
+    thread secretPipes();
+    collectables();
+    rewardChecks();
+    routeChoices();
+    finishMessages();
+    endRoomMessages();
+    hints();
+
     level._effect["blue_light"] = loadfx("codjumper/blue_light");
     level._effect["red_light"] = loadfx("codjumper/red_light");
     level._effect["green_light"] = loadfx("codjumper/green_light");
@@ -113,346 +44,100 @@ main()
     level._effect["yellow_light"] = loadfx("codjumper/yellow_light");
     level._effect["white_light"] = loadfx("codjumper/white_light");
     level._effect["cyan_light"] = loadfx("codjumper/cyan_light");
-   
+
     wait 1;
-    if(isDefined(game) && isDefined(game["music"]) && isDefined(game["music"]["suspense"]))
-        for(i = 0;i < game["music"]["suspense"].size;i++)
+    if (isDefined(game) && isDefined(game["music"]) && isDefined(game["music"]["suspense"]))
+    {
+        for (i = 0; i < game["music"]["suspense"].size; i++)
+        {
             game["music"]["suspense"][i] = "null";
-   
-} //end Main
- 
- 
-//Called for every player who connects, thread onPlayerSpawned()
-connectListener()
-{
-    level endon("game_ended");
-    while (1) {
-        level waittill("connected", player);
-        player.messageDone = undefined;
-        player thread onPlayerSpawned();
-        player thread resetCPs();
-    }
-}
-//called from connectListener
-onPlayerSpawned() {
-    self endon("disconnect");
-    while (1) {
-        self waittill("spawned_player");
-        self iprintln("Welcome to mp_sierra by Funk. Co-creators: Stagox and Skorpiik.");
-        self iprintln("Special thanks to Drizzjeh, Noob, Skazy, Noobaim and 3xP' Clan. Have fun!");
-    }
-}
- 
-//Buttons/keys for secrets
-setupKeys(route) {
-    for(i = 0; i < level.buttons_arr[route].size; i++)
-        level.buttons_arr[route][i] thread trigFinder(route);
-}
- 
-trigFinder(route){
-    found = false;
-    while(1){
-        self waittill ("trigger", player);
- 
-        //if bhop route, teleport to 'auto15'
-        target = getent("auto15", "targetname");
-        if(route=="^6BHOP^7") {
-            player setorigin(target.origin);
-            player setplayerangles(target.angles);
         }
- 
-        if(!found)
-            thread trigFound(route);
- 
-        found = true;
-    }
-}
- 
-trigFound(route){
-    level.buttons_count[route]++;
-    IPrintLn(level.buttons_count[route] + " of " + level.buttons_arr[route].size + " collectables found for " + route + " secret!");
-}
- 
- 
-secretroom() {
- trig = getEnt("secretroom", "targetname");
- object = getent("secretdoor","targetname");
- 
- for(;;) {
-    trig waittill ("trigger", player);
- 
-    if(level.buttons_count["^6BHOP^7"] == 10) {
-        player IPrintLnBold("^7Checking collectable status...");
-        wait(1);
-        if (isDefined(player))
-            player IPrintLnBold("^7All collectables found!");
-        wait(1);
-        if (isDefined(player))
-            player IPrintLnBold("^2Access Granted");
-        wait(1);
-        object movez(-192, 3, 1, 2);
-        object waittill("movedone");
-        trig delete();
-    }
-    else {
-        player IPrintLnBold("^7Checking collectable status...");
-        wait(1);
-        if (isDefined(player))
-            player IPrintLnBold ("^7Only ^6" + level.buttons_count["^6BHOP^7"] + "/10 ^7collectables found!");
-        wait(1);
-        if (isDefined(player))
-            player IPrintLnBold("^1Access Denied");
-    }
- }
-}
- 
-easysecret() {
- trig = getEnt("easytrigger", "targetname");
- end = getEnt ("auto18", "targetname");
- for(;;) {
-    trig waittill ("trigger", player);
- 
-    if(level.buttons_count["^2EASY^7"] == 5) {
-        player IPrintLnBold("^7Checking collectable status...");
-        wait(1);
-        if (isDefined(player))
-            player IPrintLnBold("^7All collectables found!");
-        wait(1);
-        if (isDefined(player))
-            player IPrintLnBold("^2Access Granted");
-        wait(1);      
-        if (isDefined(player))
-        {
-            player SetOrigin(end.origin);
-            player SetPlayerAngles( end.angles );
-        }
-    }
-    else {
-        player IPrintLnBold("^7Checking collectable status...");
-        wait(1);
-        if (isDefined(player))
-            player IPrintLnBold ("^7Only ^6" + level.buttons_count["^2EASY^7"] + "/5 ^7collectables found!");
-        wait(1);
-        if (isDefined(player))
-            player IPrintLnBold("^1Access Denied");
-    }
- }
-}
- 
-intersecret() {
- trig = getEnt("intertrigger", "targetname");
- end = getEnt ("auto21", "targetname");
- for(;;) {
-    trig waittill ("trigger", player);
- 
-    if(level.buttons_count["^4INTERMEDIATE^7"] == 5) {
-        player IPrintLnBold("^7Checking collectable status...");
-        wait(1);
-        if (isDefined(player))
-            player IPrintLnBold("^7All collectables found!");
-        wait(1);
-        if (isDefined(player))
-            player IPrintLnBold("^2Access Granted");
-        wait(1);
-        if (isDefined(player))
-        {
-            player SetOrigin(end.origin);
-            player SetPlayerAngles( end.angles );
-        }
-    }
-    else {
-        player IPrintLnBold("^7Checking collectable status...");
-        wait(1);
-        if (isDefined(player))
-            player IPrintLnBold ("^7Only ^6" + level.buttons_count["^4INTERMEDIATE^7"] + "/5 ^7collectables found!");
-        wait(1);
-        if (isDefined(player))
-            player IPrintLnBold("^1Access Denied");
-    }
- }
-}
- 
-hardsecret() {
- trig = getEnt("hardtrigger", "targetname");
- object = getent("harddoor","targetname");
- 
- for(;;) {
-    trig waittill ("trigger", player);
- 
-    if(level.buttons_count["^1HARD^7"] == 5) {
-        player IPrintLnBold("^7Checking collectable status...");
-        wait(1);
-        if (isDefined(player))
-            player IPrintLnBold("^7All collectables found!");
-        wait(1);
-        if (isDefined(player))
-            player IPrintLnBold("^2Access Granted");
-        wait(1);
-        object movez(184, 3, 1, 2);
-        object waittill("movedone");
-        trig delete();
-    }
-    else {
-        player IPrintLnBold("^7Checking collectable status...");
-        wait(1);
-        if (isDefined(player))
-            player IPrintLnBold ("^7Only ^6" + level.buttons_count["^1HARD^7"] + "/5 ^7collectables found!");
-        wait(1);
-        if (isDefined(player))
-            player IPrintLnBold("^1Access Denied");
-    }
- }
-}
- 
-gravsecret() {
- trig = getEnt("gravtrigger", "targetname");
- end = getEnt ("auto19", "targetname");
- for(;;) {
-    trig waittill ("trigger", player);
- 
-    if(level.buttons_count["^3Gold Bar^7"] == 3) {
-        player IPrintLnBold("^7Checking ^3Gold Bar ^7status...");
-        wait(1);
-        if (isDefined(player))
-            player IPrintLnBold("^7All ^3Gold Bars ^7found!");
-        wait(1);
-        if (isDefined(player))
-            player IPrintLnBold("^2Access Granted");
-        wait(1);    
-        if (isDefined(player))
-        {
-            player SetOrigin(end.origin);
-            player SetPlayerAngles( end.angles );
-        }
-    }
-    else {
-        player IPrintLnBold("^7Checking ^3Gold Bar ^7status...");
-        wait(1);
-        if (isDefined(player))
-            player IPrintLnBold ("^7Only ^6" + level.buttons_count["^3Gold Bar^7"] + "/3 ^3Gold Bars ^7found!");
-        wait(1);
-        if (isDefined(player))
-            player IPrintLnBold("^1Access Denied");
-    }
- }
-}
- 
-creatorspam()
-{
-    while(1)
-    {
-        wait (900);
-        iPrintLn("^7Map created by ^1Funk");
-        wait (10);
-        iPrintLn("^7Co-Creators:\n^3Stagox\n^3Skorpiik");
-    }
-}
- 
-teleporter()
-{
-    target = getent(self.target, "targetname");
-    while(true)
-    {
-        self waittill("trigger", player);
-        player setorigin(target.origin);
-        player setplayerangles(target.angles);
- 
-        if(self.target == "shrinetp1_end")
-            iPrintln(player.name + " ^6<3<3<3 ^7LEGENDS ^6<3<3<3");
- 
-        wait 0.1;
-    }
-}
- 
- 
-playerMessage(entity, showAll, message)
-{
-     trigger = getEnt (entity, "targetname");
-     while(1)
-    {
-        trigger waittill ("trigger", player);
-        if(showAll)
-        {
-            iPrintln(message);
-            wait(30);
-        }
-        else
-        {
-            player iPrintlnBold(message);
-            wait(5);
-        }
-    }
-}
- 
-youChose(way){
-    self endon("disconnect");
-    self IPrintLn("You chose " + way);
-    self.spamblock = 1;
-    wait 2; //time to wait before showing text again
-    self.spamblock = undefined;
-}
- 
-pawz()
-{
-     trigger = getEnt ("pawz", "targetname");
-     while(1)
-    {
-        trigger waittill ("trigger", player);
-        player iPrintlnBold("^6" + player.name + " ^7> Pawz");
-        wait(30);
     }
 }
 
-finland()
+// The original teleporters waited 0.1 seconds after each teleport.
+teleports()
 {
-    trigger = getEnt ("finland", "targetname");
-    end = getEnt ("auto24", "targetname");
-    while(1)
-        {
-        trigger waittill ("trigger", player);          
-        player SetOrigin(end.origin);
-        player SetPlayerAngles( end.angles );
-		player IPrintLnBold("^4T^7O^4R^7I^4L^7L^4E^7!");
-    }
-}
- 
-funendtele()
-{
-    trigger = getEnt ("fun_end", "targetname");
-    end = getEnt ("tele4_end", "targetname");
-    while(1)
-        {
-        trigger waittill ("trigger", player);          
-        player SetOrigin(end.origin);
-        player SetPlayerAngles( end.angles );
-    }
-}
- 
-pipes1()
-{
-    trigger = getent("trigger_pipes","targetname");
-    object = getent("pipes1","targetname");
+    cooldownSeconds = 0.1;
+    triggers = getEntArray("teleport", "targetname");
+    for (i = 0; i < triggers.size; i++)
     {
-        trigger waittill ("trigger" , player);
-        object movex(56, 3, 1, 2);
-        object waittill("movedone");
+        message = undefined;
+        if (isDefined(triggers[i].target) && triggers[i].target == "shrinetp1_end")
+        {
+            message = "^6<3<3<3 ^7LEGENDS ^6<3<3<3";
+        }
+        if (triggers[i].classname == "trigger_damage")
+        {
+            triggers[i] thread shotTeleport(cooldownSeconds, message);
+        }
+        else
+        {
+            triggers[i] thread maps\mp\_opencj_map_players::transporter(cooldownSeconds, false, message);
+        }
     }
-}
- 
-pipes2()
-{
-    trigger = getent("trigger_pipes","targetname");
-    object = getent("pipes2","targetname");
+
+    // The FUN room's finish also takes the player back to the end room.
+    funEnd = getEnt("fun_end", "targetname");
+    if (isDefined(funEnd))
     {
-        trigger waittill ("trigger" , player);
-        object movex(-56, 3, 1, 2);
-        object waittill("movedone");
-        iPrintln("The door to the ^6SECRET ^7area is now open!");
-        wait(1);
-        iprintln("Access it from the END room!");
+        funEnd thread maps\mp\_opencj_map_players::transporter(0, false);
+    }
+
+    // Shooting the sign in the end room sends the player to the sauna.
+    finland = getEnt("finland", "targetname");
+    sauna = getEnt("auto24", "targetname");
+    if (isDefined(finland) && isDefined(sauna))
+    {
+        finland thread shotTeleport(0, "^4T^7O^4R^7I^4L^7L^4E^7!", sauna);
     }
 }
- 
+
+// A damage trigger is shot from a distance, so the shooter is usually not touching it.
+// Teleport the shooter at once, through the same placement as OpenCJ's touch teleports.
+shotTeleport(cooldownSeconds, message, destination)
+{
+    if (!isDefined(destination) && isDefined(self.target))
+    {
+        destination = getEnt(self.target, "targetname");
+    }
+    if (!isDefined(destination))
+    {
+        return;
+    }
+    for (;;)
+    {
+        self waittill("trigger", player);
+        if (!maps\mp\_opencj_map_players::canActivate(player))
+        {
+            continue;
+        }
+        if (self maps\mp\_opencj_map_players::isCoolingDown(player))
+        {
+            continue;
+        }
+        player openCJ\mapBoost::cancel();
+        player setOriginAndAngles(destination.origin, destination.angles);
+        self maps\mp\_opencj_map_players::startCooldown(player, cooldownSeconds);
+        if (isDefined(message))
+        {
+            player iPrintLnBold(message);
+        }
+    }
+}
+
+// The armory elevator and the secret elevator are shared by everyone: one ride at a time.
+elevators()
+{
+    level.eleReady = true;
+    eles = getEntArray("trigger_armoryele", "targetname");
+    for (i = 0; i < eles.size; i++)
+    {
+        eles[i] thread armoryele();
+    }
+    thread secretele();
+}
+
 armoryele()
 {
     object = getent("armoryele","targetname");
@@ -472,7 +157,7 @@ armoryele()
         }
     }
 }
- 
+
 secretele()
 {
     trigger = getent("trigger_secretele","targetname");
@@ -489,362 +174,371 @@ secretele()
         wait(1);
     }
 }
- 
- 
-//TIMERS
-resetCPs() {
-    self.inRun = true;
-    self.easyCheck1 = false;
-    self.easyCheck2 = false;
-    self.easyCheck3 = false;
-    self.interCheck1 = false;
-    self.interCheck2 = false;
-    self.interCheck3 = false;
-    self.hardCheck1 = false;
-    self.hardCheck2 = false;
-    self.hardCheck3 = false;
-    self.testCheck1 = false;
-    self.testCheck2 = false;
-    self.testCheck3 = false;
-    self.funCheck1 = false;
-    self.funCheck2 = false;
-    self.funCheck3 = false;
-    self.funkyCheck1 = false;
-    self.funkyCheck2 = false;
-    self.funkyCheck3 = false;
-}
- 
-easy_timer_start()
+
+// One use opens the pipes in the end room for everyone, for the rest of the map.
+secretPipes()
 {
-    trig = getEnt("easy_start", "targetname");
-    for(;;)
+    trigger = getEnt("trigger_pipes", "targetname");
+    leftPipe = getEnt("pipes1", "targetname");
+    rightPipe = getEnt("pipes2", "targetname");
+    if (!isDefined(trigger) || !isDefined(leftPipe) || !isDefined(rightPipe))
     {
-        trig waittill("trigger", who);
-        who thread resetCPs();
-        who thread easyCP();
-        who.timestartEasy = getTime();
- 
-        if(!isDefined(who.spamblock))
-            who thread youChose("^2EASY ^7way!");
+        return;
     }
-}
-easyCP() {
-    self endon("finished");
-    self endon("disconnect");
-    a = getEnt("checkpoint_easy1", "targetname");
-    b = getEnt("checkpoint_easy2", "targetname");
-    c = getEnt("checkpoint_easy3", "targetname");
- 
-    while(1)
+    for (;;)
     {
-        if(self isTouching(a))
-            self.easyCheck1 = true;
-        if(self isTouching(b))
-           self.easyCheck2 = true;
-        if(self isTouching(c))
-            self.easyCheck3 = true;
-        wait 0.05;
-    }
-}
-easy_timer_end()
-{
-    trigger = getent("easy_end", "targetname");
-    for(;;)
-    {
-        trigger waittill("trigger", who);
-        if(who.inRun == true && who.easyCheck1 == true && who.easyCheck2 == true && who.easyCheck3 == true)
+        trigger waittill("trigger", player);
+        if (maps\mp\_opencj_map_players::canActivate(player))
         {
-            who.inRun = false;
-            who.timeend = getTime() - who.timestartEasy;
-            who.timeend = calculateTimes(who.timeend);
-            iprintln(who.name+" ^7has finished ^2EASY ^7way in ^6" + who.timeend["min"] + ":" +who.timeend["sec"] + "^7!");
-            who notify("finished");
-         }
+            break;
+        }
+    }
+    leftPipe movex(56, 3, 1, 2);
+    rightPipe movex(-56, 3, 1, 2);
+    rightPipe waittill("movedone");
+    if (isDefined(player))
+    {
+        player iPrintLn("The door to the ^6SECRET ^7area is now open!");
+    }
+    wait 1;
+    if (isDefined(player))
+    {
+        player iPrintLn("Access it from the END room!");
     }
 }
- 
- 
- 
-inter_timer_start()
+
+// Collectables are shared: each one counts once for the whole server, and the secret doors
+// and reward rooms open when everyone together has found all of a kind.
+collectables()
 {
-    trig = getEnt( "inter_start", "targetname" );
-    for(;;)
+    level.buttons_count = [];
+    level.buttons_count["^6BHOP^7"] = 0;
+    level.buttons_count["^2EASY^7"] = 0;
+    level.buttons_count["^4INTERMEDIATE^7"] = 0;
+    level.buttons_count["^1HARD^7"] = 0;
+    level.buttons_count["^3Gold Bar^7"] = 0;
+
+    level.buttons_arr = [];
+    level.buttons_arr["^6BHOP^7"] = getEntArray("button", "targetname");
+    level.buttons_arr["^2EASY^7"] = getEntArray("easy_button", "targetname");
+    level.buttons_arr["^4INTERMEDIATE^7"] = getEntArray("inter_button", "targetname");
+    level.buttons_arr["^1HARD^7"] = getEntArray("hard_button", "targetname");
+    level.buttons_arr["^3Gold Bar^7"] = getEntArray("grav_button", "targetname");
+
+    routes = getArrayKeys(level.buttons_arr);
+    for (i = 0; i < routes.size; i++)
     {
-        trig waittill( "trigger", who );
-        who thread resetCPs();
-        who thread interCP();
-        who.timestartInter = getTime();
- 
-        if(!isDefined(who.spamblock))
-            who thread youChose("^4INTERMEDIATE ^7way!");
-    }
-}
-interCP() {
-    self endon("finished");
-    self endon("disconnect");
-    a = getEnt("checkpoint_inter1", "targetname");
-    b = getEnt("checkpoint_inter2", "targetname");
-    c = getEnt("checkpoint_inter3", "targetname");
- 
-    while(1)
-    {
-        if(self isTouching(a))
-            self.interCheck1 = true;
-        if(self isTouching(b))
-           self.interCheck2 = true;
-        if(self isTouching(c))
-            self.interCheck3 = true;
-        wait 0.05;
-    }
-}
-inter_timer_end()
-{
-    trigger = getent("inter_end", "targetname");
-    for(;;)
-    {
-        trigger waittill("trigger", who);
-        if(who.inRun == true && who.interCheck1 == true && who.interCheck2 == true && who.interCheck3 == true)
+        for (j = 0; j < level.buttons_arr[routes[i]].size; j++)
         {
-            who.inRun = false;
-            who.timeend = getTime() - who.timestartInter;
-            who.timeend = calculateTimes(who.timeend);
-            iprintln(who.name+" ^7has finished ^4INTERMEDIATE ^7way in ^6" + who.timeend["min"] + ":" +who.timeend["sec"] + "^7!");
-            who notify("finished");
-         }
+            level.buttons_arr[routes[i]][j] thread collectable(routes[i]);
+        }
     }
 }
- 
- 
-hard_timer_start()
+
+// The bhop collectables end a bhop stage and also send the player back up.
+collectable(route)
 {
-    trig = getEnt( "hard_start", "targetname" );
- 
-    for(;;)
+    found = false;
+    bhopReturn = getEnt("auto15", "targetname");
+    for (;;)
     {
-        trig waittill( "trigger", who );
-        who thread resetCPs();
-        who thread hardCP();
-        who.timestartHard = getTime();
- 
-        if(!isDefined(who.spamblock))
-            who thread youChose("^1HARD ^7way!");
-    }
-}
-hardCP() {
-    self endon("finished");
-    self endon("disconnect");
-    a = getEnt("checkpoint_hard1", "targetname");
-    b = getEnt("checkpoint_hard2", "targetname");
-    c = getEnt("checkpoint_hard3", "targetname");
- 
-    while(1)
-    {
-        if(self isTouching(a))
-            self.hardCheck1 = true;
-        if(self isTouching(b))
-           self.hardCheck2 = true;
-        if(self isTouching(c))
-            self.hardCheck3 = true;
-        wait 0.05;
-    }
-}
-hard_timer_end()
-{
-    trigger = getent("hard_end", "targetname");
-    for(;;)
-    {
-        trigger waittill("trigger", who);
-        if(who.inRun == true && who.hardCheck1 == true && who.hardCheck2 == true && who.hardCheck3 == true)
+        self waittill("trigger", player);
+        if (!maps\mp\_opencj_map_players::canActivate(player))
         {
-            who.inRun = false;
-            who.timeend = getTime() - who.timestartHard;
-            who.timeend = calculateTimes(who.timeend);
-            iprintln(who.name+" ^7has finished ^1HARD ^7way in ^6" + who.timeend["min"] + ":" +who.timeend["sec"] + "^7!");
-            who notify("finished");
-         }
-    }
-}
- 
-test_timer_start()
-{
-    trig = getEnt( "test_start", "targetname" );
- 
-    for(;;)
-    {
-        trig waittill( "trigger", who );
-        who thread resetCPs();
-        who thread testCP();
-        who.timestartTest = getTime();
- 
-        if(!isDefined(who.spamblock))
-            who thread youChose("^3TEST ^7way!");
-    }
-}
-testCP() {
-    self endon("finished");
-    self endon("disconnect");
-    a = getEnt("checkpoint_test1", "targetname");
-    b = getEnt("checkpoint_test2", "targetname");
-    c = getEnt("checkpoint_test3", "targetname");
- 
-    while(1)
-    {
-        if(self isTouching(a))
-            self.testCheck1 = true;
-        if(self isTouching(b))
-           self.testCheck2 = true;
-        if(self isTouching(c))
-            self.testCheck3 = true;
-        wait 0.05;
-    }
-}
-test_timer_end()
-{
-    trigger = getent("test_end", "targetname");
-    for(;;)
-    {
-        trigger waittill("trigger", who);
-        if(who.inRun == true && who.testCheck1 == true && who.testCheck2 == true && who.testCheck3 == true)
+            continue;
+        }
+        if (route == "^6BHOP^7")
         {
-            who.inRun = false;
-            who.timeend = getTime() - who.timestartTest;
- 
-            //Best run
-            if(!isDefined(level.bestTime) || who.timeend < level.bestTime) {
-                level.bestTime = who.timeend;
-                level.bestName = who.name;
+            self maps\mp\_opencj_map_players::teleportPlayer(player, 0, false, bhopReturn);
+        }
+        if (found)
+        {
+            continue;
+        }
+        found = true;
+        level.buttons_count[route]++;
+        player iPrintLn(level.buttons_count[route] + " of " + level.buttons_arr[route].size +
+                        " collectables found for " + route + " secret!");
+    }
+}
+
+rewardChecks()
+{
+    thread secretDoor("secretroom", "secretdoor", "^6BHOP^7", -192);
+    thread secretDoor("hardtrigger", "harddoor", "^1HARD^7", 184);
+    thread rewardTeleport("easytrigger", "auto18", "^2EASY^7", "collectables");
+    thread rewardTeleport("intertrigger", "auto21", "^4INTERMEDIATE^7", "collectables");
+    thread rewardTeleport("gravtrigger", "auto19", "^3Gold Bar^7", "^3Gold Bars^7");
+}
+
+// The door opens for everyone once all collectables of its kind are found, and stays open.
+secretDoor(triggerName, doorName, route, moveHeight)
+{
+    trigger = getEnt(triggerName, "targetname");
+    door = getEnt(doorName, "targetname");
+    if (!isDefined(trigger) || !isDefined(door))
+    {
+        return;
+    }
+    // The original showed its status lines one second apart; one line now says the same.
+    deniedSeconds = 3;
+    for (;;)
+    {
+        trigger waittill("trigger", player);
+        if (!maps\mp\_opencj_map_players::canActivate(player))
+        {
+            continue;
+        }
+        if (level.buttons_count[route] == level.buttons_arr[route].size)
+        {
+            break;
+        }
+        if (trigger maps\mp\_opencj_map_players::isCoolingDown(player))
+        {
+            continue;
+        }
+        trigger maps\mp\_opencj_map_players::startCooldown(player, deniedSeconds);
+        player iPrintLnBold("^7Only ^6" + level.buttons_count[route] + "/" + level.buttons_arr[route].size +
+                            " ^7collectables found! ^1Access Denied");
+    }
+    player iPrintLnBold("^7All collectables found! ^2Access Granted");
+    door movez(moveHeight, 3, 1, 2);
+    door waittill("movedone");
+    trigger delete();
+}
+
+// A reward room lets in each player who asks once all collectables of its kind are found.
+rewardTeleport(triggerName, destinationName, route, itemName)
+{
+    trigger = getEnt(triggerName, "targetname");
+    destination = getEnt(destinationName, "targetname");
+    if (!isDefined(trigger) || !isDefined(destination))
+    {
+        return;
+    }
+    answerSeconds = 3;
+    for (;;)
+    {
+        trigger waittill("trigger", player);
+        if (!maps\mp\_opencj_map_players::canActivate(player))
+        {
+            continue;
+        }
+        if (trigger maps\mp\_opencj_map_players::isCoolingDown(player))
+        {
+            continue;
+        }
+        if (level.buttons_count[route] == level.buttons_arr[route].size)
+        {
+            if (trigger maps\mp\_opencj_map_players::teleportPlayer(player, answerSeconds, false, destination))
+            {
+                player iPrintLnBold("^7All " + itemName + " ^7found! ^2Access Granted");
             }
- 
-            //Print best run (this game) for player only
-            tempStringArray = calculateTimes(level.bestTime);
-            iprintln("Best ^5" + tempStringArray["min"] + ":" + tempStringArray["sec"] + "^7 by ^5" + level.bestName);
-           
-            //Print for everyone
-            who.timeend = calculateTimes(who.timeend);
-            iprintln(who.name+" ^7has finished ^3TEST ^7way in ^6" + who.timeend["min"] + ":" +who.timeend["sec"] + "^7!");
- 
-            who notify("finished");
-         }
+            continue;
+        }
+        trigger maps\mp\_opencj_map_players::startCooldown(player, answerSeconds);
+        player iPrintLnBold("^7Only ^6" + level.buttons_count[route] + "/" + level.buttons_arr[route].size +
+                            " ^7" + itemName + " found! ^1Access Denied");
     }
 }
- 
-fun_timer_start()
+
+// The route starts confirm the player's choice in the corner, as the original did.
+routeChoices()
 {
-    trig = getEnt( "fun_start", "targetname" );
- 
-    for(;;)
-    {
-        trig waittill( "trigger", who );
-        who thread resetCPs();
-        who thread funCP();
-        who.timestartFun = getTime();
- 
-        if(!isDefined(who.spamblock))
-            who thread youChose("^3FUN ^7room!");
-    }
+    choiceSeconds = 2;
+    thread choiceMessage("easy_start", "You chose ^2EASY ^7way!", choiceSeconds);
+    thread choiceMessage("inter_start", "You chose ^4INTERMEDIATE ^7way!", choiceSeconds);
+    thread choiceMessage("hard_start", "You chose ^1HARD ^7way!", choiceSeconds);
+    thread choiceMessage("test_start", "You chose ^3TEST ^7way!", choiceSeconds);
+    thread choiceMessage("fun_start", "You chose ^3FUN ^7room!", choiceSeconds);
+    thread choiceMessage("funky_start", "You chose ^5mp_funky SECRET ^7way!", choiceSeconds);
+    bhopChoiceSeconds = 5;
+    thread choiceMessage("bhopsecret", "^7You chose ^6Bhop SECRET ^7way!", bhopChoiceSeconds);
 }
-funCP() {
-    self endon("finished");
-    self endon("disconnect");
-    a = getEnt("checkpoint_fun1", "targetname");
-    b = getEnt("checkpoint_fun2", "targetname");
-    c = getEnt("checkpoint_fun3", "targetname");
- 
-    while(1)
-    {
-        if(self isTouching(a))
-            self.funCheck1 = true;
-        if(self isTouching(b))
-           self.funCheck2 = true;
-        if(self isTouching(c))
-            self.funCheck3 = true;
-        wait 0.05;
-    }
-}
-fun_timer_end()
+
+choiceMessage(triggerName, message, cooldownSeconds)
 {
-    trigger = getent("fun_end", "targetname");
-    for(;;)
+    trigger = getEnt(triggerName, "targetname");
+    if (!isDefined(trigger))
     {
-        trigger waittill("trigger", who);
-        if(who.inRun == true && who.funCheck1 == true && who.funCheck2 == true && who.funCheck3 == true)
+        return;
+    }
+    for (;;)
+    {
+        trigger waittill("trigger", player);
+        if (!maps\mp\_opencj_map_players::canActivate(player))
         {
-            who.inRun = false;
-            who.timeend = getTime() - who.timestartFun;
-            who.timeend = calculateTimes(who.timeend);
-            iprintln(who.name+" ^7has reached the top of ^3FUN ^7room in ^6" + who.timeend["min"] + ":" +who.timeend["sec"] + "^7!");
-            who notify("finished");
-         }
-    }
-}
- 
-funky_timer_start()
-{
-    trig = getEnt( "funky_start", "targetname" );
- 
-    for(;;)
-    {
-        trig waittill( "trigger", who );
-        who thread resetCPs();
-        who thread funkyCP();
-        who.timestartFunky = getTime();
- 
-        if(!isDefined(who.spamblock))
-            who thread youChose("^5mp_funky SECRET ^7way!");
-    }
-}
-funkyCP() {
-    self endon("finished");
-    self endon("disconnect");
-    a = getEnt("checkpoint_funky1", "targetname");
-    b = getEnt("checkpoint_funky2", "targetname");
-    c = getEnt("checkpoint_funky3", "targetname");
- 
-    while(1)
-    {
-        if(self isTouching(a))
-            self.funkyCheck1 = true;
-        if(self isTouching(b))
-           self.funkyCheck2 = true;
-        if(self isTouching(c))
-            self.funkyCheck3 = true;
-        wait 0.05;
-    }
-}
-funky_timer_end()
-{
-    trigger = getent("funky_end", "targetname");
-    for(;;)
-    {
-        trigger waittill("trigger", who);
-        if(who.inRun == true && who.funkyCheck1 == true && who.funkyCheck2 == true && who.funkyCheck3 == true)
+            continue;
+        }
+        if (trigger maps\mp\_opencj_map_players::isCoolingDown(player))
         {
-            who.inRun = false;
-            who.timeend = getTime() - who.timestartFunky;
-            who.timeend = calculateTimes(who.timeend);
-            iprintln(who.name+" ^7has finished ^5mp_funky SECRET ^7way in ^6" + who.timeend["min"] + ":" +who.timeend["sec"] + "^7!");
-            who notify("finished");
-         }
+            continue;
+        }
+        trigger maps\mp\_opencj_map_players::startCooldown(player, cooldownSeconds);
+        player iPrintLn(message);
     }
 }
- 
-//calculateTimes script by Fr33g !t
-calculateTimes(time) {
-    fintime = [];
-    fintime["min"] = int(time / 1000 / 60);
-    fintime["sec"] = int((time - fintime["min"] * 60 * 1000) / 1000);
- 
-    if(fintime["sec"] < 10){
-        temp = fintime["sec"];
-        fintime["sec"] = "0" + temp; //Convert to string for a leading zero
-    }
- 
-    fintime["msec"] = int((time - (fintime["min"] * 60 * 1000) - (int(fintime["sec"]) * 1000)));
- 
-    return fintime;
+
+finishMessages()
+{
+    thread finishMessage("easy_end", "^7You finished the ^2EASY ^7way!");
+    thread finishMessage("inter_end", "^7You finished the ^4INTERMEDIATE ^7way!");
+    thread finishMessage("hard_end", "^7You finished the ^1HARD ^7way!");
+    thread finishMessage("test_end", "^7You finished the ^3TEST ^7way!");
+    thread finishMessage("fun_end", "^7You reached the top of the ^3FUN ^7room!");
+    thread finishMessage("funky_end", "^7You finished the ^5mp_funky SECRET ^7way!");
 }
- 
- 
+
+// Each player sees their own finish message once per connection. OpenCJ already
+// announces finishes to everyone and times the runs.
+finishMessage(targetName, message)
+{
+    trigger = getEnt(targetName, "targetname");
+    if (!isDefined(trigger))
+    {
+        return;
+    }
+    for (;;)
+    {
+        trigger waittill("trigger", player);
+        if (!maps\mp\_opencj_map_players::canActivate(player))
+        {
+            continue;
+        }
+        if (!isDefined(player.sierraFinished))
+        {
+            player.sierraFinished = [];
+        }
+        if (isDefined(player.sierraFinished[targetName]))
+        {
+            continue;
+        }
+        player.sierraFinished[targetName] = true;
+        player iPrintLnBold(message);
+    }
+}
+
+// The mapper's credits, greetings and jokes in the end room, at the funky secret's end and
+// at two spots along the routes, shown only to the touching player.
+endRoomMessages()
+{
+    messageSeconds = 5;
+    messages = [];
+    messages["creator"] = "Map created by ^1Funk";
+    messages["cocreator"] = "Co-Creators: \n^3Stagox \n^3Skorpiik";
+    messages["drizz"] = "'\'Noodles are nicer when boiled'\'\n - Drizzjeh";
+    messages["treax"] = "'\'Noob is great'\'\n - Treaxer";
+    messages["toxic"] = "'\'Tits getting big lately'\'\n - Toxic";
+    messages["credits1"] = "Thank you to ^2Noob^7, ^2Skazy^7, ^2Boat^7, ^2BUSH1DO ^7and ^2Ultimate ^7for all of their mapping and scripting help!";
+    messages["credits2"] = "Thank you to ^4NoobAim^7, ^4Moug^7, ^4Drizzjeh ^7and ^4Treaxer ^7for their constant testing!";
+    messages["credits3"] = "Special thank you to ^6Drizzjeh ^7for making the ^4Intermediate ^7way Walkthrough!";
+    messages["credits4"] = "Special thank you to ^6NoobAim ^7for performing the ^1Hard ^7way Walkthrough!";
+    messages["credits5"] = "Thanks to all other testers for their feedback!";
+    // The map info sign beside the spawn answers only a player who presses Use on it.
+    messages["mapinfo"] = "^1mp_sierra ^7created by ^1Funk^7\nv1.1\nReleased in 6.8.2018";
+    messages["hawk"] = "^5hawk pls";
+    messages["frisbee"] = "^5frisbee <3";
+    messages["funky1"] = "^7Originally made in 2016, I hope you enjoyed!";
+    messages["funky2"] = "^7Rest in Pepperonis ^5mp_funky^7!";
+    messages["jack1"] = "^7Only Jack0p could land this...";
+    messages["jack2"] = "^7Oh it's you... Welcome, Jack0p!";
+    names = getArrayKeys(messages);
+    for (i = 0; i < names.size; i++)
+    {
+        maps\mp\_opencj_map_players::messageTriggers(names[i], messages[names[i]], messageSeconds);
+    }
+    thread pawz();
+}
+
+// Greets the touching player by name; the original repeated it at most every 30 seconds.
+pawz()
+{
+    trigger = getEnt("pawz", "targetname");
+    if (!isDefined(trigger))
+    {
+        return;
+    }
+    greetingSeconds = 30;
+    for (;;)
+    {
+        trigger waittill("trigger", player);
+        if (!maps\mp\_opencj_map_players::canActivate(player))
+        {
+            continue;
+        }
+        if (trigger maps\mp\_opencj_map_players::isCoolingDown(player))
+        {
+            continue;
+        }
+        trigger maps\mp\_opencj_map_players::startCooldown(player, greetingSeconds);
+        player iPrintLnBold("^6" + player.name + " ^7> Pawz");
+    }
+}
+
+hints()
+{
+    // Shooting this sign on the hard way points stuck players to the walkthrough.
+    hintSeconds = 5;
+    maps\mp\_opencj_map_players::messageTriggers("hardwt",
+        "^7Check out the ^1Hard ^7way walkthrough if you are having trouble!", hintSeconds);
+}
+
+// The music room: each player starts and stops their own mix. Playing one mix does not
+// stop another that is still playing, as in the original.
+musicRoom()
+{
+    thread musicSwitch(1, "^6Synthwave Mix", 914);
+    thread musicSwitch(2, "^1Drum & Bass Mix", 818);
+    thread musicSwitch(3, "^5House Mix", 909);
+    thread musicSwitch(4, "^3Trap & Moombah Mix", 959);
+}
+
+musicSwitch(track, title, lengthSeconds)
+{
+    trigger = getEnt("funk" + track, "targetname");
+    if (!isDefined(trigger))
+    {
+        return;
+    }
+    switchSeconds = 0.25;
+    for (;;)
+    {
+        trigger waittill("trigger", player);
+        if (!maps\mp\_opencj_map_players::canActivate(player))
+        {
+            continue;
+        }
+        if (trigger maps\mp\_opencj_map_players::isCoolingDown(player))
+        {
+            continue;
+        }
+        trigger maps\mp\_opencj_map_players::startCooldown(player, switchSeconds);
+        if (isDefined(player.sierraTrack) && player.sierraTrack == track)
+        {
+            player notify("sierra_music_changed");
+            player.sierraTrack = undefined;
+            player playLocalSound("blank");
+            player iPrintLn("^3Music ^1Stopped");
+            continue;
+        }
+        player thread playTrack(track, title, lengthSeconds);
+    }
+}
+
+// The track counts as playing until it ends or the player picks or stops another.
+playTrack(track, title, lengthSeconds)
+{
+    self notify("sierra_music_changed");
+    self endon("sierra_music_changed");
+    self endon("disconnect");
+    ambientStop(0);
+    self iPrintLn("^7Now playing: " + title);
+    self playLocalSound("funk" + track);
+    self.sierraTrack = track;
+    wait lengthSeconds;
+    self.sierraTrack = undefined;
+}
+
 //FX Stuff
 triggerCustomFX(fxid, origin, angle, delay){
     wait 0.05;
@@ -857,28 +551,6 @@ triggerCustomFX(fxid, origin, angle, delay){
     TriggerFX(level.fx);
 }
 
-bhopsecret()
-{
-	 trigger = getEnt ("bhopsecret", "targetname");
-	 while(1)
-	{
-		trigger waittill ("trigger", player);
-		player iPrintln("^7You chose ^6Bhop SECRET ^7way!");
-		wait(5);
-	}
-}
-
-hardwt()
-{
-	 trigger = getEnt ("hardwt", "targetname");
-	 while(1)
-	{
-		trigger waittill ("trigger", player);
-		player iPrintlnBold("^7Check out the ^1Hard ^7way walkthrough if you are having trouble!");
-		wait(5);
-	}
-}
- 
 fx()
 {
     triggerCustomFX( "blue_light", (6548, 4096, -1184), (270,0,0), 0);
@@ -989,3 +661,4 @@ fx()
     triggerCustomFX( "cyan_light", (75, -748, 32), (270,0,0), 0);
 	triggerCustomFX( "cyan_light", (8203, -2944, 616), (270,0,0), 0);
 }
+

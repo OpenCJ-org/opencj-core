@@ -1,3 +1,8 @@
+// mp_lucid by Enter1337. OpenCJ cleanup of the original map script:
+// - the credit boards at spawn are removed; each finish message names the creator
+//   and thanks the helpers and testers instead;
+// - finish messages reach only the finishing player (OpenCJ announces finishes);
+// - teleports use the shared per-player helper.
 main()
 {
 	maps\mp\_load::main();
@@ -12,61 +17,11 @@ main()
 
 	setdvar( "r_specularcolorscale", "8" );
 
-	thread txt1();
-	thread txt2();
-	thread txt3();
-	thread txt4();
-	thread txt5();
 	thread easycong();
 	thread intercong();
 	thread funcong();
 	thread hardcong();
 	thread teleport();
-}
-
-//******************************************************************************
-// txt1
-//******************************************************************************
-
-txt1()
-{
-    maps\mp\_opencj_map_players::messageTriggers("txt1", "^0Thx to ^6Funk, ^5Noob, ^1AlterEgo, and ^4Boat ^0for Radiant help!", 5);
-}
-
-//******************************************************************************
-// txt2
-//******************************************************************************
-
-txt2()
-{
-    maps\mp\_opencj_map_players::messageTriggers("txt2", "^0Thx to ^6Funk, ^5Noob, and ^4Boat ^0for mapping help!", 5);
-}
-
-//******************************************************************************
-// txt3
-//******************************************************************************
-
-txt3()
-{
-    maps\mp\_opencj_map_players::messageTriggers("txt3", "^0Thx to all who tested", 5);
-}
-
-//******************************************************************************
-// txt4
-//******************************************************************************
-
-txt4()
-{
-    maps\mp\_opencj_map_players::messageTriggers("txt4", "^3Unique Funk Noob AlterEgo Tuatara Treaxer Viruz GBR_ Megan FraMe Pawnz Drizzjeh NoobAim Alex_Yar Fee4ka", 5);
-}
-
-//******************************************************************************
-// txt5
-//******************************************************************************
-
-txt5()
-{
-    maps\mp\_opencj_map_players::messageTriggers("txt5", "^0Map By ^7Enter1337", 5);
 }
 
 //******************************************************************************
@@ -90,7 +45,7 @@ teleport()
             continue;
         }
             if (!isdefined(p.finished_hard)) {
-            iprintln ("^5" + p.name + " ^7finished ^1Hard!");
+            p showFinishCredits("^1Hard");
             p.finished_hard = true;
             }
 	}
@@ -109,7 +64,7 @@ teleport()
             continue;
         }
             if (!isdefined(p.finished_inter)) {
-            iprintln ("^5" + p.name + " ^7finished ^4Inter!");
+            p showFinishCredits("^4Inter");
             p.finished_inter = true;
             }
 	}
@@ -128,7 +83,7 @@ teleport()
             continue;
         }
             if (!isdefined(p.finished_fun)) {
-            iprintln ("^5" + p.name + " ^7finished ^6Fun!");
+            p showFinishCredits("^6Fun");
             p.finished_fun = true;
             }
 	}
@@ -147,8 +102,17 @@ teleport()
             continue;
         }
             if (!isdefined(p.finished_easy)) {
-            iprintln ("^5" + p.name + " ^7finished ^2Easy!");
+            p showFinishCredits("^2Easy");
             p.finished_easy = true;
             }
 	}
+}
+
+// The map credited its creator and helpers on boards at spawn. OpenCJ shows the
+// credits at the finish instead, to the finishing player only; OpenCJ itself
+// announces the finish to everyone.
+showFinishCredits(routeName)
+{
+    self iPrintLnBold("^7You finished " + routeName + "^7! Map by ^7Enter1337");
+    self iPrintLn("^7Thanks to Funk, Noob, AlterEgo and Boat for Radiant and mapping help, and to all who tested");
 }

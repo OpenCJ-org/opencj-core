@@ -16,6 +16,7 @@ init() {
 
     thread startWay("vertexStartTrigger", "^1Vertex", 6);
     thread finishWay("vertexFinishTrigger", "^1Vertex", 6, "", "", -1, "", "", -1, -1);
+    thread topLandNoAchievement("vertexTopTrigger", 6, "^1Vertex");
 
     thread sinusWaveInitExtra();
 

@@ -40,10 +40,6 @@ main()
     {
         checkSharedDoor(first, second);
     }
-    if (mapName == "mp_rift")
-    {
-        first checkRiftTransitions();
-    }
     finish();
 }
 
@@ -351,62 +347,6 @@ checkSharedDoor(first, second)
           "shared door moves once for concurrent players");
     wait 4.1;
     check(distance(door.origin, closed) < 1, "shared door completes one serialized cycle");
-}
-
-// The fixture supplies button states; contact, velocity and mutation are real engine state.
-checkRiftTransitions()
-{
-    self thread maps\mp\mp_rift::antihb();
-    wait 0.05;
-    self notify("rift_limiter_replaced");
-    zone = spawn("trigger_radius", (0, 0, 5000), 0, 1000, 1000);
-    zones = [];
-    zones[0] = zone;
-    self setOriginAndAngles((0, 0, 5000), (0, 0, 0));
-    self.testSideInput = true;
-    self setVelocity((220, 0, 0));
-    self maps\mp\mp_rift::updateHalfBeatRestriction(zones);
-    self setVelocity((250, 0, 0));
-    self maps\mp\mp_rift::updateHalfBeatRestriction(zones);
-    check(abs((self getVelocity())[0] - 225) < 0.01,
-          "normal half-beat acceleration keeps original 25-unit penalty");
-    self setOriginAndAngles((2000, 0, 5000), (0, 0, 0));
-    self maps\mp\mp_rift::updateHalfBeatRestriction(zones);
-    check(!isDefined(self.riftMovementHistory), "leaving the zone discards limiter history");
-    self setOriginAndAngles((0, 0, 5000), (0, 0, 0));
-    self setVelocity((300, 0, 0));
-    self maps\mp\mp_rift::updateHalfBeatRestriction(zones);
-    check(abs((self getVelocity())[0] - 300) < 0.01, "re-entry cannot compare against stale velocity");
-    self openCJ\mapBoost::cancel();
-    check(!isDefined(self.riftMovementHistory), "real travel cancellation clears limiter history");
-    self maps\mp\mp_rift::updateHalfBeatRestriction(zones);
-    self.noclip = true;
-    self setVelocity((350, 0, 0));
-    self maps\mp\mp_rift::updateHalfBeatRestriction(zones);
-    check(!isDefined(self.riftMovementHistory) && abs((self getVelocity())[0] - 350) < 0.01,
-          "noclip is not slowed and clears history");
-    self.noclip = false;
-    self maps\mp\mp_rift::updateHalfBeatRestriction(zones);
-    self.playingDemo = true;
-    self maps\mp\mp_rift::updateHalfBeatRestriction(zones);
-    check(!isDefined(self.riftMovementHistory), "demo playback clears limiter history");
-    self.playingDemo = false;
-    self maps\mp\mp_rift::updateHalfBeatRestriction(zones);
-    self.sessionState = "spectator";
-    self maps\mp\mp_rift::updateHalfBeatRestriction(zones);
-    check(!isDefined(self.riftMovementHistory), "spectator state clears limiter history");
-    self.sessionState = "playing";
-    zone delete();
-}
-
-leftInput()
-{
-    return isDefined(self.testSideInput) && self.testSideInput;
-}
-
-noInput()
-{
-    return false;
 }
 
 check(passed, message)

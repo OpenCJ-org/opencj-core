@@ -1,3 +1,11 @@
+// mp_descent_v3 by 3xP' Viruz, continuing =.VaRtaZiaN.='s Descent series. OpenCJ cleanup:
+// - the map's own speedrun system (timer, rankings, GUID player models and trails, rocket
+//   check) and its server movement settings were removed earlier; OpenCJ owns runs;
+// - the per-player route tracker that only fed that system's finish lines, shown to
+//   everyone, is removed with them;
+// - end-room messages only reach the touching player, with a cooldown per player instead
+//   of one wait for everyone;
+// - the teleports back to the spawn happen on contact through the shared helper.
 #include maps\mp\_utility;
 #include maps\mp\gametypes\_hud_util;
 #include common_scripts\utility;
@@ -11,9 +19,6 @@ maps\mp\_load::main();
 //-------------------------------------------------------------------------------------------
 //---THREAD-FUNCTIONS------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------
-
-    thread initTriggers();
-    thread onPlayerConnect();
 
     thread setupmsgTriggers();
     thread setupSpawnTeleports(6, (16410,4880,26696), (0,180,0));
@@ -73,223 +78,23 @@ maps\mp\_load::main();
 }
 
 //-------------------------------------------------------------------------------------------
-//---SR-SYSTEM-------------------------------------------------------------------------------
-//-------------------------------------------------------------------------------------------
-
-onPlayerConnect() {
-    level endon("game_ended");
-
-    while (1) {
-        level waittill("connecting", player);
-        player initPlayerStuff();
-    }
-}
-
-//Setup Triggers, Tps & Msgs
-initPlayerStuff() {
-    self initTriggerForPlayer();
-    self thread testTouching();
-}
-
-//Resets Everything to 0
-initTriggerForPlayer() {
-    self.triggers = spawnStruct();
-    self.triggers.hard = [];
-    self.triggers.easy = [];
-    self.triggers.combine = [];
-    self.triggers.spawn = [];
-    self.triggers.finish = [];
-    self.triggers.mainhard = [];
-}
-
-//inits Trigger
-initTriggers() {
-    level.triggers = spawnStruct();
-
-    level.triggers.spawn = [];
-    for (i = 0; i < 1024; i++) {
-        ent = getEnt("spawn" + i, "targetname");
-        if (!isDefined(ent))continue;
-        // iprintlnbold("^2[DEBUG] ^3 Found trigger spawn " + i);
-        level.triggers.spawn[level.triggers.spawn.size] = ent;
-    }
-
-    level.triggers.easy = [];
-    for (i = 0; i < 1024; i++) {
-        ent = getEnt("easy" + i, "targetname");
-        if (!isDefined(ent))continue;
-        // iprintlnbold("^2[DEBUG] ^3 Found trigger easy " + i);
-        level.triggers.easy[level.triggers.easy.size] = ent;
-    }
-
-    level.triggers.combine = [];
-    for (i = 0; i < 1024; i++) {
-        ent = getEnt("combine" + i, "targetname");
-        if (!isDefined(ent))continue;
-        // iprintlnbold("^2[DEBUG] ^3 Found trigger combine " + i);
-        level.triggers.combine[level.triggers.combine.size] = ent;
-    }
-
-    level.triggers.hard = [];
-    for (i = 0; i < 1024; i++) {
-        ent = getEnt("hard" + i, "targetname");
-        if (!isDefined(ent))continue;
-        // iprintlnbold("^2[DEBUG] ^3 Found trigger hard " + i);
-        level.triggers.hard[level.triggers.hard.size] = ent;
-    }
-
-    level.triggers.mainhard = [];
-    for (i = 0; i < 1024; i++) {
-        ent = getEnt("mainhard" + i, "targetname");
-        if (!isDefined(ent))continue;
-        // iprintlnbold("^2[DEBUG] ^3 Found trigger mainhard " + i);
-        level.triggers.mainhard[level.triggers.mainhard.size] = ent;
-    }
-
-    level.triggers.finish = [];
-    finishNames = [];
-    finishNames[0] = "easyfin";
-    finishNames[1] = "hardfin";
-    finishNames[2] = "mainfin";
-    for (j = 0; j < finishNames.size; j++) {
-        ent = getEnt(finishNames[j], "targetname");
-        if (!isDefined(ent))continue;
-        //iprintlnbold("^2[DEBUG] ^3 Found trigger finish " + finishNames[j]);
-        level.triggers.finish[level.triggers.finish.size] = ent;
-    }
-}
-
-//is Touching
-testTouching() {
-    self endon("disconnect");
-
-    while (1) {
-        for (i = 0; i < level.triggers.spawn.size; i++) {
-            if (isDefined(level.triggers.spawn[i]) && self isTouching(level.triggers.spawn[i]) && self IsOnGround() && self.sessionstate == "playing") {
-                self initTriggerForPlayer();
-                //self iprintln("^1[DEBUG] ^2Touching Spawn " + i);
-                self.triggers.spawn[i] = 1;
-            }
-        }
-
-        if (self.triggers.spawn.size == 0) {
-            wait 0.05;
-            continue;
-        }
-
-        for (i = 0; i < level.triggers.hard.size; i++) {
-            if (isDefined(level.triggers.hard[i]) && self isTouching(level.triggers.hard[i]) && self.sessionstate == "playing") {
-                self.triggers.hard[i] = 1;
-                //self iprintln("^1[DEBUG] ^2Touching Hard " + i);
-            }
-        }
-        for (i = 0; i < level.triggers.combine.size; i++) {
-            if (isDefined(level.triggers.combine[i]) && self isTouching(level.triggers.combine[i]) && self.sessionstate == "playing") {
-                //self iprintln("^1[DEBUG] ^2Touching Combine " + i);
-                self.triggers.combine[i] = 1;
-            }
-        }
-        for (i = 0; i < level.triggers.easy.size; i++) {
-            if (isDefined(level.triggers.easy[i]) && self isTouching(level.triggers.easy[i]) && self.sessionstate == "playing") {
-                //self iprintln("^1[DEBUG] ^2Touching Easy " + i);
-                self.triggers.easy[i] = 1;
-            }
-        }
-
-        for (i = 0; i < level.triggers.mainhard.size; i++) {
-            if (isDefined(level.triggers.mainhard[i]) && self isTouching(level.triggers.mainhard[i]) && self.sessionstate == "playing") {
-                //self iprintln("^1[DEBUG] ^2Touching mainhard " + i);
-                self.triggers.mainhard[i] = 1;
-            }
-        }
-        wait 0.05;
-    }
-}
-
-//Check if finished
-checkForFinish() {
-    self endon("disconnect");
-
-    finishway = "";
-
-    if (self.triggers.mainhard.size == level.triggers.mainhard.size) {
-       finishway = "mainhard";
-    } else if (self.triggers.hard.size + self.triggers.combine.size == level.triggers.hard.size + level.triggers.combine.size && self.triggers.easy.size == 0) {
-       finishway = "hard";
-    } else if (self.triggers.easy.size + self.triggers.combine.size == level.triggers.easy.size + level.triggers.combine.size && self.triggers.hard.size == 0) {
-       finishway = "easy";
-    } else if (self.triggers.combine.size == level.triggers.combine.size && self.triggers.easy.size > 0 && self.triggers.hard.size > 0) {
-        if (isDefined(self.triggers.hard[level.triggers.hard.size - 1]) && self.triggers.hard[level.triggers.hard.size - 1] == 1) {
-           finishway = "combine_hard";
-        } else if (isDefined(self.triggers.easy[level.triggers.easy.size - 1]) && self.triggers.easy[level.triggers.easy.size - 1] == 1) {
-           finishway = "combine_easy";
-        }
-    }
-
-    if (finishway == "")
-        return false;
-
-    self finishmsg(finishway);
-
-    return true;
-}
-
-//Print out what time and way u did after finish speedrun
-finishmsg(waymsg) {
-
-    msg_way = "";
-    msg_combine = "";
-
-    switch (waymsg) {
-        case "mainhard":
-            msg_way = "^1Classic Hard^3";
-            msg_combine = "";
-            break;
-        case "hard":
-            msg_way = "^4Combine Hard^3";
-            msg_combine = "^3He used ^2only Hard ^3jumps";
-            break;
-        case "easy":
-            msg_way = "^5Easy/Inter^3";
-            msg_combine = "^3He used ^2only Easy/Inter ^3jumps";
-            break;
-        case "combine_hard":
-            msg_way = "^4Combine Hard^3";
-            msg_combine = "^3He used ^1Hard & Easy/Inter ^3jumps";
-            break;
-        case "combine_easy":
-            msg_way = "^5Easy/Inter^3";
-            msg_combine = "^3He used ^1Hard & Easy/Inter ^3jumps";
-            break;
-    }
-
-    iprintln("^2" + self.name + "^3 finished " + msg_way);
-    iprintln(msg_combine);
-
-}
-
-//-------------------------------------------------------------------------------------------
 //---TELEPORT--------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------
 
 setupSpawnTeleports(count, pos, angle) {
+    destination = spawnStruct();
+    destination.origin = pos;
+    destination.angles = angle;
+    // The original moved the player every time a trigger fired.
+    teleportCooldownSeconds = 0;
+    keepViewAngles = false;
     for (i = 0; i < count; i++) {
-        thread teleport("spawntp" + i, pos, angle);
-    }
-}
-
-teleport(triggername, pos, angle) {
-    ent = getent(triggername, "targetname");
-    if (!isDefined(ent)) return;
-
-    while (1) {
-        ent waittill("trigger", player);
-
-        if (player.sessionstate != "playing")
+        trigger = getEnt("spawntp" + i, "targetname");
+        if (!isDefined(trigger)) {
             continue;
-
-        player SetOrigin(pos);
-        player setPlayerAngles(angle);
+        }
+        trigger thread maps\mp\_opencj_map_players::transporter(teleportCooldownSeconds,
+            keepViewAngles, undefined, destination);
     }
 }
 
@@ -331,7 +136,7 @@ setupMsg() {
     self.msg[2] = "Thanks to ^2-.VaRtaZiaN.- ^7for letting me continue his great mapseries!";
     self.msg[3] = "Thanks to ^2Fr33g !t^7,^2 ZeeZ^7 & ^2Noob^7!";
     self.msg[4] = "u do ^2hax, ^7i got much proof, omgee!";
-    self.msg[5] = "^2Drizzjeh ^7sucking much dickerinos!";
+    self.msg[5] = "^2Drizzjeh ^7rocking much bouncerinos!";
     self.msg[6] = "^2" + self.name + " ^7landed ^1Classic Hard ^7Roof";
     self.msg[7] = "^2" + self.name + " ^7landed ^4Combined Hard ^7Roof";
     self.msg[8] = "^2" + self.name + " ^7landed ^5Easy/Inter ^7Roof";
@@ -350,16 +155,24 @@ setupmsgTriggers()
     }
 }
 
+// The message for one end-room trigger, for the player who walks over it. The original
+// waited 5 seconds for everyone after each message; the wait is now per player.
 msg(triggername, msgnumber) {
     ent = getent(triggername, "targetname");
-    if (!isDefined(ent)) return;
+    if (!isDefined(ent)) {
+        return;
+    }
+    messageSeconds = 5;
     while (1) {
         ent waittill("trigger", player);
-        if (player.sessionstate != "playing")
+        if (!maps\mp\_opencj_map_players::canActivate(player)) {
             continue;
-
+        }
+        if (ent maps\mp\_opencj_map_players::isCoolingDown(player)) {
+            continue;
+        }
+        ent maps\mp\_opencj_map_players::startCooldown(player, messageSeconds);
         player setupMsg();
-        player iPrintLnbold(player.msg[msgnumber]); //INSERT TEXT HERE
-        wait 5;
+        player iPrintLnBold(player.msg[msgnumber]);
     }
 }

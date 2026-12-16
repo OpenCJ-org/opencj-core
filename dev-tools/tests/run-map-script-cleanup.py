@@ -6,6 +6,14 @@ MAPS = (
     "mp_qube_v3", "mp_rift", "mp_race", "mp_palm_v3", "mp_empyreal",
     "mp_glados", "mp_lucid", "mp_beast_v2", "mp_phoenix", "mp_sunset_v2",
     "mp_christmas", "mp_aphex",
+    "mp_qube", "mp_breeze_v2", "mp_skypia_v1", "mp_spectrum",
+    "mp_cyber", "mp_swift", "mp_unbelievable",
+    "mp_dream", "mp_il_jump", "mp_palm_v2", "mp_the_extreme_v2",
+    "mp_sierra", "mp_legacy", "mp_splinter", "mp_marble_v2", "mp_chance", "mp_brony_v2", "mp_12",
+    "mp_void_v2", "mp_on_the_sky", "mp_qube_v2", "mp_ruins", "mp_restyled_v3", "mp_4_seasons",
+    "mp_mosaic",
+    "mp_brony", "mp_descent", "mp_descent_v3", "mp_minecraft", "mp_mody_v2", "mp_mody_v4",
+    "mp_spirits", "mp_toxic",
 )
 
 

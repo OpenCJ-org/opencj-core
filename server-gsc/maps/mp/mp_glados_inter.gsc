@@ -42,7 +42,7 @@ topLandSec(trigger, var, achievementName, dvar, dvarvalue) {
 
         player ensurePlayerState();
         if(isDefined(player.top[var]) && !player.top[var] && !player.bot[var]) {
-            iPrintLnBold("^5" + player.name + "^7 found a shortcut");
+            player iPrintLnBold("You found a ^5shortcut");
             player.top[var] = true;
         }
     }

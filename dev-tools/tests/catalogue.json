@@ -631,7 +631,7 @@
     {
       "id": "map-messages",
       "category": "integration",
-      "description": "Aphex, Blue2, Christmas, Descent v2 and To the Moon print nothing at map start or on a timer. Route choices, end-room credits, secret hints and finish messages reach only the touching player of two synthetic clients, finishes keep the creator credit, and removed credits, taunts, adverts and old contacts stay silent. The runner records each iPrintLn and iPrintLnBold with its receiver in private script copies.",
+      "description": "Forty-one maps print nothing at map start, on a timer or after the connect and spawn signals OpenCJ sends map scripts: 12, 4 Seasons, Aphex, Blue2, Brony, Brony v2, Chance, Christmas, Descent, Descent v2, Descent v3, Dream, Empyreal, GLaDOS, il_jump, Legacy, Lucid, Minecraft, Mody v2, Mody v4, Mosaic, On the Sky, Palm v2, Palm v3, PFX Evacuate, Phoenix, Qube, Qube v2, Race, Restyled v3, Rift, Ruins, Sierra, Spirits, Splinter, Sunset v2, The Extreme v2, To the Moon, Toxic, Unbelievable and Void v2. Route choices, end-room credits, secret, key, letter, collectable and artifact feedback, music switches, route times and finish messages reach only the touching player of two synthetic clients, also where the map answers only a player standing in or on its trigger; finishes keep the creator credit, the Unbelievable earthquake shakes and tells only the player who started it, with a cooldown per player, and removed welcomes, credits, taunts, adverts, weapon pickups and old contacts stay silent. The runner records each iPrintLn and iPrintLnBold with its receiver, and who each earthquake shakes, in private copies of the shared helper and of the map's own scripts, found by following the map script's references.",
       "requires": "Initialized Compose, matching engine/compiled mod and named map assets. Shared --binary/--scripts/--baseline selection.",
       "effects": "Isolated fixture servers and synthetic clients; gameplay database callbacks disabled; private source/engine hash evidence.",
       "files": [
@@ -1171,8 +1171,8 @@
     {
       "id": "map-script-cleanup",
       "category": "integration",
-      "description": "Twelve map initializations (including Christmas keeping the stock jump height), invalid trigger actors, contact-only teleports and later-load safety, native boost impulse parity, five-key secret and owned ride mover cleanup.",
-      "requires": "Initialized Compose, matching engine and compiled mod; all twelve named map assets. Supports --binary and --scripts.",
+      "description": "Forty-five map initializations (including Christmas keeping the stock jump height), invalid trigger actors, contact-only teleports and later-load safety, Qube's view-keeping long jump set teleport, Unbelievable's shot teleport, Void v2 starting a route only for a player standing in its trigger, native boost impulse parity, five-key secret, GLaDOS letters opening the Beach, once-per-player finish, route timer and artifact state, owned ride mover cleanup on GLaDOS, the Unbelievable launcher and the Legacy catapult, Qube's boosts, and Toxic's inter platform and shortcut returns kept per section and forgotten on a position load.",
+      "requires": "Initialized Compose, matching engine and compiled mod; all forty-five named map assets. Supports --binary and --scripts.",
       "effects": "Isolated fixture containers and synthetic clients; gameplay database callbacks disabled; private engine/source hash evidence. No checkpoint simulation.",
       "files": [
         "dev-tools/tests/run-map-script-cleanup.py",
@@ -1185,9 +1185,9 @@
     {
       "id": "map-trigger-ownership",
       "category": "integration",
-      "description": "Two-player teleport/hint/finish concurrency, per-player cooldown admission, shared door serialization, native rotation parity and Rift movement-history cancellation. GLaDOS is excluded.",
+      "description": "Two-player teleport/hint/finish concurrency, per-player cooldown admission, shared door serialization and native rotation parity. GLaDOS is excluded.",
       "requires": "Initialized Compose, matching engine and compiled mod, nine named map assets. Supports --binary and --scripts.",
-      "effects": "Isolated servers with two synthetic clients; no gameplay database callbacks. Fixture-only hint observation and deterministic Rift button inputs; actual native positions, velocities and map handlers.",
+      "effects": "Isolated servers with two synthetic clients; no gameplay database callbacks. Fixture-only hint observation; actual native positions, velocities and map handlers.",
       "files": [
         "dev-tools/tests/run-map-trigger-ownership.py",
         "dev-tools/tests/map-trigger-ownership.gsc"

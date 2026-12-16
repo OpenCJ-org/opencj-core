@@ -28,7 +28,10 @@ checkEnd()
         }
         if (!IsDefined(player.finishedRoutes[route])) {
 			player.finishedRoutes[route] = true;
-			iPrintLnBold("^3" + player.name + "^7 finished ^2" + level.routes[route] + "^7!");
+			// OpenCJ announces finishes to everyone; the map tells only the finisher.
+			player iPrintLnBold("^7You finished ^2" + level.routes[route] + "^7! Created by ^2"
+			    + level.authors[0] + "^7, ^2" + level.authors[1] + "^7, ^2" + level.authors[2]
+			    + "^7 & ^2" + level.authors[3]);
 			player iPrintLn("You have finished " + player.finishedRoutes.size + " of " + level.routes.size + " routes!");
 		}
 

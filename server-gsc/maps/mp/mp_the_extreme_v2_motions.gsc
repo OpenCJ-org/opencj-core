@@ -7,6 +7,8 @@
 //thanks to Ultimate for the permission to create a second version
 // His Steam: http://steamcommunity.com/id/LitkuReiska
 
+// OpenCJ: the door message goes only to the player who opened the door, and each
+// shared door finishes its cycle before it reacts again.
 init()
 {
 
@@ -38,8 +40,13 @@ office_door()
     for(;;)
     {
         trigger waittill("trigger", player);
+        if (!maps\mp\_opencj_map_players::canActivate(player))
+        {
+            continue;
+        }
+        player maps\mp\mp_the_extreme_v2::ensurePlayerState();
 
-        if(isdefined(player.blade) && !player.blade)
+        if(!player.blade)
         {
             player iprintlnbold("VC' Blade working on scripts in here.. :D");
             player.blade = true;
@@ -82,11 +89,14 @@ addstairs(trigger, stairs, steps, time, cooldown, up, down)
     }
 }
 
-openDoor(whichdoor)
+openDoor(whichdoor, player)
 {    
     whichdoor rotateyaw(80, 1.5, 0.7, 0.7);
     whichdoor waittill("rotatedone");
-    self iprintln("^5Door ^7opened");
+    if (isDefined(player))
+    {
+        player iprintln("^5Door ^7opened");
+    }
     wait 3; 
     whichdoor rotateyaw(-80, 1.5, 0.7, 0.7);
     whichdoor waittill("rotatedone");
@@ -109,7 +119,12 @@ add_door(trigger, brush)
     while (1)
     {
         trigger waittill("trigger", player);
-        thread openDoor(brush);
+        if (!maps\mp\_opencj_map_players::canActivate(player))
+        {
+            continue;
+        }
+        // Overlapping turns would leave the door at a wrong angle.
+        openDoor(brush, player);
     }
 }
 add_garage(trigger, brush)
@@ -119,7 +134,12 @@ add_garage(trigger, brush)
     while (1)
     {
         trigger waittill("trigger", player);
-        thread openGarage(brush);
+        if (!maps\mp\_opencj_map_players::canActivate(player))
+        {
+            continue;
+        }
+        // Overlapping moves would leave the door at a wrong height.
+        openGarage(brush);
     }
 }
 lift_secret()

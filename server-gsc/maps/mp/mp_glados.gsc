@@ -2,6 +2,11 @@
 #include common_scripts\utility;
 // map & scripts by Rextrus (steam: "/id/rextrus")
 // Rextrus.com
+// OpenCJ cleanup of the map messages:
+// - the welcome line with the website, 10 seconds after connecting, is removed;
+// - finish messages reach only the finishing player and credit Rextrus;
+// - roof and shortcut messages reach only the player who landed them;
+// - the G-L-A-D-O-S letter secret that opens the Beach is back, without the GUID VIP bypass.
 main()
 {
     maps\mp\_load::main();
@@ -78,6 +83,7 @@ main()
     triggerCustomFX("laser_small_green", level.portal_easy_lobby.origin, (0,90,0), 0);
 
     thread lobbySecretDoor();
+    initBeachLetters();
 
     thread startWay("beach_start", "^3Beach", 4);
     thread finishWay("beach_fin", "^3Beach", 4, "Beach", "", 1, "", "", -1, -1);
@@ -98,10 +104,7 @@ onPlayerConnect() {
 
 initPlayerStuff()
 {
-    self endon("disconnect");
     self ensurePlayerState();
-    wait 10;
-    self iPrintLn("Welcome to ^5mp_GLaDOS^7, by Rextrus (Rextrus.com)");
 }
 
 // Triggers can precede the connection listener; never reset an existing route timer.
@@ -159,7 +162,8 @@ finishWay(trigger, way, var, finishName, finishdvar, finishdvarvalue, speedName,
         if(isdefined(player.FinishedWay[var]) && !player.FinishedWay[var]
             && isDefined(player.waytime[var])) {
             number = getTime() - player.waytime[var];
-            iprintln("^5" + player.name + " ^7has finished " + way + " ^7way in ^5" + realtime(number));
+            // OpenCJ announces every finish itself; this is the map's own line.
+            player iPrintLnBold("You finished " + way + " ^7way in ^5" + realtime(number) + "^7. Map by ^5Rextrus");
             player.FinishedWay[var] = true;
             player.waytime[var] = undefined;
         }
@@ -218,6 +222,121 @@ movementlobbySecretDoor(pillar, angle, time, acc, accs) {
     wait 10;
     brush rotatePitch(-90, 2, 0.4, 0.4);
     brush movez(-1, 2);
+}
+
+// Six floating letters spell GLaDOS. Once every letter has been found, by anyone,
+// the floor in the lobby opens and leads to the Beach route for all players until
+// the map changes, as in the original map.
+initBeachLetters()
+{
+    level.letter = [];
+    letterBrushes = strTok("letter_g letter_l letter_a letter_d letter_o letter_s", " ");
+    letterNames = strTok("G L A D O S", " ");
+    for (i = 0; i < letterBrushes.size; i++)
+    {
+        level.letter[i] = false;
+        thread floatLetter(letterBrushes[i]);
+        trigger = getEnt("letter_" + i, "targetname");
+        if (isDefined(trigger))
+        {
+            trigger thread letterTrigger(i, letterNames[i]);
+        }
+    }
+    thread beachEntrance();
+}
+
+floatLetter(brushName)
+{
+    letter = getEnt(brushName, "targetname");
+    if (!isDefined(letter))
+    {
+        return;
+    }
+    for (;;)
+    {
+        letter moveZ(20, 1, 0.3, 0.3);
+        letter waittill("movedone");
+        letter moveZ(-20, 1, 0.3, 0.3);
+        letter waittill("movedone");
+    }
+}
+
+// The finder is told privately; only the Beach opening changes the map for everyone.
+letterTrigger(letterIndex, letterName)
+{
+    // The original ignored every player for half a second after a press.
+    pressCooldownSeconds = 0.5;
+    for (;;)
+    {
+        self waittill("trigger", player);
+        if (!maps\mp\_opencj_map_players::canActivate(player)
+            || maps\mp\_opencj_map_players::isCoolingDown(player))
+        {
+            continue;
+        }
+        maps\mp\_opencj_map_players::startCooldown(player, pressCooldownSeconds);
+        if (level.letter[letterIndex])
+        {
+            player iPrintLnBold("This letter has been ^5found^7 already");
+            continue;
+        }
+        level.letter[letterIndex] = true;
+        player iPrintLnBold("You found the letter ^5" + letterName + "^7!");
+        if (allLettersFound())
+        {
+            thread openBeach();
+        }
+    }
+}
+
+allLettersFound()
+{
+    for (i = 0; i < level.letter.size; i++)
+    {
+        if (!level.letter[i])
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+// Each letter flips only once, so only the sixth find can call this.
+openBeach()
+{
+    brush = getEnt("glados_secret_brush", "targetname");
+    // The open floor changes the lobby for every player, so everyone is told.
+    iPrintLnBold("All ^5Letters^7 have been found");
+    iPrintLnBold("The ^5Beach^7 is now opened");
+    brush moveZ(-2, 1, 0.5, 0.3);
+    wait 1;
+    brush moveX(-96, 2, 0.2, 0.3);
+    wait 2;
+    level.secretMovementDone = true;
+}
+
+beachEntrance()
+{
+    trigger = getEnt("glados_secret_trig", "targetname");
+    destination = getEnt("glados_secret", "targetname");
+    if (!isDefined(trigger) || !isDefined(destination))
+    {
+        return;
+    }
+    // The original ignored every player for a second after each teleport.
+    teleportCooldownSeconds = 1;
+    for (;;)
+    {
+        trigger waittill("trigger", player);
+        if (!level.secretMovementDone)
+        {
+            continue;
+        }
+        if (trigger maps\mp\_opencj_map_players::teleportPlayer(player, teleportCooldownSeconds, false, destination))
+        {
+            player iPrintLnBold("Welcome to the ^5Beach^7!");
+        }
+    }
 }
 
 addstairs(trigger, stair, steps, time, cooldown, up, down, stair_number) {
@@ -350,7 +469,7 @@ topLand(trigger, var, way, achievementName, dvar, dvarvalue) {
 
         player ensurePlayerState();
         if(isDefined(player.top[var]) && !player.top[var] && !player.bot[var]) {
-            iPrintLn("^5" + player.name + "^7 has landed " + way + "^7 roof");
+            player iPrintLnBold("You landed the " + way + "^7 roof");
             player.top[var] = true;
         }
     }
@@ -368,7 +487,7 @@ topLandNoAchievement(trigger, var, way) {
 
         player ensurePlayerState();
         if(isDefined(player.top[var]) && !player.top[var]) {
-            iPrintLn("^5" + player.name + "^7 has landed " + way + "^7 roof");
+            player iPrintLnBold("You landed the " + way + "^7 roof");
             player.top[var] = true;
         }
     }

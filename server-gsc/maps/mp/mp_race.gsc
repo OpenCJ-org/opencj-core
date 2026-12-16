@@ -1,3 +1,11 @@
+// mp_race by 3xP' Noob. OpenCJ cleanup of the original map script:
+// - GUID-based VIP room access, perks and join announcements, the player skin,
+//   weapon and FOV pads, the leaderboard menu and the map's own speedrun timers
+//   are removed: OpenCJ owns equipment, player settings and run timing;
+// - the end-room credits and remarks reach only the touching player, with a cooldown
+//   per player; the advert for another map is dropped from the 3xP' thanks;
+// - keys are counted per player, and the secret tells only the player who reached it first;
+// - teleports use the shared per-player helper.
 main()
 {
 	maps\mp\_load::main();
@@ -5,7 +13,7 @@ main()
 
 	trigwords("map", "^5Map by 3xP' Noob");
 	trigwords("thankstest", "^5Thanks to all testers who gave feedback and made this map possible, you know who you are! \n ^5Big thanks to ^2Funk^5, ^2Leejey ^5and  ^2Gheetah ^5for constant testing!");
-	trigwords("thanks3xp", "^5Thanks to all members of the ^63xP' Clan ^5for support and bug finding! \n ^2mp_bouncebuilder ^5is the fucking best");
+	trigwords("thanks3xp", "^5Thanks to all members of the ^63xP' Clan ^5for support and bug finding!");
 	trigwords("thankshelp", "^7Massive thanks to: \n  ^3Sheep Wizard^5 (speedrun script creator), \n ^3BUSH1DO^5, ^3ZeeZ^5, ^3Viruz^5, ^3Mirko^5, ^3IzNoGod^5, ^5and ^3Skazy \n ^5for scripting, debugging, and  mapping help!");
 	trigwords("congrats", "^3Congratulations, you have finished the map! \n ^5Now go and beat the best times! \n ^2Leaderboard is at spawn!");
 	trigwords("roofland", "^5oooh look at mr.pro landing on the roof!");
@@ -116,7 +124,7 @@ keyroom()
 		{
 			player iprintlnbold ("^5To enter this room you must first find the ^25 ^5hidden keys!");
 			player suicide();
-			player iprintlnbold("^1Access Denied motherfucker!");
+			player iprintlnbold("^1Access Denied!");
 		}
 	}
 }
@@ -178,7 +186,7 @@ secret()
         }
 		if(player countkeys() == 5)
 		{
-			iprintln("^2" + player.name + "^5 got to the secret first!");
+			player iprintln("^2" + player.name + "^5 got to the secret first!");
 			trig delete();
             return;
 		}

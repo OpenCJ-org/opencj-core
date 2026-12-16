@@ -1,4 +1,6 @@
 
+// OpenCJ: route times go only to the finishing player, as OpenCJ announces every
+// finish itself, and only players who can play start or finish a timer.
 /*
 
 script by Sheep Wizard
@@ -59,6 +61,10 @@ easyStart()
     while(1)
     {
         trigger waittill("trigger", player);
+        if (!maps\mp\_opencj_map_players::canActivate(player))
+        {
+            continue;
+        }
        
         if(player.sessionstate == "playing")
         {
@@ -77,6 +83,10 @@ easyEnd()
     while(1)
     {
         trigger waittill("trigger", player);
+        if (!maps\mp\_opencj_map_players::canActivate(player))
+        {
+            continue;
+        }
        
         if(player.sessionstate != "playing" || isDefined(player.easyend) || !isDefined(player.startTimeEasy))
             continue;
@@ -86,7 +96,7 @@ easyEnd()
             if(isDefined(player.easychk1) && isDefined(player.easychk2) && isDefined(player.easychk3))
             {
                 number = getTime() - player.startTimeEasy;
-                iPrintLn(player.name + " ^5finished Easy in ^3" + realtime(number));
+                player iPrintLn(player.name + " ^5finished Easy in ^3" + realtime(number));
                 player.easyEnd = true;
                 player.startTimeEasy = undefined;
                 player notify("easy_stop");
@@ -127,6 +137,10 @@ interStart()
     while(1)
     {
         trigger waittill("trigger", player);
+        if (!maps\mp\_opencj_map_players::canActivate(player))
+        {
+            continue;
+        }
        
         if(player.sessionstate == "playing")
         {
@@ -146,6 +160,10 @@ interEnd()
     while(1)
     {
         trigger waittill("trigger", player);
+        if (!maps\mp\_opencj_map_players::canActivate(player))
+        {
+            continue;
+        }
        
         if(player.sessionstate != "playing" || isDefined(player.interend) || !isDefined(player.startTimeInter))
             continue;
@@ -155,7 +173,7 @@ interEnd()
             if(isDefined(player.interchk1) && isDefined(player.interchk2) && isDefined(player.interchk3))
             {
                 number = getTime() - player.startTimeInter;
-                iPrintLn(player.name + " ^5finished Inter in ^3" + realtime(number));
+                player iPrintLn(player.name + " ^5finished Inter in ^3" + realtime(number));
                 player.interEnd = true;
                 player.startTimeInter = undefined;
                 player notify("inter_stop");
@@ -195,6 +213,10 @@ interplusStart()
     while(1)
     {
         trigger waittill("trigger", player);
+        if (!maps\mp\_opencj_map_players::canActivate(player))
+        {
+            continue;
+        }
        
         if(player.sessionstate == "playing")
         {
@@ -214,6 +236,10 @@ interplusEnd()
     while(1)
     {
         trigger waittill("trigger", player);
+        if (!maps\mp\_opencj_map_players::canActivate(player))
+        {
+            continue;
+        }
        
         if(player.sessionstate != "playing" || isDefined(player.interplusend) || !isDefined(player.startTimeInterplus))
             continue;
@@ -223,7 +249,7 @@ interplusEnd()
             if(isDefined(player.interpluschk1) && isDefined(player.interpluschk2) && isDefined(player.interpluschk3))
             {
                 number = getTime() - player.startTimeInterplus;
-                iPrintLn(player.name + " ^5finished Inter+ in ^3" + realtime(number));
+                player iPrintLn(player.name + " ^5finished Inter+ in ^3" + realtime(number));
                 player.interplusEnd = true;
                 player.startTimeInterplus = undefined;
                 player notify("interplus_stop");
@@ -263,6 +289,10 @@ hardStart()
     while(1)
     {
         trigger waittill("trigger", player);
+        if (!maps\mp\_opencj_map_players::canActivate(player))
+        {
+            continue;
+        }
        
         if(player.sessionstate == "playing")
         {
@@ -282,6 +312,10 @@ hardEnd()
     while(1)
     {
         trigger waittill("trigger", player);
+        if (!maps\mp\_opencj_map_players::canActivate(player))
+        {
+            continue;
+        }
        
         if(player.sessionstate != "playing" || isDefined(player.hardend) || !isDefined(player.startTimehard))
             continue;
@@ -291,7 +325,7 @@ hardEnd()
             if(isDefined(player.hardchk1) && isDefined(player.hardchk2) && isDefined(player.hardchk3))
             {
                 number = getTime() - player.startTimeHard;
-                iPrintLn(player.name + " ^5finished Hard in ^3" + realtime(number));
+                player iPrintLn(player.name + " ^5finished Hard in ^3" + realtime(number));
                 player.hardEnd = true;
                 player.startTimeHard = undefined;
                 player notify("hard_stop");
@@ -331,6 +365,10 @@ elevateStart()
     while(1)
     {
         trigger waittill("trigger", player);
+        if (!maps\mp\_opencj_map_players::canActivate(player))
+        {
+            continue;
+        }
        
         if(player.sessionstate == "playing")
         {
@@ -350,6 +388,10 @@ elevateEnd()
     while(1)
     {
         trigger waittill("trigger", player);
+        if (!maps\mp\_opencj_map_players::canActivate(player))
+        {
+            continue;
+        }
         if(player.sessionstate != "playing" || isDefined(player.elevateend) || !isDefined(player.startTimeelevate))
             continue;
         else
@@ -357,7 +399,7 @@ elevateEnd()
             if(isDefined(player.elevatechk1) && isDefined(player.elevatechk2) && isDefined(player.elevatechk3))
             {
                 number = getTime() - player.startTimeelevate;
-                iPrintLn(player.name + " ^5finished elevate in ^3" + realtime(number));
+                player iPrintLn(player.name + " ^5finished elevate in ^3" + realtime(number));
                 player.elevateEnd = true;
                 player.startTimeelevate = undefined;
                 player notify("elevate_stop");

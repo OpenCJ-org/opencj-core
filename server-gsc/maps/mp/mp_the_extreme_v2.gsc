@@ -2,13 +2,24 @@
 //scripts by  Arkani, Blade and Fr33g !t, thanks to IzNoGoD too!
 //visit vistic-clan.net and 3xp-clan.com
 
-//map by Arkani 
+//map by Arkani
 // My Steam http://steamcommunity.com/id/rextrus
 
 //thanks to Ultimate for permission to create a second version
 // His Steam: http://steamcommunity.com/id/LitkuReiska
 
-
+// OpenCJ cleanup of the original map scripts:
+// - the weapon pickups, the camera and player model menus with their forced client
+//   settings, the map's saved leaderboard and the GUID exceptions of the letter funnel
+//   and the artifact doors are removed;
+// - the welcome shown after spawning is removed; the mapper credit stays in the end
+//   room, without the Steam contact;
+// - finish times, roofs, secrets, letters, artifacts and the end room messages reach
+//   only the player who reaches them; the taunts and jokes stay removed;
+// - the bounce pads no longer force view kick and hardcore HUD settings on the player
+//   and no longer leave a health reward;
+// - teleports act at once while the player touches them, without holding the trigger
+//   for everyone; the fall loop and the letter funnel still keep the player's speed.
 #include maps\mp\_utility;
 #include maps\mp\gametypes\_hud_util;
 #include common_scripts\utility;
@@ -28,41 +39,37 @@ main()
     game["allies_soldiertype"] = "desert";
     game["axis_soldiertype"] = "desert";
 
+    // The six letters of A.R.K.A.N.I are found once for the whole server.
     level.letters = 0;
-    level.lettera = 0;
-    level.letterr = 0;
-    level.letterk = 0;
-    level.lettera2 = 0;
-    level.lettern = 0;
-    level.letteri = 0;
-    level.hawkbrush = 0;
+    level.extremeLettersFound = [];
+    level.hawkbrush = false;
 
     setdvar("r_specularcolorscale","5");
     setdvar("r_glowbloomintensity0",".25");
     setdvar("r_glowbloomintensity1",".25");
     setdvar("r_glowskybleedintensity0",".3");
     setdvar("compassmaxrange","1800");
-    
+
     setdvar("jump_slowdownenable","0");
     setDvar("bg_fallDamageMaxHeight", 9999);
     setDvar("bg_fallDamageMinHeight", 9998);
 
     thread teleporter();
-    thread connectListener();
-    thread endmessages();
+    endMessages();
     thread easy_roof();
     thread bouncer("speed", 13);
-    thread bouncer("speed2", 14); 
+    thread bouncer("speed2", 14);
     thread bouncer("speed3", 5);
     thread bouncer("speed4", 9);
     thread bouncer("speed8", 7);
     thread bouncer("speed7", 2);
 
     bounce  = getEntArray("speed5", "targetname");
-    
-    for(i = 0;i < bounce.size;i++)
-        bounce[i] thread bounce();
 
+    for(i = 0;i < bounce.size;i++)
+    {
+        bounce[i] thread bounce();
+    }
 
     thread potato_secret();
     thread pro();
@@ -70,9 +77,9 @@ main()
     thread explus();
     thread explusend();
 
-    thread key1();
-    thread key2();
-    thread key3();
+    thread artifact("art_acti1");
+    thread artifact("art_acti2");
+    thread artifact("art_acti3");
     thread door1();
     thread door2();
     thread door3();
@@ -89,6 +96,35 @@ main()
     thread detroit();
     thread end_interpluslastTOP();
 }
+
+// The map's per-player progress. Triggers can fire before a connecting player was
+// set up, so every handler makes sure the state exists. Spawning does not reset it.
+ensurePlayerState()
+{
+    if (isDefined(self.extremeStateReady))
+    {
+        return;
+    }
+    self.extremeStateReady = true;
+    self.keys = 0;
+    self.artifactsFound = [];
+    self.door1 = false;
+    self.door2 = false;
+    self.door3 = false;
+    self.easy_roof = false;
+    self.pro = false;
+    self.end_interpluslastTOP = false;
+    self.fin_funk = false;
+    self.ex_bot = false;
+    self.ex_top = false;
+    self.int_bot = false;
+    self.int_top = false;
+    self.blade = false;
+    self.potato_secret = false;
+    self.extrplus = false;
+    self.extrplusfin = false;
+}
+
 addletter(which)
 {
    letter = getent(which, "targetname");
@@ -108,9 +144,12 @@ intertopreset()
     for(;;)
     {
         reset waittill("trigger", who);
-
-        if(isdefined(who.int_bot) && who.int_bot == true)
-            who.int_bot = false;
+        if (!maps\mp\_opencj_map_players::canActivate(who))
+        {
+            continue;
+        }
+        who ensurePlayerState();
+        who.int_bot = false;
     }
 }
 interbottomland()
@@ -120,9 +159,12 @@ interbottomland()
     for(;;)
     {
         bottom waittill("trigger", who);
-
-        if(isdefined(who.int_bot) && !who.int_bot)
-            who.int_bot = true;
+        if (!maps\mp\_opencj_map_players::canActivate(who))
+        {
+            continue;
+        }
+        who ensurePlayerState();
+        who.int_bot = true;
     }
 }
 intertopland()
@@ -132,10 +174,14 @@ intertopland()
     for(;;)
     {
         top waittill("trigger", who);
-
-        if(isDefined(who.int_top) && !who.int_top && !who.int_bot)
+        if (!maps\mp\_opencj_map_players::canActivate(who))
         {
-            iprintln(who.name+" has landed ^5Inter Roof!");
+            continue;
+        }
+        who ensurePlayerState();
+        if(!who.int_top && !who.int_bot)
+        {
+            who iPrintLnBold(who.name+" has landed ^5Inter Roof!");
             who.int_top = true;
         }
     }
@@ -147,9 +193,12 @@ extopreset()
     for(;;)
     {
         reset waittill("trigger", who);
-
-        if(isdefined(who.ex_bot) && who.ex_bot == true)
-            who.ex_bot = false;
+        if (!maps\mp\_opencj_map_players::canActivate(who))
+        {
+            continue;
+        }
+        who ensurePlayerState();
+        who.ex_bot = false;
     }
 }
 exbottomland()
@@ -159,9 +208,12 @@ exbottomland()
     for(;;)
     {
         bottom waittill("trigger", who);
-
-        if(isdefined(who.ex_bot) && !who.ex_bot)
-            who.ex_bot = true;
+        if (!maps\mp\_opencj_map_players::canActivate(who))
+        {
+            continue;
+        }
+        who ensurePlayerState();
+        who.ex_bot = true;
     }
 }
 extopland()
@@ -171,10 +223,14 @@ extopland()
     for(;;)
     {
         top waittill("trigger", who);
-
-        if(isDefined(who.ex_top) && !who.ex_top && !who.ex_bot)
+        if (!maps\mp\_opencj_map_players::canActivate(who))
         {
-            iprintln(who.name+" has landed ^5Extreme Roof!");
+            continue;
+        }
+        who ensurePlayerState();
+        if(!who.ex_top && !who.ex_bot)
+        {
+            who iPrintLnBold(who.name+" has landed ^5Extreme Roof!");
             who.ex_top = true;
         }
     }
@@ -195,42 +251,47 @@ calculateTimes(time)
 }
 explus()
 {
-  trig = getEnt("extrplus", "targetname");
+    trig = getEnt("extrplus", "targetname");
 
-  for(;;)
+    for(;;)
     {
         trig waittill( "trigger", who );
-
-        if(!isdefined(who.extrplus) || !who.extrplus)
+        if (!maps\mp\_opencj_map_players::canActivate(who))
         {
-          who.timestart = getTime();
-          who.extrplus=true;
-          who.extrplusfin = false;
+            continue;
         }
-        wait .05;
+        who ensurePlayerState();
+        if(!who.extrplus)
+        {
+            who.timestart = getTime();
+            who.extrplus=true;
+            who.extrplusfin = false;
+        }
     }
 }
 
+// OpenCJ announces every finish itself; the map's own time goes to the player only.
 explusend()
 {
     trigger = getent("explusend", "targetname");
-    
+
     for(;;)
     {
         trigger waittill("trigger", player);
-        
-        if(!player.extrplusfin)
+        if (!maps\mp\_opencj_map_players::canActivate(player))
         {
-            player.extrplusfin = true;
-            player.timeend = getTime() - player.timestart;
-            player.timeend = calculateTimes(player.timeend);
-            iprintln(player.name+" ^7 has finished ^5Extreme PLUS ^7Way in " + player.timeend["min"] + ":" +player.timeend["sec"] + "!");
-            wait 1;
-            if (isDefined(player))
-            {
-                player.extrplus=false;
-            }
+            continue;
         }
+        player ensurePlayerState();
+        if(!player.extrplus || player.extrplusfin)
+        {
+            continue;
+        }
+        player.extrplusfin = true;
+        player.timeend = getTime() - player.timestart;
+        player.timeend = calculateTimes(player.timeend);
+        player iPrintLnBold(player.name+" ^7 has finished ^5Extreme PLUS ^7Way in " + player.timeend["min"] + ":" +player.timeend["sec"] + "!");
+        player.extrplus=false;
     }
 }
 bounce()
@@ -238,9 +299,15 @@ bounce()
     for(;;)
     {
         self waittill("trigger", p);
-        
+        if (!maps\mp\_opencj_map_players::canActivate(p))
+        {
+            continue;
+        }
+
         if(!isDefined(p.bouncing))
+        {
             p thread player_bounce(self);
+        }
     }
 }
 
@@ -248,9 +315,7 @@ player_bounce(trigger)
 {
     self endon("disconnect");
     self.bouncing = true;
-    
-    level.knockback = getDvar("g_knockback");
-    
+
     vel = self getVelocity();
 
     temp0 = (((vel[0] < 350 && vel[0] > 0) || (vel[0] > -350 && vel[0] < 0)));
@@ -259,7 +324,7 @@ player_bounce(trigger)
     if((!temp0 && !temp1) || vel[2] > -350)
     {
         wait 1;
-        
+
         self.bouncing = undefined;
         return;
     }
@@ -267,179 +332,94 @@ player_bounce(trigger)
     self openCJ\mapApi::emulateKnockback(1000, (0,0,1), (vel[2]*-9)-500);
 
     while(self isTouching(trigger))
+    {
         wait 0.05;
+    }
 
     self.bouncing = undefined;
 }
 
-eztp(trig, orig)
+// The fall loop under the easy end: falling through one trigger moves the player to
+// the other one and keeps their speed, so the fall builds speed for the speed5 bounce.
+eztp(triggerName, destinationName)
 {
-    trigger = getent(trig,"targetname");
-    origin = getent(orig,"targetname");
+    trigger = getEnt(triggerName, "targetname");
+    destination = getEnt(destinationName, "targetname");
+    if (!isDefined(trigger) || !isDefined(destination))
+    {
+        return;
+    }
 
-    while(1)
-    { 
-        trigger waittill("trigger",user);
-        user setOrigin(origin getOrigin());
+    for (;;)
+    {
+        trigger waittill("trigger", player);
+        if (!maps\mp\_opencj_map_players::canActivate(player) || !(player isTouching(trigger)))
+        {
+            continue;
+        }
+        player openCJ\mapBoost::cancel();
+        player setOrigin(destination.origin);
     }
 }
+
+// Damage is only the push here. The original also forced the player's view kick
+// and hardcore HUD client settings and kept the added health; neither stays.
 bouncer(which, height)
 {
     trigger = getEnt (which, "targetname");
+    if (!isDefined(trigger))
+    {
+        return;
+    }
 
     while(1)
     {
         trigger waittill ("trigger", who);
-
-        oldpos = who.origin;
-        strenght = height;
-        who setClientDvars( "bg_viewKickMax", 0, "bg_viewKickMin", 0, "bg_viewKickRandom", 0, "bg_viewKickScale", 0, "ui_hardcore_hud", 1 );
-
-        for(i=0;i<strenght;i++)
+        if (!maps\mp\_opencj_map_players::canActivate(who))
         {
-            who.health += 1000000;
-            who.maxhealth += 1000000;
-            who finishPlayerDamage(who, who, 160, 0, "MOD_UNKNOWN", "bounce", who.origin, AnglesToForward((-90,0,0)), "none", 0);
+            continue;
         }
+        who maps\mp\_opencj_map::damageBoost(height, (-90, 0, 0));
     }
 }
 
-connectListener()
-{
-    while (1) 
-    {
-        level waittill("connecting", player);
-
-        wait 3;
-        if (isDefined(player))
-        {
-            player.keys = 0;
-            player.key1 = 0;
-            player.key2 = 0;
-            player.key3 = 0;
-            player.key1found = false;
-            player.key2found = false;
-            player.key3found = false;
-            player.door1 = false;
-            player.door2 = false;
-            player.door3 = false;
-            player.easy_roof = false;
-            player.pj = false;
-            player.pro = false;
-            player.m2 = false;
-            player.end_interpluslastTOP = false;
-            player.fin_funk = false;
-            player.ex_bot = false;
-            player.ex_top = false;
-            player.int_bot = false;
-            player.int_top = false;
-            player.blade = false;
-            player.sexy = false; // haha
-            player.potato_secret = false;
-            player thread onPlayerConnect();
-        }
-    }
-}
-onPlayerConnect()
-{
-    level endon("game_ended");
-    self waittill("spawned_player");
-
-
-    mapname = getDvar("mapname");
-
-    notifyData = spawnStruct();
-    notifyData.titleText = "Welcome ^5"+self.name+"^7 to "+mapname+"!";
-    notifyData.notifyText = "Map by Arkani";
-    notifyData.duration = 3;
-    maps\mp\gametypes\_hud_message::notifyMessage(notifyData);
-
-    if(!isDefined(self.messageMutex))
-        self.messageMutex = [];
-
-    self.extrplus = false;
-}
+// The end room credits and thanks, each shown to the touching player at most every
+// 3 seconds. The original's other numbered messages were jokes and taunts.
 endMessages()
 {
-    for(i=0;i<20;i++)
+    messages = [];
+    messages[0] = "Thanks to ^5Moug^7 for creating jumps with me!";
+    messages[1] = "Thanks to ^5Fr33g !t^7, ^5Blade ^7and ^5IzNoGoD^7 for script helping!";
+    messages[5] = "^5Special ^7Thanks: ^1Funk ^7for doing ^6Walkthroughs^7 and ^5Map Trailer^7!";
+    messages[6] = "Thanks to the ^1CoD^7Jumper Community for being active!";
+    messages[7] = "Map by ^5Arkani";
+    messages[8] = "^5Special ^7Thanks: ^1Drizzjeh ^7 and ^1Xploz ^7for doing ^6Walkthroughs^7!";
+    messages[9] = "Thanks for playing this map! I hope you enjoyed ^2mp_the_extreme_v2^7!";
+    messageSeconds = 3;
+    numbers = getArrayKeys(messages);
+    for (i = 0; i < numbers.size; i++)
     {
-        ent = getent("message_"+i,"targetname");
-        //Ent Should be defined, but we check if it exists, just in case ;-)
-        if(!isDefined(ent))
-            continue;
-
-        ent thread waitfortrigger(i);
+        triggerName = "message_" + numbers[i];
+        maps\mp\_opencj_map_players::messageTriggers(triggerName, messages[numbers[i]], messageSeconds);
     }
-}
-
-waitForTrigger(i)
-{
-    while(1)
-    {
-        self waittill("trigger", player);
-        //Lock the mutex to get a message cooldown
-        if(!isDefined(player.messageMutex) 
-            || !isDefined(player.messageMutex[i]) 
-            || !player.messageMutex[i])
-        {
-            player thread displayMessage(i);
-        }
-    }
-}
-
-displayMessage(i)
-{
-    self.messageMutex[i] = true;
-
-    switch(i)
-    {
-        case 0:
-            what = "Thanks to ^5Moug^7 for creating jumps with me!";
-            break;
-        case 1:
-            what = "Thanks to ^5Fr33g !t^7, ^5Blade ^7and ^5IzNoGoD^7 for script helping!";
-            break;
-        case 5:
-            what = "^5Special ^7Thanks: ^1Funk ^7for doing ^6Walkthroughs^7 and ^5Map Trailer^7!";
-            break;
-        case 6:
-            what = "Thanks to the ^1CoD^7Jumper Community for being active!";
-            break;
-        case 7:
-            what = "Map by ^5Arkani ^7\n My Steam ID: ^5rextrus";
-            break;
-        case 8:
-            what = "^5Special ^7Thanks: ^1Drizzjeh ^7 and ^1Xploz ^7for doing ^6Walkthroughs^7!";
-            break;
-        case 9:
-            what = "Thanks for playing this map! I hope you enjoyed ^2mp_the_extreme_v2^7!";
-            break;
-        case 10:
-            what = "You have landed ^2Easy^7 Roof!";
-            break;
-        default:
-            what = "";
-    }
-    
-    self iprintln(what);
-
-    wait 3;
-    self.messageMutex[i] = false;
 }
 
 potato_secret()
 {
     trigger = getent("potato_secret", "targetname");
-    
+
     for(;;)
     {
         trigger waittill("trigger", who);
-        
-        if(isDefined(who.potato_secret) && !who.potato_secret)
+        if (!maps\mp\_opencj_map_players::canActivate(who))
+        {
+            continue;
+        }
+        who ensurePlayerState();
+        if(!who.potato_secret)
         {
             who.potato_secret = true;
-            iprintln(who.name+" found the ^3Potato ^7Secret!");
-            wait 1;
+            who iPrintLnBold(who.name+" found the ^3Potato ^7Secret!");
         }
     }
 }
@@ -447,16 +427,19 @@ potato_secret()
 pro()
 {
     trigger = getent("pro", "targetname");
-    
+
     for(;;)
     {
         trigger waittill("trigger", who);
-        
-        if(isDefined(who.pro) && !who.pro)
+        if (!maps\mp\_opencj_map_players::canActivate(who))
+        {
+            continue;
+        }
+        who ensurePlayerState();
+        if(!who.pro)
         {
             who.pro = true;
-            iprintln(who.name+" is ^5Pro^7!");
-            wait 1;
+            who iPrintLnBold(who.name+" is ^5Pro^7!");
         }
     }
 }
@@ -464,356 +447,335 @@ pro()
 end_interpluslastTOP()
 {
     trigger = getent("end_interpluslastTOP", "targetname");
-    
+
     for(;;)
     {
         trigger waittill("trigger", who);
-        
-        if(isDefined(who.end_interpluslastTOP) && !who.end_interpluslastTOP)
+        if (!maps\mp\_opencj_map_players::canActivate(who))
+        {
+            continue;
+        }
+        who ensurePlayerState();
+        if(!who.end_interpluslastTOP)
         {
             who.end_interpluslastTOP = true;
-            iprintln(who.name+" landed ^5Inter+ TOP ^7 \n how the fucking hell? ;)");
-            wait 1;
+            who iPrintLnBold(who.name+" landed ^5Inter+ TOP ^7 \n how the fucking hell? ;)");
         }
     }
 }
+
+// The Funk secret sends the player back down to the elevator. The finder first gets
+// 11 seconds to look at the picture, as in the original; later touches send at once.
 fin_funk()
 {
     trigger = getent("fin_funk", "targetname");
     brush = getent("hawk", "targetname");
     target = getent("ele1","targetname");
-    
+    if (!isDefined(trigger) || !isDefined(brush) || !isDefined(target))
+    {
+        return;
+    }
+    pictureSeconds = 11;
+    teleportCooldownSeconds = 1;
+
     for(;;)
     {
         trigger waittill("trigger", who);
-        
-        if(isDefined(who.fin_funk) && isDefined(level.hawkbrush) && !who.fin_funk && !level.hawkbrush)
+        if (!maps\mp\_opencj_map_players::canActivate(who))
+        {
+            continue;
+        }
+        who ensurePlayerState();
+        if(!who.fin_funk && !level.hawkbrush)
         {
             who.fin_funk = true;
-            iprintln(who.name+" found ^5F^7u^5n^7k ^5S^7e^5c^7r^5e^7t!");
-            who iprintlnbold("Here you go with a nice picture of 3xP' Hawk!");
-            wait 1;
-            level.hawkbrush = true;
-            brush movex(-3, 1);
-            wait 10;
-            brush movex(3, 1);
-            level.hawkbrush = false;
+            who iPrintLnBold(who.name+" found ^5F^7u^5n^7k ^5S^7e^5c^7r^5e^7t!");
+            who iPrintLnBold("Here you go with a nice picture of 3xP' Hawk!");
+            thread showHawkPicture(brush);
+            trigger maps\mp\_opencj_map_players::startCooldown(who, pictureSeconds);
+            continue;
         }
-        wait 1;
-        if (isDefined(who))
-        {
-            who freezecontrols(1);
-            who setorigin(target.origin);
-            who setplayerangles(target.angles);
-        }
-        wait 0.1;
-        if (isDefined(who))
-            who freezecontrols(0);
-        wait 1;
+        trigger maps\mp\_opencj_map_players::teleportPlayer(who, teleportCooldownSeconds, false, target);
     }
+}
+
+// One picture shared by everyone: it slides out for 10 seconds, then back.
+showHawkPicture(brush)
+{
+    level.hawkbrush = true;
+    wait 1;
+    brush movex(-3, 1);
+    wait 10;
+    brush movex(3, 1);
+    level.hawkbrush = false;
 }
 
 teleporter()
 {
-    teleports = getentarray("teleport","targetname");
-    if(!isDefined(teleports))
-    	return;
+    // The original waited 0.05 seconds before each teleport.
+    teleportCooldownSeconds = 0.05;
+    maps\mp\_opencj_map_players::teleports("teleport", teleportCooldownSeconds, false);
 
-    for(i = 0; i < teleports.size; i++)
-    	teleports[i] thread teleportListener();
-
-    teleportsChecks = getentarray("teleport2","targetname");
-    //iprintlnbold("Size &&1", teleportsChecks.size);
-    if(!isDefined(teleportsChecks))
-    	return;
-
-    for(i = 0; i < teleportsChecks.size; i++)
-    	teleportsChecks[i] thread telePortCheck();
+    skipDoors = getentarray("teleport2","targetname");
+    for(i = 0; i < skipDoors.size; i++)
+    {
+        skipDoors[i] thread bhopSkip();
+    }
 }
 
-teleportListener()
+// Pressing Use twice within five seconds in one of these doors skips the bhop.
+bhopSkip()
 {
     target = getent(self.target,"targetname");
-    if(!isDefined(target)) return;
-
-    for(;;)
+    if (!isDefined(target))
     {
-        self waittill("trigger", player);
-        wait .05;
-        if (isDefined(player))
-        {
-            player setorigin(target.origin);
-            player setplayerangles(target.angles);
-        }
-    }
-}
-
-telePortCheck(){
-
-    target = getent(self.target,"targetname");
-    if(!isDefined(target)) return;
-
-    for(;;)
-    {
-        self waittill("trigger", player);
-        player thread askForTeleport(target);
-    }
-}
-
-askForTeleport(target){
-    self endon("disconnect");
-
-    if(isDefined(self.teleportMutex) && self.teleportMutex)
         return;
+    }
 
-    self.teleportMutex = true;
-    self.blockload = true;
-    counter = 0;
-    while(counter < 5){
-        if(self useButtonPressed()){
+    for(;;)
+    {
+        self waittill("trigger", player);
+        if (!maps\mp\_opencj_map_players::canActivate(player) || isDefined(player.extremeSkipPending))
+        {
+            continue;
+        }
+        player thread confirmBhopSkip(self, target);
+    }
+}
 
-            self iprintlnbold("Are you sure you want to ^5skip^7 the BHop?");
+// The player must still stand in the door when they confirm, so a position load in
+// between is never undone by the skip.
+confirmBhopSkip(door, target)
+{
+    self endon("disconnect");
+    self.extremeSkipPending = true;
+
+    windowSeconds = 5;
+    frameSeconds = 0.05;
+    elapsedSeconds = 0;
+    asked = false;
+    confirmed = false;
+    while (elapsedSeconds < windowSeconds)
+    {
+        if (self useButtonPressed())
+        {
+            if (asked)
+            {
+                confirmed = true;
+                break;
+            }
+            self iPrintLnBold("Are you sure you want to ^5skip^7 the BHop?");
+            asked = true;
             wait 1;
-            while(counter < 5){
-                if(self useButtonPressed()){
-                      self setorigin(target.origin);
-                      self setplayerangles(target.angles);
-                      iprintln(self.name+" is a noob");
-                      break;
-                }
-                counter += 0.05;
-                wait 0.05;
-            }
-            break;
+            continue;
         }
-        counter += 0.05;
-        wait 0.05;
+        elapsedSeconds += frameSeconds;
+        wait frameSeconds;
     }
 
-    self iprintln("Delay outtimed");
-    self.blockload = false;
-    self.teleportMutex = false;
+    if (confirmed)
+    {
+        door maps\mp\_opencj_map_players::teleportPlayer(self, frameSeconds, false, target);
+    }
+    else
+    {
+        self iPrintLn("Delay outtimed");
+    }
+    self.extremeSkipPending = undefined;
 }
 
-key1()
+// Three hidden artifacts per player open the secret rooms in the lobby.
+artifact(triggerName)
 {
-    trig = getEnt("art_acti1", "targetname");
-    
+    trig = getEnt(triggerName, "targetname");
+    if (!isDefined(trig))
+    {
+        return;
+    }
+
     while(1)
     {
         trig waittill("trigger", player);
-        
-        if(!player.key1found)
+        if (!maps\mp\_opencj_map_players::canActivate(player))
         {
-            player.key1 = 1;
-            player.key1found = true;
-            
-            player iprintlnBold("^3Congratulations ^2" + player.name + " ^3you have found an ^5Artifact^1!");
-            
-            player.keys = player.key1 + player.key2 + player.key3;
-            
-            switch(player.keys)
-            {
-                case 1: player iprintlnBold("You have found ^51 ^7out of ^53 ^7Artifacts!"); break;
-                case 2: player iprintlnBold("You have found ^52 ^7out of ^53 ^7Artifacts!"); break;
-                case 3: player iprintlnBold("You have found ^53 ^7out of ^53 ^7Artifacts!"); break;
-                default: break;
-            }
+            continue;
         }
-        else
-            wait 0.05;
+        player ensurePlayerState();
+        if (isDefined(player.artifactsFound[triggerName]))
+        {
+            continue;
+        }
+        player.artifactsFound[triggerName] = true;
+        player.keys++;
+
+        player iprintlnBold("^3Congratulations ^2" + player.name + " ^3you have found an ^5Artifact^1!");
+        player iprintlnBold("You have found ^5" + player.keys + " ^7out of ^53 ^7Artifacts!");
     }
 }
-key2()
-{
-    trig = getEnt("art_acti2", "targetname");
-    
-    while(1)
-    {
-        trig waittill("trigger", player);
-        
-        if(!player.key2found)
-        {
-            player.key2 = 1;
-            player.key2found = true;
-            
-            player iprintlnBold("^3Congratulations ^2" + player.name + " ^3you have found an ^5Artifact^1!");
-            
-            player.keys = player.key1 + player.key2 + player.key3;
-            
-            switch(player.keys)
-            {
-                case 1: player iprintlnBold("You have found ^51 ^7out of ^53 ^7Artifacts!"); break;
-                case 2: player iprintlnBold("You have found ^52 ^7out of ^53 ^7Artifacts!"); break;
-                case 3: player iprintlnBold("You have found ^53 ^7out of ^53 ^7Artifacts!"); break;
-                default: break;
-            }
-        }
-        else
-            wait 0.05;
-    }
-}
-key3()
-{
-    trig = getEnt("art_acti3", "targetname");
-    
-    while(1)
-    {
-        trig waittill("trigger", player);
-        
-        if(!player.key3found)
-        {
-            player.key3 = 1;
-            player.key3found = true;
-            
-            player iprintlnBold("^3Congratulations ^2" + player.name + " ^3you have found an ^5Artifact^1!");
-            
-            player.keys = player.key1 + player.key2 + player.key3;
-            
-            switch(player.keys)
-            {
-                case 1: player iprintlnBold("You have found ^51 ^7out of ^53 ^7Artifacts!"); break;
-                case 2: player iprintlnBold("You have found ^52 ^7out of ^53 ^7Artifacts!"); break;
-                case 3: player iprintlnBold("You have found ^53 ^7out of ^53 ^7Artifacts!"); break;
-                default: break;
-            }
-        }
-        else
-            wait 0.05;
-    }
-}
+
+// Each artifact door is one shared door: its listener waits until it has closed again.
 door1()
 {
     door = getent("secret_dooor", "targetname");
-    trig = getent("art_secret", "targetname"); 
-    
+    trig = getent("art_secret", "targetname");
+
     while(1)
     {
         trig waittill("trigger", player);
-        
-        if(player.keys >= 1 || player.vip)
+        if (!maps\mp\_opencj_map_players::canActivate(player))
         {
-            if(!player.door1)
+            continue;
+        }
+        player ensurePlayerState();
+        if (player.keys < 1)
+        {
+            trig showDoorHint(player, "^7To open this door, you must find at least ^61 ^7hidden ^6Artifact!");
+            continue;
+        }
+        if(!player.door1)
+        {
+            if(player.keys == 1)
             {
-                if(player.keys == 1)
-                    player iprintlnbold("You have found ^1" + player.keys + " ^7Artifact! Come on in!");
-                else
-                    player iprintlnbold("You have found ^1" + player.keys + " ^7Artifacts! Come on in!");
-                player.door1 = true;
+                player iprintlnbold("You have found ^1" + player.keys + " ^7Artifact! Come on in!");
             }
-            
-            door rotateyaw(90, 1.5, 0.7, 0.7);
-            door waittill("rotatedone");
-            wait 2; 
-            door rotateyaw(-90, 1.5, 0.7, 0.7);
-            wait 1;
-            door waittill("rotatedone");
+            else
+            {
+                player iprintlnbold("You have found ^1" + player.keys + " ^7Artifacts! Come on in!");
+            }
+            player.door1 = true;
         }
-        else
-        {
-            player iprintlnbold("^7To open this door, you must find at least ^61 ^7hidden ^6Artifact!");
-            wait 5;
-        }
+
+        door rotateyaw(90, 1.5, 0.7, 0.7);
+        door waittill("rotatedone");
+        wait 2;
+        door rotateyaw(-90, 1.5, 0.7, 0.7);
+        wait 1;
+        door waittill("rotatedone");
     }
 }
 door2()
 {
     door = getent("secret_door_lobby2", "targetname");
     trig = getent("art_secret2", "targetname");
-    
+
     while(1)
     {
         trig waittill("trigger", player);
-        
-        if(player.keys >= 2 || player.vip)
+        if (!maps\mp\_opencj_map_players::canActivate(player))
         {
-            if(!player.door2)
-            {
-                player iprintlnbold("You have found ^1" + player.keys + " ^7Artifacts! Come on in!");
-                player.door2 = true;
-            }
-            door moveZ(248, 4, 0.7, 0.7);
-            door waittill("movedone");
-            wait 3; 
-            door moveZ(-248, 4, 0.7, 0.7);
-            door waittill("movedone");
+            continue;
         }
-        else
+        player ensurePlayerState();
+        if (player.keys < 2)
         {
-            player iprintlnbold("^7To open this door, you must find at least ^62 ^7hidden ^6Artifacts!");
-            wait 5;
+            trig showDoorHint(player, "^7To open this door, you must find at least ^62 ^7hidden ^6Artifacts!");
+            continue;
         }
+        if(!player.door2)
+        {
+            player iprintlnbold("You have found ^1" + player.keys + " ^7Artifacts! Come on in!");
+            player.door2 = true;
+        }
+        door moveZ(248, 4, 0.7, 0.7);
+        door waittill("movedone");
+        wait 3;
+        door moveZ(-248, 4, 0.7, 0.7);
+        door waittill("movedone");
     }
 }
 
 door3()
 {
-    door = getent("secret_door_lobby3", "targetname"); 
-    trig = getent("art_secret3", "targetname"); 
-    
+    door = getent("secret_door_lobby3", "targetname");
+    trig = getent("art_secret3", "targetname");
+
     while(1)
     {
         trig waittill("trigger", player);
-        
-        if(player.keys == 3 || player.vip)
+        if (!maps\mp\_opencj_map_players::canActivate(player))
         {
-            if(!player.door3)
-            {
-                player iprintlnbold("You have found ^1" + player.keys + " ^7Artifacts! Come on in!");
-                player.door3 = true;
-            }
-            
-            door moveZ(248, 4, 0.7, 0.7);
-            door waittill("movedone");
-            wait 3;
-            door moveZ(-248, 4, 0.7, 0.7);
-            door waittill("movedone");
+            continue;
         }
-        else
+        player ensurePlayerState();
+        if (player.keys < 3)
         {
-            player iprintlnbold("^7To open this door, you must find ^63 ^7hidden ^6Artifacts!");
-            wait 5;
+            trig showDoorHint(player, "^7To open this door, you must find ^63 ^7hidden ^6Artifacts!");
+            continue;
         }
+        if(!player.door3)
+        {
+            player iprintlnbold("You have found ^1" + player.keys + " ^7Artifacts! Come on in!");
+            player.door3 = true;
+        }
+
+        door moveZ(248, 4, 0.7, 0.7);
+        door waittill("movedone");
+        wait 3;
+        door moveZ(-248, 4, 0.7, 0.7);
+        door waittill("movedone");
     }
+}
+
+// The original repeated this hint at most every 5 seconds, but held the door for
+// everyone while it waited. The wait is now the player's own.
+showDoorHint(player, message)
+{
+    hintSeconds = 5;
+    if (maps\mp\_opencj_map_players::isCoolingDown(player))
+    {
+        return;
+    }
+    maps\mp\_opencj_map_players::startCooldown(player, hintSeconds);
+    player iprintlnbold(message);
 }
 
 easy_roof()
 {
     trigger = getent("ez_roof", "targetname");
-    
+
     for(;;)
     {
         trigger waittill("trigger", player);
-        
+        if (!maps\mp\_opencj_map_players::canActivate(player))
+        {
+            continue;
+        }
+        player ensurePlayerState();
         if(!player.easy_roof)
         {
             player.easy_roof = true;
-            iprintln(player.name+" landed on ^2Easy ^7Way Roof!");
-            wait 1;
+            player iPrintLn(player.name+" landed on ^2Easy ^7Way Roof!");
         }
     }
 }
 
+// Sends a player without an artifact out of the secret rooms.
 cheater()
 {
     trigger = getEnt("cheater", "targetname");
     target = getent("spawn_origin","targetname");
-    
+    if (!isDefined(trigger) || !isDefined(target))
+    {
+        return;
+    }
+    cooldownSeconds = 1;
+
     while(1)
     {
         trigger waittill("trigger", player);
-
-        if(player.keys == 0 && !player.vip)
+        if (!maps\mp\_opencj_map_players::canActivate(player))
+        {
+            continue;
+        }
+        player ensurePlayerState();
+        if (player.keys > 0)
+        {
+            continue;
+        }
+        if (trigger maps\mp\_opencj_map_players::teleportPlayer(player, cooldownSeconds, false, target))
         {
             player iPrintLnBold("^3You ^1tried to get into the secret room by cheating! NOOB!");
-            player freezecontrols(1);
-            player setorigin(target.origin);
-            player setplayerangles(target.angles);
-            wait 0.1;
-            player freezecontrols(0);
-            wait 1;
         }
-        wait 0.05;
     }
 }
 
@@ -826,160 +788,87 @@ detroit()
     thread addletter("lettera2");
     thread addletter("lettern");
     thread addletter("letteri");
-    thread lettera("lettera");
-    thread letterr("letterr");
-    thread letterk("letterk");
-    thread lettera2("lettera2");
-    thread lettern("lettern");
-    thread letteri("letteri");
+    thread letter("lettera_trig", "A");
+    thread letter("letterr_trig", "R");
+    thread letter("letterk_trig", "K");
+    thread letter("lettera2_trig", "A");
+    thread letter("lettern_trig", "N");
+    thread letter("letteri_trig", "I");
 }
+
+// The funnel to the Detroit secret room opens once all six letters were found.
+// It keeps the player's speed, as the original did.
 arkani()
 {
     trigger = getent("detroit_trig", "targetname");
     target = getent("detroit", "targetname");
+    if (!isDefined(trigger) || !isDefined(target))
+    {
+        return;
+    }
+    letterCount = 6;
+    enterCooldownSeconds = 1;
+    hintCooldownSeconds = 5;
 
     for(;;)
     {
         trigger waittill("trigger", who);
-
-        level.letters = level.lettera + level.letterr + level.letterk + level.lettera2 + level.lettern + level.letteri;
-
-        if(level.letters == 6 || getSubStr(who getGuid(), -8) == "91f89ba1" || getSubStr(who getGuid(),-8) == "73334129")
+        if (!maps\mp\_opencj_map_players::canActivate(who)
+            || trigger maps\mp\_opencj_map_players::isCoolingDown(who))
         {
+            continue;
+        }
+
+        if(level.letters == letterCount)
+        {
+            if (!(who isTouching(trigger)))
+            {
+                continue;
+            }
+            trigger maps\mp\_opencj_map_players::startCooldown(who, enterCooldownSeconds);
             who iPrintLnBold("Congratulations, "+who.name+" you found all 6 Letters of ^5A.R.K.A.N.I!\n^7 You can now enter the^5 Secret^7 Room!");
+            who openCJ\mapBoost::cancel();
             who setOrigin(target.origin);
-            iprintln(who.name+" found the ^5Detroit Secret^7!");
-            wait 1;
+            who iPrintLn(who.name+" found the ^5Detroit Secret^7!");
+            continue;
+        }
+        trigger maps\mp\_opencj_map_players::startCooldown(who, hintCooldownSeconds);
+        who iprintlnbold("To enter this funnel, you need to find ^5all 6^7 hidden letters on this map!");
+        if(level.letters != 1)
+        {
+            who iprintlnbold("^5"+level.letters+" ^7letters have been found already.");
         }
         else
         {
-            who iprintlnbold("To enter this funnel, you need to find ^5all 6^7 hidden letters on this map!");
-            if(level.letters != 1)
-                who iprintlnbold("^5"+level.letters+" ^7letters have been found already.");
-            else
-                who iprintlnbold("^5"+level.letters+" ^7letter has been found already.");
-                wait 5;
+            who iprintlnbold("^5"+level.letters+" ^7letter has been found already.");
         }
-        wait 1;
     }
 }
-lettera(which)
-{
-    trig = getEnt("lettera_trig", "targetname");
-    letter = getent(which, "targetname");
-    while(1)
-    {
-        trig waittill("trigger", player);
-        
-        if(isDefined(level.lettera) && !level.lettera)
-        {
-            level.lettera = 1;
-            
-            iprintln(player.name+" found the letter ^5A^7!");
-            wait .05;
-        }
-        else
-        	player iprintlnBold("This letter has been ^1found^7 already!");
-            wait .05;
-    }
-}
-letterr(which)
-{
-    trig = getEnt("letterr_trig", "targetname");
-    letter = getent(which, "targetname");
-    while(1)
-    {
-        trig waittill("trigger", player);
-        
-        if(isDefined(level.letterr) && !level.letterr)
-        {
-            level.letterr = 1;
-            
-            iprintln(player.name+" found the letter ^5R^7!");
-            wait .05;
-        }
-        else
-        	player iprintlnBold("This letter has been ^1found^7 already!");
-            wait 0.05;
-    }
-}
-letterk(which)
-{
-    trig = getEnt("letterk_trig", "targetname");
-    letter = getent(which, "targetname");
-    while(1)
-    {
-        trig waittill("trigger", player);
-        
-        if(isDefined(level.letterk) && !level.letterk)
-        {
-            level.letterk = 1;
-            
-            iprintln(player.name+" found the letter ^5K^7!");
-            wait .05;
-        }
-        else
-        	player iprintlnBold("This letter has been ^1found^7 already!");
-            wait 0.05;
-    }
-}
-lettera2(which)
-{
-    trig = getEnt("lettera2_trig", "targetname");
-    letter = getent(which, "targetname");
-    while(1)
-    {
-        trig waittill("trigger", player);
-        
-        if(isDefined(level.lettera2) && !level.lettera2)
-        {
-            level.lettera2 = 1;
-            
-            iprintln(player.name+" found the letter ^5A^7!");
-            wait .05;
-        }
-        else
-        	player iprintlnBold("This letter has been ^1found^7 already!");
-            wait 0.05;
-    }
-}
-lettern(which)
-{
-    trig = getEnt("lettern_trig", "targetname");
-    letter = getent(which, "targetname");
-    while(1)
-    {
-        trig waittill("trigger", player);
-        
-        if(isDefined(level.lettern) && !level.lettern)
-        {
-            level.lettern = 1;
 
-            iprintln(player.name+" found the letter ^5N^7!");
-            wait .05;       
-        }
-        else
-        	player iprintlnBold("This letter has been ^1found^7 already!");
-            wait 0.05;
-    }
-}
-letteri(which)
+// A letter counts once for the whole server; the finder is told, not everyone.
+letter(triggerName, label)
 {
-    trig = getEnt("letteri_trig", "targetname");
-    letter = getent(which, "targetname");
+    trig = getEnt(triggerName, "targetname");
+    if (!isDefined(trig))
+    {
+        return;
+    }
     while(1)
     {
         trig waittill("trigger", player);
-        
-        if(isDefined(level.letteri) && !level.letteri)
+        if (!maps\mp\_opencj_map_players::canActivate(player))
         {
-            level.letteri = 1;
-
-            iprintln(player.name+" found the letter ^5I^7!");
-            wait .05;
+            continue;
+        }
+        if (!isDefined(level.extremeLettersFound[triggerName]))
+        {
+            level.extremeLettersFound[triggerName] = true;
+            level.letters++;
+            player iPrintLn(player.name+" found the letter ^5" + label + "^7!");
         }
         else
-        	player iprintlnBold("This letter has been ^1found^7 already!");
-            wait 0.05;
+        {
+            player iprintlnBold("This letter has been ^1found^7 already!");
+        }
     }
 }

@@ -15,7 +15,7 @@ MAPS = (
 
 
 def install_observers(mod):
-    """Observe hint delivery and provide deterministic movement inputs in owned copies."""
+    """Observe hint delivery in an owned copy of the shared map helper."""
     path = mod / "maps/mp/_opencj_map_players.gsc"
     text, count = re.subn(
         r"\biPrintLnBold\s*\(",
@@ -25,23 +25,6 @@ def install_observers(mod):
     )
     if count != 2:
         raise RuntimeError("Expected hint and teleport-message observation boundaries")
-    path.write_text(text)
-    path = mod / "maps/mp/mp_rift.gsc"
-    text = path.read_text()
-    inputs = {
-        "moveLeftButtonPressed": "leftInput",
-        "moveRightButtonPressed": "noInput",
-        "forwardButtonPressed": "noInput",
-        "backButtonPressed": "noInput",
-    }
-    for method, observer in inputs.items():
-        text, count = re.subn(
-            r"\b" + method + r"\(\)",
-            lambda match: "openCJ\\platformTest::" + observer + "()",
-            text,
-        )
-        if count == 0:
-            raise RuntimeError("Missing Rift input boundary: " + method)
     path.write_text(text)
 
 

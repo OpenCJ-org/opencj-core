@@ -1,3 +1,12 @@
+// mp_qube by Calum. OpenCJ cleanup of the original map script:
+// - the mod menu for listed GUIDs with its weapons and settings, the welcome HUD,
+//   the admin switch-off around boosts and the rifle given at the secrets are removed;
+// - boosts use OpenCJ's knockback emulation instead of changing g_knockback for everyone;
+//   a boost touched far from its origin no longer freezes the player's controls;
+// - the welcome line printed to every connecting player is removed;
+// - finishes no longer announce the player to everyone; the secrets tell only their finder;
+// - the end-room credits and jokes reach only the touching player, with a cooldown per player;
+// - teleports move only a player touching the trigger, at once, with a cooldown per player.
 #include maps\mp\_utility;
 #include maps\mp\gametypes\_hud_util;
 #include common_scripts\utility;
@@ -9,7 +18,9 @@ main()
 	maps\mp\calbum::bumba();
 	maps\mp\calbum::calum();
 	maps\mp\calbum::easy();
-	maps\mp\teleporter::teleporter();
+	// The original teleporter waited 0.1 seconds before and after each teleport.
+	teleportCooldownSeconds = 0.1;
+	maps\mp\_opencj_map_players::teleports("enter", teleportCooldownSeconds, false);
 	maps\mp\qubebumba::hghg();
 	
 	level.calfx = loadFX("calfx");
@@ -41,39 +52,23 @@ main()
 	thread stair();
 	thread yellow();
 
-	thread hard1();
-	thread hard2();
-	thread hard3();
-	thread hard4();
-	thread hard5();
-	thread hard6();
-	thread easy1();
-	thread easy2();
-	thread easy3();
-	thread easy4();
-	thread easy5();
-	thread easy6();
-	thread inter1();
-	thread inter2();
-	thread inter3();
-	thread inter4();
-	thread inter5();
-	thread inter6();
-	thread secret();
-	thread easysecret();
+	endRoomMessages("hard", "^1");
+	endRoomMessages("easy", "^3");
+	endRoomMessages("inter", "^4");
+	thread secretMessage("secret");
+	thread secretMessage("easysecret");
 	thread eztp();
-	thread set1();
-	thread set2();
-	thread set3();
-	thread set4();
-	thread onPlayerConnect();
+	keepViewTeleport("1set", "1settp", "^1Well done! Now try 350");
+	keepViewTeleport("2set", "2settp", "^1Well done! Now try 360");
+	keepViewTeleport("3set", "3settp", "^1Well done! Now try 370");
+	keepViewTeleport("4set", "3settp", undefined);
 	thread msgeasy();
 	thread msginter();
 	thread msghard();
-	thread ezfin();
-	thread intfin();
-	thread ezfin1();
-	thread intfin1();
+	keepViewTeleport("ezfin", "spawn", undefined);
+	keepViewTeleport("intfin", "spawn1", undefined);
+	keepViewTeleport("ezfin1", "spawn2", undefined);
+	keepViewTeleport("intfin1", "spawn3", undefined);
 
 	
 	// PRECACHE+ //
@@ -109,15 +104,6 @@ main()
 	precacheItem("destructible_car");
 }
 
-
-onPlayerConnect()
-{
-	for(;;)
-	{
-		level waittill( "connected", player );
-        player iprintln("Welcome to mp_qube by Calum");
-	}
-}
 
 playerLinkTo(linkTo)
 {
@@ -161,6 +147,10 @@ speed( trigger )
 	while(1)
 	{
 		trigger waittill( "trigger", player );
+		if( !maps\mp\_opencj_map_players::canActivate( player ) )
+		{
+			continue;
+		}
 		if( isDefined( player.speed ) )
 			continue;
 		player thread PushPlayer( trigger );
@@ -173,30 +163,16 @@ PushPlayer( trigger )
 
 	self.speed = true;
 
-	if(distance(trigger.origin, self.origin) > 400) // then the player tried to load-glitch the speed
-	{
-		self freezeControls(true);
-		wait 0.1;
-		self freezeControls(false);
-	}
-	else
+	// As in the original, a touch far from the boost's origin gives no boost. The original
+	// also froze the player's controls there for 0.1 seconds against load glitches; OpenCJ
+	// owns position loads, and the delayed unfreeze could release a newer lock.
+	maxBoostDistance = 400;
+	if(distance(trigger.origin, self.origin) <= maxBoostDistance)
 	{
 		target = getEnt(trigger.target, "targetname");
 		speed = int(strTok(trigger.script_noteworthy, ",")[0]);
 
-        self openCJ\mapApi::emulateKnockback((speed*9)-3000, (trigger.origin - target.origin), (speed*9)-3000);
-
-        /*
-		self.health    = 1000000;
-		self.maxhealth = 1000000;
-        level.knockback = getDvarInt("g_knockback");
-		setDvar("g_knockback", (speed*9)-3000);
-		self finishPlayerDamage(self, self, (speed*9)-3000, 0, "MOD_FALLING", "deserteaglegold_mp", trigger.origin, vectorNormalize(trigger.origin - target.origin), "none", 0);
-		wait 0.05;
-		setDvar("g_knockback", level.knockback);
-		self.health    = 100;
-		self.maxhealth = 100;
-        */
+		self openCJ\mapApi::emulateKnockback((speed*9)-3000, (trigger.origin - target.origin), (speed*9)-3000);
 	}
 
 	while(self isTouching(trigger))
@@ -471,218 +447,45 @@ player.finishedinter = 1;
 }
 }
 }
-//hard//
-hard1(){
-trig = getent("hard1","targetname");
 
-while(1){
-trig waittill("trigger",user);
-
-user iprintlnbold("^1Map made by Calum!");
-wait 5;
-}
-}
-hard2(){
-trig = getent("hard2","targetname");
-
-while(1){
-trig waittill("trigger",user);
-
-user iprintlnbold("^1Thanks to Xenon, pcbouncer and Bone for script and mapping help!");
-wait 5;
-}
-}
-hard3(){
-trig = getent("hard3","targetname");
-
-while(1){
-trig waittill("trigger",user);
-
-user iprintlnbold("^1Thanks to all the people who tested the map!");
-wait 5;
-}
-}
-hard4(){
-trig = getent("hard4","targetname");
-
-while(1){
-trig waittill("trigger",user);
-
-user iprintlnbold("^1Bumba made no effort!");
-wait 5;
-}
-}
-hard5(){
-trig = getent("hard5","targetname");
-
-while(1){
-trig waittill("trigger",user);
-
-user iprintlnbold("^1Calum is ^4Scottish!");
-wait 5;
-}
-}
-hard6(){
-trig = getent("hard6","targetname");
-
-while(1){
-trig waittill("trigger",user);
-
-user iprintlnbold("^1Jack is a farmer!");
-wait 5;
-
-}
-}
-//easy//
-
-easy1(){
-trig = getent("easy1","targetname");
-
-while(1){
-trig waittill("trigger",user);
-
-user iprintlnbold("^3Map made by Calum!");
-wait 5;
-}
-}
-easy2(){
-trig = getent("easy2","targetname");
-
-while(1){
-trig waittill("trigger",user);
-
-user iprintlnbold("^3Thanks to Xenon, pcbouncer and Bone for script and mapping help!");
-wait 5;
-}
-}
-easy3(){
-trig = getent("easy3","targetname");
-
-while(1){
-trig waittill("trigger",user);
-
-user iprintlnbold("^3Thanks to all the people who tested the map!");
-wait 5;
-}
-}
-easy4(){
-trig = getent("easy4","targetname");
-
-while(1){
-trig waittill("trigger",user);
-
-user iprintlnbold("^3Bumba made no effort!");
-wait 5;
-}
-}
-easy5(){
-trig = getent("easy5","targetname");
-
-while(1){
-trig waittill("trigger",user);
-
-user iprintlnbold("^3Calum is ^4Scottish!");
-wait 5;
-}
-}
-easy6(){
-trig = getent("easy6","targetname");
-
-while(1){
-trig waittill("trigger",user);
-
-user iprintlnbold("^3Jack is a farmer!");
-wait 5;
-
-}
+// Credits and jokes on the pads of the three end rooms, one line per pad.
+// The original made everyone wait 5 seconds after a message; the cooldown is now per player.
+endRoomMessages(routeName, colour)
+{
+    cooldownSeconds = 5;
+    lines = [];
+    lines[1] = "Map made by Calum!";
+    lines[2] = "Thanks to Xenon, pcbouncer and Bone for script and mapping help!";
+    lines[3] = "Thanks to all the people who tested the map!";
+    lines[4] = "Bumba made no effort!";
+    lines[5] = "Calum is ^4Scottish!";
+    lines[6] = "Jack is a farmer!";
+    for (padNumber = 1; padNumber <= 6; padNumber++)
+    {
+        maps\mp\_opencj_map_players::messageTriggers(routeName + padNumber,
+            colour + lines[padNumber], cooldownSeconds);
+    }
 }
 
-//inter//
-
-inter1(){
-trig = getent("inter1","targetname");
-
-while(1){
-trig waittill("trigger",user);
-
-user iprintlnbold("^4Map made by Calum!");
-wait 5;
-}
-}
-inter2(){
-trig = getent("inter2","targetname");
-
-while(1){
-trig waittill("trigger",user);
-
-user iprintlnbold("^4Thanks to Xenon, pcbouncer and Bone for script and mapping help!");
-wait 5;
-}
-}
-inter3(){
-trig = getent("inter3","targetname");
-
-while(1){
-trig waittill("trigger",user);
-
-user iprintlnbold("^4Thanks to all the people who tested the map!");
-wait 5;
-}
-}
-inter4(){
-trig = getent("inter4","targetname");
-
-while(1){
-trig waittill("trigger",user);
-
-user iprintlnbold("^4Bumba made no effort!");
-wait 5;
-}
-}
-inter5(){
-trig = getent("inter5","targetname");
-
-while(1){
-trig waittill("trigger",user);
-
-user iprintlnbold("^4Calum is ^4Scottish!");
-wait 5;
-}
-}
-inter6(){
-trig = getent("inter6","targetname");
-
-while(1){
-trig waittill("trigger",user);
-
-user iprintlnbold("^4Jack is a farmer!");
-wait 5;
-
-}
-}
-secret(){
-trig = getent("secret","targetname");
-
-while(1){
-trig waittill("trigger",user);
-
-iprintln("^1"+ user.name + "^7 has found the secret");
-wait 1;
-
-}
+// The secret triggers fire once per map. Only the player who found the secret is told.
+secretMessage(targetName)
+{
+    trigger = getEnt(targetName, "targetname");
+    if (!isDefined(trigger))
+    {
+        return;
+    }
+    for (;;)
+    {
+        trigger waittill("trigger", user);
+        if (!maps\mp\_opencj_map_players::canActivate(user))
+        {
+            continue;
+        }
+        user iPrintLn("^1" + user.name + "^7 has found the secret");
+    }
 }
 
-easysecret(){
-trig = getent("easysecret","targetname");
-
-while(1){
-trig waittill("trigger",user);
-
-iprintln("^1"+ user.name + "^7 has found the secret");
-wait 1;
-
-}
-}
 easyspawn(){
 trig = getent("easyspawn","targetname");
 while(1){
@@ -692,49 +495,6 @@ wait 1;
 }
 }
 
-set1(){
-trig = getent("1set","targetname");
-origin = getent("1settp","targetname");
-while(1){
-trig waittill("trigger",user);
-user iprintlnbold ("^1Well done! Now try 350");
-wait 1;
-user SetOrigin( origin.origin );
-wait 1;
-}
-}
-set2(){
-trig = getent("2set","targetname");
-origin = getent("2settp","targetname");
-while(1){
-trig waittill("trigger",user);
-user iprintlnbold ("^1Well done! Now try 360");
-wait 1;
-user SetOrigin( origin.origin );
-wait 1;
-}
-}
-set3(){
-trig = getent("3set","targetname");
-origin = getent("3settp","targetname");
-while(1){
-trig waittill("trigger",user);
-user iprintlnbold ("^1Well done! Now try 370");
-wait 1;
-user SetOrigin( origin.origin );
-wait 1;
-}
-}
-set4(){
-trig = getent("4set","targetname");
-origin = getent("3settp","targetname");
-while(1){
-trig waittill("trigger",user);
-wait 1;
-user SetOrigin( origin.origin );
-wait 1;
-}
-}
 eztp(){
 trig=getent("eztp","targetname");
 origin=getent("eztpo","targetname");
@@ -747,39 +507,20 @@ wait .5;
 }
 }
 
-ezfin(){
-trig = getent("ezfin","targetname");
-origin = getent("spawn","targetname");
-while(1){
-trig waittill("trigger",user);
-user SetOrigin( origin.origin );
-wait 1;
-}
-}
-intfin(){
-trig = getent("intfin","targetname");
-origin = getent("spawn1","targetname");
-while(1){
-trig waittill("trigger",user);
-user SetOrigin( origin.origin );
-wait 1;
-}
-}
-ezfin1(){
-trig = getent("ezfin1","targetname");
-origin = getent("spawn2","targetname");
-while(1){
-trig waittill("trigger",user);
-user SetOrigin( origin.origin );
-wait 1;
-}
-}
-intfin1(){
-trig = getent("intfin1","targetname");
-origin = getent("spawn3","targetname");
-while(1){
-trig waittill("trigger",user);
-user SetOrigin( origin.origin );
-wait 1;
-}
+// Long jump sets and the exits of the finish rooms. Like the original setOrigin, the
+// player keeps their view angles. The original waited a second before moving the
+// player and a second after, for everyone; the shared helper moves only a player
+// touching the trigger, at once, and gives that player the second as a cooldown.
+keepViewTeleport(triggerName, destinationName, message)
+{
+    trigger = getEnt(triggerName, "targetname");
+    destination = getEnt(destinationName, "targetname");
+    if (!isDefined(trigger) || !isDefined(destination))
+    {
+        return;
+    }
+    cooldownSeconds = 1;
+    preserveAngles = true;
+    trigger thread maps\mp\_opencj_map_players::transporter(cooldownSeconds, preserveAngles,
+        message, destination);
 }

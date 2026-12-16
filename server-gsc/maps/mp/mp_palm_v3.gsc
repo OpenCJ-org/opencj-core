@@ -8,6 +8,13 @@
 	+
 */
 
+// mp_palm_v3 by Funk, db, Furi and Sycotic. OpenCJ cleanup of the original map scripts:
+// - the forced client graphics settings, depth of field and the welcome HUD are removed;
+// - the welcome line 8 seconds after connecting, the creator credit repeated every
+//   20 minutes and the map name, version and creator board at spawn are removed;
+//   each finish message names the creators instead;
+// - finish messages, the end-room thanks and route entry messages reach only that player;
+// - teleports and messages use the shared per-player helpers.
 #include maps\mp\mp_palm_v3\motion;
 
 main()
@@ -60,7 +67,6 @@ main()
 	thread ambientRotate("v3", 8, "yaw", -360);
 	thread ambientHover("v3", 5, "z", 40, 2);
 	maps\mp\_opencj_map_players::messageTriggers("credits_trigger", "^7Thanks to everyone who helped in the making of this map!", 1);
-	maps\mp\_opencj_map_players::messageTriggers("info", "^2mp_palm_v3\n^7" + level.version + "\nReleased on " + level.release_date + "\nOriginally released on " + level.original_release_date + "\nCreated by ^2" + level.authors[0] + "^7, ^2" + level.authors[1] + "^7, ^2" + level.authors[2] + "^7 & ^2" + level.authors[3], 1);
 	thread hologram("i", "hologram_small");
 	thread hologram("v3", "hologram");
 
@@ -73,16 +79,7 @@ connectListener()
     while(true) {
         level waittill("connected", player);
 		player.finishedRoutes = [];
-
-        player thread onPlayerSpawned();
     }
-}
-
-onPlayerSpawned()
-{
-    self endon("disconnect");
-    wait 8;
-    self iPrintLn("^7Welcome to ^2mp_palm_v3^7! Created by ^2Funk, db, Furi & Sycotic^7.");
 }
 
 hologram(object, sound) {

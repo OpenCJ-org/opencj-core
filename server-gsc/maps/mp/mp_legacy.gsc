@@ -77,143 +77,180 @@
                                                                                   `"YY88888888888P'
 
 */
+// OpenCJ cleanup of the original map script (by Nicki, script help by Tommy):
+// - weapon grants, model changers, forced fullbright and jump height, the eBc VIP welcome,
+//   the server advert and the player rename were removed by an earlier cleanup;
+// - the "Welcome on Legacy" notice on spawn, the forced film tweaks and the Xfire contact
+//   in the end room are removed;
+// - each finish shows its congratulation and the credits to the finishing player again,
+//   as a message instead of the original full-screen credits;
+// - the death jail kills everyone who enters it, as it did for every player without a
+//   GUID exception, so its shortcuts to the end stay closed;
+// - teleports and the catapult only act on the player who touches them, without a delayed
+//   teleport, and the catapult's mover is removed after each ride.
 main()
 {
-    precacheShader("faction_128_sas");
-
     maps\mp\_load::main();
     maps\mp\mp_legacy_rotate::main();
-    maps\mp\mp_legacy_teleport::main();
+    teleports();
 
     maps\mp\mp_legacy_norpg::main();
-    maps\mp\mp_legacy_welcome::main();
-    
+
     ambientPlay("ambient_backlot_ext");
-    
+
     game["allies"] = "sas";
     game["axis"] = "opfor";
     game["attackers"] = "axis";
     game["defenders"] = "allies";
     game["allies_soldiertype"] = "woodland";
     game["axis_soldiertype"] = "woodland";
-    
+
     setdvar( "r_specularcolorscale", "1" );
-    
+
     setdvar("r_glowbloomintensity0",".25");
     setdvar("r_glowbloomintensity1",".25");
     setdvar("r_glowskybleedintensity0",".3");
     setdvar("compassmaxrange","1800");
- 
 
-
- thread onPlayerConnect();
- thread credits();
- thread credits2();
- thread jumper();
-
- thread call_bounce();
-
-
-
+    creditSeconds = 10;
+    maps\mp\_opencj_map_players::messageTriggers("credits", "Map made by Nicki", creditSeconds);
+    thread finishMessage("end");
+    thread finishMessage("end2");
+    thread jumper();
+    thread deathJail();
 }
 
-
-
-call_bounce()
+// The original teleporters (enter, enter1 to enter24) waited 0.1 seconds before and after
+// each teleport.
+teleports()
 {
-    bounce   = getEntArray("bounce", "targetname");
-    for(i = 0;i < bounce.size;i++)
-        bounce[i] thread bounce();
-}
-
-
-onPlayerConnect()
-{
-    level endon("game_ended");
-
-    for(;;)
+    cooldownSeconds = 0.1;
+    maps\mp\_opencj_map_players::teleports("enter", cooldownSeconds, false);
+    for (i = 1; i < 25; i++)
     {
-        level waittill("connecting", player);
-
-        player setClientDvars("r_filmTweaksEnable", 1, "r_filmUseTweaks", 1, "r_useFilmTweaks", 1);
-
+        maps\mp\_opencj_map_players::teleports("enter" + i, cooldownSeconds, false);
     }
 }
 
-credits()
+// Each player sees the finish credits once per connection. OpenCJ already announces
+// finishes to everyone.
+finishMessage(targetName)
 {
-    trig = getEnt ("credits", "targetname");
-    
-    for(;;)
+    trigger = getEnt(targetName, "targetname");
+    if (!isDefined(trigger))
     {
-        trig waittill ("trigger", player);
-        player iprintlnbold("Map made by Nicki");
-        wait 10;
+        return;
+    }
+    for (;;)
+    {
+        trigger waittill("trigger", player);
+        if (!maps\mp\_opencj_map_players::canActivate(player))
+        {
+            continue;
+        }
+        if (!isDefined(player.legacyFinished))
+        {
+            player.legacyFinished = [];
+        }
+        if (isDefined(player.legacyFinished[targetName]))
+        {
+            continue;
+        }
+        player.legacyFinished[targetName] = true;
+        player iPrintLnBold("^1Congratulations, ^9" + player.name + "^1, you have completed the ^2Map^1! " +
+                            "^7Map by ^6Nicki<3");
+        player iPrintLn("Thanks to Tommy for script. Special thanks to ^3Tayzer ^7for test");
     }
 }
 
-credits2()
-{
-    trig = getEnt ("credits2", "targetname");
-    
-    for(;;)
-    {
-        trig waittill ("trigger", player);
-        player iprintlnbold("My XF: Mytrae");  
-        wait 10;
-    }
-}
-
+// The catapult carries one player at a time along the mapper's four air points.
 jumper()
 {
-    jumpx = getent ("jump","targetname");
-    glow = getent ("glow","targetname");
-    air1 = getent ("air1","targetname");
-    air2 = getent ("air2","targetname");
-    air3 = getent ("air3","targetname");
-    air4 = getent ("air4","targetname");
-
-    level._effect[ "beacon_glow" ] = loadfx( "misc/ui_pickup_available" );
-    maps\mp\_fx::loopfx("beacon_glow", (glow.origin), 3, (glow.origin) + (0, 0, 90));
-
-    time = 1;
-    for(;;)
+    trigger = getEnt("jump", "targetname");
+    glow = getEnt("glow", "targetname");
+    waypoints = [];
+    for (i = 1; i <= 4; i++)
     {
-        jumpx waittill ("trigger",user);
-        if (user istouching(jumpx))
+        point = getEnt("air" + i, "targetname");
+        if (!isDefined(point))
         {
-            //throw = user.origin + (100, 100, 0);
-            air = spawn ("script_model",(0,0,0));
-            air.origin = user.origin;
-            air.angles = user.angles;
-            user linkto (air);
-            air moveto (air1.origin, time);
-            wait 1;
-            air moveto (air2.origin, time);
-            wait .5;
-            air moveto (air3.origin, time);
-            wait .5;
-            air moveto (air4.origin, time);
-            wait 1;
-            if (isDefined(user))
-            {
-                user unlink();
-            }
-            wait 1;
+            return;
         }
+        waypoints[waypoints.size] = point.origin;
+    }
+    if (!isDefined(trigger) || !isDefined(glow))
+    {
+        return;
+    }
+
+    level._effect["beacon_glow"] = loadfx("misc/ui_pickup_available");
+    glowSeconds = 3;
+    maps\mp\_fx::loopfx("beacon_glow", glow.origin, glowSeconds, glow.origin + (0, 0, 90));
+
+    restSeconds = 1;
+    for (;;)
+    {
+        trigger waittill("trigger", player);
+        if (!maps\mp\_opencj_map_players::canActivate(player))
+        {
+            continue;
+        }
+        trigger ride(player, waypoints);
+        wait restSeconds;
     }
 }
 
-bounce()
+// Moves the touching player through the waypoints with the original timing: each leg takes
+// one second, and the next leg starts after 1, 0.5 and 0.5 seconds. The mover owns
+// cleanup; never unlink an old player after a load or respawn.
+ride(player, waypoints)
 {
-    for(;;)
+    if (!maps\mp\_opencj_map_players::canActivate(player) || !(player isTouching(self)))
     {
-        self waittill("trigger", p);
-
-        if(!isDefined(p.bouncing))
+        return;
+    }
+    if (waypoints.size != 4)
+    {
+        return;
+    }
+    legSeconds = 1;
+    nextLegSeconds = [];
+    nextLegSeconds[0] = 1;
+    nextLegSeconds[1] = 0.5;
+    nextLegSeconds[2] = 0.5;
+    player setOriginAndAngles(player.origin, player getPlayerAngles());
+    mover = spawn("script_model", player.origin);
+    mover.angles = player.angles;
+    player linkTo(mover);
+    for (i = 0; i < waypoints.size; i++)
+    {
+        mover moveTo(waypoints[i], legSeconds);
+        if (i < nextLegSeconds.size)
         {
-            p iprintlnbold("Sorry, this script is not available");
-            wait 5;
+            wait nextLegSeconds[i];
+        }
+    }
+    mover waittill("movedone");
+    // One server frame applies the final linked transform before detaching.
+    wait 0.05;
+    mover delete();
+}
+
+// Everyone who enters the jail dies; the original spared two GUIDs.
+deathJail()
+{
+    trigger = getEnt("deathjail", "targetname");
+    if (!isDefined(trigger))
+    {
+        return;
+    }
+    for (;;)
+    {
+        trigger waittill("trigger", player);
+        if (maps\mp\_opencj_map_players::canActivate(player))
+        {
+            player suicide();
         }
     }
 }
+
