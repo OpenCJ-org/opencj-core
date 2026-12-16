@@ -42,6 +42,19 @@ mod folder or the stock fastfiles. `.gsx` files are looked up under the same rul
 so a map cannot plant one. Whether a MAP script came from a stock fastfile is
 remembered (`currentScriptFromStock`): those may reference `_callbacksetup`.
 
+### Stand-ins in the add-map check
+
+The add-map check (`dev-tools/tests/run-map-script-check.py`) starts the engine with
+`opencj_map_script_standins 1`, which gives map scripts empty stand-ins for missing
+script files and functions (`src/opencj_script_standin.c`). Its rule for which
+callers get stand-ins is narrower than the MAP class on purpose: a caller under
+`openCJ/`, `ocj/` or `maps/mp/gametypes/`, or any file from OpenCJ's mod folder,
+gets none. So OpenCJ's own tracked overrides are MAP scripts for the API (limited
+like the map they replace) but keep their compile errors in the check (a mistake in
+our own override must fail). Keep both rules: one rule for both questions would
+either exempt our overrides from the API or hide errors in them. The loader compiles
+generated stand-ins as MAP scripts. Gameplay servers never turn stand-ins on.
+
 ## Calls
 
 - The compiler asks `Scr_GetFunction`/`Scr_GetMethod` for every built-in; the hook
@@ -115,13 +128,14 @@ the snapshots of all other players leave out (`OpenCJ_MapApi_HideSnapshotEntity`
 | Change the engine's script lookup | Re-run the takeover scenario: it plants map `.gsx` files. | Boundary takeover scenario. |
 
 Runners: `dev-tools/tests/run-map-api-boundary.py` (takeover, refusals, privacy,
-limits, reference, examples), `run-stock-level-players.py`,
+limits, movement, reference, examples), `run-map-script-check.py` (one map or
+package: missing scripts and what the API refuses), `run-stock-level-players.py`,
 `run-map-trigger-ownership.py`, `run-map-messages.py`, `run-map-script-cleanup.py`.
 
 ## Known limits
 
 - A syntax error in a map script still stops the map from loading; the add-map
-  check reports it.
+  check reports the first one per file.
 - Map audio and one-player shakes are filtered in the server's snapshots; bots do
   not receive snapshots, so they are checked with a real client.
 - The sound and shake filters match an entity by number, event time and type.

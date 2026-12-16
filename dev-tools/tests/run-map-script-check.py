@@ -6,7 +6,9 @@ runner starts each map in an isolated server with opencj_map_script_standins
 on. The engine then gives map scripts empty stand-ins for what they miss,
 logs each one, and the map keeps loading, so one run lists every missing script
 file and function. A second load with developer_script 1 reports the map's
-first script runtime error.
+first script runtime error. The same loads list what the mapper API refuses: each
+engine call a map file makes that does nothing in map scripts, each reference to
+OpenCJ's own scripts, and the server settings the scripts read but cannot see.
 
 Stand-ins are for this check only. Gameplay servers keep them off, so a broken
 map still fails there instead of running without the parts it lost.
@@ -47,6 +49,16 @@ STANDIN_LINE = re.compile(
     r"OPENCJ_SCRIPT_STANDIN map=(?P<map>\S+) file=(?P<file>\S+) function=(?P<function>\S+)"
     r" from=(?P<caller>\S+) reason=(?P<reason>\S+)"
 )
+# The mapper API's log lines (one per refused call, file and map load).
+API_LINE = re.compile(r"OpenCJ mapper API: (?P<text>.*)$", re.M)
+REFUSED_CALL = re.compile(
+    r"(?P<file>\S+) calls (?P<kind>function|method) (?P<name>\w+), which does nothing in map scripts: "
+    r"(?P<reason>.*)$"
+)
+REFUSED_REFERENCE = re.compile(r"map script (?P<file>\S+) may not use OpenCJ's script (?P<script>\S+)\.")
+SETTING_READ = re.compile(r"^a map script read the setting (?P<name>\S+), which does nothing")
+# Printed for every map: entity keys only the map's own scripts see. Nothing to do.
+ENTITY_KEY = re.compile(r"^map entity key \S+ is not shared with OpenCJ's scripts$")
 ERROR_BANNER = re.compile(r"\*{7} script (?P<kind>compile|runtime) error \*{7}")
 ERROR_BLOCK_END = "************************************"
 ERROR_BLOCK_MAX_LINES = 12
@@ -170,6 +182,33 @@ def missing_items(log):
     return items
 
 
+def mapper_api_items(log):
+    """What the mapper API refused in this load, grouped for the map record."""
+    refused = {}
+    references = []
+    settings = set()
+    other = []
+    for match in API_LINE.finditer(log):
+        line = match.group("text").strip()
+        call = REFUSED_CALL.match(line)
+        reference = REFUSED_REFERENCE.search(line)
+        setting = SETTING_READ.match(line)
+        if call is not None:
+            key = (call.group("kind"), call.group("name"), call.group("reason"))
+            refused.setdefault(key, set()).add(call.group("file"))
+        elif reference is not None:
+            references.append({"file": reference.group("file"), "script": reference.group("script")})
+        elif setting is not None:
+            settings.add(setting.group("name"))
+        elif ENTITY_KEY.match(line) is None:
+            other.append(line)
+    calls = [
+        {"kind": kind, "name": name, "reason": reason, "files": sorted(files)}
+        for (kind, name, reason), files in sorted(refused.items())
+    ]
+    return calls, references, sorted(settings), other
+
+
 def check_map(options, map_name):
     listing_log, listing_home = run_load(options, map_name, LISTING_SETTINGS, "list")
     if STANDINS_ENABLED_LINE not in listing_log:
@@ -190,9 +229,15 @@ def check_map(options, map_name):
             str((runtime_home / "console.log").relative_to(ROOT)),
         ],
     }
+    (result["refusedCalls"], result["refusedReferences"], result["settingsRead"],
+     result["otherApiLines"]) = mapper_api_items(listing_log)
+    # Settings reads are not counted: CoD4's own scripts read some on every map.
     result["clean"] = (
         result["loaded"]
         and not result["missing"]
+        and not result["refusedCalls"]
+        and not result["refusedReferences"]
+        and not result["otherApiLines"]
         and result["compileError"] is None
         and result["runtimeError"] is None
     )
@@ -209,6 +254,16 @@ def print_result(result):
             % (item["reason"].replace("missing_", ""), item["file"], item["function"], item["calledFrom"]),
             flush=True,
         )
+    for reference in result["refusedReferences"]:
+        print("  calls OpenCJ's own script (refused): %s uses %s" % (reference["file"], reference["script"]),
+              flush=True)
+    for call in result["refusedCalls"]:
+        print("  does nothing in map scripts: %s %s in %s: %s"
+              % (call["kind"], call["name"], ", ".join(call["files"]), call["reason"]), flush=True)
+    for line in result["otherApiLines"]:
+        print("  mapper API: " + line, flush=True)
+    if result["settingsRead"]:
+        print("  settings read that map scripts cannot see: " + ", ".join(result["settingsRead"]), flush=True)
     for label in ("compileError", "runtimeError"):
         if result[label] is not None:
             print("  first " + label.replace("Error", " error") + ":", flush=True)
