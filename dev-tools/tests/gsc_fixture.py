@@ -1,6 +1,7 @@
 """Run a GSC fixture in an isolated server with no gameplay database callbacks."""
 
 import argparse
+import concurrent.futures
 import hashlib
 import json
 from pathlib import Path
@@ -23,6 +24,8 @@ SCRIPT_ERRORS = (
     "EXE_SERVERCOMMANDOVERFLOW",
 )
 COMPLETION_TIMEOUT_SECONDS = 45
+# Each map runs in its own container with its own port, so several can run at once.
+DEFAULT_MAP_JOBS = 4
 CONTROL_TIMEOUT_SECONDS = 30
 
 
@@ -50,6 +53,12 @@ def create_parser(
         help="Exact deployed-script artifact to exercise",
     )
     parser.add_argument("--completion-marker", default=completion_marker)
+    parser.add_argument(
+        "--jobs",
+        type=int,
+        default=DEFAULT_MAP_JOBS,
+        help="Maps to run at once in runners that check several maps",
+    )
     parser.add_argument(
         "--baseline",
         action="store_true",
@@ -771,6 +780,25 @@ def run_prepared_fixture(
                 if not removed:
                     report["passed"] = False
                 (home / "result.json").write_text(json.dumps(report, indent=2) + "\n")
+
+
+def run_maps(map_names, run_one, jobs):
+    """Call run_one(map_name) for every map, up to jobs at a time.
+
+    Every map runs even when an earlier one fails, so one run shows all failures.
+    Raises afterwards, naming the failed maps and their errors.
+    """
+    failures = {}
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, jobs)) as pool:
+        runs = {pool.submit(run_one, map_name): map_name for map_name in map_names}
+        for run in concurrent.futures.as_completed(runs):
+            try:
+                run.result()
+            except Exception as error:  # Reported below with every other failed map.
+                failures[runs[run]] = error
+    if failures:
+        summary = "\n".join("  %s: %s" % (name, failures[name]) for name in map_names if name in failures)
+        raise RuntimeError("%d of %d maps failed:\n%s" % (len(failures), len(map_names), summary))
 
 
 def main():

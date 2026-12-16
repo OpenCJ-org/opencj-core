@@ -4,7 +4,7 @@ import shutil
 import uuid
 from pathlib import Path
 
-from gsc_fixture import FIXTURE_SETTINGS, ROOT, parse_options, prepare_fixture, run_prepared_fixture
+from gsc_fixture import FIXTURE_SETTINGS, ROOT, parse_options, prepare_fixture, run_maps, run_prepared_fixture
 
 MAPS = (
     "mp_qube_v3", "mp_rift", "mp_race", "mp_palm_v3", "mp_empyreal",
@@ -31,13 +31,16 @@ def main():
     )
     if any(name not in MAPS for name in options.maps):
         raise SystemExit("Select one or more maps covered by this fixture.")
-    for map_name in options.maps:
+
+    def run_one(map_name):
         home = ROOT / "dev-tools/local" / ("demo-viewing-24-" + uuid.uuid4().hex[:8])
         source_hashes, _ = prepare_fixture(options, home)
         # The fixture reads the overrides' own fields through this test-only helper.
         shutil.copyfile(Path(__file__).with_name("map-field-access.gsc"), home / "mods/opencj/ocj/testaccess.gsc")
         run_prepared_fixture(options, home, map_name, source_hashes,
                              extra_settings=FIXTURE_SETTINGS.get(options.fixture.name))
+
+    run_maps(options.maps, run_one, options.jobs)
 
 
 if __name__ == "__main__":

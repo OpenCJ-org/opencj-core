@@ -478,6 +478,7 @@ checkToxicShortcuts()
     // Let the map handle the start before the load, as when a player loads later on.
     wait 0.05;
     // Every position load passes this travel boundary (events/loadposition.gsc).
+    self openCJ\mapBoost::cancel();
     self checkToxicShortcutTouch(shortcut, standOffset, start, false,
                                  "a position load forgets the started section");
     self setOriginAndAngles((0, 0, 5000), (0, 90, 0));
@@ -621,6 +622,7 @@ checkFlightEndsAtLoad(trigger, label)
     check(self.model == "", label + ": the pilot is hidden in the fighter");
     check(self openCJ\cheating::isCheating(), label + ": boarding pauses the run like noclip");
     loadOrigin = (0, 0, 5000);
+    self openCJ\mapBoost::cancel();
     self setOriginAndAngles(loadOrigin, (0, 90, 0));
     wait 0.3;
     horizontalOffset = (self.origin[0] - loadOrigin[0], self.origin[1] - loadOrigin[1], 0);
@@ -855,6 +857,7 @@ marioEnter(trigger)
 // What a position load does: cancel map movement first, then place the player.
 marioLoadPosition(origin)
 {
+    self openCJ\mapBoost::cancel();
     self setOriginAndAngles(origin, (0, 90, 0));
 }
 

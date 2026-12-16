@@ -27,6 +27,7 @@ from gsc_fixture import (
     ROOT,
     create_parser,
     prepare_fixture,
+    run_maps,
     server_command,
     validate_options,
     wait_for_fixture,
@@ -265,7 +266,7 @@ SCENARIOS = {
         "expect": (
             "MAP API MAP GRAVITY=[400]",
             "MAP API MAP SPEED=[250]",
-            "MAP API FALL MATCHES MAP GRAVITY=[1]",
+            "MAP API MOVEMENT APPLIED",
             "MAP API REAL GRAVITY=[800]",
         ),
         "forbid": (),
@@ -396,8 +397,15 @@ def main():
         else:
             names.append(name)
     map_files = installed_map_files()
-    results = [run_scenario(options, map_files, name, scenarios[name]) for name in names]
-    if not all(results):
+
+    def run_one(name):
+        if not run_scenario(options, map_files, name, scenarios[name]):
+            raise RuntimeError("see its lines above")
+
+    try:
+        run_maps(names, run_one, options.jobs)
+    except RuntimeError as error:
+        print(error)
         raise SystemExit(1)
 
 

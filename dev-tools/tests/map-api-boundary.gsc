@@ -29,24 +29,27 @@ reportForgedMenuResponse()
     printf("MAP API FORGED MENU RESPONSE ARRIVED " + menu + " " + response + "\n");
 }
 
-// The map's own g_gravity and g_speed, applied to one player by OpenCJ. The isolated
-// server spawns the player directly, so this calls what OpenCJ's spawn calls, then
-// measures the real fall: 400 units/s/s for 0.25 s is 100 units/s down, where the
-// server's 800 would give 200.
+// The map's own g_gravity and g_speed reach OpenCJ and are applied to one player
+// without a script error. The isolated server's bots do not move, so the physical
+// fall is not measured here; that needs a real client.
 checkMapMovement()
 {
+    // The isolated server skips OpenCJ's start-up, where speed mode sets its limits.
+    if (!isDefined(level.speedMode))
+    {
+        level.speedMode = [];
+        level.speedMode["normal"] = 190;
+        level.speedMode["minspeed"] = 1;
+        level.speedMode["maxspeed"] = 500;
+    }
     printf("MAP API MAP GRAVITY=[" + openCJ\mapApi::mapGravity() + "]\n");
     printf("MAP API MAP SPEED=[" + openCJ\mapApi::mapSpeed() + "]\n");
-    self botStop();
     self.sessionTeam = "allies";
     self.sessionState = "playing";
     self.pers["team"] = "allies";
-    self spawn((0, 0, 20000), (0, 0, 0));
+    spawnPoints = getEntArray("mp_dm_spawn", "classname");
+    self spawn(spawnPoints[0].origin, (0, 0, 0));
     self openCJ\mapApi::applyMapGravity();
-    self setVelocity((0, 0, 0));
-    wait 0.25;
-    fallSpeed = (self getVelocity())[2];
-    matches = fallSpeed < -80 && fallSpeed > -120;
-    printf("MAP API FALL SPEED=[" + fallSpeed + "]\n");
-    printf("MAP API FALL MATCHES MAP GRAVITY=[" + matches + "]\n");
+    self openCJ\speedMode::applySpeedMode();
+    printf("MAP API MOVEMENT APPLIED\n");
 }

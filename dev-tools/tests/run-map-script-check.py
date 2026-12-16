@@ -57,6 +57,8 @@ REFUSED_CALL = re.compile(
 )
 REFUSED_REFERENCE = re.compile(r"map script (?P<file>\S+) may not use OpenCJ's script (?P<script>\S+)\.")
 SETTING_READ = re.compile(r"^a map script read the setting (?P<name>\S+), which does nothing")
+# setDvar of a server setting changes only the map's own copy: expected, listed for information.
+SETTING_SET = re.compile(r"^a map script set the setting (?P<name>\S+), which does nothing: it is a server setting")
 # Printed for every map: entity keys only the map's own scripts see. Nothing to do.
 ENTITY_KEY = re.compile(r"^map entity key \S+ is not shared with OpenCJ's scripts$")
 ERROR_BANNER = re.compile(r"\*{7} script (?P<kind>compile|runtime) error \*{7}")
@@ -187,12 +189,14 @@ def mapper_api_items(log):
     refused = {}
     references = []
     settings = set()
+    settings_set = set()
     other = []
     for match in API_LINE.finditer(log):
         line = match.group("text").strip()
         call = REFUSED_CALL.match(line)
         reference = REFUSED_REFERENCE.search(line)
         setting = SETTING_READ.match(line)
+        setting_set = SETTING_SET.match(line)
         if call is not None:
             key = (call.group("kind"), call.group("name"), call.group("reason"))
             refused.setdefault(key, set()).add(call.group("file"))
@@ -200,13 +204,15 @@ def mapper_api_items(log):
             references.append({"file": reference.group("file"), "script": reference.group("script")})
         elif setting is not None:
             settings.add(setting.group("name"))
+        elif setting_set is not None:
+            settings_set.add(setting_set.group("name"))
         elif ENTITY_KEY.match(line) is None:
             other.append(line)
     calls = [
         {"kind": kind, "name": name, "reason": reason, "files": sorted(files)}
         for (kind, name, reason), files in sorted(refused.items())
     ]
-    return calls, references, sorted(settings), other
+    return calls, references, sorted(settings), sorted(settings_set), other
 
 
 def check_map(options, map_name):
@@ -229,9 +235,9 @@ def check_map(options, map_name):
             str((runtime_home / "console.log").relative_to(ROOT)),
         ],
     }
-    (result["refusedCalls"], result["refusedReferences"], result["settingsRead"],
+    (result["refusedCalls"], result["refusedReferences"], result["settingsRead"], result["settingsSet"],
      result["otherApiLines"]) = mapper_api_items(listing_log)
-    # Settings reads are not counted: CoD4's own scripts read some on every map.
+    # Settings the scripts read or set for themselves are listed but not counted.
     result["clean"] = (
         result["loaded"]
         and not result["missing"]
@@ -264,6 +270,8 @@ def print_result(result):
         print("  mapper API: " + line, flush=True)
     if result["settingsRead"]:
         print("  settings read that map scripts cannot see: " + ", ".join(result["settingsRead"]), flush=True)
+    if result["settingsSet"]:
+        print("  server settings the scripts set for themselves only: " + ", ".join(result["settingsSet"]), flush=True)
     for label in ("compileError", "runtimeError"):
         if result[label] is not None:
             print("  first " + label.replace("Error", " error") + ":", flush=True)

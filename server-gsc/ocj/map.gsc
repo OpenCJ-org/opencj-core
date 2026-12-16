@@ -549,12 +549,16 @@ ocjStartCooldown(player, seconds)
     player.ocjCooldowns[self getEntityNumber()] = cooldown;
 }
 
-// Called by OpenCJ's game mode before the map's main(): the level fields stock CoD4
-// game modes give map scripts. This module compiles with the map scripts' field names;
-// OpenCJ's own copies are private, so a map changing these cannot mislead OpenCJ.
-provideStockLevelFields()
+// Called by OpenCJ's game mode before the map's main(), while assets can still be
+// precached. Provides the level fields stock CoD4 game modes give map scripts: this
+// module compiles with the map scripts' field names, and OpenCJ's own copies are
+// private, so a map changing these cannot mislead OpenCJ. Also precaches what the
+// ocj functions draw.
+prepareMapScripts()
 {
     level.script = toLower(getDvar("mapname"));
+    // ocjFade's overlay.
+    precacheShader("black");
 }
 
 // Called by OpenCJ at map start: triggers named ocj_teleport, ocj_nosave, ocj_load

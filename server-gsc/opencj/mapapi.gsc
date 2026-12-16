@@ -316,5 +316,8 @@ rememberMapSpeed()
 applyMapGravity()
 {
     self.mapMovementGravity = mapGravity();
-    self setGravity(self.mapMovementGravity);
+    if (self.mapMovementGravity >= 1)
+    {
+        self setGravity(self.mapMovementGravity);
+    }
 }
