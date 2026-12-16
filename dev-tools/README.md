@@ -29,8 +29,9 @@ python3 dev.py logs
 
 `build` stops the development server and performs a clean engine build. For a
 running installation, follow the [native/script deployment runbook](../docs/development/native-scripts.md)
-and build a separate executable before a guarded deployment. The legacy engine
-makefile does not track all header dependencies.
+and build a separate executable before a guarded deployment. The engine
+makefile tracks header dependencies, so an incremental `make` in the build
+image rebuilds what a header change affects.
 
 Current CoD4 helpers are built directly from `server-ext`; the standalone libcod
 submodule is for CoD2. See [native helpers](../docs/reference/native/helpers.md).

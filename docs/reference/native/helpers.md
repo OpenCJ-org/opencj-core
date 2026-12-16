@@ -65,10 +65,10 @@ docker compose run --rm --no-deps --entrypoint make build \
   -C /workspace/cod4x-server DEBUG=true TARGETNAME=cod4x18_native_helpers -j4
 ~~~
 
-Header-only changes require rebuilding the affected objects because the legacy
-makefile does not track all header dependencies. Rebuild the registration object
-and affected implementations, or use a clean candidate build; an old migration
-record is not evidence that the current objects match.
+The engine makefile records which headers each object includes, so `make`
+rebuilds the affected objects after a header-only change. Objects compiled by
+an older makefile have no dependency files: do one clean candidate build first.
+An old migration record is not evidence that the current objects match.
 
 Run a focused fixture from the repository root:
 

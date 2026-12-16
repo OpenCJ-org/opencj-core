@@ -9,9 +9,9 @@ rotation can load newer scripts against its old executable.
 1. Identify the running executable and the exact scripts it loads.
 2. Before an API-dependent edit, pin the runtime to a separate known-good script
    release. Do not replace existing pins without checking what they contain.
-3. Build a separate candidate executable. The legacy engine makefile does not
-   track every header dependency, so rebuild affected objects or perform a clean
-   candidate build when headers change.
+3. Build a separate candidate executable. The engine makefile rebuilds the
+   objects whose headers changed; build clean when the objects come from an
+   older makefile or another compiler.
 4. Create a release copy containing only intended script changes. Validate that
    exact binary/script pair on an isolated server.
 5. Include matching compiled client assets and database migrations when the
