@@ -1,0 +1,233 @@
+"""List what maps' scripts are missing, in isolated loads, for the add-map check.
+
+Normally the first missing script file or function stops a map load, so a map
+with several problems needs a round of fixing and reloading for each one. This
+runner starts each map in an isolated server with opencj_map_script_standins
+on. The engine then gives map scripts empty stand-ins for what they miss,
+logs each one, and the map keeps loading, so one run lists every missing script
+file and function. A second load with developer_script 1 reports the map's
+first script runtime error.
+
+Stand-ins are for this check only. Gameplay servers keep them off, so a broken
+map still fails there instead of running without the parts it lost.
+Calls from OpenCJ's own scripts never get stand-ins.
+
+Check an installed map, or a candidate map folder (a directory named after the
+map with its .ff and .iwd files, inside this checkout, for example under
+dev-tools/local/add-map/):
+
+    python3 -B dev-tools/tests/run-map-script-check.py mp_jm_offices
+    python3 -B dev-tools/tests/run-map-script-check.py --map-folder dev-tools/local/add-map/mp_x/checked/mp_x
+
+The engine (--binary) must include the stand-in switch. Exit status 0 means
+every map loaded with nothing missing and no runtime error.
+"""
+
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import uuid
+
+from compose_environment import workspace_file
+from gsc_fixture import (
+    CONTROL_TIMEOUT_SECONDS,
+    ROOT,
+    create_parser,
+    prepare_fixture,
+    server_command,
+    validate_options,
+    wait_for_fixture,
+)
+
+COMPLETION_MARKER = "MAP SCRIPT CHECK COMPLETE"
+STANDINS_ENABLED_LINE = "OPENCJ_SCRIPT_STANDINS on"
+STANDIN_LINE = re.compile(
+    r"OPENCJ_SCRIPT_STANDIN map=(?P<map>\S+) file=(?P<file>\S+) function=(?P<function>\S+)"
+    r" from=(?P<caller>\S+) reason=(?P<reason>\S+)"
+)
+ERROR_BANNER = re.compile(r"\*{7} script (?P<kind>compile|runtime) error \*{7}")
+ERROR_BLOCK_END = "************************************"
+ERROR_BLOCK_MAX_LINES = 12
+
+# Production settings: script runtime errors do not stop the server, so the
+# whole map loads and every stand-in is logged.
+LISTING_SETTINGS = {
+    "developer": "0",
+    "developer_script": "0",
+    "opencj_map_script_standins": "1",
+}
+# Development settings: the first script runtime error stops the server and
+# is printed with its file and line.
+RUNTIME_ERROR_SETTINGS = {
+    "developer": "1",
+    "developer_script": "1",
+    "opencj_map_script_standins": "1",
+}
+
+
+def parse_options():
+    parser = create_parser(
+        default_fixture=ROOT / "dev-tools/tests/map-script-check.gsc",
+        completion_marker=COMPLETION_MARKER,
+        default_maps=(),
+    )
+    parser.add_argument(
+        "--map-folder",
+        type=Path,
+        action="append",
+        default=[],
+        help="Candidate map folder named after the map, inside this checkout; repeatable",
+    )
+    parser.add_argument("--report", type=Path, help="Also write the results as JSON")
+    options = validate_options(parser, parser.parse_args())
+
+    options.map_folders = {}
+    for folder in options.map_folder:
+        # The folder's main fastfile must exist, inside this checkout, which is
+        # what the container sees as /workspace.
+        try:
+            resolved = workspace_file(folder.resolve() / (folder.name + ".ff")).parent
+        except ValueError as error:
+            parser.error("--map-folder: " + str(error))
+        options.map_folders[resolved.name] = resolved
+        if resolved.name not in options.maps:
+            options.maps.append(resolved.name)
+    if not options.maps:
+        parser.error("Name at least one map or --map-folder")
+    return options
+
+
+def use_candidate_map_folder(home, map_folder):
+    """Show the server only the candidate map instead of the installed maps."""
+    usermaps = home / "usermaps"
+    usermaps.unlink()
+    usermaps.mkdir()
+    # Relative, so the link resolves the same way inside the container's
+    # /workspace mount of this checkout.
+    (usermaps / map_folder.name).symlink_to(os.path.relpath(map_folder, usermaps))
+
+
+def run_load(options, map_name, settings, run_name):
+    """One isolated server load of map_name; returns its console log."""
+    home = ROOT / "dev-tools/local" / ("map-script-check-" + run_name + "-" + uuid.uuid4().hex[:8])
+    prepare_fixture(options, home)
+    if map_name in options.map_folders:
+        use_candidate_map_folder(home, options.map_folders[map_name])
+
+    container_name = "opencj-" + home.name
+    try:
+        subprocess.run(
+            server_command(options, home, container_name, map_name, (), settings),
+            cwd=ROOT / "dev-tools",
+            check=True,
+            capture_output=True,
+            timeout=CONTROL_TIMEOUT_SECONDS,
+        )
+        log = wait_for_fixture(container_name, (options.completion_marker,))
+    finally:
+        result = subprocess.run(
+            ["docker", "rm", "-f", container_name],
+            capture_output=True,
+            text=True,
+            timeout=CONTROL_TIMEOUT_SECONDS,
+        )
+        # A launch that failed may leave no container; anything else matters.
+        if result.returncode != 0 and "No such container:" not in result.stderr:
+            raise RuntimeError("Isolated server cleanup failed: " + container_name)
+    (home / "console.log").write_text(log)
+    return log, home
+
+
+def first_error(log, kind):
+    """The first compile or runtime error block in the log, or None."""
+    lines = log.splitlines()
+    for index, line in enumerate(lines):
+        banner = ERROR_BANNER.search(line)
+        if banner is None or banner.group("kind") != kind:
+            continue
+        block = []
+        for detail in lines[index + 1 : index + 1 + ERROR_BLOCK_MAX_LINES]:
+            if ERROR_BLOCK_END in detail:
+                break
+            block.append(detail.replace("^1", "").rstrip())
+        return "\n".join(block).strip()
+    return None
+
+
+def missing_items(log):
+    items = []
+    for match in STANDIN_LINE.finditer(log):
+        items.append(
+            {
+                "file": match.group("file"),
+                "function": match.group("function"),
+                "reason": match.group("reason"),
+                "calledFrom": match.group("caller"),
+            }
+        )
+    return items
+
+
+def check_map(options, map_name):
+    listing_log, listing_home = run_load(options, map_name, LISTING_SETTINGS, "list")
+    if STANDINS_ENABLED_LINE not in listing_log:
+        raise RuntimeError(
+            "The engine did not switch stand-ins on; build it from a cod4x-server with "
+            "opencj_map_script_standins. Log: " + str(listing_home / "console.log")
+        )
+    runtime_log, runtime_home = run_load(options, map_name, RUNTIME_ERROR_SETTINGS, "runtime")
+
+    result = {
+        "map": map_name,
+        "loaded": re.search(re.escape(COMPLETION_MARKER) + r"\s+failures=0", listing_log) is not None,
+        "missing": missing_items(listing_log),
+        "compileError": first_error(listing_log, "compile"),
+        "runtimeError": first_error(runtime_log, "runtime"),
+        "logs": [
+            str((listing_home / "console.log").relative_to(ROOT)),
+            str((runtime_home / "console.log").relative_to(ROOT)),
+        ],
+    }
+    result["clean"] = (
+        result["loaded"]
+        and not result["missing"]
+        and result["compileError"] is None
+        and result["runtimeError"] is None
+    )
+    return result
+
+
+def print_result(result):
+    print(result["map"] + ": " + ("clean" if result["clean"] else "needs attention"), flush=True)
+    if not result["loaded"]:
+        print("  did not finish loading", flush=True)
+    for item in result["missing"]:
+        print(
+            "  missing %s: %s::%s (called from %s)"
+            % (item["reason"].replace("missing_", ""), item["file"], item["function"], item["calledFrom"]),
+            flush=True,
+        )
+    for label in ("compileError", "runtimeError"):
+        if result[label] is not None:
+            print("  first " + label.replace("Error", " error") + ":", flush=True)
+            for line in result[label].splitlines():
+                print("    " + line, flush=True)
+    print("  logs: " + ", ".join(result["logs"]), flush=True)
+
+
+def main():
+    options = parse_options()
+    results = []
+    for map_name in options.maps:
+        result = check_map(options, map_name)
+        print_result(result)
+        results.append(result)
+    if options.report is not None:
+        options.report.write_text(json.dumps(results, indent=2) + "\n")
+    return 0 if all(result["clean"] for result in results) else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -76,6 +76,7 @@ to their listed harnesses, not standalone commands.
 | FPS mode detection or fast frames | `native-unit`, `focused-gsc` |
 | Discord bridge | `discord-socket` |
 | Stock game-mode globals for map scripts, such as `level.players` | `stock-map-globals` |
+| Script stand-ins for the add-map check | `script-standins` |
 
 ### Noclip speed controls
 
@@ -497,6 +498,30 @@ Blue2 also triggers all 13 former weapon pickups with a non-player actor to
 detect residual player-weapon calls. These checks cover handler state and script
 errors, not client presentation or database records. Descent's map script no
 longer owns a separate start timer; OpenCJ owns run timing.
+
+### Map script stand-ins
+
+The add-map check uses `run-map-script-check.py` to load a new map once and list
+everything its scripts miss. Normally the first missing script file or function
+stops the load, which hides the rest. The runner starts an isolated server with
+`+set opencj_map_script_standins 1`. The engine then links each call that map code
+makes into a missing script file, or to a missing function, to an empty stand-in
+that returns undefined. It logs one `OPENCJ_SCRIPT_STANDIN` line per map, file and
+function, and the map keeps loading. A second load with `developer_script 1`
+reports the map's first script runtime error. Give it installed map names or a
+candidate `--map-folder` inside the checkout; it installs nothing.
+
+The setting is off by default and write protected after start-up, so scripts and
+rcon cannot change it. Gameplay servers keep it off: a map that runs without its
+missing teleporters, kill zones or blockers can play differently from what its
+mapper built. Calls from OpenCJ's mod folder, or from scripts named under
+`openCJ/`, `ocj/` or `maps/mp/gametypes/`, never get stand-ins.
+
+`script-standins` covers the switch: off keeps the compile error; on gives
+stand-ins for a missing file, a missing local function and functions missing
+from existing files, over two full loads with each line logged once; OpenCJ's
+call keeps its error; a script cannot switch it on. Syntax errors and other
+compile errors still stop the load at the first one.
 
 ### Stock map globals
 

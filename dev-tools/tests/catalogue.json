@@ -1242,6 +1242,40 @@
       "commands": [
         "python3 -B dev-tools/tests/run-stock-level-players.py"
       ]
+    },
+    {
+      "id": "script-standins",
+      "category": "integration",
+      "description": "The add-map check's script stand-ins: off by default, a map script's call into a missing script file still stops the load; with opencj_map_script_standins 1, a missing file, a missing local function and functions missing from an existing file compiled earlier and later get empty stand-ins over two full loads in one process, each map, file and function is logged exactly once, and a real function next to them keeps working. A call from OpenCJ's mod folder keeps its compile error, and a script cannot switch the setting on.",
+      "requires": "Initialized Compose, an engine built from a cod4x-server with the stand-in switch, compiled mod and mp_killhouse. Supports --binary and --scripts.",
+      "effects": "Isolated fixture servers; gameplay database callbacks disabled. The map-code probe is copied into the fixture home's main folder, outside the mod folder.",
+      "files": [
+        "dev-tools/tests/run-script-standins.py",
+        "dev-tools/tests/script-standins.gsc",
+        "dev-tools/tests/script-standins-strict.gsc",
+        "dev-tools/tests/script-standins-protected.gsc",
+        "dev-tools/tests/script-standins/maps/mp/standin_probe.gsc",
+        "dev-tools/tests/script-standins/maps/mp/standin_target.gsc",
+        "dev-tools/tests/script-standins/maps/mp/standin_late.gsc"
+      ],
+      "commands": [
+        "python3 -B dev-tools/tests/run-script-standins.py mp_killhouse"
+      ]
+    },
+    {
+      "id": "map-script-check",
+      "category": "manual",
+      "description": "Add-map check: loads operator-selected maps, installed or a candidate map folder, with script stand-ins on and lists every missing script file and function, the first compile error and the first script runtime error.",
+      "requires": "Initialized Compose, an engine with the stand-in switch, compiled mod and the selected maps (installed, or a map folder inside this checkout).",
+      "effects": "Two isolated fixture servers per map; gameplay database callbacks disabled. Private logs under dev-tools/local; nothing is installed.",
+      "files": [
+        "dev-tools/tests/run-map-script-check.py",
+        "dev-tools/tests/map-script-check.gsc"
+      ],
+      "commands": [
+        "python3 -B dev-tools/tests/run-map-script-check.py MAP_NAME",
+        "python3 -B dev-tools/tests/run-map-script-check.py --map-folder MAP_FOLDER"
+      ]
     }
   ]
 }
