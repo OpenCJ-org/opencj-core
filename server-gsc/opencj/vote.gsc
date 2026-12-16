@@ -323,6 +323,13 @@ queueAutoExtendVote()
 _doVoteMap(requestedMapName)
 {
     self endon("disconnect");
+    // The command layer already refuses votes during the end-of-map vote; this
+    // keeps every other caller from starting one then too.
+    if (!openCJ\menus\endMapVote::isIdle())
+    {
+        self iprintln("The map is already ending");
+        return;
+    }
 
     if (isDefined(level.vote))
     {
@@ -347,6 +354,12 @@ _doVoteMap(requestedMapName)
 _doVoteExtend()
 {
     self endon("disconnect");
+    // Same end-of-map rule as _doVoteMap and _doVoteEnd.
+    if (!openCJ\menus\endMapVote::isIdle())
+    {
+        self iprintln("The map is already ending");
+        return;
+    }
 
     _setupVote(undefined, "Extend time (30m)", self);
 }
