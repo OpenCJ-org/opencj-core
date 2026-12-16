@@ -88,6 +88,5 @@ teleport(triggerName, destinationName)
 	}
 	// The original ignored every player for a second after each teleport.
 	cooldownSeconds = 1;
-	trigger thread maps\mp\_opencj_map_players::transporter(cooldownSeconds, false, undefined, destination);
+	trigger thread ocj\map::ocjTeleporter(destination, ocj\map::ocjTeleportOptions(cooldownSeconds, false, undefined));
 }
-

@@ -38,6 +38,7 @@ main()
     openCJ\clips::onInit();
     openCJ\clipMarkers::onInit(); // Needs the clip storage state from clips::onInit.
     openCJ\bounceHints::onInit(); // Registers a setting: after the second settings::onInit.
+    openCJ\mapAudio::onInit(); // Registers settings: after the second settings::onInit.
     openCJ\chat::onInit();
     openCJ\elevate::onInit();
     openCJ\showRecords::onInit();

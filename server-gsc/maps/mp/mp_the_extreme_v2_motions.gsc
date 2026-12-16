@@ -40,7 +40,7 @@ office_door()
     for(;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -119,7 +119,7 @@ add_door(trigger, brush)
     while (1)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -134,7 +134,7 @@ add_garage(trigger, brush)
     while (1)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }

@@ -61,7 +61,7 @@ easyStart()
     while(1)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -83,7 +83,7 @@ easyEnd()
     while(1)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -137,7 +137,7 @@ interStart()
     while(1)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -160,7 +160,7 @@ interEnd()
     while(1)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -213,7 +213,7 @@ interplusStart()
     while(1)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -236,7 +236,7 @@ interplusEnd()
     while(1)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -289,7 +289,7 @@ hardStart()
     while(1)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -312,7 +312,7 @@ hardEnd()
     while(1)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -365,7 +365,7 @@ elevateStart()
     while(1)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -388,7 +388,7 @@ elevateEnd()
     while(1)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }

@@ -15,7 +15,10 @@ defaultCooldownSeconds()
     return 0.5;
 }
 
-/// @summary The options of a teleport, filled with the defaults.
+/// @summary The options of a teleport, filled with the defaults. The three most used options can be given right away.
+/// @param cooldownSeconds Optional: sets the cooldownSeconds option.
+/// @param keepAngles Optional: sets the keepAngles option.
+/// @param message Optional: sets the message option.
 /// @returns A struct. Change only the options you need, then pass it on.
 /// @option keepAngles false: the player looks where the destination faces. true: the player keeps looking where they looked.
 /// @option keepSpeed false: the player arrives standing still. true: the player keeps their speed, turned with the view when keepAngles is false.
@@ -30,7 +33,7 @@ defaultCooldownSeconds()
 ///     options = ocjTeleportOptions();
 ///     options.keepAngles = true;
 ///     ocjTeleporters("teleport1", options);
-ocjTeleportOptions()
+ocjTeleportOptions(cooldownSeconds, keepAngles, message)
 {
     options = spawnStruct();
     options.keepAngles = false;
@@ -42,6 +45,20 @@ ocjTeleportOptions()
     options.cooldownSeconds = defaultCooldownSeconds();
     options.message = undefined;
     options.sound = false;
+    // Set here, not by the caller: OpenCJ's own scripts (and tests) use private field
+    // names and could not set these fields themselves.
+    if (isDefined(cooldownSeconds))
+    {
+        options.cooldownSeconds = cooldownSeconds;
+    }
+    if (isDefined(keepAngles))
+    {
+        options.keepAngles = keepAngles;
+    }
+    if (isDefined(message))
+    {
+        options.message = message;
+    }
     return options;
 }
 
@@ -75,17 +92,42 @@ ocjTeleporter(destination, options)
     for (;;)
     {
         self waittill("trigger", player);
-        target = destination;
-        if (!isDefined(target) && isDefined(self.target))
-        {
-            target = getEnt(self.target, "targetname");
-        }
-        if (!isDefined(target) || !isPlayer(player) || !(player isTouching(self)))
-        {
-            continue;
-        }
-        player teleportFromSource(target.origin, target.angles, options, self);
+        self ocjTeleportPlayer(player, destination, options);
     }
+}
+
+/// @summary From your own trigger loop: teleports a player who touches this trigger, with this trigger's cooldown.
+/// @call trigger
+/// @param player The player who touched the trigger.
+/// @param destination Optional: an entity or struct with origin and angles. Without it, the entity the trigger's target names.
+/// @param options Optional, from ocjTeleportOptions().
+/// @returns true if the player was teleported, false if a rule refused it.
+/// @example
+///     self waittill("trigger", player);
+///     if (player.hasKey)
+///     {
+///         self ocjTeleportPlayer(player);
+///     }
+ocjTeleportPlayer(player, destination, options)
+{
+    if (!isDefined(player) || !isPlayer(player) || !(player isTouching(self)))
+    {
+        return false;
+    }
+    if (!isDefined(options))
+    {
+        options = ocjTeleportOptions();
+    }
+    target = destination;
+    if (!isDefined(target) && isDefined(self.target))
+    {
+        target = getEnt(self.target, "targetname");
+    }
+    if (!isDefined(target))
+    {
+        return false;
+    }
+    return player teleportFromSource(target.origin, target.angles, options, self);
 }
 
 /// @summary Teleports the player now, from the map's own logic, for example after a shot or a puzzle.
@@ -345,7 +387,7 @@ ocjKnockback(direction, speed)
     openCJ\mapApi::knockback(self, direction, speed);
 }
 
-/// @summary Pushes the player the way damage with a raised g_knockback did in old maps: damage Ã— knockback Ã· 250 units per second.
+/// @summary Pushes the player the way damage with a raised g_knockback did in old maps. The damage counts 30 percent (at most 60), so the push is 0.3 times damage times knockback divided by 250 units per second.
 /// @call player
 /// @param damage The damage the old map dealt.
 /// @param direction The direction of the push, as a vector.
@@ -380,10 +422,11 @@ ocjSpeedBoost(scale)
 ///     player ocjScreenShake(0.3, 1);
 ocjScreenShake(strength, seconds)
 {
-    // A quake that small, centred on the eyes, reaches only this player; a player
-    // standing right next to them can still feel it weakly.
-    eyeRadius = 16;
-    earthquake(strength, seconds, self getEye(), eyeRadius);
+    if (!isPlayer(self))
+    {
+        return;
+    }
+    self shakeScreenForPlayer(strength, seconds);
 }
 
 /// @summary Fades this player's screen to black and back, for scares and scene changes. Safe for players sensitive to flashes.
@@ -422,6 +465,27 @@ ocjFade(seconds)
     {
         overlay destroy();
     }
+}
+
+/// @summary Starts a ride: the player flies or drives a map vehicle. While riding, the player cannot pass checkpoints, finish or save (as in noclip), until they load a position from before the ride. OpenCJ ends the ride when the player loads, respawns, dies, spectates or edits checkpoints: it calls your end function, then gives the player back their model and camera.
+/// @call player
+/// @param endFunction A function of your map script that removes the vehicle and frees the player, called as player [[endFunction]]().
+/// @returns true if the ride started, false if the player cannot ride now.
+/// @example
+///     if (pilot ocjStartRide(::endFlight))
+///     {
+///         pilot linkTo(fighter);
+///     }
+ocjStartRide(endFunction)
+{
+    return openCJ\mapApi::startRide(self, endFunction);
+}
+
+/// @summary Ends the player's ride when your map ends it itself, for example on landing. Your end function is not called; OpenCJ gives the player back their model and camera.
+/// @call player
+ocjEndRide()
+{
+    openCJ\mapApi::endRide(self, false);
 }
 
 /// @summary Protects moving platforms against players standing inside them and blocking them.

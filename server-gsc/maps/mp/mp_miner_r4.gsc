@@ -93,7 +93,7 @@ finishMessage()
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -135,8 +135,7 @@ crystalTeleports()
         trigger = getEnt(names[i], "targetname");
         if (isDefined(trigger))
         {
-            trigger thread maps\mp\_opencj_map_players::transporter(cooldownSeconds, true, undefined,
-                                                                   destination);
+            trigger thread ocj\map::ocjTeleporter(destination, ocj\map::ocjTeleportOptions(cooldownSeconds, true, undefined));
         }
     }
 }
@@ -156,7 +155,7 @@ deathTrigger()
     for (;;)
     {
         self waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }

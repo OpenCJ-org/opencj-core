@@ -3,4 +3,6 @@
 # material that does not belong in core.
 # Enable once per checkout: git config core.hooksPath .githooks
 python3 -B dev-tools/tests/check_private_paths.py || exit 1
+# The mapper page and the API table's generated sections must match the source.
+python3 -B dev-tools/tests/check_mapper_docs.py || exit 1
 exec python3 -B dev-tools/tests/check_private_topics.py --staged

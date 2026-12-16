@@ -8,7 +8,7 @@ main()
     maps\mp\_load::main();
 
     teleportCooldownSeconds = 0.3;
-    maps\mp\_opencj_map_players::teleports("teleport", teleportCooldownSeconds, false);
+    ocj\map::ocjTeleporters("teleport", ocj\map::ocjTeleportOptions(teleportCooldownSeconds, false, undefined));
     thread finish();
 }
 
@@ -33,7 +33,7 @@ finish()
         players = getEntArray("player", "classname");
         for (j = 0; j < players.size; j++)
         {
-            if (!maps\mp\_opencj_map_players::canActivate(players[j]))
+            if (!ocj\map::ocjCanActivate(players[j]))
             {
                 continue;
             }

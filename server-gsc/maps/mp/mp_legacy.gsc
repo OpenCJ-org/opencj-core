@@ -113,7 +113,7 @@ main()
     setdvar("compassmaxrange","1800");
 
     creditSeconds = 10;
-    maps\mp\_opencj_map_players::messageTriggers("credits", "Map made by Nicki", creditSeconds);
+    ocj\map::ocjMessageZones("credits", "Map made by Nicki", creditSeconds);
     thread finishMessage("end");
     thread finishMessage("end2");
     thread jumper();
@@ -125,10 +125,10 @@ main()
 teleports()
 {
     cooldownSeconds = 0.1;
-    maps\mp\_opencj_map_players::teleports("enter", cooldownSeconds, false);
+    ocj\map::ocjTeleporters("enter", ocj\map::ocjTeleportOptions(cooldownSeconds, false, undefined));
     for (i = 1; i < 25; i++)
     {
-        maps\mp\_opencj_map_players::teleports("enter" + i, cooldownSeconds, false);
+        ocj\map::ocjTeleporters("enter" + i, ocj\map::ocjTeleportOptions(cooldownSeconds, false, undefined));
     }
 }
 
@@ -144,7 +144,7 @@ finishMessage(targetName)
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -191,7 +191,7 @@ jumper()
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -205,7 +205,7 @@ jumper()
 // cleanup; never unlink an old player after a load or respawn.
 ride(player, waypoints)
 {
-    if (!maps\mp\_opencj_map_players::canActivate(player) || !(player isTouching(self)))
+    if (!ocj\map::ocjCanActivate(player) || !(player isTouching(self)))
     {
         return;
     }
@@ -247,10 +247,9 @@ deathJail()
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (maps\mp\_opencj_map_players::canActivate(player))
+        if (ocj\map::ocjCanActivate(player))
         {
             player suicide();
         }
     }
 }
-

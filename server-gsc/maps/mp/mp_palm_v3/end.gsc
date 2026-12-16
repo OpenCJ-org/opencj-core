@@ -11,7 +11,7 @@ checkEnd()
 {
 	while(true) {
 		self waittill("trigger", player);
-        if (!maps\mp\_opencj_map::isPlayerActor(player))
+        if (!(isDefined(player) && isPlayer(player)))
         {
             continue;
         }

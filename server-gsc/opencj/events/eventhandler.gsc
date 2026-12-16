@@ -91,6 +91,8 @@ whileAlive()
 
     if(isDefined(self.eventQueue["suicide"]))
     {
+        // The player asked for it; any other death comes from the map.
+        self.suicideRequested = true;
         self suicide();
     }
     else

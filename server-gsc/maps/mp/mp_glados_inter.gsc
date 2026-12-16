@@ -35,7 +35,7 @@ topLandSec(trigger, var, achievementName, dvar, dvarvalue) {
 
     while(1) {
         trig waittill("trigger", player);
-        if (!maps\mp\_opencj_map::isPlayerActor(player))
+        if (!(isDefined(player) && isPlayer(player)))
         {
             continue;
         }

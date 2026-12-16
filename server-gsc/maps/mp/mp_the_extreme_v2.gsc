@@ -144,7 +144,7 @@ intertopreset()
     for(;;)
     {
         reset waittill("trigger", who);
-        if (!maps\mp\_opencj_map_players::canActivate(who))
+        if (!ocj\map::ocjCanActivate(who))
         {
             continue;
         }
@@ -159,7 +159,7 @@ interbottomland()
     for(;;)
     {
         bottom waittill("trigger", who);
-        if (!maps\mp\_opencj_map_players::canActivate(who))
+        if (!ocj\map::ocjCanActivate(who))
         {
             continue;
         }
@@ -174,7 +174,7 @@ intertopland()
     for(;;)
     {
         top waittill("trigger", who);
-        if (!maps\mp\_opencj_map_players::canActivate(who))
+        if (!ocj\map::ocjCanActivate(who))
         {
             continue;
         }
@@ -193,7 +193,7 @@ extopreset()
     for(;;)
     {
         reset waittill("trigger", who);
-        if (!maps\mp\_opencj_map_players::canActivate(who))
+        if (!ocj\map::ocjCanActivate(who))
         {
             continue;
         }
@@ -208,7 +208,7 @@ exbottomland()
     for(;;)
     {
         bottom waittill("trigger", who);
-        if (!maps\mp\_opencj_map_players::canActivate(who))
+        if (!ocj\map::ocjCanActivate(who))
         {
             continue;
         }
@@ -223,7 +223,7 @@ extopland()
     for(;;)
     {
         top waittill("trigger", who);
-        if (!maps\mp\_opencj_map_players::canActivate(who))
+        if (!ocj\map::ocjCanActivate(who))
         {
             continue;
         }
@@ -256,7 +256,7 @@ explus()
     for(;;)
     {
         trig waittill( "trigger", who );
-        if (!maps\mp\_opencj_map_players::canActivate(who))
+        if (!ocj\map::ocjCanActivate(who))
         {
             continue;
         }
@@ -278,7 +278,7 @@ explusend()
     for(;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -299,7 +299,7 @@ bounce()
     for(;;)
     {
         self waittill("trigger", p);
-        if (!maps\mp\_opencj_map_players::canActivate(p))
+        if (!ocj\map::ocjCanActivate(p))
         {
             continue;
         }
@@ -329,7 +329,7 @@ player_bounce(trigger)
         return;
     }
 
-    self openCJ\mapApi::emulateKnockback(1000, (0,0,1), (vel[2]*-9)-500);
+    self ocj\map::ocjDamageKnockback(1000, (0,0,1), (vel[2]*-9)-500);
 
     while(self isTouching(trigger))
     {
@@ -353,11 +353,10 @@ eztp(triggerName, destinationName)
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player) || !(player isTouching(trigger)))
+        if (!ocj\map::ocjCanActivate(player) || !(player isTouching(trigger)))
         {
             continue;
         }
-        player openCJ\mapBoost::cancel();
         player setOrigin(destination.origin);
     }
 }
@@ -375,11 +374,11 @@ bouncer(which, height)
     while(1)
     {
         trigger waittill ("trigger", who);
-        if (!maps\mp\_opencj_map_players::canActivate(who))
+        if (!ocj\map::ocjCanActivate(who))
         {
             continue;
         }
-        who maps\mp\_opencj_map::damageBoost(height, (-90, 0, 0));
+        who ocj\map::ocjDamageBoost(height, (-90, 0, 0));
     }
 }
 
@@ -400,7 +399,7 @@ endMessages()
     for (i = 0; i < numbers.size; i++)
     {
         triggerName = "message_" + numbers[i];
-        maps\mp\_opencj_map_players::messageTriggers(triggerName, messages[numbers[i]], messageSeconds);
+        ocj\map::ocjMessageZones(triggerName, messages[numbers[i]], messageSeconds);
     }
 }
 
@@ -411,7 +410,7 @@ potato_secret()
     for(;;)
     {
         trigger waittill("trigger", who);
-        if (!maps\mp\_opencj_map_players::canActivate(who))
+        if (!ocj\map::ocjCanActivate(who))
         {
             continue;
         }
@@ -431,7 +430,7 @@ pro()
     for(;;)
     {
         trigger waittill("trigger", who);
-        if (!maps\mp\_opencj_map_players::canActivate(who))
+        if (!ocj\map::ocjCanActivate(who))
         {
             continue;
         }
@@ -451,7 +450,7 @@ end_interpluslastTOP()
     for(;;)
     {
         trigger waittill("trigger", who);
-        if (!maps\mp\_opencj_map_players::canActivate(who))
+        if (!ocj\map::ocjCanActivate(who))
         {
             continue;
         }
@@ -481,7 +480,7 @@ fin_funk()
     for(;;)
     {
         trigger waittill("trigger", who);
-        if (!maps\mp\_opencj_map_players::canActivate(who))
+        if (!ocj\map::ocjCanActivate(who))
         {
             continue;
         }
@@ -492,10 +491,10 @@ fin_funk()
             who iPrintLnBold(who.name+" found ^5F^7u^5n^7k ^5S^7e^5c^7r^5e^7t!");
             who iPrintLnBold("Here you go with a nice picture of 3xP' Hawk!");
             thread showHawkPicture(brush);
-            trigger maps\mp\_opencj_map_players::startCooldown(who, pictureSeconds);
+            trigger ocj\map::ocjStartCooldown(who, pictureSeconds);
             continue;
         }
-        trigger maps\mp\_opencj_map_players::teleportPlayer(who, teleportCooldownSeconds, false, target);
+        trigger ocj\map::ocjTeleportPlayer(who, target, ocj\map::ocjTeleportOptions(teleportCooldownSeconds, false, undefined));
     }
 }
 
@@ -514,7 +513,7 @@ teleporter()
 {
     // The original waited 0.05 seconds before each teleport.
     teleportCooldownSeconds = 0.05;
-    maps\mp\_opencj_map_players::teleports("teleport", teleportCooldownSeconds, false);
+    ocj\map::ocjTeleporters("teleport", ocj\map::ocjTeleportOptions(teleportCooldownSeconds, false, undefined));
 
     skipDoors = getentarray("teleport2","targetname");
     for(i = 0; i < skipDoors.size; i++)
@@ -535,7 +534,7 @@ bhopSkip()
     for(;;)
     {
         self waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player) || isDefined(player.extremeSkipPending))
+        if (!ocj\map::ocjCanActivate(player) || isDefined(player.extremeSkipPending))
         {
             continue;
         }
@@ -575,7 +574,7 @@ confirmBhopSkip(door, target)
 
     if (confirmed)
     {
-        door maps\mp\_opencj_map_players::teleportPlayer(self, frameSeconds, false, target);
+        door ocj\map::ocjTeleportPlayer(self, target, ocj\map::ocjTeleportOptions(frameSeconds, false, undefined));
     }
     else
     {
@@ -596,7 +595,7 @@ artifact(triggerName)
     while(1)
     {
         trig waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -622,7 +621,7 @@ door1()
     while(1)
     {
         trig waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -661,7 +660,7 @@ door2()
     while(1)
     {
         trig waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -692,7 +691,7 @@ door3()
     while(1)
     {
         trig waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -721,11 +720,11 @@ door3()
 showDoorHint(player, message)
 {
     hintSeconds = 5;
-    if (maps\mp\_opencj_map_players::isCoolingDown(player))
+    if (ocj\map::ocjIsCoolingDown(player))
     {
         return;
     }
-    maps\mp\_opencj_map_players::startCooldown(player, hintSeconds);
+    ocj\map::ocjStartCooldown(player, hintSeconds);
     player iprintlnbold(message);
 }
 
@@ -736,7 +735,7 @@ easy_roof()
     for(;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -763,7 +762,7 @@ cheater()
     while(1)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -772,7 +771,7 @@ cheater()
         {
             continue;
         }
-        if (trigger maps\mp\_opencj_map_players::teleportPlayer(player, cooldownSeconds, false, target))
+        if (trigger ocj\map::ocjTeleportPlayer(player, target, ocj\map::ocjTeleportOptions(cooldownSeconds, false, undefined)))
         {
             player iPrintLnBold("^3You ^1tried to get into the secret room by cheating! NOOB!");
         }
@@ -813,8 +812,8 @@ arkani()
     for(;;)
     {
         trigger waittill("trigger", who);
-        if (!maps\mp\_opencj_map_players::canActivate(who)
-            || trigger maps\mp\_opencj_map_players::isCoolingDown(who))
+        if (!ocj\map::ocjCanActivate(who)
+            || trigger ocj\map::ocjIsCoolingDown(who))
         {
             continue;
         }
@@ -825,14 +824,13 @@ arkani()
             {
                 continue;
             }
-            trigger maps\mp\_opencj_map_players::startCooldown(who, enterCooldownSeconds);
+            trigger ocj\map::ocjStartCooldown(who, enterCooldownSeconds);
             who iPrintLnBold("Congratulations, "+who.name+" you found all 6 Letters of ^5A.R.K.A.N.I!\n^7 You can now enter the^5 Secret^7 Room!");
-            who openCJ\mapBoost::cancel();
             who setOrigin(target.origin);
             who iPrintLn(who.name+" found the ^5Detroit Secret^7!");
             continue;
         }
-        trigger maps\mp\_opencj_map_players::startCooldown(who, hintCooldownSeconds);
+        trigger ocj\map::ocjStartCooldown(who, hintCooldownSeconds);
         who iprintlnbold("To enter this funnel, you need to find ^5all 6^7 hidden letters on this map!");
         if(level.letters != 1)
         {
@@ -856,7 +854,7 @@ letter(triggerName, label)
     while(1)
     {
         trig waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }

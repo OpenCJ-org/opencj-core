@@ -5,6 +5,7 @@ onInit()
     level.saveError_none = 0;
     level.saveError_notPlaying = 1;
     level.saveError_airborne = 2;
+    level.saveError_noSaveZone = 3;
     level.saveError_loading = 4;
 
     // The first three load results match the native save-selection interface.
@@ -175,6 +176,11 @@ canSaveError()
     {
         return level.saveError_airborne;
     }
+    // A map's no-save zone (ocjNoSaveZone, or a trigger named ocj_nosave).
+    if(self openCJ\mapApi::isInNoSaveZone())
+    {
+        return level.saveError_noSaveZone;
+    }
     return level.saveError_none;
 }
 
@@ -187,6 +193,10 @@ printCanSaveError(error)
     else if(error == level.saveError_airborne)
     {
         self iprintln("^1Cannot save in air");
+    }
+    else if(error == level.saveError_noSaveZone)
+    {
+        self iprintln("^1You cannot save here");
     }
 }
 

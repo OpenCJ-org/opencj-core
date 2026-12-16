@@ -198,6 +198,14 @@ main()
 }
 """
 
+LEVEL_SCRIPT_WITH_MOVEMENT_SETTINGS = """main()
+{
+    maps\\mp\\_load::main();
+    setDvar("g_gravity", "400");
+    setDvar("g_speed", "250");
+}
+"""
+
 SCENARIOS = {
     "takeover": {
         "files": {
@@ -248,6 +256,17 @@ SCENARIOS = {
             "a map script set the setting timescale",
             "a map script changed the player setting com_maxfps",
             "a map script used the weapon rpg_mp",
+        ),
+        "forbid": (),
+    },
+    "movement": {
+        "files": {"maps/mp/" + TEST_MAP + ".gsx": LEVEL_SCRIPT_WITH_MOVEMENT_SETTINGS},
+        "wait_for": (FIXTURE_DONE,),
+        "expect": (
+            "MAP API MAP GRAVITY=[400]",
+            "MAP API MAP SPEED=[250]",
+            "MAP API FALL MATCHES MAP GRAVITY=[1]",
+            "MAP API REAL GRAVITY=[800]",
         ),
         "forbid": (),
     },

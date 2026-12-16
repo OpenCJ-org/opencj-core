@@ -41,6 +41,18 @@ within the rules its description names.
 
 {{ENGINE_FUNCTIONS}}
 
+## Music and sounds
+
+Use CoD4's own calls; OpenCJ sends their audio only to the players who want it.
+
+- `musicPlay`, `musicStop`, `ambientPlay` and `ambientStop` follow each player's
+  `mapmusic` setting. A player who switches map music on later hears the ambient
+  track again, but not a `musicPlay` that already started.
+- `playSound`, `playSoundAsMaster`, `playLoopSound`, `playLocalSound` and
+  `playSoundToPlayer` follow each player's `mapsounds` setting.
+- To shake a player's screen, use `player ocjScreenShake(strength, seconds)`. It
+  shakes only that player; `earthquake` does nothing in map scripts.
+
 ## Settings (dvars)
 
 {{DVAR_RULES}}

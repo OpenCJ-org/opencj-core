@@ -102,7 +102,7 @@ speed(trigger)
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -131,7 +131,7 @@ pushPlayer(trigger)
         padSpeed = int(settings[0]);
         // The original damage and g_knockback were both (speed * 9) - 3000.
         knockback = (padSpeed * 9) - 3000;
-        self openCJ\mapApi::emulateKnockback(knockback, (trigger.origin - target.origin), knockback);
+        self ocj\map::ocjDamageKnockback(knockback, (trigger.origin - target.origin), knockback);
         trigger playSound(settings[1]);
     }
 
@@ -165,7 +165,7 @@ emerald(emeraldModel)
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -220,7 +220,7 @@ sign_spin()
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -470,7 +470,7 @@ onSpawnPlayer()
     self endon("disconnect");
 
     // OpenCJ calls this at every position load and other travel boundaries.
-    self.mapMovementReset = ::forgetSafeGround;
+    self ocj\map::ocjOnPositionLoad(::forgetSafeGround);
     for (;;)
     {
         self waittill("spawned_player");
@@ -509,7 +509,7 @@ returnFromVoid()
         }
 
         inVoid = self.origin[2] <= voidTop && self.origin[2] > voidBottom;
-        if (inVoid && isDefined(self.sonicSafeGround) && maps\mp\_opencj_map_players::canActivate(self))
+        if (inVoid && isDefined(self.sonicSafeGround) && ocj\map::ocjCanActivate(self))
         {
             self setOriginAndAngles(self.sonicSafeGround, self getPlayerAngles());
         }
@@ -579,7 +579,7 @@ music_change(button, num)
     for (;;)
     {
         button waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }

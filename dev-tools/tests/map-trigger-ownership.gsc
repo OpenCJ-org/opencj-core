@@ -55,7 +55,7 @@ preparePlayer(origin)
     self.noclip = false;
     self.playingDemo = false;
     self.testHintCount = 0;
-    self.mapTriggerCooldowns = undefined;
+    ocj\testAccess::clearCooldowns(self);
 }
 
 // Real native placement with independent player and trigger identities.
@@ -68,44 +68,44 @@ checkCooldownOwnership(first, second)
     destination.angles = (0, 180, 0);
     first setOriginAndAngles(start, (0, 0, 0));
     second setOriginAndAngles(start + (50, 0, 0), (0, 0, 0));
-    check(trigger maps\mp\_opencj_map_players::teleportPlayer(first, 0.5, false, destination),
+    check(trigger ocj\map::ocjTeleportPlayer(first, destination, ocj\map::ocjTeleportOptions(0.5, false, undefined)),
           "first player starts cooldown");
-    check(trigger maps\mp\_opencj_map_players::teleportPlayer(second, 0.5, false, destination),
+    check(trigger ocj\map::ocjTeleportPlayer(second, destination, ocj\map::ocjTeleportOptions(0.5, false, undefined)),
           "second player uses same trigger during first cooldown");
     first setOriginAndAngles(start, (0, 0, 0));
-    check(!(trigger maps\mp\_opencj_map_players::teleportPlayer(first, 0.5, false, destination)),
+    check(!(trigger ocj\map::ocjTeleportPlayer(first, destination, ocj\map::ocjTeleportOptions(0.5, false, undefined))),
           "same player cannot repeat before expiry");
-    check(otherTrigger maps\mp\_opencj_map_players::teleportPlayer(first, 0.5, false, destination),
+    check(otherTrigger ocj\map::ocjTeleportPlayer(first, destination, ocj\map::ocjTeleportOptions(0.5, false, undefined)),
           "one trigger does not consume another trigger's cooldown");
     wait 0.55;
     first setOriginAndAngles(start, (0, 0, 0));
-    check(trigger maps\mp\_opencj_map_players::teleportPlayer(first, 0.5, false, destination),
+    check(trigger ocj\map::ocjTeleportPlayer(first, destination, ocj\map::ocjTeleportOptions(0.5, false, undefined)),
           "same player can use trigger after expiry");
-    first.mapTriggerCooldowns = undefined;
+    ocj\testAccess::clearCooldowns(first);
     first setOriginAndAngles(start, (0, 0, 0));
-    check(!(trigger maps\mp\_opencj_map_players::teleportPlayer(first, 0.5, false, undefined)),
+    check(!(trigger ocj\map::ocjTeleportPlayer(first, undefined, ocj\map::ocjTeleportOptions(0.5, false, undefined))),
           "missing destination rejected");
-    check(!(trigger maps\mp\_opencj_map_players::isCoolingDown(first)),
+    check(!(trigger ocj\map::ocjIsCoolingDown(first)),
           "invalid destination consumes no cooldown");
     first.noclip = true;
-    check(!(trigger maps\mp\_opencj_map_players::teleportPlayer(first, 0.5, false, destination)),
+    check(!(trigger ocj\map::ocjTeleportPlayer(first, destination, ocj\map::ocjTeleportOptions(0.5, false, undefined))),
           "map teleport does not interrupt noclip");
     first.noclip = false;
     first.playingDemo = true;
-    check(!(trigger maps\mp\_opencj_map_players::teleportPlayer(first, 0.5, false, destination)),
+    check(!(trigger ocj\map::ocjTeleportPlayer(first, destination, ocj\map::ocjTeleportOptions(0.5, false, undefined))),
           "map teleport does not interrupt demo playback");
     first.playingDemo = false;
-    check(!(trigger maps\mp\_opencj_map_players::isCoolingDown(first)),
+    check(!(trigger ocj\map::ocjIsCoolingDown(first)),
           "excluded modes consume no cooldown");
-    trigger maps\mp\_opencj_map_players::startCooldown(second, 5);
+    trigger ocj\map::ocjStartCooldown(second, 5);
     oldSlot = trigger getEntityNumber();
-    oldCooldown = second.mapTriggerCooldowns[oldSlot];
+    oldCooldown = ocj\testAccess::cooldownEntry(second, oldSlot);
     trigger delete();
     replacement = spawn("trigger_radius", start, 0, 150, 150);
     // Reproduce a recycled slot with its previous lifetime entry still present.
-    second.mapTriggerCooldowns[replacement getEntityNumber()] = oldCooldown;
+    ocj\testAccess::setCooldownEntry(second, replacement getEntityNumber(), oldCooldown);
     second setOriginAndAngles(start, (0, 0, 0));
-    check(replacement maps\mp\_opencj_map_players::teleportPlayer(second, 5, false, destination),
+    check(replacement ocj\map::ocjTeleportPlayer(second, destination, ocj\map::ocjTeleportOptions(5, false, undefined)),
           "stale slot entry cannot block a new trigger");
     replacement delete();
     otherTrigger delete();
@@ -115,7 +115,7 @@ checkCooldownOwnership(first, second)
 checkHintOwnership(first, second)
 {
     trigger = spawn("trigger_radius", (0, 0, 10000), 0, 50, 50);
-    trigger thread maps\mp\_opencj_map_players::messageLoop("Fixture hint", 0.5);
+    trigger thread ocj\map::ocjMessageZone("Fixture hint", 0.5);
     first.testHintCount = 0;
     second.testHintCount = 0;
     wait 0.05;
@@ -178,8 +178,8 @@ checkMapTeleporter(first, second)
     {
         destination = getEnt(trigger.target, "targetname");
     }
-    first.mapTriggerCooldowns = undefined;
-    second.mapTriggerCooldowns = undefined;
+    ocj\testAccess::clearCooldowns(first);
+    ocj\testAccess::clearCooldowns(second);
     origin = getBrushModelCenter(trigger);
     first setOriginAndAngles(origin, (0, 0, 0));
     second setOriginAndAngles(origin, (0, 0, 0));
@@ -196,8 +196,9 @@ checkMapTeleporter(first, second)
 
 checkPalmFinishes(first, second)
 {
-    first.finishedRoutes = [];
-    second.finishedRoutes = [];
+    noRoutes = [];
+    ocj\testAccess::setMapField(first, "finishedRoutes", noRoutes);
+    ocj\testAccess::setMapField(second, "finishedRoutes", noRoutes);
     triggers = getEntArray("end", "targetname");
     for (i = 0; i < triggers.size; i++)
     {
@@ -207,7 +208,7 @@ checkPalmFinishes(first, second)
         trigger notify("trigger", second);
         wait 0.05;
         route = trigger.script_noteworthy;
-        check(isDefined(first.finishedRoutes[route]) && isDefined(second.finishedRoutes[route]),
+        check(isDefined(ocj\testAccess::mapField(first, "finishedRoutes")[route]) && isDefined(ocj\testAccess::mapField(second, "finishedRoutes")[route]),
               "both players finish Palm route: " + route);
     }
 }
@@ -297,7 +298,7 @@ checkPhoenixPad(first, second)
     second preparePlayer(origin + (50, 0, 0));
     check(!(trigger maps\mp\mp_phoenix::activateJumpPad(first, 6, (-90, 0, 0), true)),
           "airborne pad touch is rejected when ground contact is required");
-    check(!(trigger maps\mp\_opencj_map_players::isCoolingDown(first)),
+    check(!(trigger ocj\map::ocjIsCoolingDown(first)),
           "airborne rejection does not consume pad cooldown");
     check(trigger maps\mp\mp_phoenix::activateJumpPad(first, 6, (-90, 0, 0), false),
           "eligible first player receives real pad impulse");
@@ -313,7 +314,7 @@ checkPhoenixPad(first, second)
 checkReconnect(player)
 {
     trigger = spawn("trigger_radius", (0, 0, 10000), 0, 150, 150);
-    trigger maps\mp\_opencj_map_players::startCooldown(player, 30);
+    trigger ocj\map::ocjStartCooldown(player, 30);
     slot = player getEntityNumber();
     kick(slot);
     wait 0.3;
@@ -323,20 +324,15 @@ checkReconnect(player)
     if (isDefined(replacement))
     {
         check(replacement getEntityNumber() == slot, "reconnect reuses the client slot");
-        check(!isDefined(replacement.mapTriggerCooldowns), "reconnect inherits no cooldown state");
+        check(!ocj\testAccess::hasCooldowns(replacement), "reconnect inherits no cooldown state");
     }
     trigger delete();
 }
 
 checkSharedDoor(first, second)
 {
-    first.keys = [];
-    second.keys = [];
-    for (i = 1; i <= 5; i++)
-    {
-        first.keys["key" + i] = 1;
-        second.keys["key" + i] = 1;
-    }
+    ocj\testAccess::giveDoorKeys(first, 5);
+    ocj\testAccess::giveDoorKeys(second, 5);
     door = getEnt("keydoor", "targetname");
     trigger = getEnt("keydoortrig", "targetname");
     closed = door.origin;

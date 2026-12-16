@@ -61,7 +61,7 @@ extraAnticheat() {
 
     while(1) {
         trigger waittill ("trigger", player);
-        if (!maps\mp\_opencj_map::isPlayerActor(player))
+        if (!(isDefined(player) && isPlayer(player)))
         {
             continue;
         }

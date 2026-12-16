@@ -49,7 +49,7 @@ main()
 
     // The original teleporter waited 0.1 seconds before and after each teleport.
     teleportCooldownSeconds = 0.1;
-    maps\mp\_opencj_map_players::teleports("enter", teleportCooldownSeconds, false);
+    ocj\map::ocjTeleporters("enter", ocj\map::ocjTeleportOptions(teleportCooldownSeconds, false, undefined));
 
     thread modelRoomDoor();
     thread finishMessage("msfin", "^3You ^1finished ^3the Map^1!!!", "^7Map by ^1ROTANT ^7& ^1TrikX");
@@ -76,7 +76,7 @@ modelRoomDoor()
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -101,7 +101,7 @@ finishMessage(targetName, firstLine, creditLine)
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -143,7 +143,7 @@ deathRoom(targetName)
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (maps\mp\_opencj_map_players::canActivate(player))
+        if (ocj\map::ocjCanActivate(player))
         {
             player suicide();
         }
@@ -161,7 +161,7 @@ slenderman()
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player) || isDefined(player.ebXmasSlenderman))
+        if (!ocj\map::ocjCanActivate(player) || isDefined(player.ebXmasSlenderman))
         {
             continue;
         }
@@ -177,7 +177,7 @@ slendermanCatch(trigger)
     catchSeconds = 2;
     wait catchSeconds;
     // A player who loaded a position or left the room in the meantime got away.
-    if (maps\mp\_opencj_map_players::canActivate(self) && self isTouching(trigger))
+    if (ocj\map::ocjCanActivate(self) && self isTouching(trigger))
     {
         flashSeconds = 6;
         rumbleSeconds = 0.75;
@@ -217,7 +217,7 @@ combinationMark(place, markCount)
     for (;;)
     {
         self waittill("trigger", shooter);
-        if (!maps\mp\_opencj_map_players::canActivate(shooter))
+        if (!ocj\map::ocjCanActivate(shooter))
         {
             continue;
         }
@@ -230,13 +230,12 @@ combinationMark(place, markCount)
             continue;
         }
         // OpenCJ calls this at every position load and other travel boundaries.
-        shooter.mapMovementReset = ::forgetCombination;
+        shooter ocj\map::ocjOnPositionLoad(::forgetCombination);
         shooter.ebXmasCombinationPlace++;
         if (shooter.ebXmasCombinationPlace < markCount)
         {
             continue;
         }
-        shooter openCJ\mapBoost::cancel();
         shooter setOriginAndAngles(endRoom, shooter getPlayerAngles());
     }
 }
@@ -259,19 +258,17 @@ quake()
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player)
-            || trigger maps\mp\_opencj_map_players::isCoolingDown(player))
+        if (!ocj\map::ocjCanActivate(player)
+            || trigger ocj\map::ocjIsCoolingDown(player))
         {
             continue;
         }
-        trigger maps\mp\_opencj_map_players::startCooldown(player, cooldownSeconds);
+        trigger ocj\map::ocjStartCooldown(player, cooldownSeconds);
         player thread shakeScreen();
     }
 }
 
-// The engine's earthquake has no player argument: every client within its radius of the
-// source shakes. So a short quake is started at this player's eyes every tenth of a second
-// with a small radius, fading as the original eight-second quake did (as on mp_unbelievable).
+// Shakes this player's screen as the original quake did; nobody else shakes.
 shakeScreen()
 {
     self notify("eb_xmas_quake");
@@ -279,25 +276,13 @@ shakeScreen()
     self endon("disconnect");
     // The original waited a second before the earthquake started.
     wait 1;
-    if (!maps\mp\_opencj_map_players::canActivate(self))
+    if (!ocj\map::ocjCanActivate(self))
     {
         return;
     }
     self playLocalSound("elm_quake_sub_rumble");
-    quakeScale = 0.7;
-    quakeSeconds = 8;
-    refreshSeconds = 0.1;
-    // Each short quake outlasts the next refresh, so the shake does not drop out between them.
-    pieceSeconds = 0.5;
-    // Large enough for the player's movement until the next refresh, small enough to leave
-    // other players out.
-    quakeRadius = 128;
-    for (elapsedSeconds = 0; elapsedSeconds < quakeSeconds; elapsedSeconds += refreshSeconds)
-    {
-        remainingScale = quakeScale * (1 - elapsedSeconds / quakeSeconds);
-        earthquake(remainingScale, pieceSeconds, self getEye(), quakeRadius);
-        wait refreshSeconds;
-    }
+    // The original eight-second quake, fading out, for this player only.
+    self ocj\map::ocjScreenShake(0.7, 8);
 }
 
 // The pads in the end room credit the mappers and the winner of the map name contest.
@@ -306,10 +291,9 @@ creditPads()
 {
     // The original pads waited four seconds after each message.
     messageSeconds = 4;
-    maps\mp\_opencj_map_players::messageTriggers("square3", "^6TrikX ^7is a ^6GOD^7!!!", messageSeconds);
-    maps\mp\_opencj_map_players::messageTriggers("square4", "^6ROTANT ^7is a ^6GOD^7!!!", messageSeconds);
-    maps\mp\_opencj_map_players::messageTriggers("square5",
-        "Congratulations to ^6Energie ^7for winning the map name contest!", messageSeconds);
+    ocj\map::ocjMessageZones("square3", "^6TrikX ^7is a ^6GOD^7!!!", messageSeconds);
+    ocj\map::ocjMessageZones("square4", "^6ROTANT ^7is a ^6GOD^7!!!", messageSeconds);
+    ocj\map::ocjMessageZones("square5", "Congratulations to ^6Energie ^7for winning the map name contest!", messageSeconds);
 }
 
 // The end room's keyboard: shooting a key adds its character to the shooter's own text,
@@ -418,12 +402,12 @@ keyboardEnter()
     for (;;)
     {
         button waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player)
-            || button maps\mp\_opencj_map_players::isCoolingDown(player))
+        if (!ocj\map::ocjCanActivate(player)
+            || button ocj\map::ocjIsCoolingDown(player))
         {
             continue;
         }
-        button maps\mp\_opencj_map_players::startCooldown(player, enterCooldownSeconds);
+        button ocj\map::ocjStartCooldown(player, enterCooldownSeconds);
         player iPrintLnBold(typedText(player));
         player.ebXmasTyped = "";
     }
@@ -432,12 +416,12 @@ keyboardEnter()
 // Called on a key: whether this player may press it now. Starts the key's cooldown if so.
 canPressKey(player)
 {
-    if (!maps\mp\_opencj_map_players::canActivate(player)
-        || self maps\mp\_opencj_map_players::isCoolingDown(player))
+    if (!ocj\map::ocjCanActivate(player)
+        || self ocj\map::ocjIsCoolingDown(player))
     {
         return false;
     }
-    self maps\mp\_opencj_map_players::startCooldown(player, keyboardCooldownSeconds());
+    self ocj\map::ocjStartCooldown(player, keyboardCooldownSeconds());
     return true;
 }
 
@@ -449,5 +433,3 @@ typedText(player)
     }
     return player.ebXmasTyped;
 }
-
-

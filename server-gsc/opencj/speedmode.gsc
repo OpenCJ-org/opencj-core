@@ -148,9 +148,12 @@ applySpeedMode()
     }
     else
     {
-        self setClientCvar("g_speed", level.speedMode["normal"]);
-        self setg_speed(level.speedMode["normal"]);
+        // Normal speed is the map's own when it sets one.
+        normalSpeed = openCJ\mapApi::mapSpeed();
+        self setClientCvar("g_speed", normalSpeed);
+        self setg_speed(normalSpeed);
     }
+    self openCJ\mapApi::rememberMapSpeed();
 }
 
 hasSpeedMode()

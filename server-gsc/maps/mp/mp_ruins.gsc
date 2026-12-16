@@ -29,7 +29,7 @@ main()
     // The original teleported without any delay; the cooldown only stops a second
     // contact in the same moment.
     teleportCooldownSeconds = 0.1;
-    maps\mp\_opencj_map_players::teleports("teleport", teleportCooldownSeconds, false);
+    ocj\map::ocjTeleporters("teleport", ocj\map::ocjTeleportOptions(teleportCooldownSeconds, false, undefined));
 
     thread initTorchEffect();
     thread finishMessage("hardEnd", "^7You have finished ^1Hard ^7way", undefined);
@@ -112,7 +112,7 @@ roofMessage(triggerName, message)
 // Returns true the first time an eligible player reaches this message trigger.
 showOnce(player, triggerName)
 {
-    if (!maps\mp\_opencj_map_players::canActivate(player))
+    if (!ocj\map::ocjCanActivate(player))
     {
         return false;
     }
@@ -127,4 +127,3 @@ showOnce(player, triggerName)
     player.ruinsFinished[triggerName] = true;
     return true;
 }
-

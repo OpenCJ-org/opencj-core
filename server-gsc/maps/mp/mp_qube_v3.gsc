@@ -18,5 +18,5 @@ main()
 
 	// THREADS //
 
-	maps\mp\_opencj_map_players::teleports("entrance", 0.1, false, "^0The Div Route");
+	ocj\map::ocjTeleporters("entrance", ocj\map::ocjTeleportOptions(0.1, false, "^0The Div Route"));
 }

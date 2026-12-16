@@ -24,7 +24,7 @@ easytp()
     {
         return;
     }
-    trigger maps\mp\_opencj_map_players::transporter(0.5, false, undefined, destination);
+    trigger ocj\map::ocjTeleporter(destination, ocj\map::ocjTeleportOptions(0.5, false, undefined));
 }
 
 easyplustp()
@@ -35,7 +35,7 @@ easyplustp()
     {
         return;
     }
-    trigger maps\mp\_opencj_map_players::transporter(0.5, false, undefined, destination);
+    trigger ocj\map::ocjTeleporter(destination, ocj\map::ocjTeleportOptions(0.5, false, undefined));
 }
 
 intertp()
@@ -46,7 +46,7 @@ intertp()
     {
         return;
     }
-    trigger maps\mp\_opencj_map_players::transporter(0.5, false, undefined, destination);
+    trigger ocj\map::ocjTeleporter(destination, ocj\map::ocjTeleportOptions(0.5, false, undefined));
 }
 
 hardtp()
@@ -57,7 +57,7 @@ hardtp()
     {
         return;
     }
-    trigger maps\mp\_opencj_map_players::transporter(0.5, false, undefined, destination);
+    trigger ocj\map::ocjTeleporter(destination, ocj\map::ocjTeleportOptions(0.5, false, undefined));
 }
 
 advtp()
@@ -68,7 +68,7 @@ advtp()
     {
         return;
     }
-    trigger maps\mp\_opencj_map_players::transporter(0.5, false, undefined, destination);
+    trigger ocj\map::ocjTeleporter(destination, ocj\map::ocjTeleportOptions(0.5, false, undefined));
 }
 
 challtp()
@@ -79,7 +79,7 @@ challtp()
     {
         return;
     }
-    trigger maps\mp\_opencj_map_players::transporter(0.5, false, undefined, destination);
+    trigger ocj\map::ocjTeleporter(destination, ocj\map::ocjTeleportOptions(0.5, false, undefined));
 }
 
 endtp()
@@ -106,7 +106,7 @@ teleportPlayer(destination)
     {
         return;
     }
-    maps\mp\_opencj_map_players::transporter(0.5, false, undefined, destination);
+    ocj\map::ocjTeleporter(destination, ocj\map::ocjTeleportOptions(0.5, false, undefined));
 }
 
 hardrigfix()

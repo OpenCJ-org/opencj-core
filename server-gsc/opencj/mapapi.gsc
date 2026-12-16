@@ -1,99 +1,3 @@
-// This file contains functions usable from any map GSC
-
-// Protect a moving platform against being blocked
-// name: base name of the entity to protect, for example "stairs"
-// idxBegin: if intending to protect multiple entities with same base name but with a number: the first number
-// idxEnd:   if intending to protect multiple entities with same base name but with a number: the last number
-//
-// Example: openCJ\mapApi::protectMovingPlatform("yellow", 1, 2); // This will protect 'yellow', 'yellow1', 'yellow2'
-//
-protectMovingPlatform(name, idxBegin, idxEnd)
-{
-    // Always try to add the "base" named entity
-    openCJ\cheating::addProtectedMovingPlatform(name);
-
-    // Add all the numbered entities
-    if (isDefined(idxBegin) && isDefined(idxEnd))
-    {
-        for (i = idxBegin; i < idxEnd; i++)
-        {
-            openCJ\cheating::addProtectedMovingPlatform(name + i);
-        }
-    }
-}
-
-// Emulate knockback instead of using exploitable global g_knockback dvar
-// dmg: finishPlayerDamage: <Damage>
-// dir: finishPlayerDamage: <Direction>
-// g_knockback_val: the value that scripts usually set g_knockback dvar to
-//
-// Example: self openCJ\mapApi::emulateKnockback((speed*9)-3000, (trigger.origin - target.origin), (speed*9)-3000);
-//
-emulateKnockback(dmg, dir, g_knockback_val)
-{
-    //not taking stance into account
-    //adjust dmg if player is always crouching
-    dmg *= 0.3;
-    if (dmg > 60)
-    {
-        dmg = 60;
-    }
-    knockback = dmg * g_knockback_val / 250.0;
-    self addVelocity(vectorScale(vectorNormalize(dir), knockback));
-    if (self getPMTime() == 0)
-    {
-        maxDmg = 2 * dmg;
-        if (maxDmg < 50)
-        {
-            maxDmg = 50;
-        }
-        if (maxDmg > 200)
-        {
-            maxDmg = 200;
-        }
-
-        flagTimeKnockback = 256; // https://github.com/xoxor4d/iw3xo-dev/blob/develop/src/components/modules/movement.cpp
-        flags = self getPMFlags() | flagTimeKnockback;
-        flags |= flagTimeKnockback;
-
-        self setPMFlags(flags, maxDmg);
-    }
-}
-
-// Delete an entity by a property, such as classname or targetname
-// name: Name of the entity (array)
-// property: for example "classname" or "targetname"
-// isArray: can be undefined. if true: delete all entries in the entity array, otherwise delete entity
-//
-// Example: openCJ\mapApi::deleteByProperty("test7", "targetname");
-//
-deleteByProperty(name, property, isArray)
-{
-    if (!isDefined(isArray) || !isArray)
-    {
-        ent = getEnt(name, property);
-        if (isDefined(ent))
-        {
-            ent delete();
-        }
-    }
-    else
-    {
-        entArray = getEntArray(name, property);
-        if (isDefined(entArray))
-        {
-            if (entArray.size <= 0)
-            {
-                return;
-            }
-            for (i = entArray.size - 1; i >= 0; i--)
-            {
-                entArray[i] delete();
-            }
-        }
-    }
-}
-
 // OpenCJ's side of the mapper API. Map scripts cannot call this file (the engine
 // refuses references from map scripts to OpenCJ's scripts); they call ocj\map, which
 // calls these functions. State that decides runs and saves stays here, under
@@ -223,16 +127,49 @@ setPositionLoadHandler(player, function)
     player.mapPositionLoadHandler = function;
 }
 
-// Called at OpenCJ's travel boundary. The handler stays set until the map clears it,
-// as the cleaned map scripts expect. Map callbacks run under map rules, whoever calls
-// them.
+// Called at OpenCJ's travel boundary: a ride ends, then the map's handler runs. The
+// handler stays set until the map clears it, as the cleaned map scripts expect. Map
+// callbacks run under map rules, whoever calls them.
 runPositionLoadHandler()
 {
+    endRide(self, true);
     if (!isDefined(self.mapPositionLoadHandler))
     {
         return;
     }
     self [[self.mapPositionLoadHandler]]();
+}
+
+// A map vehicle ride. The run pauses like noclip (openCJ\cheating): a load from before
+// the ride makes it eligible again, as it does after noclip.
+startRide(player, endFunction)
+{
+    if (!canMapMovePlayer(player) || isDefined(player.mapRideEnd) || !isDefined(endFunction))
+    {
+        return false;
+    }
+    player openCJ\cheating::setCheating(true);
+    player.mapRideEnd = endFunction;
+    return true;
+}
+
+// Ends a ride. At a travel boundary OpenCJ calls the map's end function first; when
+// the map ends the ride itself it has already cleaned up. Cleared before the call, so
+// an end function that ends the ride again does nothing.
+endRide(player, callMapEnd)
+{
+    if (!isDefined(player.mapRideEnd))
+    {
+        return;
+    }
+    endFunction = player.mapRideEnd;
+    player.mapRideEnd = undefined;
+    if (callMapEnd)
+    {
+        player [[endFunction]]();
+    }
+    player openCJ\playerModels::setPlayerModel();
+    player openCJ\camera::apply();
 }
 
 // A push of speed units per second. The knockback time follows the engine's damage
@@ -308,4 +245,76 @@ protectMover(name, firstIndex, lastIndex)
     {
         openCJ\cheating::addProtectedMovingPlatform(name + i);
     }
+}
+
+// Every frame for a playing player: tells the engine whether map scripts may move
+// the player now, and treats a move an old map script made itself (setOrigin and
+// similar) as a teleport, like ocj teleports do.
+whileAlive()
+{
+    self setMapMovementAllowed(canMapMovePlayer(self));
+    // A map may change its movement settings at any time, for example in one area.
+    if (!isDefined(self.mapMovementSpeed) || self.mapMovementSpeed != mapSpeed())
+    {
+        self openCJ\speedMode::applySpeedMode();
+    }
+    if (!isDefined(self.mapMovementGravity) || self.mapMovementGravity != mapGravity())
+    {
+        self applyMapGravity();
+    }
+    if (self takeMapMovedFlag())
+    {
+        self openCJ\mapBoost::cancelBoost();
+        self openCJ\jumpStats::onLoadPosition();
+    }
+}
+
+// Every frame for a spectator: map scripts may not move spectators.
+whileSpectating()
+{
+    self setMapMovementAllowed(false);
+}
+
+// The map's movement settings: g_speed and g_gravity from the map's own dvar store,
+// applied to each player together with OpenCJ's own modes. A map that sets none, or a
+// value OpenCJ does not accept, gets the server's own.
+mapSpeed()
+{
+    return mapMovementValue("g_speed", level.speedMode["normal"], level.speedMode["minspeed"],
+                            level.speedMode["maxspeed"]);
+}
+
+mapGravity()
+{
+    // The range the engine's setGravity accepts.
+    return mapMovementValue("g_gravity", getDvarInt("g_gravity"), 1, 50000);
+}
+
+mapMovementValue(name, serverValue, minValue, maxValue)
+{
+    stored = getMapDvar(name);
+    if (!isDefined(stored) || !isValidFloat(stored))
+    {
+        return serverValue;
+    }
+    value = int(float(stored));
+    if (value < minValue || value > maxValue)
+    {
+        return serverValue;
+    }
+    return value;
+}
+
+// Called by speed mode with the speed it applies, so a change of the map's speed is
+// noticed.
+rememberMapSpeed()
+{
+    self.mapMovementSpeed = mapSpeed();
+}
+
+// The engine gives every spawning player the server's gravity.
+applyMapGravity()
+{
+    self.mapMovementGravity = mapGravity();
+    self setGravity(self.mapMovementGravity);
 }

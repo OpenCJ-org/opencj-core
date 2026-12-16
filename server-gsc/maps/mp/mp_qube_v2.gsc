@@ -23,8 +23,7 @@ main()
 
     // The original refused further presses for two seconds, for every player at once.
     breakfastCooldownSeconds = 2;
-    maps\mp\_opencj_map_players::messageTriggers("sean", "This is Seans Breakfast!",
-        breakfastCooldownSeconds);
+    ocj\map::ocjMessageZones("sean", "This is Seans Breakfast!", breakfastCooldownSeconds);
 
     thread finishMessage("text", "^1Has finished hard! Made By Calum!");
     thread finishMessage("jack", "^1Has finished easy! Made By Jac/<!");
@@ -57,7 +56,7 @@ finishMessage(triggerName, message)
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }

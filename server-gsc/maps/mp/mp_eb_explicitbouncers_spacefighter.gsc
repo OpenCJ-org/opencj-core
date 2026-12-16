@@ -36,7 +36,7 @@ waitForPilot()
     for (;;)
     {
         self waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -214,12 +214,11 @@ monitorCollision()
 // Flying is not running: like noclip, boarding pauses the player's run, and a position
 // load back to a save from before the flight resumes it. OpenCJ ends the flight at every
 // travel boundary (position loads, spawning, spectating, death, noclip, demos and editor
-// travel) through mapMovementReset.
+// travel) as a ride (ocjStartRide), which calls endFlightAtTravel.
 startFlight(fighter)
 {
     self.pilotedFighter = fighter;
-    self openCJ\cheating::setCheating(true);
-    self.mapMovementReset = ::endFlightAtTravel;
+    self ocj\map::ocjStartRide(::endFlightAtTravel);
     self disableWeapons();
 }
 
@@ -234,10 +233,11 @@ endFlightAtTravel()
     }
 }
 
-// Give the pilot back their model, weapons and own camera.
+// Free the pilot and give back their weapons.
 endFlight()
 {
-    self.mapMovementReset = undefined;
+    // OpenCJ gives the pilot back their model and camera.
+    self ocj\map::ocjEndRide();
     if (!isDefined(self.isPiloting))
     {
         return;
@@ -247,8 +247,6 @@ endFlight()
     self.pilotedFighter = undefined;
     self unlink();
     self enableWeapons();
-    self openCJ\playerModels::setPlayerModel();
-    self openCJ\camera::apply();
 }
 
 // A crash, or a pilot who left: the fighter explodes and goes back to its hangar. A

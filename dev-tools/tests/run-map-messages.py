@@ -2,7 +2,9 @@
 and only message the player who acts."""
 
 import re
+import shutil
 import uuid
+from pathlib import Path
 
 from gsc_fixture import ROOT
 from gsc_fixture import parse_options
@@ -51,7 +53,7 @@ SCRIPT_REFERENCE = re.compile(r"\bmaps\\mp\\([\w\\]+)\s*(?:::|;)", re.IGNORECASE
 def record_prints(path):
     """Send the prints of one private script copy to the fixture's recorder."""
     text, count = PRINT_CALL.subn(
-        lambda match: (match.group(1) or "") + r"openCJ\platformTest::recordPrint(",
+        lambda match: (match.group(1) or "") + r"ocj\testRecorder::recordPrint(",
         path.read_text(),
     )
     return text, count
@@ -59,7 +61,7 @@ def record_prints(path):
 
 def record_earthquakes(text):
     """Send the earthquakes of one map script to the fixture, which records who shakes."""
-    return EARTHQUAKE_CALL.sub(lambda match: r"openCJ\platformTest::recordEarthquake(", text)
+    return EARTHQUAKE_CALL.sub(lambda match: r"ocj\testRecorder::recordEarthquake(", text)
 
 
 def find_map_scripts(mod, map_name):
@@ -92,7 +94,34 @@ def find_map_scripts(mod, map_name):
     return found
 
 
+RECORDER = """// Test only: map scripts may call ocj scripts, not OpenCJ's own, so this forwards
+// what they print or shake to the fixture.
+recordPrint(message)
+{
+    self openCJ\\platformTest::recordPrint(message);
+}
+
+recordEarthquake(scale, durationSeconds, source, radius)
+{
+    openCJ\\platformTest::recordEarthquake(scale, durationSeconds, source, radius);
+}
+"""
+
+
+def install_recorder(mod):
+    """Install the forwarding helper the rewritten map scripts call."""
+    (mod / "ocj/testrecorder.gsc").write_text(RECORDER)
+    shutil.copyfile(Path(__file__).with_name("map-field-access.gsc"), mod / "ocj/testaccess.gsc")
+
+
 def install_observers(mod, map_name):
+    install_recorder(mod)
+    api = mod / "ocj/map.gsc"
+    text = api.read_text()
+    if text.count("self shakeScreenForPlayer(") != 1:
+        raise RuntimeError("Expected one player shake in the ocj module")
+    api.write_text(text.replace("self shakeScreenForPlayer(",
+                                r"self openCJ\platformTest::recordPlayerShake("))
     """Record the prints of the map's own scripts and of the shared map helper, and
     the earthquakes of the map's own scripts."""
     map_scripts = find_map_scripts(mod, map_name)
@@ -106,7 +135,7 @@ def install_observers(mod, map_name):
             raise RuntimeError(map_name + " is listed without prints, but its scripts print")
     elif map_print_count == 0:
         raise RuntimeError("No print calls found to observe in the scripts of " + map_name)
-    helper = mod / "maps/mp/_opencj_map_players.gsc"
+    helper = mod / "ocj/map.gsc"
     text, _ = record_prints(helper)
     helper.write_text(text)
     observed = [path.relative_to(mod).as_posix() for path in map_scripts]

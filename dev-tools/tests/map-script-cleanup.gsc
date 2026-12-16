@@ -146,24 +146,24 @@ checkTeleports()
     self setOriginAndAngles(start, (0, 45, 0));
     self setVelocity((300, 200, 100));
     check(self isTouching(trigger), "test player touches teleport trigger");
-    moved = trigger maps\mp\_opencj_map::teleportPlayer(self, destination, false);
+    moved = trigger ocj\map::ocjTeleportPlayer(self, destination, ocj\map::ocjTeleportOptions(0, false, undefined));
     check(moved && distance(self.origin, destination.origin) < 1,
           "touching player reaches original destination");
     check(length(self getVelocity()) < 0.01, "teleport clears carried velocity");
     check(abs((self getPlayerAngles())[1] - 180) < 0.1, "destination yaw applied");
     self setOriginAndAngles(start, (0, 45, 0));
-    moved = trigger maps\mp\_opencj_map::teleportPlayer(self, destination, true);
+    moved = trigger ocj\map::ocjTeleportPlayer(self, destination, ocj\map::ocjTeleportOptions(0, true, undefined));
     check(moved && abs((self getPlayerAngles())[1] - 45) < 0.1,
           "Race-style teleport preserves view yaw");
     laterPosition = start + (2000, 0, 0);
     self setOriginAndAngles(laterPosition, (0, 90, 0));
-    moved = trigger maps\mp\_opencj_map::teleportPlayer(self, destination, false);
+    moved = trigger ocj\map::ocjTeleportPlayer(self, destination, ocj\map::ocjTeleportOptions(0, false, undefined));
     check(!moved && distance(self.origin, laterPosition) < 1,
           "departed player cannot be teleported by stale contact");
     self setOriginAndAngles(start, (0, 90, 0));
-    moved = trigger maps\mp\_opencj_map::teleportPlayer(self, undefined, false);
+    moved = trigger ocj\map::ocjTeleportPlayer(self, undefined, ocj\map::ocjTeleportOptions(0, false, undefined));
     check(!moved && distance(self.origin, start) < 1, "missing target safely rejected");
-    trigger thread maps\mp\_opencj_map::transporter(0.1, false, undefined, destination);
+    trigger thread ocj\map::ocjTeleporter(destination, ocj\map::ocjTeleportOptions(0.1, false, undefined));
     wait 0.05;
     trigger notify("trigger", self);
     wait 0.05;
@@ -198,7 +198,7 @@ checkBoostImpulses()
         self setOriginAndAngles((0, 0, 5000), (0, 0, 0));
         self.health = 73;
         self.maxhealth = 100;
-        self maps\mp\_opencj_map::damageBoost(pulses, (-90, 0, 0));
+        self ocj\map::ocjDamageBoost(pulses, (-90, 0, 0));
         check(distance(originalVelocity, self getVelocity()) < 0.01,
               "original boost impulse preserved for " + pulses + " pulses");
         check(self.health == 73 && self.maxhealth == 100,
@@ -208,7 +208,7 @@ checkBoostImpulses()
 
 checkRaceKeys()
 {
-    self.keys = undefined;
+    ocj\testAccess::setMapField(self, "keys", undefined);
     check(self maps\mp\mp_race::countkeys() == 0, "uninitialized key slots count as zero");
     for (i = 1; i <= 5; i++)
     {
@@ -298,7 +298,7 @@ checkBeachLetters()
     }
     // The floor takes three seconds to open.
     wait 3.2;
-    check(level.secretMovementDone, "six letters open the Beach");
+    check(ocj\testAccess::mapField(level, "secretMovementDone"), "six letters open the Beach");
     self setOriginAndAngles(origin, (0, 0, 0));
     entrance notify("trigger", self);
     wait 0.05;
@@ -478,7 +478,6 @@ checkToxicShortcuts()
     // Let the map handle the start before the load, as when a player loads later on.
     wait 0.05;
     // Every position load passes this travel boundary (events/loadposition.gsc).
-    self openCJ\mapBoost::cancel();
     self checkToxicShortcutTouch(shortcut, standOffset, start, false,
                                  "a position load forgets the started section");
     self setOriginAndAngles((0, 0, 5000), (0, 90, 0));
@@ -520,7 +519,7 @@ checkQubeBoost()
     // The boost ignores the player until they have left it.
     self setOriginAndAngles(boost.origin + (0, 0, 2000), (0, 0, 0));
     leaveFrames = 20;
-    for (frame = 0; frame < leaveFrames && isDefined(self.speed); frame++)
+    for (frame = 0; frame < leaveFrames && isDefined(ocj\testAccess::mapField(self, "speed")); frame++)
     {
         wait 0.05;
     }
@@ -618,18 +617,17 @@ checkFlightEndsAtLoad(trigger, label)
     self setOriginAndAngles(getBrushModelCenter(trigger), (0, 0, 0));
     trigger notify("trigger", self);
     wait 0.2;
-    check(isDefined(self.isPiloting), label + ": the player boards the space fighter");
+    check(isDefined(ocj\testAccess::mapField(self, "isPiloting")), label + ": the player boards the space fighter");
     check(self.model == "", label + ": the pilot is hidden in the fighter");
     check(self openCJ\cheating::isCheating(), label + ": boarding pauses the run like noclip");
     loadOrigin = (0, 0, 5000);
-    self openCJ\mapBoost::cancel();
     self setOriginAndAngles(loadOrigin, (0, 90, 0));
     wait 0.3;
     horizontalOffset = (self.origin[0] - loadOrigin[0], self.origin[1] - loadOrigin[1], 0);
-    check(!isDefined(self.isPiloting) && length(horizontalOffset) < 1,
+    check(!isDefined(ocj\testAccess::mapField(self, "isPiloting")) && length(horizontalOffset) < 1,
           label + ": a position load ends the flight and the fighter no longer carries the player");
     check(self.model != "", label + ": the pilot has a player model again");
-    check(!fighter.hasPilot && distance(fighter.origin, hangarOrigin) < 1,
+    check(!ocj\testAccess::mapField(fighter, "hasPilot") && distance(fighter.origin, hangarOrigin) < 1,
           label + ": the fighter returns to its hangar for the next pilot");
     // Only the real load restores the run state of the loaded save.
     check(self openCJ\cheating::isCheating(), label + ": the flight itself never resumes the run");
@@ -640,11 +638,11 @@ checkFlightEndsAtLoad(trigger, label)
 checkRampCodeLock()
 {
     weaponsBefore = self getWeaponsList().size;
-    level.input = "" + level.passworda;
+    ocj\testAccess::setMapField(level, "input", "" + ocj\testAccess::mapField(level, "passworda"));
     lock = getEnt("trigUnlock", "targetname");
     lock notify("trigger", self);
     wait 0.05;
-    check(isDefined(level.rampFighterUnlocked), "the right code unlocks the space fighter");
+    check(isDefined(ocj\testAccess::mapField(level, "rampFighterUnlocked")), "the right code unlocks the space fighter");
     check(self getWeaponsList().size == weaponsBefore, "the right code gives no weapon");
 }
 
@@ -677,7 +675,7 @@ checkMinerFinish()
     }
     trigger notify("trigger", self);
     wait 0.05;
-    check(isDefined(self.minerFinished), "Miner finish remembered for the player");
+    check(isDefined(ocj\testAccess::mapField(self, "minerFinished")), "Miner finish remembered for the player");
 }
 
 // mp_miner_r4: the lava still kills the player who falls in. Runs last: it kills the client.
@@ -711,24 +709,24 @@ checkEbExplicitBouncersFighter()
     self setOriginAndAngles(getBrushModelCenter(trigger), (0, 0, 0));
     trigger notify("trigger", self);
     wait 0.1;
-    check(isDefined(self.isPiloting) && isDefined(fighter.owner) && fighter.owner == self,
+    check(isDefined(ocj\testAccess::mapField(self, "isPiloting")) && isDefined(ocj\testAccess::mapField(fighter, "owner")) && ocj\testAccess::mapField(fighter, "owner") == self,
           "player boards the spacefighter");
     // Damage from anyone, the pilot included, no longer shoots a fighter down.
     fighter notify("damage", 5000, self, (0, 0, 1), fighter.origin, "MOD_RIFLE_BULLET");
     wait 0.1;
-    check(isDefined(self.isPiloting), "damage does not end the flight");
+    check(isDefined(ocj\testAccess::mapField(self, "isPiloting")), "damage does not end the flight");
     crashWaitFrames = 100;
-    for (frame = 0; frame < crashWaitFrames && isDefined(self.isPiloting); frame++)
+    for (frame = 0; frame < crashWaitFrames && isDefined(ocj\testAccess::mapField(self, "isPiloting")); frame++)
     {
         wait 0.05;
     }
-    if (isDefined(self.isPiloting))
+    if (isDefined(ocj\testAccess::mapField(self, "isPiloting")))
     {
         printf("MAP CLEANUP note: the test flight did not crash within five seconds\n");
         return;
     }
     wait 0.2;
-    check(!fighter.hasPilot && distance(fighter.origin, hangarOrigin) < 1,
+    check(!ocj\testAccess::mapField(fighter, "hasPilot") && distance(fighter.origin, hangarOrigin) < 1,
           "a crashed spacefighter returns to its hangar for the next pilot");
     self respawnForMapCheck();
 }
@@ -829,7 +827,7 @@ checkPortalTravel()
     wait 0.5;
     // The player falls from the loaded position, so compare across the ground only.
     check(distance2D(self.origin, laterPosition) < 30, "a load after the portal is not undone");
-    check(isDefined(self.portal) && !self.portal, "the portal is free for the player again");
+    check(isDefined(ocj\testAccess::mapField(self, "portal")) && !ocj\testAccess::mapField(self, "portal"), "the portal is free for the player again");
 }
 
 // mp_mario's warps, paintings, shell ride and end flag scene all end at an OpenCJ travel
@@ -857,7 +855,6 @@ marioEnter(trigger)
 // What a position load does: cancel map movement first, then place the player.
 marioLoadPosition(origin)
 {
-    self openCJ\mapBoost::cancel();
     self setOriginAndAngles(origin, (0, 90, 0));
 }
 
@@ -888,7 +885,7 @@ marioCheckWarp()
     fadeSeconds = 1.3;
     wait fadeSeconds;
     check(distance(self.origin, castleArrival) < 32, "a warp moves the player to its zone after the fade");
-    check(!isDefined(self.teleporting), "the warp is finished");
+    check(!isDefined(ocj\testAccess::mapField(self, "teleporting")), "the warp is finished");
 }
 
 marioCheckWarpCancelled()
@@ -904,7 +901,7 @@ marioCheckWarpCancelled()
     self marioLoadPosition(loadedOrigin);
     wait 1.2;
     check(marioHorizontalDistance(self.origin, loadedOrigin) < 1, "a position load during a warp's fade wins");
-    check(!isDefined(self.teleporting), "a cancelled warp lets the player warp again");
+    check(!isDefined(ocj\testAccess::mapField(self, "teleporting")), "a cancelled warp lets the player warp again");
 }
 
 marioCheckPaintingCancelled()
@@ -921,10 +918,10 @@ marioCheckPaintingCancelled()
     self setVelocity((0, 0, 0));
     frame notify("trigger", self);
     wait 0.5;
-    check(isDefined(self.marioPaintingHolder), "jumping into a painting starts its scene");
+    check(isDefined(ocj\testAccess::mapField(self, "marioPaintingHolder")), "jumping into a painting starts its scene");
     self marioLoadPosition(loadedOrigin);
     wait 2;
-    check(!isDefined(self.marioPaintingHolder) && marioHorizontalDistance(self.origin, loadedOrigin) < 1,
+    check(!isDefined(ocj\testAccess::mapField(self, "marioPaintingHolder")) && marioHorizontalDistance(self.origin, loadedOrigin) < 1,
           "a position load ends the painting scene and the player stays where they loaded");
 }
 
@@ -943,13 +940,13 @@ marioCheckShellRide()
     self marioEnter(trigger);
     // The shell drops 1.8 seconds after the box breaks.
     wait 2.5;
-    check(isDefined(self.marioShellRide) && distance(self.origin, cockpit.origin) < 64,
+    check(isDefined(ocj\testAccess::mapField(self, "marioShellRide")) && distance(self.origin, cockpit.origin) < 64,
           "breaking the box puts the player into the shell's cockpit");
     loadedOrigin = (0, 0, 5000);
     self marioLoadPosition(loadedOrigin);
     wait 0.5;
     check(marioHorizontalDistance(self.origin, loadedOrigin) < 1, "a position load ends the shell ride");
-    check(!isDefined(cockpit.inUse) && distance(cockpit.origin, cockpitStart) < 1,
+    check(!isDefined(ocj\testAccess::mapField(cockpit, "inUse")) && distance(cockpit.origin, cockpitStart) < 1,
           "the ended ride frees the cockpit at its start");
 }
 
@@ -974,10 +971,10 @@ marioCheckFlagCancelled()
     loadedOrigin = (0, 0, 5000);
     self marioEnter(pole);
     wait 0.5;
-    check(isDefined(self.marioFlag), "touching the pole starts the flag scene");
+    check(isDefined(ocj\testAccess::mapField(self, "marioFlag")), "touching the pole starts the flag scene");
     self marioLoadPosition(loadedOrigin);
     wait 3.5;
-    check(!isDefined(self.marioFlag) && marioHorizontalDistance(self.origin, loadedOrigin) < 1,
+    check(!isDefined(ocj\testAccess::mapField(self, "marioFlag")) && marioHorizontalDistance(self.origin, loadedOrigin) < 1,
           "a position load ends the flag scene and the player stays where they loaded");
     // The flag returns to the top before the next player can pull it.
     flagReturnSeconds = 8.5;
@@ -995,7 +992,7 @@ marioCheckFlag()
     poleOrigin = self.origin;
     sceneSeconds = 5;
     wait sceneSeconds;
-    check(!isDefined(self.marioFlag), "the flag scene ends by itself");
+    check(!isDefined(ocj\testAccess::mapField(self, "marioFlag")), "the flag scene ends by itself");
     check(marioHorizontalDistance(self.origin, poleOrigin) < 32, "the flag scene puts the player back at the pole");
 }
 
@@ -1154,14 +1151,14 @@ checkFinishes()
         trigger = getEnt("easycong", "targetname");
         trigger notify("trigger", self);
         wait 0.05;
-        check(isDefined(self.finished_easy) && self.finished_easy, "Lucid finish flag retained");
+        check(isDefined(ocj\testAccess::mapField(self, "finished_easy")) && ocj\testAccess::mapField(self, "finished_easy"), "Lucid finish flag retained");
     }
     if (mapName == "mp_sunset_v2")
     {
         trigger = getEnt("ez_end", "targetname");
         trigger notify("trigger", self);
         wait 0.05;
-        check(isDefined(self.sunsetReached) && isDefined(self.sunsetReached["ez_end"]),
+        check(isDefined(ocj\testAccess::mapField(self, "sunsetReached")) && isDefined(ocj\testAccess::mapField(self, "sunsetReached")["ez_end"]),
               "Sunset finish announced once per player");
     }
     if (mapName == "mp_phoenix")
@@ -1169,7 +1166,7 @@ checkFinishes()
         trigger = getEnt("endeasy", "targetname");
         trigger notify("trigger", self);
         wait 0.05;
-        check(isDefined(self.trigs["finish_easy"]) && self.trigs["finish_easy"],
+        check(isDefined(ocj\testAccess::mapField(self, "trigs")["finish_easy"]) && ocj\testAccess::mapField(self, "trigs")["finish_easy"],
               "Phoenix finish flag retained");
         check(isDefined(getEnt("bullseye", "targetname")),
               "non-player cannot unlock Phoenix secret pad");
@@ -1182,7 +1179,7 @@ checkFinishes()
             trigger = triggers[i];
             trigger notify("trigger", self);
             wait 0.05;
-            check(isDefined(self.finishedRoutes[trigger.script_noteworthy]),
+            check(isDefined(ocj\testAccess::mapField(self, "finishedRoutes")[trigger.script_noteworthy]),
                   "Palm route finish retained: " + trigger.script_noteworthy);
         }
     }
@@ -1191,7 +1188,7 @@ checkFinishes()
         trigger = getEnt("part1", "targetname");
         trigger notify("trigger", self);
         wait 0.05;
-        check(isDefined(self.christmasFinished) && isDefined(self.christmasFinished["part1"]),
+        check(isDefined(ocj\testAccess::mapField(self, "christmasFinished")) && isDefined(ocj\testAccess::mapField(self, "christmasFinished")["part1"]),
               "Christmas finish announced once per player");
     }
     if (mapName == "mp_aphex")
@@ -1199,7 +1196,7 @@ checkFinishes()
         trigger = getEnt("easy_finish", "targetname");
         trigger notify("trigger", self);
         wait 0.05;
-        check(isDefined(self.aphexFinished) && isDefined(self.aphexFinished["easy_finish"]),
+        check(isDefined(ocj\testAccess::mapField(self, "aphexFinished")) && isDefined(ocj\testAccess::mapField(self, "aphexFinished")["easy_finish"]),
               "Aphex finish announced once per player");
     }
     if (mapName == "mp_dream")
@@ -1208,10 +1205,10 @@ checkFinishes()
         finishTrigger = getEnt("easyFinTrigger", "targetname");
         start notify("trigger", self);
         wait 0.05;
-        check(isDefined(self.FinishedWay) && !self.FinishedWay[0], "Dream route timer starts");
+        check(isDefined(ocj\testAccess::mapField(self, "finishedWay")) && !ocj\testAccess::mapField(self, "finishedWay")[0], "Dream route timer starts");
         finishTrigger notify("trigger", self);
         wait 0.05;
-        check(self.FinishedWay[0] && !isDefined(self.waytime[0]), "Dream route timer finishes");
+        check(ocj\testAccess::mapField(self, "finishedWay")[0] && !isDefined(ocj\testAccess::mapField(self, "wayTime")[0]), "Dream route timer finishes");
     }
     if (mapName == "mp_il_jump")
     {
@@ -1219,7 +1216,7 @@ checkFinishes()
         trigger = getEnt("finish5", "targetname");
         self setOriginAndAngles(getBrushModelCenter(trigger), (0, 90, 0));
         wait 0.2;
-        check(isDefined(self.finished) && self.finished == 5, "il_jump easy finish found by contact");
+        check(isDefined(ocj\testAccess::mapField(self, "finished")) && ocj\testAccess::mapField(self, "finished") == 5, "il_jump easy finish found by contact");
         self setOriginAndAngles((0, 0, 5000), (0, 90, 0));
     }
     if (mapName == "mp_palm_v2")
@@ -1227,7 +1224,7 @@ checkFinishes()
         trigger = getEnt("msgfinishedeasy", "targetname");
         trigger notify("trigger", self);
         wait 0.05;
-        check(isDefined(self.palmMessagesShown) && isDefined(self.palmMessagesShown["msgfinishedeasy"]),
+        check(isDefined(ocj\testAccess::mapField(self, "palmMessagesShown")) && isDefined(ocj\testAccess::mapField(self, "palmMessagesShown")["msgfinishedeasy"]),
               "Palm v2 finish announced once per player");
     }
     if (mapName == "mp_the_extreme_v2")
@@ -1237,19 +1234,19 @@ checkFinishes()
         wait 0.05;
         artifactTrigger notify("trigger", self);
         wait 0.05;
-        check(isDefined(self.keys) && self.keys == 1, "Extreme v2 artifact counts once per player");
+        check(isDefined(ocj\testAccess::mapField(self, "keys")) && ocj\testAccess::mapField(self, "keys") == 1, "Extreme v2 artifact counts once per player");
         getEnt("extrplus", "targetname") notify("trigger", self);
         wait 0.05;
         getEnt("explusend", "targetname") notify("trigger", self);
         wait 0.05;
-        check(self.extrplusfin && !self.extrplus, "Extreme v2 Extreme PLUS timer finishes");
+        check(ocj\testAccess::mapField(self, "extrPlusFin") && !ocj\testAccess::mapField(self, "extrPlus"), "Extreme v2 Extreme PLUS timer finishes");
     }
     if (mapName == "mp_sierra")
     {
         trigger = getEnt("easy_end", "targetname");
         trigger notify("trigger", self);
         wait 0.05;
-        check(isDefined(self.sierraFinished) && isDefined(self.sierraFinished["easy_end"]),
+        check(isDefined(ocj\testAccess::mapField(self, "sierraFinished")) && isDefined(ocj\testAccess::mapField(self, "sierraFinished")["easy_end"]),
               "Sierra finish announced once per player");
     }
     if (mapName == "mp_legacy")
@@ -1257,7 +1254,7 @@ checkFinishes()
         trigger = getEnt("end", "targetname");
         trigger notify("trigger", self);
         wait 0.05;
-        check(isDefined(self.legacyFinished) && isDefined(self.legacyFinished["end"]),
+        check(isDefined(ocj\testAccess::mapField(self, "legacyFinished")) && isDefined(ocj\testAccess::mapField(self, "legacyFinished")["end"]),
               "Legacy finish announced once per player");
     }
     if (mapName == "mp_splinter")
@@ -1265,7 +1262,7 @@ checkFinishes()
         trigger = getEnt("end_easy", "targetname");
         trigger notify("trigger", self);
         wait 0.05;
-        check(isDefined(self.splinterFinished) && isDefined(self.splinterFinished["easy"]),
+        check(isDefined(ocj\testAccess::mapField(self, "splinterFinished")) && isDefined(ocj\testAccess::mapField(self, "splinterFinished")["easy"]),
               "Splinter finish announced once per player");
     }
     if (mapName == "mp_chance")
@@ -1273,7 +1270,7 @@ checkFinishes()
         trigger = getEnt("end1", "targetname");
         trigger notify("trigger", self);
         wait 0.05;
-        check(isDefined(self.chanceFinished) && isDefined(self.chanceFinished["end1"]),
+        check(isDefined(ocj\testAccess::mapField(self, "chanceFinished")) && isDefined(ocj\testAccess::mapField(self, "chanceFinished")["end1"]),
               "Chance finish announced once per player");
     }
     if (mapName == "mp_void_v2")
@@ -1281,7 +1278,7 @@ checkFinishes()
         trigger = getEnt("easyfinishprint", "targetname");
         trigger notify("trigger", self);
         wait 0.05;
-        check(isDefined(self.voidFinished) && isDefined(self.voidFinished["easyfinishprint"]),
+        check(isDefined(ocj\testAccess::mapField(self, "voidFinished")) && isDefined(ocj\testAccess::mapField(self, "voidFinished")["easyfinishprint"]),
               "Void finish announced once per player");
     }
     if (mapName == "mp_on_the_sky")
@@ -1289,7 +1286,7 @@ checkFinishes()
         trigger = getEnt("end333", "targetname");
         trigger notify("trigger", self);
         wait 0.05;
-        check(isDefined(self.skyFinished) && isDefined(self.skyFinished["end333"]),
+        check(isDefined(ocj\testAccess::mapField(self, "skyFinished")) && isDefined(ocj\testAccess::mapField(self, "skyFinished")["end333"]),
               "On the Sky finish announced once per player");
     }
     if (mapName == "mp_qube_v2")
@@ -1297,7 +1294,7 @@ checkFinishes()
         trigger = getEnt("text", "targetname");
         trigger notify("trigger", self);
         wait 0.05;
-        check(isDefined(self.qubeFinished) && isDefined(self.qubeFinished["text"]),
+        check(isDefined(ocj\testAccess::mapField(self, "qubeFinished")) && isDefined(ocj\testAccess::mapField(self, "qubeFinished")["text"]),
               "Qube v2 finish announced once per player");
     }
     if (mapName == "mp_ruins")
@@ -1305,7 +1302,7 @@ checkFinishes()
         trigger = getEnt("hardEnd", "targetname");
         trigger notify("trigger", self);
         wait 0.05;
-        check(isDefined(self.ruinsFinished) && isDefined(self.ruinsFinished["hardEnd"]),
+        check(isDefined(ocj\testAccess::mapField(self, "ruinsFinished")) && isDefined(ocj\testAccess::mapField(self, "ruinsFinished")["hardEnd"]),
               "Ruins finish announced once per player");
     }
     if (mapName == "mp_4_seasons")
@@ -1313,7 +1310,7 @@ checkFinishes()
         trigger = getEnt("easyfinish", "targetname");
         trigger notify("trigger", self);
         wait 0.05;
-        check(isDefined(self.seasonsFinished) && isDefined(self.seasonsFinished["easyfinish"]),
+        check(isDefined(ocj\testAccess::mapField(self, "seasonsFinished")) && isDefined(ocj\testAccess::mapField(self, "seasonsFinished")["easyfinish"]),
               "4 Seasons finish announced once per player");
     }
     if (mapName == "mp_mosaic")
@@ -1321,7 +1318,7 @@ checkFinishes()
         trigger = getEnt("easy_finish", "targetname");
         trigger notify("trigger", self);
         wait 0.05;
-        check(isDefined(self.mosaicFinished) && isDefined(self.mosaicFinished["easy_finish"]),
+        check(isDefined(ocj\testAccess::mapField(self, "mosaicFinished")) && isDefined(ocj\testAccess::mapField(self, "mosaicFinished")["easy_finish"]),
               "Mosaic finish announced once per player");
     }
     if (mapName == "mp_restyled_v3")
@@ -1329,15 +1326,15 @@ checkFinishes()
         trigger = getEnt("getback_bhop", "targetname");
         trigger notify("trigger", self);
         wait 0.05;
-        check(isDefined(self.restyledRoute) && isDefined(self.restyledRoute["bhop"]) &&
-              self.restyledRoute["bhop"] == 0, "Restyled wrong-way side kept per player");
+        check(isDefined(ocj\testAccess::mapField(self, "restyledRoute")) && isDefined(ocj\testAccess::mapField(self, "restyledRoute")["bhop"]) &&
+              ocj\testAccess::mapField(self, "restyledRoute")["bhop"] == 0, "Restyled wrong-way side kept per player");
     }
     if (mapName == "mp_brony")
     {
         trigger = getEnt("text1easy", "targetname");
         trigger notify("trigger", self);
         wait 0.05;
-        check(isDefined(self.bronyMessagesSeen) && isDefined(self.bronyMessagesSeen["text1easy"]),
+        check(isDefined(ocj\testAccess::mapField(self, "bronyMessagesSeen")) && isDefined(ocj\testAccess::mapField(self, "bronyMessagesSeen")["text1easy"]),
               "Brony finish announced once per player");
     }
     if (mapName == "mp_descent")
@@ -1345,7 +1342,7 @@ checkFinishes()
         trigger = getEnt("end1", "targetname");
         trigger notify("trigger", self);
         wait 0.05;
-        check(isDefined(self.descentFinished) && isDefined(self.descentFinished["end1"]),
+        check(isDefined(ocj\testAccess::mapField(self, "descentFinished")) && isDefined(ocj\testAccess::mapField(self, "descentFinished")["end1"]),
               "Descent finish announced once per player");
     }
     if (mapName == "mp_minecraft")
@@ -1353,7 +1350,7 @@ checkFinishes()
         trigger = getEnt("konec2", "targetname");
         trigger notify("trigger", self);
         wait 0.05;
-        check(isDefined(self.minecraftFinished) && isDefined(self.minecraftFinished["konec2"]),
+        check(isDefined(ocj\testAccess::mapField(self, "minecraftFinished")) && isDefined(ocj\testAccess::mapField(self, "minecraftFinished")["konec2"]),
               "Minecraft finish announced once per player");
     }
     if (mapName == "mp_mody_v2")
@@ -1361,7 +1358,7 @@ checkFinishes()
         trigger = getEnt("easyend", "targetname");
         trigger notify("trigger", self);
         wait 0.05;
-        check(isDefined(self.modyV2Reached) && isDefined(self.modyV2Reached["easyend"]),
+        check(isDefined(ocj\testAccess::mapField(self, "modyV2Reached")) && isDefined(ocj\testAccess::mapField(self, "modyV2Reached")["easyend"]),
               "Mody v2 finish announced once per player");
     }
     if (mapName == "mp_mody_v4")
@@ -1369,7 +1366,7 @@ checkFinishes()
         trigger = getEnt("easy_end", "targetname");
         trigger notify("trigger", self);
         wait 0.05;
-        check(isDefined(self.modyV4Finished) && isDefined(self.modyV4Finished["easy_end"]),
+        check(isDefined(ocj\testAccess::mapField(self, "modyV4Finished")) && isDefined(ocj\testAccess::mapField(self, "modyV4Finished")["easy_end"]),
               "Mody v4 finish announced once per player");
     }
     if (mapName == "mp_glados")
@@ -1378,10 +1375,10 @@ checkFinishes()
         finishTrigger = getEnt("easyFinishTrigger", "targetname");
         start notify("trigger", self);
         wait 0.05;
-        check(isDefined(self.FinishedWay[0]) && !self.FinishedWay[0], "GLaDOS route timer starts");
+        check(isDefined(ocj\testAccess::mapField(self, "finishedWay")[0]) && !ocj\testAccess::mapField(self, "finishedWay")[0], "GLaDOS route timer starts");
         finishTrigger notify("trigger", self);
         wait 0.05;
-        check(isDefined(self.FinishedWay[0]) && self.FinishedWay[0], "GLaDOS route timer finishes");
+        check(isDefined(ocj\testAccess::mapField(self, "finishedWay")[0]) && ocj\testAccess::mapField(self, "finishedWay")[0], "GLaDOS route timer finishes");
     }
 }
 

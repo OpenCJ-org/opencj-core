@@ -15,6 +15,8 @@ main(inflictor, attacker, damage, meansOfDeath, weapon, vDir, hitLoc, psOffsetTi
         return;
 
     obituary(self, attacker, weapon, meansOfDeath);
+    killedByMap = !isDefined(self.suicideRequested);
+    self.suicideRequested = undefined;
 
     self.sessionState = "dead";
 
@@ -36,12 +38,22 @@ main(inflictor, attacker, damage, meansOfDeath, weapon, vDir, hitLoc, psOffsetTi
     }
     self openCJ\playTime::pauseTimer();
 
-    self thread _respawn();
+    self thread _respawn(killedByMap);
 }
 
-_respawn()
+// A death trigger respawns the player quickly (the respawn loads their last save);
+// a death the player asked for keeps the old pause.
+_respawn(killedByMap)
 {
-    wait 2;
+    requestedRespawnSeconds = 2;
+    mapDeathRespawnSeconds = 0.5;
+    respawnSeconds = requestedRespawnSeconds;
+    if (killedByMap)
+    {
+        respawnSeconds = mapDeathRespawnSeconds;
+        self iprintln("Death trigger");
+    }
+    wait respawnSeconds;
     if(isDefined(self) && self.sessionState == "dead")
         self openCJ\events\spawnPlayer::main();
 }

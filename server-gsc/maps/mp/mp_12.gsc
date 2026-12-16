@@ -24,7 +24,7 @@ initGlobals()
 setupTransporter()
 {
     cooldownSeconds = 0;
-    maps\mp\_opencj_map_players::teleports("enter", cooldownSeconds, false);
+    ocj\map::ocjTeleporters("enter", ocj\map::ocjTeleportOptions(cooldownSeconds, false, undefined));
 }
 
 setupCollectibles()
@@ -73,7 +73,7 @@ findFumo(triggerName, fumoName)
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (maps\mp\_opencj_map_players::canActivate(player))
+        if (ocj\map::ocjCanActivate(player))
         {
             break;
         }

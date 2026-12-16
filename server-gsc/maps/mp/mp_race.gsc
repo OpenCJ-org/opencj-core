@@ -38,7 +38,7 @@ main()
 
 teleport()
 {
-    maps\mp\_opencj_map_players::teleports("enter", 0.1, true);
+    ocj\map::ocjTeleporters("enter", ocj\map::ocjTeleportOptions(0.1, true, undefined));
 }
 
 onPlayerConnect()
@@ -81,7 +81,7 @@ key(name)
 	while(true)
 	{
 		trig waittill ("trigger", player);
-        if (!maps\mp\_opencj_map::isPlayerActor(player))
+        if (!(isDefined(player) && isPlayer(player)))
         {
             continue;
         }
@@ -112,7 +112,7 @@ keyroom()
 	while(true)
 	{
 		trig waittill ("trigger", player);
-        if (!maps\mp\_opencj_map::isPlayerActor(player))
+        if (!(isDefined(player) && isPlayer(player)))
         {
             continue;
         }
@@ -140,7 +140,7 @@ trigwords(trigname, message)
 
 showwords(message)
 {
-    maps\mp\_opencj_map_players::messageLoop(message, 5);
+    ocj\map::ocjMessageZone(message, 5);
 }
 
 door_slider()
@@ -180,7 +180,7 @@ secret()
 	while(true)
 	{
 		trig waittill("trigger", player);
-        if (!maps\mp\_opencj_map::isPlayerActor(player))
+        if (!(isDefined(player) && isPlayer(player)))
         {
             continue;
         }
@@ -200,7 +200,7 @@ keydoor()
 	while(true)
 	{
 		trig waittill("trigger", player);
-        if (!maps\mp\_opencj_map::isPlayerActor(player))
+        if (!(isDefined(player) && isPlayer(player)))
         {
             continue;
         }

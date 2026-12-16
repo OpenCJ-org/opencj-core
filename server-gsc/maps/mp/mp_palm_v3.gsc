@@ -66,7 +66,7 @@ main()
 	thread ambientHover("i", 1, "z", 16, 0.5);
 	thread ambientRotate("v3", 8, "yaw", -360);
 	thread ambientHover("v3", 5, "z", 40, 2);
-	maps\mp\_opencj_map_players::messageTriggers("credits_trigger", "^7Thanks to everyone who helped in the making of this map!", 1);
+	ocj\map::ocjMessageZones("credits_trigger", "^7Thanks to everyone who helped in the making of this map!", 1);
 	thread hologram("i", "hologram_small");
 	thread hologram("v3", "hologram");
 

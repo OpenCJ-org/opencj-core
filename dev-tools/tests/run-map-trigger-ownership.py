@@ -1,7 +1,9 @@
 """Check per-player map actions and shared machinery with two isolated clients."""
 
 import re
+import shutil
 import uuid
+from pathlib import Path
 
 from gsc_fixture import ROOT
 from gsc_fixture import parse_options
@@ -14,9 +16,12 @@ MAPS = (
 )
 
 
+
+
 def install_observers(mod):
-    """Observe hint delivery in an owned copy of the shared map helper."""
-    path = mod / "maps/mp/_opencj_map_players.gsc"
+    shutil.copyfile(Path(__file__).with_name("map-field-access.gsc"), mod / "ocj/testaccess.gsc")
+    """Observe hint delivery in an owned copy of the mapper API module."""
+    path = mod / "ocj/map.gsc"
     text, count = re.subn(
         r"\biPrintLnBold\s*\(",
         lambda match: r"openCJ\platformTest::recordHint(",

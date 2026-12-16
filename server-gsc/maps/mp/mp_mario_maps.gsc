@@ -47,7 +47,7 @@ player_detect(player_detector)
         player_detector.active = false;
 
         player_detector waittill("trigger", user);
-        if (!maps\mp\_opencj_map_players::canActivate(user))
+        if (!ocj\map::ocjCanActivate(user))
         {
             continue;
         }
@@ -122,7 +122,7 @@ trapdoor()
     for (;;)
     {
         trigger waittill("trigger", user);
-        if (!maps\mp\_opencj_map_players::canActivate(user))
+        if (!ocj\map::ocjCanActivate(user))
         {
             continue;
         }
@@ -222,7 +222,7 @@ breakableBox(box)
     for (;;)
     {
         trigger waittill("trigger", user);
-        if (!maps\mp\_opencj_map_players::canActivate(user))
+        if (!ocj\map::ocjCanActivate(user))
         {
             continue;
         }
@@ -248,7 +248,7 @@ breakableBox(box)
         // The original left the dropped shell behind when nobody could ride it, one more
         // entity per hit. Only a ride keeps it now, and the ride deletes it.
         rideStarted = false;
-        if (maps\mp\_opencj_map_players::canActivate(user) && !isDefined(user.ridingShell))
+        if (ocj\map::ocjCanActivate(user) && !isDefined(user.ridingShell))
         {
             rideStarted = user startKoopaShell(drop);
         }
@@ -591,7 +591,7 @@ bobomb_clip(body, clip)
     for (;;)
     {
         clip waittill("trigger", user);
-        if (!maps\mp\_opencj_map_players::canActivate(user))
+        if (!ocj\map::ocjCanActivate(user))
         {
             continue;
         }
@@ -613,7 +613,7 @@ bobomb_trigger(body, leftfoot, rightfoot, trigger)
     for (;;)
     {
         trigger waittill("trigger", user);
-        if (!maps\mp\_opencj_map_players::canActivate(user))
+        if (!ocj\map::ocjCanActivate(user))
         {
             continue;
         }
@@ -799,7 +799,7 @@ bulletBill_get(obj, trigger)
     for (;;)
     {
         trigger waittill("trigger", user);
-        if (!maps\mp\_opencj_map_players::canActivate(user))
+        if (!ocj\map::ocjCanActivate(user))
         {
             continue;
         }
@@ -851,7 +851,7 @@ flag_pull()
     for (;;)
     {
         pole waittill("trigger", user);
-        if (!maps\mp\_opencj_map_players::canActivate(user))
+        if (!ocj\map::ocjCanActivate(user))
         {
             continue;
         }

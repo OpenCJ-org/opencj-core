@@ -17,5 +17,5 @@ main()
 
     // The original waited one server frame after each teleport.
     teleportCooldownSeconds = 0.05;
-    maps\mp\_opencj_map_players::teleports("enter", teleportCooldownSeconds, false);
+    ocj\map::ocjTeleporters("enter", ocj\map::ocjTeleportOptions(teleportCooldownSeconds, false, undefined));
 }

@@ -93,8 +93,7 @@ setupSpawnTeleports(count, pos, angle) {
         if (!isDefined(trigger)) {
             continue;
         }
-        trigger thread maps\mp\_opencj_map_players::transporter(teleportCooldownSeconds,
-            keepViewAngles, undefined, destination);
+        trigger thread ocj\map::ocjTeleporter(destination, ocj\map::ocjTeleportOptions(teleportCooldownSeconds, keepViewAngles, undefined));
     }
 }
 
@@ -165,13 +164,13 @@ msg(triggername, msgnumber) {
     messageSeconds = 5;
     while (1) {
         ent waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player)) {
+        if (!ocj\map::ocjCanActivate(player)) {
             continue;
         }
-        if (ent maps\mp\_opencj_map_players::isCoolingDown(player)) {
+        if (ent ocj\map::ocjIsCoolingDown(player)) {
             continue;
         }
-        ent maps\mp\_opencj_map_players::startCooldown(player, messageSeconds);
+        ent ocj\map::ocjStartCooldown(player, messageSeconds);
         player setupMsg();
         player iPrintLnBold(player.msg[msgnumber]);
     }

@@ -57,10 +57,10 @@ bouncer(triggerName, pulseCount)
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (maps\mp\_opencj_map::isPlayerActor(player) && isAlive(player)
+        if ((isDefined(player) && isPlayer(player)) && isAlive(player)
             && player isTouching(trigger))
         {
-            player maps\mp\_opencj_map::damageBoost(pulseCount, (-90, 0, 0));
+            player ocj\map::ocjDamageBoost(pulseCount, (-90, 0, 0));
         }
     }
 }

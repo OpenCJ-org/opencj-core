@@ -86,7 +86,7 @@ setupTeleports()
         "enter_eleway_2", " ");
     for (i = 0; i < names.size; i++)
     {
-        maps\mp\_opencj_map_players::teleports(names[i], cooldownSeconds, false);
+        ocj\map::ocjTeleporters(names[i], ocj\map::ocjTeleportOptions(cooldownSeconds, false, undefined));
     }
 }
 
@@ -103,13 +103,10 @@ endRoomCredits()
         {
             thanks = "^1If you finished it legit, you're a madlad.";
         }
-        maps\mp\_opencj_map_players::messageTriggers("end1_" + rooms[i], thanks, creditSeconds);
-        maps\mp\_opencj_map_players::messageTriggers("end2_" + rooms[i], "^7Map made by ^1Skazy.",
-            creditSeconds);
-        maps\mp\_opencj_map_players::messageTriggers("end3_" + rooms[i],
-            "^2Easy ^7way made by ^1db ^7and ^1Noob.", creditSeconds);
-        maps\mp\_opencj_map_players::messageTriggers("end4_" + rooms[i],
-            "^7Special thanks to: ^1Funk^7,^1Doodie ^7and ^1IzNoGoD.", creditSeconds);
+        ocj\map::ocjMessageZones("end1_" + rooms[i], thanks, creditSeconds);
+        ocj\map::ocjMessageZones("end2_" + rooms[i], "^7Map made by ^1Skazy.", creditSeconds);
+        ocj\map::ocjMessageZones("end3_" + rooms[i], "^2Easy ^7way made by ^1db ^7and ^1Noob.", creditSeconds);
+        ocj\map::ocjMessageZones("end4_" + rooms[i], "^7Special thanks to: ^1Funk^7,^1Doodie ^7and ^1IzNoGoD.", creditSeconds);
     }
 }
 
@@ -135,7 +132,7 @@ routeSide(triggerName, stateName, value)
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -160,12 +157,11 @@ wrongWayTeleport(triggerName, destinationName, stateName, showMessage)
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player) || routeState(player, stateName) != 0)
+        if (!ocj\map::ocjCanActivate(player) || routeState(player, stateName) != 0)
         {
             continue;
         }
-        moved = trigger maps\mp\_opencj_map_players::teleportPlayer(player, cooldownSeconds, false,
-            destination);
+        moved = trigger ocj\map::ocjTeleportPlayer(player, destination, ocj\map::ocjTeleportOptions(cooldownSeconds, false, undefined));
         if (moved && showMessage)
         {
             player iPrintLn("^1Wrong Way!");
@@ -246,7 +242,7 @@ musicTrigger(song)
     for (;;)
     {
         self waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -274,4 +270,3 @@ setupMusic()
         trigger thread musicTrigger("none");
     }
 }
-

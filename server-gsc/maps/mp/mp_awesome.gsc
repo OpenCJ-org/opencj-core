@@ -41,7 +41,7 @@ player_bounce(trigger)
 	kb_val = (vel[2]*-9) - 500;
 	dmg_val = 1000;
 	kb_dir = (0, 0, 1);
-	self openCJ\mapApi::emulateKnockback(dmg_val, kb_dir, kb_val);
+	self ocj\map::ocjDamageKnockback(dmg_val, kb_dir, kb_val);
 
 	wait 1;
 

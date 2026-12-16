@@ -29,7 +29,7 @@ main()
 //******************************************************************************
 teleport()
 {
-    maps\mp\_opencj_map_players::teleports("enter", 0.1, false);
+    ocj\map::ocjTeleporters("enter", ocj\map::ocjTeleportOptions(0.1, false, undefined));
 }
 
 //******************************************************************************
@@ -40,7 +40,7 @@ teleport()
 	t = getent("hardcong","targetname");
 	while(1) {
 		t waittill ("trigger", p);
-        if (!maps\mp\_opencj_map::isPlayerActor(p))
+        if (!(isDefined(p) && isPlayer(p)))
         {
             continue;
         }
@@ -59,7 +59,7 @@ teleport()
 	t = getent("intercong","targetname");
 	while(1) {
 		t waittill ("trigger", p);
-        if (!maps\mp\_opencj_map::isPlayerActor(p))
+        if (!(isDefined(p) && isPlayer(p)))
         {
             continue;
         }
@@ -78,7 +78,7 @@ teleport()
 	t = getent("funcong","targetname");
 	while(1) {
 		t waittill ("trigger", p);
-        if (!maps\mp\_opencj_map::isPlayerActor(p))
+        if (!(isDefined(p) && isPlayer(p)))
         {
             continue;
         }
@@ -97,7 +97,7 @@ teleport()
 	t = getent("easycong","targetname");
 	while(1) {
 		t waittill ("trigger", p);
-        if (!maps\mp\_opencj_map::isPlayerActor(p))
+        if (!(isDefined(p) && isPlayer(p)))
         {
             continue;
         }

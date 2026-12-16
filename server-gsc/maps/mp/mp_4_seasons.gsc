@@ -56,7 +56,7 @@ main()
     names = getArrayKeys(credits);
     for (i = 0; i < names.size; i++)
     {
-        maps\mp\_opencj_map_players::messageTriggers(names[i], credits[names[i]], creditSeconds);
+        ocj\map::ocjMessageZones(names[i], credits[names[i]], creditSeconds);
     }
 
     thread finishMessage("easyfinish", "^3Easy Way!");
@@ -72,7 +72,7 @@ transporter()
     for (;;)
     {
         self waittill("trigger", player);
-        if (self maps\mp\_opencj_map_players::teleportPlayer(player, cooldownSeconds, false))
+        if (self ocj\map::ocjTeleportPlayer(player, undefined, ocj\map::ocjTeleportOptions(cooldownSeconds, false, undefined)))
         {
             player playLocalSound("mp_enemy_obj_captured");
             player iPrintLnBold("^1**moving your sexy ass to the next room!**");
@@ -91,7 +91,7 @@ finishMessage(triggerName, routeName)
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -109,4 +109,3 @@ finishMessage(triggerName, routeName)
         player iPrintLn("Co-created by: ^1d*.*b & SkyLine & Skazy & Dexter");
     }
 }
-

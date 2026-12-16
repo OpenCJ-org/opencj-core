@@ -10,7 +10,7 @@ main()
 
     // The map's own teleport script waited 0.1 seconds before and after each teleport.
     teleportCooldownSeconds = 0.1;
-    maps\mp\_opencj_map_players::teleports("enter", teleportCooldownSeconds, false);
+    ocj\map::ocjTeleporters("enter", ocj\map::ocjTeleportOptions(teleportCooldownSeconds, false, undefined));
 
     game["allies"] = "marines";
     game["axis"] = "opfor";
@@ -35,8 +35,7 @@ main()
     triggerNames = getArrayKeys(messages);
     for (i = 0; i < triggerNames.size; i++)
     {
-        maps\mp\_opencj_map_players::messageTriggers(triggerNames[i], messages[triggerNames[i]],
-                                                     messageSeconds);
+        ocj\map::ocjMessageZones(triggerNames[i], messages[triggerNames[i]], messageSeconds);
     }
 
     // The thank-you wall in the spawn room, where the finishes return the players.
@@ -51,13 +50,10 @@ main()
     triggerNames = getArrayKeys(thanks);
     for (i = 0; i < triggerNames.size; i++)
     {
-        maps\mp\_opencj_map_players::messageTriggers(triggerNames[i], thanks[triggerNames[i]],
-                                                     messageSeconds);
+        ocj\map::ocjMessageZones(triggerNames[i], thanks[triggerNames[i]], messageSeconds);
     }
     // The original waited only 2 seconds after Boat's thanks.
     boatThanksSeconds = 2;
-    maps\mp\_opencj_map_players::messageTriggers("boatsmansauce",
-        "Thanks to ^53xP Boat ^7 For All The ^6Great Mapping ^7and I Will ^1Love ^7Him ^5Forever "
+    ocj\map::ocjMessageZones("boatsmansauce", "Thanks to ^53xP Boat ^7 For All The ^6Great Mapping ^7and I Will ^1Love ^7Him ^5Forever "
         + "^7and ^4Ever ^7and ^3Ever", boatThanksSeconds);
 }
-

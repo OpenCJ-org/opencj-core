@@ -35,7 +35,7 @@ teleport()
 		{
 			message = credit;
 		}
-		triggers[i] thread maps\mp\_opencj_map_players::transporter(teleportCooldownSeconds, false, message);
+		triggers[i] thread ocj\map::ocjTeleporter(undefined, ocj\map::ocjTeleportOptions(teleportCooldownSeconds, false, message));
 	}
 }
 
@@ -59,6 +59,5 @@ isFinishTeleport(trigger)
 
 rpgnorpg()
 {
-    maps\mp\_opencj_map_players::messageTriggers("rpgnorpg", "Purple and Black = RPG way // Yellow and White = No Rpg way", 5);
+    ocj\map::ocjMessageZones("rpgnorpg", "Purple and Black = RPG way // Yellow and White = No Rpg way", 5);
 }
-

@@ -10,9 +10,10 @@ Put `#include ocj\map;` at the top of your map script, then call these by name:
 
 | Call | What it does |
 | --- | --- |
-| [`ocjTeleportOptions()`](#ocjteleportoptions) | The options of a teleport, filled with the defaults. |
+| [`ocjTeleportOptions(cooldownSeconds, keepAngles, message)`](#ocjteleportoptionscooldownseconds-keepangles-message) | The options of a teleport, filled with the defaults. |
 | [`ocjTeleporters(targetName, options)`](#ocjteleporterstargetname-options) | Makes every trigger with this targetname a teleporter to the entity its target names. |
 | [`trigger ocjTeleporter(destination, options)`](#trigger-ocjteleporterdestination-options) | Makes one trigger a teleporter. |
+| [`trigger ocjTeleportPlayer(player, destination, options)`](#trigger-ocjteleportplayerplayer-destination-options) | From your own trigger loop: teleports a player who touches this trigger, with this trigger's cooldown. |
 | [`player ocjTeleport(destination, options)`](#player-ocjteleportdestination-options) | Teleports the player now, from the map's own logic, for example after a shot or a puzzle. |
 | [`player ocjTeleportBy(offset, options)`](#player-ocjteleportbyoffset-options) | Moves the player by a fixed distance, for example into a copy of the same room. |
 | [`ocjNoSaveZones(targetName)`](#ocjnosavezonestargetname) | Makes every trigger with this targetname a no-save zone: players cannot save while they touch it. |
@@ -24,11 +25,13 @@ Put `#include ocj\map;` at the top of your map script, then call these by name:
 | [`trigger ocjMessageZone(text, cooldownSeconds)`](#trigger-ocjmessagezonetext-cooldownseconds) | Shows a message to each player who touches this trigger. |
 | [`player ocjOnPositionLoad(function)`](#player-ocjonpositionloadfunction) | Calls your function each time OpenCJ moves this player back: a position load, respawn, run restart, death, spectating, noclip, a demo or checkpoint editing. |
 | [`player ocjKnockback(direction, speed)`](#player-ocjknockbackdirection-speed) | Pushes the player in a direction. |
-| [`player ocjDamageKnockback(damage, direction, knockback)`](#player-ocjdamageknockbackdamage-direction-knockback) | Pushes the player the way damage with a raised g_knockback did in old maps: damage Ã— knockback Ã· 250 units per second. |
+| [`player ocjDamageKnockback(damage, direction, knockback)`](#player-ocjdamageknockbackdamage-direction-knockback) | Pushes the player the way damage with a raised g_knockback did in old maps. |
 | [`player ocjDamageBoost(pulseCount, direction)`](#player-ocjdamageboostpulsecount-direction) | Launches the player with repeated damage pushes, like the damage launchers of old maps, without hurting them. |
 | [`player ocjSpeedBoost(scale)`](#player-ocjspeedboostscale) | Speeds the player up while they stay on the ground, for ramps and boost pads. |
 | [`player ocjScreenShake(strength, seconds)`](#player-ocjscreenshakestrength-seconds) | Shakes this player's screen, and nobody else's. |
 | [`player ocjFade(seconds)`](#player-ocjfadeseconds) | Fades this player's screen to black and back, for scares and scene changes. |
+| [`player ocjStartRide(endFunction)`](#player-ocjstartrideendfunction) | Starts a ride: the player flies or drives a map vehicle. |
+| [`player ocjEndRide()`](#player-ocjendride) | Ends the player's ride when your map ends it itself, for example on landing. |
 | [`ocjProtectMover(name, firstIndex, lastIndex)`](#ocjprotectmovername-firstindex-lastindex) | Protects moving platforms against players standing inside them and blocking them. |
 | [`ocjCanActivate(player)`](#ocjcanactivateplayer) | Whether a player may use a map mechanism now: alive, playing, not in noclip and not watching a demo. |
 | [`trigger ocjIsCoolingDown(player)`](#trigger-ocjiscoolingdownplayer) | Whether this trigger still ignores the player after ocjStartCooldown. |
@@ -239,9 +242,15 @@ scare()
 
 ## ocj functions
 
-### ocjTeleportOptions()
+### ocjTeleportOptions(cooldownSeconds, keepAngles, message)
 
-The options of a teleport, filled with the defaults.
+The options of a teleport, filled with the defaults. The three most used options can be given right away.
+
+| Parameter | Meaning |
+| --- | --- |
+| `cooldownSeconds` | Optional: sets the cooldownSeconds option. |
+| `keepAngles` | Optional: sets the keepAngles option. |
+| `message` | Optional: sets the message option. |
 
 | Option | Default and meaning |
 | --- | --- |
@@ -287,6 +296,26 @@ Makes one trigger a teleporter.
 
 ```c
 getEnt("secret_door", "targetname") ocjTeleporter(getEnt("secret_room", "targetname"));
+```
+
+### trigger ocjTeleportPlayer(player, destination, options)
+
+From your own trigger loop: teleports a player who touches this trigger, with this trigger's cooldown.
+
+| Parameter | Meaning |
+| --- | --- |
+| `player` | The player who touched the trigger. |
+| `destination` | Optional: an entity or struct with origin and angles. Without it, the entity the trigger's target names. |
+| `options` | Optional, from ocjTeleportOptions(). |
+
+Returns true if the player was teleported, false if a rule refused it.
+
+```c
+self waittill("trigger", player);
+if (player.hasKey)
+{
+    self ocjTeleportPlayer(player);
+}
 ```
 
 ### player ocjTeleport(destination, options)
@@ -414,7 +443,7 @@ player ocjKnockback((0, 0, 1), 600);
 
 ### player ocjDamageKnockback(damage, direction, knockback)
 
-Pushes the player the way damage with a raised g_knockback did in old maps: damage Ã— knockback Ã· 250 units per second.
+Pushes the player the way damage with a raised g_knockback did in old maps. The damage counts 30 percent (at most 60), so the push is 0.3 times damage times knockback divided by 250 units per second.
 
 | Parameter | Meaning |
 | --- | --- |
@@ -463,6 +492,27 @@ Fades this player's screen to black and back, for scares and scene changes. Safe
 ```c
 player ocjFade(2);
 ```
+
+### player ocjStartRide(endFunction)
+
+Starts a ride: the player flies or drives a map vehicle. While riding, the player cannot pass checkpoints, finish or save (as in noclip), until they load a position from before the ride. OpenCJ ends the ride when the player loads, respawns, dies, spectates or edits checkpoints: it calls your end function, then gives the player back their model and camera.
+
+| Parameter | Meaning |
+| --- | --- |
+| `endFunction` | A function of your map script that removes the vehicle and frees the player, called as player [[endFunction]](). |
+
+Returns true if the ride started, false if the player cannot ride now.
+
+```c
+if (pilot ocjStartRide(::endFlight))
+{
+    pilot linkTo(fighter);
+}
+```
+
+### player ocjEndRide()
+
+Ends the player's ride when your map ends it itself, for example on landing. Your end function is not called; OpenCJ gives the player back their model and camera.
 
 ### ocjProtectMover(name, firstIndex, lastIndex)
 
@@ -706,17 +756,17 @@ within the rules its description names.
 
 | Call | Allowed | What it does |
 | --- | --- | --- |
-| `ambientplay()` | yes | Starts the map's background track. |
-| `ambientstop()` | yes | Stops the map's background track. |
-| `musicplay()` | yes | Starts map music. |
-| `musicstop()` | yes | Stops map music. |
+| `ambientplay()` | with limits | Starts the map's background track for players with map music on. |
+| `ambientstop()` | with limits | Stops the map's background track. |
+| `musicplay()` | with limits | Starts map music for players with map music on. |
+| `musicstop()` | with limits | Stops map music. |
 | `soundexists()` | yes | Whether a sound exists. |
-| `<entity> playsound()` | yes | Plays a sound at an entity. |
-| `<entity> playsoundasmaster()` | yes | Plays a sound at an entity at full volume. |
-| `<entity> playsoundtoplayer()` | yes | Plays a sound at an entity for one player. |
-| `<entity> playloopsound()` | yes | Plays a repeating sound at an entity. |
+| `<entity> playsound()` | with limits | Plays a sound at an entity, for players with map sounds on. |
+| `<entity> playsoundasmaster()` | with limits | Plays a sound at an entity at full volume, for players with map sounds on. |
+| `<entity> playsoundtoplayer()` | with limits | Plays a sound at an entity for one player, if their map sounds are on. |
+| `<entity> playloopsound()` | with limits | Plays a repeating sound at an entity, for players with map sounds on. |
 | `<entity> stoploopsound()` | yes | Stops a repeating sound. |
-| `<entity> playlocalsound()` | yes | Plays a sound for one player only. |
+| `<entity> playlocalsound()` | with limits | Plays a sound for one player only, if their map sounds are on. |
 | `<entity> stoplocalsound()` | yes | Stops a sound for one player. |
 
 ### Messages
@@ -889,6 +939,18 @@ within the rules its description names.
 | `assert()` | yes | Stops a thread with an error when a condition is false (developer mode). |
 | `assertex()` | yes | Like assert, with a message. |
 | `assertmsg()` | yes | Stops a thread with a message (developer mode). |
+
+## Music and sounds
+
+Use CoD4's own calls; OpenCJ sends their audio only to the players who want it.
+
+- `musicPlay`, `musicStop`, `ambientPlay` and `ambientStop` follow each player's
+  `mapmusic` setting. A player who switches map music on later hears the ambient
+  track again, but not a `musicPlay` that already started.
+- `playSound`, `playSoundAsMaster`, `playLoopSound`, `playLocalSound` and
+  `playSoundToPlayer` follow each player's `mapsounds` setting.
+- To shake a player's screen, use `player ocjScreenShake(strength, seconds)`. It
+  shakes only that player; `earthquake` does nothing in map scripts.
 
 ## Settings (dvars)
 

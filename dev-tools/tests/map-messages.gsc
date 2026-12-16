@@ -1166,8 +1166,8 @@ checkRamp(first, second)
     touchTrigger("end333", second, first, true);
     // A wrong code at the lock tells only the player who tried it and gives no weapon.
     weaponsBefore = first getWeaponsList().size;
-    level.input = "";
-    level.passworda = 1;
+    ocj\testAccess::setMapField(level, "input", "");
+    ocj\testAccess::setMapField(level, "passworda", 1);
     touchTrigger("trigUnlock", first, second, true);
     check(first getWeaponsList().size == weaponsBefore, "the code lock gives no weapon");
     // Teleports are silent.
@@ -1699,6 +1699,16 @@ recordEarthquake(scale, durationSeconds, source, radius)
     }
     level.testEarthquakes[level.testEarthquakes.size] = quake;
     earthquake(scale, durationSeconds, source, radius);
+}
+
+// Replaces the one-player shake in the ocj module: it shakes only that player.
+recordPlayerShake(scale, durationSeconds)
+{
+    quake = spawnStruct();
+    quake.shakenPlayers = [];
+    quake.shakenPlayers[0] = self;
+    level.testEarthquakes[level.testEarthquakes.size] = quake;
+    self shakeScreenForPlayer(scale, durationSeconds);
 }
 
 // Whether every recorded earthquake shook exactly one player.

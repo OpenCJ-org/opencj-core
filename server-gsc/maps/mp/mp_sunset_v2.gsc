@@ -36,7 +36,7 @@ main()
 
 	// The original waited 0.1 seconds after each teleport.
 	teleportCooldownSeconds = 0.1;
-	maps\mp\_opencj_map_players::teleports("teleport", teleportCooldownSeconds, false);
+	ocj\map::ocjTeleporters("teleport", ocj\map::ocjTeleportOptions(teleportCooldownSeconds, false, undefined));
 }
 
 // OpenCJ announces every finish itself; this is the map's own line and credit.
@@ -79,7 +79,7 @@ roofMessage(targetName, achievement)
 // at most every three minutes.
 isFirstVisit(targetName)
 {
-	if (!maps\mp\_opencj_map_players::canActivate(self))
+	if (!ocj\map::ocjCanActivate(self))
 	{
 		return false;
 	}
@@ -94,4 +94,3 @@ isFirstVisit(targetName)
 	self.sunsetReached[targetName] = true;
 	return true;
 }
-
