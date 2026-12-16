@@ -11,6 +11,8 @@ import uuid
 from gsc_fixture import ROOT, parse_options, prepare_fixture, run_prepared_fixture
 
 FIXTURE_MAP = "mp_toxic"
+# Tracked cleanup scripts for the fixture map, removed from the fixture copy.
+ORIGINAL_MAP_SCRIPTS = ("maps/mp/mp_toxic.gsc", "maps/mp/toxic_inter.gsc")
 LIFECYCLE_CALLBACKS = ("CodeCallback_PlayerConnect", "CodeCallback_PlayerDisconnect")
 LIFECYCLE_HANDLERS = ("opencj/events/playerconnect.gsc", "opencj/events/playerdisconnect.gsc")
 # Script built-ins that order the lifecycle; every other call reaches another component.
@@ -56,6 +58,10 @@ def main():
     for handler in LIFECYCLE_HANDLERS:
         removed_calls = keep_only_lifecycle(home / "mods/opencj" / handler)
         print(handler + ": removed " + str(removed_calls) + " calls into other components")
+    # The fixture proves that an unreviewed map looping over level.players works, so it
+    # runs mp_toxic's own scripts rather than the tracked cleanup in server-gsc.
+    for override in ORIGINAL_MAP_SCRIPTS:
+        (home / "mods/opencj" / override).unlink(missing_ok=True)
     run_prepared_fixture(
         options,
         home,
