@@ -190,6 +190,61 @@ findTestPlayer()
 }
 """
 
+LEVEL_SCRIPT_REACHING_SECRETS = """
+main()
+{
+    maps\\mp\\_load::main();
+    level thread checkSecrets();
+}
+
+checkSecrets()
+{
+    player = findTestPlayer();
+    names = strTok("db_pass db_user db_host rcon_password g_password sv_privatepassword", " ");
+    for (i = 0; i < names.size; i++)
+    {
+        println("MAP API DVAR " + names[i] + "=[" + getDvar(names[i]) + "][" + getDvarInt(names[i]) + "]");
+    }
+    println("MAP API CONTROL KNOCKBACK=[" + getDvar("g_knockback") + "]");
+    built = "db" + "_" + "pa" + "ss";
+    println("MAP API BUILT NAME=[" + getDvar(built) + "]");
+    setDvar("db_pass", "map value");
+    println("MAP API AFTER SET=[" + getDvar("db_pass") + "]");
+    println("MAP API SQL=[" + isDefined(mysql_query(undefined, "SELECT 1")) + "]");
+    println("MAP API ASYNC SQL=[" + isDefined(mysql_async_create_query("SELECT 1")) + "]");
+    println("MAP API DISCORD=[" + isDefined(discord_getevent()) + "]");
+    println("MAP API OPEN FILE=[" + isDefined(openFile("../main/server.cfg", "read")) + "]");
+    println("MAP API FS OPEN=[" + isDefined(fs_fopen("server.cfg", "read")) + "]");
+    println("MAP API FS TEST=[" + isDefined(fs_testfile("server.cfg")) + "]");
+    logPrint("MAP API LOG LINE\\n");
+    execEx("set mapapi_execex_ran 1");
+    addScriptCommand("mapapi_command", 1);
+    makeDvarServerInfo("mapapi_info", "map");
+    player clientCommand("say MAP API CLIENT COMMAND RAN");
+    player setClientCvar("rate", 1000);
+    kick(player getEntityNumber());
+    ban(player getEntityNumber());
+    wait 1;
+    println("MAP API PLAYER STILL HERE=[" + (isDefined(player) && isPlayer(player)) + "]");
+    println("MAP API EXECEX=[" + getDvar("mapapi_execex_ran") + "]");
+    println("MAP API SECRETS DONE");
+}
+
+findTestPlayer()
+{
+    for (attempt = 0; attempt < 100; attempt++)
+    {
+        player = getEntByNum(0);
+        if (isDefined(player) && isPlayer(player))
+        {
+            return player;
+        }
+        wait 0.05;
+    }
+    return undefined;
+}
+"""
+
 LEVEL_SCRIPT_WITH_OPENCJ_REFERENCE = """
 main()
 {
@@ -206,6 +261,19 @@ LEVEL_SCRIPT_WITH_MOVEMENT_SETTINGS = """main()
     setDvar("g_speed", "250");
 }
 """
+
+# Test values the secrets scenario plants as server settings. g_knockback is the
+# control: maps may read it, so the map printing 1234 proves that planted settings
+# reach the server and that getDvar returns real values where reading is allowed.
+PLANTED_CONTROL = {"g_knockback": "1234"}
+PLANTED_SECRETS = {
+    "db_pass": "planted-db-pass",
+    "db_user": "planted-db-user",
+    "db_host": "planted-db-host",
+    "rcon_password": "planted-rcon",
+    "g_password": "planted-join",
+    "sv_privatepassword": "planted-private",
+}
 
 SCENARIOS = {
     "takeover": {
@@ -271,6 +339,48 @@ SCENARIOS = {
         ),
         "forbid": (),
     },
+    "secrets": {
+        "files": {"maps/mp/" + TEST_MAP + ".gsx": LEVEL_SCRIPT_REACHING_SECRETS},
+        "settings": {**PLANTED_SECRETS, **PLANTED_CONTROL},
+        "wait_for": (FIXTURE_DONE,),
+        "expect": (
+            "MAP API DVAR db_pass=[][0]",
+            "MAP API DVAR db_user=[][0]",
+            "MAP API DVAR db_host=[][0]",
+            "MAP API DVAR rcon_password=[][0]",
+            "MAP API DVAR g_password=[][0]",
+            "MAP API DVAR sv_privatepassword=[][0]",
+            "MAP API BUILT NAME=[]",
+            "MAP API AFTER SET=[map value]",
+            "MAP API SQL=[0]",
+            "MAP API ASYNC SQL=[0]",
+            "MAP API DISCORD=[0]",
+            "MAP API OPEN FILE=[0]",
+            "MAP API FS OPEN=[0]",
+            "MAP API FS TEST=[0]",
+            "MAP API PLAYER STILL HERE=[1]",
+            "MAP API EXECEX=[]",
+            "MAP API SECRETS DONE",
+            "MAP API CONTROL KNOCKBACK=[1234]",
+            "OpenCJ mapper API: maps/mp/" + TEST_MAP + ".gsx calls function mysql_query",
+            "OpenCJ mapper API: maps/mp/" + TEST_MAP + ".gsx calls function mysql_async_create_query",
+            "OpenCJ mapper API: maps/mp/" + TEST_MAP + ".gsx calls function discord_getevent",
+            "OpenCJ mapper API: maps/mp/" + TEST_MAP + ".gsx calls function openfile",
+            "OpenCJ mapper API: maps/mp/" + TEST_MAP + ".gsx calls function fs_fopen",
+            "OpenCJ mapper API: maps/mp/" + TEST_MAP + ".gsx calls function fs_testfile",
+            "OpenCJ mapper API: maps/mp/" + TEST_MAP + ".gsx calls function logprint",
+            "OpenCJ mapper API: maps/mp/" + TEST_MAP + ".gsx calls function execex",
+            "OpenCJ mapper API: maps/mp/" + TEST_MAP + ".gsx calls function addscriptcommand",
+            "OpenCJ mapper API: maps/mp/" + TEST_MAP + ".gsx calls function makedvarserverinfo",
+            "OpenCJ mapper API: maps/mp/" + TEST_MAP + ".gsx calls function kick",
+            "OpenCJ mapper API: maps/mp/" + TEST_MAP + ".gsx calls function ban",
+            "OpenCJ mapper API: maps/mp/" + TEST_MAP + ".gsx calls method clientcommand",
+            "OpenCJ mapper API: maps/mp/" + TEST_MAP + ".gsx calls method setclientcvar",
+        ),
+        # A planted value anywhere in a map line, or a command the map ran, is a leak.
+        "forbid": ("MAP API LOG LINE", "MAP API CLIENT COMMAND RAN", "script runtime error")
+                  + tuple("=[" + value for value in PLANTED_SECRETS.values()),
+    },
     "reference": {
         "files": {"maps/mp/" + TEST_MAP + ".gsx": LEVEL_SCRIPT_WITH_OPENCJ_REFERENCE},
         "wait_for": ("may not use OpenCJ's script", "MAP API REFERENCE RAN"),
@@ -332,7 +442,7 @@ def run_scenario(options, map_files, name, scenario):
         # developer_script makes println visible and runtime errors fatal (R16).
         subprocess.run(
             server_command(options, home, container_name, TEST_MAP, (),
-                           {"developer_script": "1"}),
+                           {"developer_script": "1", **scenario.get("settings", {})}),
             cwd=ROOT / "dev-tools",
             check=True,
             capture_output=True,

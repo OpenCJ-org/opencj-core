@@ -504,7 +504,9 @@ longer owns a separate start timer; OpenCJ owns run timing.
 `map-api-boundary` plants map scripts in an isolated server and checks that they
 reach only the mapper API: they cannot replace OpenCJ's scripts, refused calls do
 nothing and are logged once, OpenCJ's fields stay invisible, the map dvar store is
-capped, a map's own `g_gravity` and `g_speed` reach OpenCJ and are applied to a
+capped, planted test credentials (database login, `rcon_password`, `g_password`,
+`sv_privatepassword`) stay unreadable while a readable control setting shows the probe
+works, SQL, file, log, console, Discord, kick, ban and client command calls are refused, a map's own `g_gravity` and `g_speed` reach OpenCJ and are applied to a
 player (the isolated server's bots do not move, so the physical effect needs a real
 client), and map scripts cannot call OpenCJ's scripts. It also compiles and starts
 every example in `dev-tools/tests/mapper-api-examples`. Give `--examples` when the

@@ -667,11 +667,17 @@ checkExtreme(first, second)
     doorTurnSeconds = 2;
     messages = touchTrigger("elesec1", first, second, true, doorTurnSeconds);
     check(containsText(messages, "opened"), "door opener is told");
-    names = strTok("title1 title2 title3 title4 musicstop leaderboard_trig", " ");
-    for (i = 0; i < names.size; i++)
+    // The jukebox tells only the player who walks in which track plays, and the stop
+    // trigger tells that player it stopped.
+    tracks = strTok("title1 title2 title3 title4", " ");
+    for (i = 0; i < tracks.size; i++)
     {
-        touchTrigger(names[i], first, second, false);
+        messages = touchTrigger(tracks[i], first, second, true);
+        check(containsText(messages, "currently playing"), tracks[i] + " starts for the touching player");
+        messages = touchTrigger("musicstop", first, second, true);
+        check(containsText(messages, "stopped"), "musicstop stops " + tracks[i] + " for that player");
     }
+    touchTrigger("leaderboard_trig", first, second, false);
     checkExtremeTimer(first, second, "easybegin", "easy_chk_", "easyend");
     checkExtremeTimer(first, second, "interbegin", "inter_chk_", "interend");
     checkExtremeTimer(first, second, "interplusbegin", "interplus_chk_", "interplusend");

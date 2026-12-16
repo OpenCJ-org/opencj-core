@@ -118,7 +118,7 @@ the snapshots of all other players leave out (`OpenCJ_MapApi_HideSnapshotEntity`
 
 | Change | Also do | Tests |
 | --- | --- | --- |
-| Allow, wrap or refuse an engine function | Edit the table entry and its plain-language description; a wrapper also needs `WrapperFor`. Run `build_mapper_docs.py`, then rebuild the engine from clean (`make clean_all`): the makefile does not rebuild when the table header changes. | `run-map-api-boundary.py` (refusals scenario), the map groups below. |
+| Allow, wrap or refuse an engine function | Edit the table entry and its plain-language description; a wrapper also needs `WrapperFor`. Run `build_mapper_docs.py`, then rebuild the engine (the makefile rebuilds what includes the table header). | `run-map-api-boundary.py` (refusals and secrets scenarios), the map groups below. |
 | Add an `ocj*` function | Doc comment with `@summary`, `@call`, `@param`, `@example`; an example under `dev-tools/tests/mapper-api-examples` for anything mappers will copy. | Boundary examples scenario. |
 | OpenCJ reads a new real dvar | `build_mapper_docs.py` regenerates `OCJ_CORE_READABLE_DVAR`; rebuild the engine from clean, or OpenCJ reads `""`. Reading `db_*`, passwords or rcon is refused and must stay so. | `build_mapper_docs.py --check`. |
 | New event name used by OpenCJ | Regenerated into the reserved events. | Boundary refusals scenario. |
@@ -128,7 +128,7 @@ the snapshots of all other players leave out (`OpenCJ_MapApi_HideSnapshotEntity`
 | Change the engine's script lookup | Re-run the takeover scenario: it plants map `.gsx` files. | Boundary takeover scenario. |
 
 Runners: `dev-tools/tests/run-map-api-boundary.py` (takeover, refusals, privacy,
-limits, movement settings, reference, examples), `run-map-script-check.py` (one map or
+limits, secrets, movement settings, reference, examples), `run-map-script-check.py` (one map or
 package: missing scripts and what the API refuses), `run-stock-level-players.py`,
 `run-map-trigger-ownership.py`, `run-map-messages.py`, `run-map-script-cleanup.py`.
 
