@@ -957,7 +957,7 @@ Use CoD4's own calls; OpenCJ sends their audio only to the players who want it.
 - `setDvar` stores the value in your map's own store (at most 64 names, 64
   characters per name and 256 per value). `getDvar` reads it back. Nothing
   else on the server changes, except:
-  - these server settings, which `setDvar` really changes: `compassmaxrange`;
+  - these server settings, which `setDvar` really changes: `compassmaxrange`, `r_specularcolorscale`;
   - these map movement settings, which OpenCJ applies to each player with its
     own modes: `g_gravity`, `g_speed`.
 - `getDvar`, `getDvarInt` and `getDvarFloat` read your map's own store first,

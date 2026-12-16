@@ -447,6 +447,9 @@ OCJ_MAP_COMPAT_SCRIPT("maps/mp/gametypes/_shellshock")
 // setDvar in a map script stores the value in the map's own dvar store (at most 64
 // names, emptied at map change) and never changes a real dvar, except these:
 OCJ_MAP_SERVER_DVAR("compassmaxrange")
+// How strongly materials shine; the engine resets it at every map start and sends it
+// to players (docs/reference/native/specular-scale.md).
+OCJ_MAP_SERVER_DVAR("r_specularcolorscale")
 // Map movement settings: stored like any map dvar; OpenCJ applies them to each
 // player together with its own modes.
 OCJ_MAP_MOVEMENT_DVAR("g_gravity")

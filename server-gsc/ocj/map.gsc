@@ -557,6 +557,8 @@ ocjStartCooldown(player, seconds)
 prepareMapScripts()
 {
     level.script = toLower(getDvar("mapname"));
+    // Read by CoD4's stock HUD helpers (_hud, _hud_message), which OpenCJ starts.
+    level.splitscreen = false;
     // ocjFade's overlay.
     precacheShader("black");
 }

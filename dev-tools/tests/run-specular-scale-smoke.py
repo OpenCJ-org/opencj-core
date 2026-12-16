@@ -51,6 +51,7 @@ def prepare_fixture(home):
     gametypes = mod / "maps/mp/gametypes"
     gametypes.mkdir(parents=True)
     (mod / "opencj").mkdir()
+    (mod / "ocj").mkdir()
     (home / "plugins").mkdir()
     for name in ("mod.ff", "z_opencj.iwd"):
         (mod / name).symlink_to("/mod-assets/" + name)
@@ -77,11 +78,18 @@ def prepare_fixture(home):
     (gametypes / "_callbacksetup.gsc").write_text(
         "\n".join("CodeCallback_" + name + "()\n{\n}\n" for name in callbacks)
     )
-    # A cvar retains the scenario stage across actual map_restart/map commands.
+    # A cvar retains the scenario stage across actual map_restart/map commands. Map
+    # scripts cannot read it (mapper API), so a test-only ocj helper reads it for them.
+    (mod / "ocj/testspecular.gsc").write_text(dedent("""
+        isFirstStage()
+        {
+            return getCvarInt("opencj_specular_test_stage") == 0;
+        }
+    """).lstrip())
     (mod / "maps/mp/mp_killhouse.gsc").write_text(dedent("""
         main()
         {
-            if(getCvarInt("opencj_specular_test_stage") == 0)
+            if(ocj\\testSpecular::isFirstStage())
             {
                 setDvar("r_specularColorScale", "9");
             }
