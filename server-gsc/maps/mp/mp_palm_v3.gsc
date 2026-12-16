@@ -10,6 +10,7 @@
 
 // mp_palm_v3 by Funk, db, Furi and Sycotic. OpenCJ cleanup of the original map scripts:
 // - the forced client graphics settings, depth of field and the welcome HUD are removed;
+//   decals stay on through ocjDecals, for players whose decal setting is Map;
 // - the welcome line 8 seconds after connecting, the creator credit repeated every
 //   20 minutes and the map name, version and creator board at spawn are removed;
 //   each finish message names the creators instead;
@@ -19,6 +20,7 @@
 
 main()
 {
+	ocj\map::ocjDecals(true);
 	// BACKGROUND //
 	maps\mp\_load::main();
 	maps\mp\mp_palm_v3_fx::main();

@@ -30,6 +30,7 @@ Put `#include ocj\map;` at the top of your map script, then call these by name:
 | [`player ocjSpeedBoost(scale)`](#player-ocjspeedboostscale) | Speeds the player up while they stay on the ground, for ramps and boost pads. |
 | [`player ocjPlayMusic(alias)`](#player-ocjplaymusicalias) | Plays a music track for this player only, if their map music setting is on. |
 | [`player ocjStopMusic()`](#player-ocjstopmusic) | Stops the music ocjPlayMusic plays for this player. |
+| [`ocjDecals(enabled)`](#ocjdecalsenabled) | Turns decals on or off for players whose decal setting is Map, the default. |
 | [`player ocjScreenShake(strength, seconds)`](#player-ocjscreenshakestrength-seconds) | Shakes this player's screen, and nobody else's. |
 | [`player ocjFade(seconds)`](#player-ocjfadeseconds) | Fades this player's screen to black and back, for scares and scene changes. |
 | [`player ocjStartRide(endFunction)`](#player-ocjstartrideendfunction) | Starts a ride: the player flies or drives a map vehicle. |
@@ -488,6 +489,18 @@ Stops the music ocjPlayMusic plays for this player.
 
 ```c
 player ocjStopMusic();
+```
+
+### ocjDecals(enabled)
+
+Turns decals on or off for players whose decal setting is Map, the default. For maps that draw with decals, such as mp_portal's portals; players can still choose Off or On. Call it in main().
+
+| Parameter | Meaning |
+| --- | --- |
+| `enabled` | true to draw decals, false to hide them. |
+
+```c
+ocjDecals(true);
 ```
 
 ### player ocjScreenShake(strength, seconds)

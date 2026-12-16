@@ -41,6 +41,17 @@ see.
 - `mp_jm_offices` fails to load (it calls a script our mod does not have) and stays
   out of the pool for now.
 
+## Graphics
+
+- **Maps do not set client graphics dvars; they state a preference.** Old maps forced
+  `r_drawDecals` and similar on every spawn. A map calls `ocjDecals(true)` instead,
+  and it applies only to players whose Decals setting is Map: the default, and what
+  the old "On" choice became. Off and On stay the player's own choice. Without a map
+  preference, Map draws decals, as stock CoD4 does. Specular, shadows and fog already
+  have Map choices that use the map's own look; the forced values in the cleaned maps
+  either equal that look or were performance tweaks (shadows and specular off on
+  mp_miner_r4, shadows off on mp_qube_v3) and are not restored.
+
 ## Movement
 
 - **Maps never change `g_knockback`, not even briefly.** Old maps raised it, damaged

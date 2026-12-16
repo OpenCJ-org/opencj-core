@@ -441,6 +441,15 @@ ocjStopMusic()
     self stopMapMusicForPlayer();
 }
 
+/// @summary Turns decals on or off for players whose decal setting is Map, the default. For maps that draw with decals, such as mp_portal's portals; players can still choose Off or On. Call it in main().
+/// @param enabled true to draw decals, false to hide them.
+/// @example
+///     ocjDecals(true);
+ocjDecals(enabled)
+{
+    openCJ\graphics::setMapDecals(enabled);
+}
+
 /// @summary Shakes this player's screen, and nobody else's.
 /// @call player
 /// @param strength How strong, as for earthquake(): 0.1 is light, 0.5 strong.

@@ -1,10 +1,12 @@
 // mp_aphex by Noxe. OpenCJ cleanup of the original map script:
-// - the forced client graphics settings (decals, specular maps and their colour scale) are removed;
+// - the forced client graphics settings (specular maps and their colour scale) are removed;
+//   decals stay on through ocjDecals, for players whose decal setting is Map;
 // - the "Map by Noxe" credit 35 seconds after spawning, repeated every 20 minutes,
 //   now ends each finish message instead;
 // - teleports, the bhop pad hint and finish messages only reach the player who touches them.
 main()
 {
+    ocj\map::ocjDecals(true);
     level._effect["effect_1"] = loadfx("misc/water_level_edge");
     level._effect["effect_2"] = loadfx("impacts/water_splash_bodydump");
 

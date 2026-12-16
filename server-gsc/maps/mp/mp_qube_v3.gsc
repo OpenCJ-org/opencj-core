@@ -1,5 +1,8 @@
 main()
 {
+	// The original forced decals on; OpenCJ keeps them on for players whose decal
+	// setting is Map. Its other forced graphics settings are removed.
+	ocj\map::ocjDecals(true);
 	// BACKGROUND //
 	maps\mp\_load::main();
 

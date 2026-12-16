@@ -1,7 +1,8 @@
 // mp_mario by _DanTheMan_. OpenCJ cleanup of the original map script:
 // - the RPG taken away on every spawn and the Bullet Bill launcher handed out instead are
 //   removed: OpenCJ owns the equipment;
-// - the forced client settings (distortion, decals) on connect are removed;
+// - the forced distortion setting on connect is removed; decals stay on through
+//   ocjDecals, for players whose decal setting is Map;
 // - the unused admin-menu hook that moved players between zones (level.players), the
 //   old CJ-mod save juggling, the unused play timer and debug prints are removed;
 // - teleports move only a player touching the trigger, through OpenCJ's placement;
@@ -17,6 +18,7 @@
 
 main()
 {
+    ocj\map::ocjDecals(true);
     preCacheMenu("mario_menu");
     preCacheItem("m_bulletbill");
     preCacheModel("m_bobomb_body");

@@ -61,7 +61,9 @@ onInit()
                                    "Graphics menu: glow", ::_gfx_glow);
     openCJ\settings::addSettingInt("gfx_dof", unsetPreference, 1, unsetPreference,
                                    "Graphics menu: dof", ::_gfx_dof);
-    openCJ\settings::addSettingInt("gfx_decals", unsetPreference, 1, unsetPreference,
+    // Decals: 0 off, 1 the map decides (also for unset), 2 on.
+    maximumDecalMode = 2;
+    openCJ\settings::addSettingInt("gfx_decals", unsetPreference, maximumDecalMode, unsetPreference,
                                    "Graphics menu: decals", ::_gfx_decals);
     openCJ\settings::addSettingInt("gfx_fog", unsetPreference, 1, unsetPreference,
                                    "Graphics menu: fog", ::_gfx_fog);
@@ -104,6 +106,8 @@ onPlayerConnected()
         unsetPreference = -1;
         self setClientCvar("opencj_gfx_specular", unsetPreference);
         self setClientCvar("opencj_gfx_shadows", unsetPreference);
+        mapDecalMode = 1;
+        self setClientCvar("opencj_gfx_decals", mapDecalMode);
         self setClientCvar("opencj_gfx_blur", 1);
         showAllPlayers = 0;
         hideNearbyPlayers = 1;
@@ -356,15 +360,48 @@ _gfx_dof(value)
     self setClientCvar("r_dof_enable", value);
 }
 
+// Off (0) and on (2) are the player's choice. Map (1, and unset) uses the map's
+// choice from ocjDecals, or stock CoD4's default, on, when the map made none.
 _gfx_decals(value)
 {
-    // No override until the player chooses one.
-    if(value < 0)
+    decalsOff = 0;
+    mapDecalMode = 1;
+    decalsOn = 2;
+    if(value != decalsOff && value != decalsOn)
     {
-        return;
+        value = mapDecalMode;
     }
-    self setClientCvar("r_drawDecals", value);
-    self setClientCvar("fx_marks", value);
+    self setClientCvar("opencj_gfx_decals", value);
+    enabled = (value == decalsOn);
+    if(value == mapDecalMode)
+    {
+        enabled = mapDecalsEnabled();
+    }
+    self setClientCvar("r_drawDecals", enabled);
+    self setClientCvar("fx_marks", enabled);
+}
+
+mapDecalsEnabled()
+{
+    if(isDefined(level.graphicsMapDecals))
+    {
+        return level.graphicsMapDecals;
+    }
+    return true;
+}
+
+// The map's decal choice, for players whose decal setting is Map.
+setMapDecals(enabled)
+{
+    level.graphicsMapDecals = (enabled == true);
+    players = getEntArray("player", "classname");
+    for(i = 0; i < players.size; i++)
+    {
+        if(players[i] openCJ\settings::areSettingsLoaded())
+        {
+            players[i] _gfx_decals(players[i] openCJ\settings::getSetting("gfx_decals"));
+        }
+    }
 }
 
 _gfx_fog(value)

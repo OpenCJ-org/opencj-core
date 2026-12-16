@@ -1,8 +1,8 @@
 // mp_portal by _DanTheMan_. OpenCJ cleanup of the original map script:
 // - the "awesome person" lightning strike, which let four listed GUIDs freeze and
 //   kill any player they looked at, is removed;
-// - the forced 125 FPS and the forced decal, film tweak and normal map settings are
-//   removed, as is the moving-platform save helper for other mods' save positions;
+// - the forced 125 FPS and the forced film tweak and normal map settings are
+//   removed (decals, which draw the portals, stay on through ocjDecals), as is the moving-platform save helper for other mods' save positions;
 // - the admin switch-off around portal and turret damage, the anti-lag kill trigger
 //   at the first crusher and the round-end music and team name changes are removed;
 // - portals use OpenCJ's placement and its map API's knockback emulation instead of freezing the
@@ -15,6 +15,7 @@
 
 main()
 {
+    ocj\map::ocjDecals(true);
     preCacheShader("ui_portal_aperture");
     preCacheModel("portal_light_rail_platform");
     preCacheModel("portal_energy");

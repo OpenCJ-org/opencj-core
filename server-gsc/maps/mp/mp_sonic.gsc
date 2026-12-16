@@ -1,5 +1,6 @@
 // Sonic - scripted and mapped by _DanTheMan_. OpenCJ cleanup of the original map script:
-// - com_maxfps 125, forced every frame, and the forced r_drawDecals are removed;
+// - com_maxfps 125, forced every frame, is removed; the forced decals stay on through
+//   ocjDecals, for players whose decal setting is Map;
 // - the springs and speed pads use OpenCJ's knockback emulation instead of changing
 //   g_knockback for everyone and raising the player's health; a pad touched far from
 //   its origin still gives no boost but no longer freezes the player's controls, and
@@ -18,6 +19,7 @@
 
 main()
 {
+    ocj\map::ocjDecals(true);
     // The emerald flash and the fade to the end credits. The original never precached
     // it, so its connect handler failed on OpenCJ and no player saw either.
     preCacheShader("white");

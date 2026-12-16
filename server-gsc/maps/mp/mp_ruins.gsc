@@ -1,6 +1,6 @@
 // mp_ruins by Rextrus. OpenCJ cleanup of the original map script:
-// - the forced client decal setting and the GUID list whose players had their view
-//   turned at random are removed;
+// - the GUID list whose players had their view turned at random is removed; the
+//   forced decals stay on through ocjDecals, for players whose decal setting is Map;
 // - the welcome, Steam, Discord and website lines after connecting and on every spawn
 //   are removed; "Map by Rextrus" and the thanks to remix for the advanced way now
 //   follow the finish messages;
@@ -9,6 +9,7 @@
 // - finish and roof messages only reach the player who reached them, once per connection.
 main()
 {
+    ocj\map::ocjDecals(true);
     maps\mp\_load::main();
 
     game["allies"] = "marines";
