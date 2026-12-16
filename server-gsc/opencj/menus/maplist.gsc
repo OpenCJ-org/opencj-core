@@ -296,6 +296,8 @@ _updateSelectionDvars(mapEntry)
         self _updateRouteDvars(mapEntry["name"]);
         self setClientCvar(level.mapListDvarPrefix + "loadimage",
                            openCJ\maps::previewImage(mapEntry["name"]));
+        self setClientCvar(level.mapListDvarPrefix + "loadimageselector",
+                           openCJ\maps::previewSelector(mapEntry["name"]));
     }
     else
     {

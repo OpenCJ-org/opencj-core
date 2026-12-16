@@ -332,6 +332,20 @@ stock models, materials and images into `mod.ff` that `common_mp` and
 images (compiled comparison, December 2026); `mod.ff` now refers to the stock
 copies. Weapon files, menus and OpenCJ's own `default` image stay in `mod.ff`.
 
+## Map preview sheets
+
+Map-list and vote previews are packed into preview sheets (see the
+[asset guide](../../client-mod/assets/map-previews/README.md)): 4096x2048 DXT1
+images with a full mip chain (5.6 MB each, under the loader's 6 MiB buffer), 30
+previews per sheet. 329 previews take 11 images and 11 materials, all loaded with
+`mod.ff`, plus one technique set pair (`opencj_map_preview`). The 45 per-map
+preview materials and images they replace are gone from `mod.ff`; the two game
+captures stay in the IWD as those maps' own loading screens. Compiled comparison
+(December 2026): mod.ff images -34, materials -34, technique sets +2; about 61.5 MB
+of texture data and 38 MB of the compressed IWD. Another preview costs no asset
+slot until a sheet is full. Each preview item reads one more client dvar (its
+cell); the end-map vote sends nine, the map list and vote panel one each.
+
 ## Server-browser flags
 
 The ten-row server browser reuses the scoreboard's eight flag atlas materials,

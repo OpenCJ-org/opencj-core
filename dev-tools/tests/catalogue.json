@@ -1103,6 +1103,19 @@
       ]
     },
     {
+      "id": "map-preview-sheets-unit",
+      "category": "manual",
+      "description": "Map-preview sheets: DXT1 blocks keep exact and gradient colours without the transparent slot, sheet materials match the compiled flag-atlas layout, every packed cell shows its own map and a misplaced or changed picture fails, manifest cells stay in order, the server's cell list matches the manifest and the shader uses the builder's layout.",
+      "requires": "Linux host with dev-tools/requirements-art.txt installed; synthetic map archives, no game archive.",
+      "effects": "Temporary images and archives only.",
+      "files": [
+        "dev-tools/tests/test_map_preview_sheets.py"
+      ],
+      "commands": [
+        "python3 -B -m unittest discover -s dev-tools/tests -p test_map_preview_sheets.py -v"
+      ]
+    },
+    {
       "id": "map-routes",
       "category": "integration",
       "description": "Queued route-read cancellation, bounded running-read completion, stale replies and SQL pool cleanup.",

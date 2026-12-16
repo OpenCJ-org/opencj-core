@@ -157,19 +157,22 @@ _rebuildSlots()
     }
 }
 
-// Send one slot's map name and image; an empty slot clears both.
+// Send one slot's map name and preview; an empty slot clears them.
 _sendSlot(slotIndex)
 {
     slotNumber = (slotIndex + 1); // Dvars for this start at 1
     mapName = "";
     mapImage = "";
+    mapImageSelector = 0;
     if (isDefined(level.endVote["maps"][slotIndex]))
     {
         mapName = level.endVote["maps"][slotIndex];
         mapImage = openCJ\maps::previewImage(mapName);
+        mapImageSelector = openCJ\maps::previewSelector(mapName);
     }
     self setClientCvar(level.endVote["prefix"] + "mapname" + slotNumber, mapName);
     self setClientCvar(level.endVote["prefix"] + "mapimage" + slotNumber, mapImage);
+    self setClientCvar(level.endVote["prefix"] + "mapimageselector" + slotNumber, mapImageSelector);
 }
 
 _shuffleEndVoteMaps()

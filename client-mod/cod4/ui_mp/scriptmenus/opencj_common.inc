@@ -317,27 +317,31 @@
         visible     when( _visibility ) \
     }
 
-#define DVARSHADER_RECT_BASE(_name, _dvar, orgX, orgY, sizeX, sizeY) \
+// A map preview: _dvar names the material (a preview sheet or the generic picture),
+// _selectorDvar the sheet cell, passed to the sheet shader in the colour's alpha.
+#define MAP_PREVIEW_RECT_BASE(_name, _dvar, _selectorDvar, orgX, orgY, sizeX, sizeY) \
     name        _name \
     style       WINDOW_STYLE_DVAR_SHADER \
     rect        DEFAULT_RECT(0 0 sizeX sizeY) \
     origin      orgX orgY \
-    dvar        _dvar
+    dvar        _dvar \
+    forecolor   1 1 1 1 \
+    exp         forecolor A ((dvarInt(_selectorDvar) + 0.25) / 255.0)
 
-#define SEL_DVARSHADER_RECT(_name, _dvar, orgX, orgY, sizeX, sizeY) \
+#define SEL_MAP_PREVIEW_RECT(_name, _dvar, _selectorDvar, orgX, orgY, sizeX, sizeY) \
     itemDef \
     { \
         type        ITEM_TYPE_BUTTON \
-        DVARSHADER_RECT_BASE(_name, _dvar, orgX, orgY, sizeX, sizeY) \
+        MAP_PREVIEW_RECT_BASE(_name, _dvar, _selectorDvar, orgX, orgY, sizeX, sizeY) \
         visible     1 \
         action      { play "mouse_click"; scriptMenuResponse "click_"#_name } \
         onFocus     { play "mouse_over" } \
     }
 
-#define DVARSHADER_RECT_WHEN(_name, _dvar, _visibility, orgX, orgY, sizeX, sizeY) \
+#define MAP_PREVIEW_RECT_WHEN(_name, _dvar, _selectorDvar, _visibility, orgX, orgY, sizeX, sizeY) \
     itemDef \
     { \
-        DVARSHADER_RECT_BASE(_name, _dvar, orgX, orgY, sizeX, sizeY) \
+        MAP_PREVIEW_RECT_BASE(_name, _dvar, _selectorDvar, orgX, orgY, sizeX, sizeY) \
         visible     when( _visibility ) \
     }
 

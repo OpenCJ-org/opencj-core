@@ -290,6 +290,16 @@ getMapImage(mapName)
     return "default";
 }
 
+// The cell selector for getMapImage(): see openCJ\maps::previewSelector().
+getMapImageSelector(mapName)
+{
+    if (isDefined(mapName) && getCodVersion() == 4)
+    {
+        return openCJ\maps::previewSelector(mapName);
+    }
+    return level.genericPreviewSelector;
+}
+
 // The leaving player is still in the player list during this callback.
 onPlayerDisconnect()
 {
@@ -392,6 +402,7 @@ _setupVote(mapName, voteTitle, initiatingPlayer, voteKind)
         level.vote.kind = "extend";
     }
     level.vote.mapImage = getMapImage(mapName);
+    level.vote.mapImageSelector = getMapImageSelector(mapName);
     level.vote.yesCount = 0;
     level.vote.noCount = 0;
     level.vote.timeLeft = level.voteDurationSeconds;
@@ -614,6 +625,7 @@ _publishVote()
     displayValues = [];
     displayValues["openCJ_voteKind"] = vote.kind;
     displayValues["openCJ_mapvoteImage"] = vote.mapImage;
+    displayValues["openCJ_mapvoteImageSelector"] = "" + vote.mapImageSelector;
     displayValues["openCJ_voteTitleSize"] = titleSize;
     displayValues["openCJ_voteStatus"] = "Needs " + yesStillNeeded + " more yes";
     displayValues["openCJ_voteYes"] = "" + vote.yesCount;

@@ -20,6 +20,7 @@ MAX_LINKER_ATTEMPTS = 5
 D3DCOMPILE_OPTIMIZATION_LEVEL3 = 1 << 15
 SHADER_NAME = "opencj_flag_atlas"
 VIDEO_SHADER_NAME = "opencj_menu_video"
+PREVIEW_SHADER_NAME = "opencj_map_preview"
 MAX_VIDEO_PAGE_COUNT = 48
 UINT32_MASK = 0xFFFFFFFF
 SHADER_RECORD_BYTES = 8
@@ -45,14 +46,18 @@ class BuildPaths:
         self.shader_source = self.root / "source/opencj_flag_atlas.hlsl"
         self.video_shader_source = self.root / "source/opencj_menu_video.hlsl"
         self.video_manifest = self.root / "source/opencj_menu_video_manifest.json"
+        self.preview_shader_source = self.root / "source/opencj_map_preview.hlsl"
 
 
 def shader_inputs(paths):
-    """Keep the existing flag path and enable footage only when its techset is staged."""
+    """Keep the existing flag path; add footage and map previews when their techsets are staged."""
     shaders = [(SHADER_NAME, paths.shader_source, "")]
     video_techset = paths.stage / "techsets" / f"{VIDEO_SHADER_NAME}.techset"
     if video_techset.is_file():
         shaders.append((VIDEO_SHADER_NAME, paths.video_shader_source, "menu-video-"))
+    preview_techset = paths.stage / "techsets" / f"{PREVIEW_SHADER_NAME}.techset"
+    if preview_techset.is_file():
+        shaders.append((PREVIEW_SHADER_NAME, paths.preview_shader_source, "map-preview-"))
     return shaders
 
 
@@ -110,7 +115,7 @@ def validate_inputs(paths):
         paths.installation / "raw/shader_bin/shader_names",
     ]
     required_files.extend(shader_path for _, shader_path, _ in shader_inputs(paths))
-    if len(shader_inputs(paths)) > 1:
+    if any(name == VIDEO_SHADER_NAME for name, _, _ in shader_inputs(paths)):
         required_files.extend([
             paths.video_manifest,
             paths.stage / "techsets/sm2" / f"{VIDEO_SHADER_NAME}.techset",

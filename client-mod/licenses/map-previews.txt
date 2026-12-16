@@ -1,8 +1,10 @@
 OpenCJ map-preview attribution
 
-These images are used in the OpenCJ map-list and voting menus.
+These images are used in the OpenCJ map-list and voting menus. Each is a
+map's own loading image, scaled to the menus' preview size and packed with
+the others into shared preview sheets; two maps use OpenCJ game captures.
 
-Original map loading images (map — mapper):
+Original map loading images with recorded mapper credits (map — mapper):
 - mp_dark — kie
 - mp_cj_sky_bounce — SoBerries
 - mp_all_in — all_in
@@ -47,6 +49,62 @@ Original map loading images (map — mapper):
 - mp_sierra — Funk (the loading image also names Stagox and Skorpik)
 - mp_aphex — Noxe
 
+Further original map loading images. The images belong to each map's
+authors; credit for each map stays with that map:
+mp_abbouncefinal_p, mp_achromatic, mp_advanced_jump, mp_adventur_jump,
+mp_ae_daz, mp_ae_dazv2, mp_aether, mp_apollo18, mp_architektur,
+mp_artillery, mp_atramentous, mp_au_race, mp_average, mp_awe, mp_awesome,
+mp_b2, mp_basement, mp_beast, mp_black_gold, mp_blu3, mp_blue, mp_bone,
+mp_bouncebuilder, mp_boxes, mp_boxes_v2, mp_brainwash, mp_brainwash_2,
+mp_brainwash_3, mp_brainwash_4, mp_brainwash_5, mp_brainwash_rpg, mp_bridge,
+mp_brocode, mp_canyon, mp_cave, mp_chance_v2, mp_cheops, mp_chloe,
+mp_christmas, mp_city_125, mp_cjmc, mp_cjmg1, mp_cjmg2, mp_cjmg3,
+mp_cleopatra, mp_climbing, mp_codjump, mp_codjumper_training, mp_colour,
+mp_combo, mp_coverop_heart, mp_crade, mp_craft_v1, mp_crapper,
+mp_crazy_jump, mp_cresh21, mp_cube_jump, mp_dark_v3, mp_dawn, mp_dawn_v2,
+mp_default, mp_dependence, mp_dependence_v2, mp_destroyed, mp_devilsyard,
+mp_devine, mp_digital, mp_dragonball, mp_dungeon_p, mp_eb_3kx1,
+mp_eb_adrenaline, mp_eb_bounce4you, mp_eb_bouncer1, mp_eb_crazy,
+mp_eb_ebctraining, mp_eb_explicitbouncers, mp_eb_jump, mp_eb_lavajump,
+mp_eb_lavajump_nos, mp_eb_merkzz, mp_eb_pugh, mp_eb_randomz, mp_eb_rudnik,
+mp_eb_sup, mp_eb_unknown, mp_eb_xmas, mp_edge, mp_elevator_madness, mp_ev,
+mp_evacuate_v2, mp_event, mp_explicit, mp_factory, mp_forgotten,
+mp_fortress, mp_freakjump_ext, mp_funny, mp_fussaids_v1, mp_gamejump,
+mp_gap_training, mp_go_home_v2, mp_gradually, mp_gravy, mp_greenery,
+mp_grey, mp_hazard, mp_heaven, mp_heaven_v2, mp_heaven_v3, mp_help,
+mp_herba, mp_house_jump_beta, mp_hurgile, mp_hybrid, mp_ib_glass_v3,
+mp_ib_hq, mp_infinite, mp_insane, mp_insight, mp_inspiration,
+mp_into_the_blue, mp_invjump, mp_iridescent, mp_islands, mp_islands_v2,
+mp_jm_cruise, mp_jm_offices, mp_jump_camp, mp_jump_team_2, mp_jumper_1,
+mp_jumpercity, mp_jumpercity_123, mp_jumpercity_2, mp_jumperpro_125,
+mp_jumpopolis, mp_jumps, mp_jumpsensation, mp_jumpure, mp_jumpzone,
+mp_jumpzor, mp_khaos, mp_ko_jump, mp_kraftz, mp_lawless_v2, mp_lawless_v3,
+mp_lego_alpha, mp_levels, mp_lighthouse, mp_lightning, mp_lockup, mp_lol,
+mp_lost_parts, mp_lost_world, mp_lucky, mp_luxi, mp_mad_jumper_v1,
+mp_mad_v1, mp_mad_v2, mp_madhouse, mp_mads_curve, mp_mads_hospital_v1,
+mp_man, mp_mario, mp_marioland, mp_mars, mp_mass_effect, mp_maxpayne,
+mp_mayan_ruins, mp_meadow, mp_mega, mp_meh, mp_mines_of_moria, mp_mix_v2,
+mp_mody, mp_monster, mp_more_backlot_fun, mp_morningstar, mp_mountain_jump,
+mp_mountainbase, mp_mushroom, mp_mystic, mp_mystic_v2, mp_narcotic,
+mp_natural_jump, mp_neophyte, mp_nevada, mp_newnyv, mp_nightfall,
+mp_nightmare, mp_nowville, mp_oblivious_v2, mp_oerba, mp_office, mp_oim,
+mp_oldschool, mp_organic_future, mp_osg_worlds, mp_ostrov, mp_otb_strafe,
+mp_palm, mp_pcbank, mp_peds_propel, mp_penton, mp_piece, mp_pigi,
+mp_pizzahut, mp_pizzahut_v2, mp_pj_airstrip, mp_pj_intelligence, mp_planets,
+mp_polar, mp_prison_jump, mp_prisonbreak, mp_ramp, mp_rayman,
+mp_raymanadventure, mp_rbliam, mp_rbliam_v2, mp_rbliamv3, mp_reizen,
+mp_remain, mp_rich, mp_rocket, mp_rooftops, mp_rotant, mp_s1ckbounce,
+mp_sao, mp_scarlet_citadel, mp_shade, mp_shockwave, mp_skipper, mp_skybound,
+mp_skyline, mp_sonic, mp_space, mp_spacestation, mp_stairs, mp_stars,
+mp_strafe_jumps, mp_strafe_jumps_os, mp_strafers, mp_styx_jump, mp_sunset,
+mp_swirl, mp_talent, mp_teliport_v4, mp_territory, mp_testart, mp_testart_2,
+mp_testjump, mp_tetrapack, mp_the_castle, mp_the_island_v2, mp_the_secret,
+mp_think, mp_thought_v1, mp_three, mp_to_the_moon_v2, mp_to_the_sky,
+mp_tower, mp_trauma, mp_trial, mp_trial_2, mp_trial_2_p, mp_trix, mp_troll,
+mp_try, mp_tunnel, mp_tunnel_v2, mp_two, mp_up_high, mp_uriq, mp_vertigo,
+mp_vintage, mp_void, mp_vrikery, mp_vs_gaps_v4, mp_wazaaaa, mp_windsor_bay,
+mp_windsor_p, mp_wireframe_r4, mp_woodland, mp_wtf, mp_zone
+
 OpenCJ game captures of starting areas (map — original mapper):
 - mp_bouncer_training — [TB]Mike (MiKeY-B0Y / pMod.MiKeY-B0Y)
 - mp_futile_fixed — pcbouncer; OpenCJ maintenance of the original mp_futile
@@ -62,9 +120,10 @@ Public source records:
 
 The source checkout contains detailed provenance and conversion records in
 client-mod/source/map_previews.json and docs/reference/maps/catalogue.md.
-The 43 original loading-image pixels are reused unchanged; matching menu
-materials were added. The two game captures were converted for the menu;
-the manifest records their source hashes and any crop or encoding details.
+The original loading images are scaled to the preview size and recompressed
+into the sheets; the manifest records each source archive, file and checksum.
+The two game captures were converted for the menu; the manifest records
+their source hashes and any crop or encoding details.
 
 OpenCJ retains these previews based on the maintainer's understanding of
 the community's established map-sharing practice. No formal asset license

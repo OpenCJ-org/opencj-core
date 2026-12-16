@@ -127,7 +127,12 @@ def build(map_archive, output_directory):
     replacements, images = prepare_pictures(map_archive)
     # The loading-screen source and checksum are maintained by the preview builder.
     subprocess.run(
-        [sys.executable, str(ROOT / "client-mod/source/build_map_previews.py")], check=True
+        [
+            sys.executable,
+            str(ROOT / "client-mod/source/build_map_previews.py"),
+            "--loading-screens",
+        ],
+        check=True,
     )
     replacements["images/loadscreen_mp_bouncer_training.iwi"] = (
         ROOT / "client-mod/cod4/images/loadscreen_mp_bouncer_training.iwi"
