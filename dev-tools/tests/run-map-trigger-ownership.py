@@ -47,7 +47,7 @@ def main():
         home = ROOT / "dev-tools/local" / ("map-ownership-" + uuid.uuid4().hex[:8])
         source_hashes, _ = prepare_fixture(options, home)
         install_observers(home / "mods/opencj")
-        run_prepared_fixture(options, home, map_name, source_hashes)
+        run_prepared_fixture(options, home, map_name, source_hashes, fail_on_console_spam=True)
 
     run_maps(options.maps, run_one, options.jobs)
 

@@ -159,6 +159,7 @@ def main():
         run_prepared_fixture(
             options, home, map_name, source_hashes,
             timeout_seconds=COMPLETION_TIMEOUT_SECONDS,
+            fail_on_console_spam=True,
         )
 
     run_maps(options.maps, run_one, options.jobs)

@@ -38,7 +38,8 @@ def main():
         # The fixture reads the overrides' own fields through this test-only helper.
         shutil.copyfile(Path(__file__).with_name("map-field-access.gsc"), home / "mods/opencj/ocj/testaccess.gsc")
         run_prepared_fixture(options, home, map_name, source_hashes,
-                             extra_settings=FIXTURE_SETTINGS.get(options.fixture.name))
+                             extra_settings=FIXTURE_SETTINGS.get(options.fixture.name),
+                             fail_on_console_spam=True)
 
     run_maps(options.maps, run_one, options.jobs)
 

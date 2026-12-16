@@ -25,15 +25,18 @@ The engine (--binary) must include the stand-in switch. Exit status 0 means
 every map loaded with nothing missing and no runtime error.
 """
 
+import functools
 import json
 import os
 from pathlib import Path
 import re
 import subprocess
 import uuid
+import zlib
 
 from compose_environment import workspace_file
 from gsc_fixture import (
+    console_spam,
     CONTROL_TIMEOUT_SECONDS,
     ROOT,
     create_parser,
@@ -60,6 +63,10 @@ SETTING_READ = re.compile(r"^a map script read the setting (?P<name>\S+), which 
 # setDvar of a server setting changes only the map's own copy: expected, listed for information.
 SETTING_SET = re.compile(r"^a map script set the setting (?P<name>\S+), which does nothing: it is a server setting")
 # Printed for every map: entity keys only the map's own scripts see. Nothing to do.
+MISSING_SOUND = re.compile(r"^a map script plays the sound alias (?P<alias>\S+), which the server has not loaded")
+# Players' games also load this stock fastfile, which holds most stock sound aliases;
+# the server does not, so the engine reports its aliases as candidates too.
+PLAYER_SOUND_FASTFILE = "localized_common_mp.ff"
 ENTITY_KEY = re.compile(r"^map entity key \S+ is not shared with OpenCJ's scripts$")
 ERROR_BANNER = re.compile(r"\*{7} script (?P<kind>compile|runtime) error \*{7}")
 ERROR_BLOCK_END = "************************************"
@@ -71,6 +78,7 @@ LISTING_SETTINGS = {
     "developer": "0",
     "developer_script": "0",
     "opencj_map_script_standins": "1",
+    "opencj_report_missing_sounds": "1",
 }
 # Development settings: the first script runtime error stops the server and
 # is printed with its file and line.
@@ -184,12 +192,32 @@ def missing_items(log):
     return items
 
 
+@functools.lru_cache(maxsize=1)
+def player_sound_fastfiles():
+    """The decompressed stock fastfiles with players' sound aliases, or None if not found."""
+    settings = (ROOT / "dev-tools/.env").read_text() if (ROOT / "dev-tools/.env").is_file() else ""
+    game_dir = re.search(r"^GAME_DIR='([^']*)'", settings, re.M)
+    if game_dir is None:
+        return None
+    files = sorted(Path(game_dir.group(1), "zone").glob("*/" + PLAYER_SOUND_FASTFILE))
+    if not files:
+        return None
+    # A CoD4 fastfile is a 12-byte header followed by one zlib stream.
+    return b"".join(zlib.decompress(file.read_bytes()[12:]) for file in files)
+
+
+def players_have_sound(alias):
+    data = player_sound_fastfiles()
+    return data is not None and (b"\x00" + alias.encode() + b"\x00") in data
+
+
 def mapper_api_items(log):
     """What the mapper API refused in this load, grouped for the map record."""
     refused = {}
     references = []
     settings = set()
     settings_set = set()
+    sounds = set()
     other = []
     for match in API_LINE.finditer(log):
         line = match.group("text").strip()
@@ -197,6 +225,7 @@ def mapper_api_items(log):
         reference = REFUSED_REFERENCE.search(line)
         setting = SETTING_READ.match(line)
         setting_set = SETTING_SET.match(line)
+        sound = MISSING_SOUND.match(line)
         if call is not None:
             key = (call.group("kind"), call.group("name"), call.group("reason"))
             refused.setdefault(key, set()).add(call.group("file"))
@@ -206,13 +235,16 @@ def mapper_api_items(log):
             settings.add(setting.group("name"))
         elif setting_set is not None:
             settings_set.add(setting_set.group("name"))
+        elif sound is not None:
+            if not players_have_sound(sound.group("alias")):
+                sounds.add(line)
         elif ENTITY_KEY.match(line) is None:
             other.append(line)
     calls = [
         {"kind": kind, "name": name, "reason": reason, "files": sorted(files)}
         for (kind, name, reason), files in sorted(refused.items())
     ]
-    return calls, references, sorted(settings), sorted(settings_set), other
+    return calls, references, sorted(settings), sorted(settings_set), sorted(sounds), other
 
 
 def check_map(options, map_name):
@@ -236,7 +268,8 @@ def check_map(options, map_name):
         ],
     }
     (result["refusedCalls"], result["refusedReferences"], result["settingsRead"], result["settingsSet"],
-     result["otherApiLines"]) = mapper_api_items(listing_log)
+     result["missingSounds"], result["otherApiLines"]) = mapper_api_items(listing_log)
+    result["consoleSpam"] = ["%dx %s" % (count, text) for count, text in console_spam(listing_log)]
     # Settings the scripts read or set for themselves are listed but not counted.
     result["clean"] = (
         result["loaded"]
@@ -244,6 +277,8 @@ def check_map(options, map_name):
         and not result["refusedCalls"]
         and not result["refusedReferences"]
         and not result["otherApiLines"]
+        and not result["missingSounds"]
+        and not result["consoleSpam"]
         and result["compileError"] is None
         and result["runtimeError"] is None
     )
@@ -268,6 +303,10 @@ def print_result(result):
               % (call["kind"], call["name"], ", ".join(call["files"]), call["reason"]), flush=True)
     for line in result["otherApiLines"]:
         print("  mapper API: " + line, flush=True)
+    for line in result["missingSounds"]:
+        print("  missing sound: " + line, flush=True)
+    for line in result["consoleSpam"]:
+        print("  console spam: " + line, flush=True)
     if result["settingsRead"]:
         print("  settings read that map scripts cannot see: " + ", ".join(result["settingsRead"]), flush=True)
     if result["settingsSet"]:

@@ -6,6 +6,8 @@
 // - teleports, hints, credits and finish messages only reach the player who touches them;
 // - the old Xfire contact, the website advert and the welcome credit on the start
 //   platform are removed; the credits in the end rooms stay.
+// - the map's background track is not started: the map does not ship it, so players'
+//   consoles reported it missing.
 main()
 {
     maps\mp\_load::main();
@@ -16,8 +18,6 @@ main()
     game["defenders"] = "allies";
     game["allies_soldiertype"] = "woodland";
     game["axis_soldiertype"] = "woodland";
-
-    ambientPlay("ambient_xmas_ext");
 
     setdvar("r_specularcolorscale", "1");
     setdvar("r_glowbloomintensity0", ".25");

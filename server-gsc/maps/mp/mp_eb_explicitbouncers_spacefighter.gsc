@@ -11,6 +11,8 @@
 //   their OpenCJ model back instead of the stock team model the original asked for;
 // - boarding pauses the run like noclip, and a position load or any other OpenCJ travel
 //   boundary ends the flight and gives the pilot back their model, weapons and own camera.
+// - the engine sounds are not played: the map does not ship them, so each pilot's
+//   console reported the engine sound missing every frame.
 #include maps\mp\_utility;
 
 main()
@@ -83,7 +85,6 @@ pilotFighter(fighter)
     self iPrintLn("Spacefighter coded and created by ^6Kylee ^7and ^6Insane");
 
     fighter thread fighterFX();
-    fighter thread monitorEngineSound();
     fighter thread monitorPilot();
     fighter thread monitorCollision();
 
@@ -117,29 +118,6 @@ fighterFX()
     }
 }
 
-monitorEngineSound()
-{
-    self endon("end_fighter");
-
-    self playLoopSound("spacefighter_engine_low");
-    self.isLowSound = true;
-    for (;;)
-    {
-        wait 0.05;
-        if (isDefined(self.owner) && self.owner useButtonPressed() && self.isLowSound)
-        {
-            self stopLoopSound();
-            self playLoopSound("spacefighter_engine_high");
-            self.isLowSound = false;
-        }
-        if (isDefined(self.owner) && !self.owner useButtonPressed() && !self.isLowSound)
-        {
-            self stopLoopSound();
-            self playLoopSound("spacefighter_engine_low");
-            self.isLowSound = true;
-        }
-    }
-}
 
 angleFighter(fighter)
 {
