@@ -29,6 +29,7 @@ main()
     verifyChallengeAwards(player);
     verifyDiscordAnnouncements();
     verifyMapPoolCommand();
+    verifyMapPoolNameIsData();
     verifyCheckpointReplies(player);
     verifyRunFeedbackCleanup(player);
     verifyCheckpointQueueLifecycle(player, "menu");
@@ -464,6 +465,21 @@ verifyMapPoolCommand()
         check(level.n72PoolChanges[0] == "mp_killhouse|1" && level.n72PoolChanges[1] == "mp_killhouse|0",
               "pool announcements name the map and the change");
     }
+}
+
+// A map name with a quote must leave the pool unchanged.
+verifyMapPoolNameIsData()
+{
+    level.n72PoolChanges = [];
+    admin = level.clients[5];
+    level.poolMapNames = [];
+    admin openCJ\maps::onPoolCommand(poolArguments("add", "mp_killhouse"));
+    injectedName = "mp_n72' or mapname='mp_killhouse";
+    admin openCJ\maps::onPoolCommand(poolArguments("remove", injectedName));
+    check(storedInRotation("mp_killhouse") == 1 && openCJ\maps::isPoolMap("mp_killhouse"),
+          "a quoted map name does not remove another map from the pool");
+    check(level.n72PoolChanges.size == 1, "a refused map name announces nothing");
+    admin openCJ\maps::onPoolCommand(poolArguments("remove", "mp_killhouse"));
 }
 
 poolArguments(action, mapName)

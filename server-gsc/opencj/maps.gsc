@@ -63,6 +63,11 @@ onPoolCommand(commandArguments)
         return;
     }
     mapName = toLower(commandArguments[1]);
+    if (!isMapNameText(mapName))
+    {
+        self sendLocalChatMessage("A map name uses only letters, digits, _ and -.", true);
+        return;
+    }
     isAdding = action == "add";
     // Only an installed map can be played, so only an installed map may join the pool.
     if (isAdding && !opencjMapExists(mapName))
@@ -97,6 +102,26 @@ onPoolCommand(commandArguments)
     self _reportPoolChange(mapName, isAdding);
 }
 
+// Installed map folders use only these characters (a few, such as mp_manics-jumper-b2,
+// carry a hyphen), so other text cannot name an installed map. The pool queries also
+// escape the name; this check keeps odd text out of chat and Discord as well.
+isMapNameText(mapName)
+{
+    allowedCharacters = "abcdefghijklmnopqrstuvwxyz0123456789_-";
+    if (mapName == "")
+    {
+        return false;
+    }
+    for (i = 0; i < mapName.size; i++)
+    {
+        if (!isSubStr(allowedCharacters, mapName[i]))
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
 // The map's ID and whether it is in the stored pool, or undefined when the database did
 // not answer. A map without a row has never been in the pool; adding creates its row.
 _readPoolState(mapName, isAdding)
@@ -104,15 +129,18 @@ _readPoolState(mapName, isAdding)
     if (isAdding)
     {
         // getMapID creates the row of a map that has never been played on this database.
-        idRows = self openCJ\mySQL::mysqlAsyncWrite("SELECT getMapID(" + dbStr(mapName) + ")",
-                                                     "map-pool:" + mapName);
+        idRows = self openCJ\mySQL::mysqlAsyncWrite(
+            "SELECT getMapID(" + dbStr(openCJ\mySQL::escapeString(mapName)) + ")",
+            "map-pool:" + mapName);
         if (!hasResult(idRows))
         {
             return undefined;
         }
     }
-    rows = self openCJ\mySQL::mysqlAsyncRead("SELECT mapID, inRotation FROM mapids WHERE mapname=" +
-                                             dbStr(mapName));
+    rows = self openCJ\mySQL::mysqlAsyncRead(
+        "SELECT mapID, inRotation " +
+        "FROM mapids " +
+        "WHERE mapname=" + dbStr(openCJ\mySQL::escapeString(mapName)));
     if (!isDefined(rows))
     {
         return undefined;
