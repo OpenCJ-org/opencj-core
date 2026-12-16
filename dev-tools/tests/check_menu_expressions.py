@@ -13,8 +13,16 @@ expression can be balanced and still fail every frame in game, printing
   and leaves `==` without a right side. Write `(0 - 1)`.
 - Every binary operator needs an operand on both sides, and two operands with no
   operator between them are stray.
+- `!` of a string prints "Error: You cannot ! a 'String'" every frame: `!` must not
+  stand before a string literal or a string-returning call such as dvarString.
+- The linker drops the parentheses of a group after `!`, so the menu source
+  `!(dvarString("x") != "")` links as `!dvarstring("x") != ""`, applying `!` to the
+  string. In OpenCJ's own menus (opencj_*) a `!` operand followed by a comparison is
+  therefore refused: write the opposite comparison instead of `!(...)`. Stock menus
+  keep IW's own `!dvarint(...) != ...`, which works on numbers.
 
-It checks the expression grammar only, not what an expression means at runtime.
+It checks the grammar and these linker results, not what an expression means at
+runtime.
 """
 
 import argparse
@@ -31,6 +39,9 @@ TOKEN = re.compile(r'\s*(?:(?P<string>"(?:\\.|[^"\\])*")|(?P<number>\d+\.\d*|\.\
 BINARY_OPERATORS = {"*", "/", "%", "+", "-", "<", "<=", ">", ">=", "==", "!=", "&&", "||", "&", "|",
                     "<<", ">>"}
 PREFIX_OPERATORS = {"!", "~"}
+COMPARISON_OPERATORS = {"==", "!=", "<", "<=", ">", ">="}
+# Calls that return a string, which the client cannot negate.
+STRING_FUNCTIONS = {"dvarstring", "localvarstring", "string", "locstring", "tablelookup"}
 # Functions that read a named value; called with no argument they have nothing to read.
 NEEDS_ARGUMENT = {"dvarint", "dvarstring", "dvarbool", "dvarfloat", "localvarint", "localvarstring",
                   "localvarbool", "localvarfloat", "menuisopen", "int", "float", "string"}
@@ -56,9 +67,10 @@ def tokenize(expression):
 
 
 class Parser:
-    def __init__(self, tokens):
+    def __init__(self, tokens, first_party=False):
         self.tokens = tokens
         self.position = 0
+        self.first_party = first_party
 
     def peek(self):
         if self.position < len(self.tokens):
@@ -98,7 +110,15 @@ class Parser:
             self.operand(after="-")
         elif kind == "operator" and value in PREFIX_OPERATORS:
             self.take()
+            if value == "!":
+                self.refuse_string_after_not()
             self.operand(after=value)
+            following_kind, following_value = self.peek()
+            if value == "!" and self.first_party and following_kind == "operator" and \
+                    following_value in COMPARISON_OPERATORS:
+                raise ExpressionError(
+                    f"'!' negates only its first operand before {following_value!r}: the linker drops "
+                    "the parentheses after '!', so write the opposite comparison instead of !(...)")
         elif kind == "operator" and value == "(":
             self.take()
             self.expression()
@@ -127,15 +147,23 @@ class Parser:
                 (following_kind, following_value) == ("operator", "("):
             raise ExpressionError(f"stray operand {following_value!r}: two operands without an operator")
 
+    def refuse_string_after_not(self):
+        kind, value = self.peek()
+        if kind == "string" or (kind == "name" and value.lower() in STRING_FUNCTIONS):
+            raise ExpressionError(
+                f"'!' before the string {value!r}: the client prints \"You cannot ! a 'String'\" every "
+                "frame; compare the string instead (== \"\" or != \"\")")
+
     def expect(self, value):
         kind, found = self.take()
         if (kind, found) != ("operator", value):
             raise ExpressionError(f"expected {value!r}, found {found!r}")
 
 
-def check_expression(expression):
-    """Raise ExpressionError when the client could not evaluate the expression."""
-    parser = Parser(tokenize(expression))
+def check_expression(expression, first_party=False):
+    """Raise ExpressionError when the client could not evaluate the expression, or, in
+    first_party menus, when the linker has dropped a group after '!'."""
+    parser = Parser(tokenize(expression), first_party)
     parser.expression()
     if parser.peek()[0] is not None:
         raise ExpressionError(f"unexpected {parser.peek()[1]!r} after the expression")
@@ -151,7 +179,7 @@ def check_dump(dump_root):
                 continue
             checked += 1
             try:
-                check_expression(match.group(1))
+                check_expression(match.group(1), path.name.lower().startswith("opencj"))
             except ExpressionError as error:
                 problems.append(f"{path.relative_to(dump_root)}:{line_number}: {error}: {line.strip()}")
     return checked, problems

@@ -158,7 +158,7 @@ def prepare(options):
         options.character_export, options.character_materials, CHARACTER_MODELS
     )
     weapon_materials, weapon_models = source_materials(
-        options.weapon_export, options.weapon_materials, (WEAPON_MODEL,)
+        options.weapon_export, options.weapon_materials, (options.weapon_model,)
     )
     overlap = set(character_materials) & set(weapon_materials)
     if overlap:
@@ -198,6 +198,8 @@ def main():
     parser.add_argument("--weapon-materials", type=Path, required=True)
     parser.add_argument("--character-fastfile", type=Path, required=True)
     parser.add_argument("--weapon-fastfile", type=Path, required=True)
+    parser.add_argument("--weapon-model", default=WEAPON_MODEL,
+                        help="Weapon GLB in the weapon export's model_export folder")
     parser.add_argument("--output", type=Path, required=True)
     prepare(parser.parse_args())
 

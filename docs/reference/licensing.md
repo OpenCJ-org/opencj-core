@@ -68,6 +68,16 @@ retains credits, source links and the artistic-adaptation notice, and is package
 with the footage. The original maps remain external renderer inputs; no blanket
 CC0 or project-license grant is asserted for them.
 
+## Player guide pictures
+
+The player guide's lesson pictures render the same original CoD4 soldier, Desert
+Eagle and stock animations as the main-menu film, plus the stock RPG-7 and the
+stock explosion's textures, on OpenCJ-authored platforms along paths computed with
+the game's movement rules or recorded in OpenCJ.
+The game inputs remain external; the
+[packaged notice](../../client-mod/licenses/guide-game-assets.txt) records the
+same boundary as the main-menu footage and asserts no license for them.
+
 ## libcod license check
 
 The pinned libcod tree supports CoD2 1.0, 1.2c and 1.3. Its history shares the

@@ -51,6 +51,13 @@ for asset in "${assets[@]}"; do
     fi
     ln -sfn "$asset" "$mod/$name"
 done
+# The player guide reads the current release's note from the mod folder, where script
+# file reads start (server-gsc/opencj/guide.gsc), as on installed servers
+# (dev-tools/setup/runtime.py).
+release_note="/workspace/docs/releases/$(cat /workspace/VERSION).md"
+if [[ -f "$release_note" ]]; then
+    ln -sfn "$release_note" "$mod/release-notes.md"
+fi
 cd "$runtime"
 # The Steam bridge opens this library relative to the working directory.
 if [[ -f /game/steamclient.so ]]; then

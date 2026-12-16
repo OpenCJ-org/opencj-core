@@ -22,11 +22,14 @@ A new account is asked "Are you familiar with the gameplay mechanics of CoD4
 CodJumper?" on its first spawn (`opencj_tutorial_intro` menu). "No" leads to
 the offer (`opencj_tutorial_offer`): the mechanics are complex and the learning
 curve steep, so tutorial mode is strongly recommended. "Yes" there switches
-every assist on, which makes the current and all new runs tutorial runs, and
-opens the tutorial menu so the player sees each assist and can switch some off.
+every assist on, which makes the current and all new runs tutorial runs; the
+[player guide](../ui/guide.md) then shows its lessons on the basics and opens the
+tutorial menu, so the player sees each assist and can switch some off. After
+either answer the guide shows its overview of OpenCJ to a new account.
 Pending state is the saved `tutorialintro` setting: new accounts get it on,
 answering switches it off, and closing a popup with Escape asks again on the
-next connection. `!tutorialintro` shows the introduction again on the next spawn.
+next connection (the overview waits until then). `!tutorialintro` shows the
+introduction again on the next spawn.
 Both popups dim the whole screen, also on widescreen displays.
 
 Tutorial runs show a green graduation-cap "Tutorial" badge
@@ -37,8 +40,9 @@ material.
 
 ## Player behavior
 
-`!tutorial` opens the tutorial menu (`opencj_tutorial`), which is also the
-Tutorial button below Game options in the Escape menu. It lists the five assists
+`!tutorial` shows the [player guide](../ui/guide.md)'s lessons and then the
+tutorial menu (`opencj_tutorial`). The Tutorial button below Game options in the
+Escape menu opens the tutorial menu alone. It lists the five assists
 with a one-line explanation and an Off/On control each, and a line about the
 current and next run. `!tutorial on` and `!tutorial off` switch every assist;
 each assist is also its own saved setting (`!autofps [on/off]` and so on).

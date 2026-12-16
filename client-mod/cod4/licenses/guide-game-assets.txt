@@ -1,0 +1,17 @@
+OpenCJ player guide game assets
+
+The player guide's lesson pictures are renders that use character and weapon
+geometry, textures and movement animation from a separately installed copy of
+Call of Duty 4: Modern Warfare and its Mod Tools: the soldier, the Desert Eagle,
+the RPG-7, stock run and jump animations, the stock explosion's flash,
+fireball, spark and smoke textures, and two stock map textures (a diamond-plate
+metal and a concrete) on the platforms and bounces of the top views. The original game assets belong to
+their respective rights holders and are not relicensed under OpenCJ's AGPL
+license. No independent license grant for those underlying assets is asserted here.
+
+OpenCJ supplies the platforms, paths, lighting, scene layout and render recipe,
+and the movement each picture shows, computed with the game's movement rules or
+recorded in OpenCJ. The original game model, texture and animation files are
+external render inputs and
+are not included with the recipe. See the player guide documentation for the
+models, animations and how the pictures are rendered.

@@ -175,6 +175,7 @@ menufile,ui_mp/scriptmenus/opencj_exitconfirm.menu
 menufile,ui_mp/scriptmenus/opencj_tutorial_intro.menu
 menufile,ui_mp/scriptmenus/opencj_tutorial_offer.menu
 menufile,ui_mp/scriptmenus/opencj_tutorial.menu
+menufile,ui_mp/scriptmenus/opencj_guide.menu
 localize,menu
 
 // OpenCJ front end; stock ui_mp/menus.txt requests this menu list.
@@ -268,5 +269,12 @@ material,opencj_loading_2
 material,opencj_loading_3
 material,opencj_loading_4
 material,opencj_loading_5
+material,opencj_guide_course
+material,opencj_guide_strafe
+material,opencj_guide_fps
+material,opencj_guide_bounce
+material,opencj_guide_rpg
+material,opencj_guide_techniques
+material,opencj_guide_grid
 material,opencj_map_generic
 material,loadscreen_mp_aphex

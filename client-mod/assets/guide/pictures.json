@@ -1,0 +1,68 @@
+{
+  "description": "Player guide lesson pictures, rendered by client-mod/source/render_guide_pictures.py from private licensed game inputs.",
+  "pictures": {
+    "course": {
+      "material": "opencj_guide_course",
+      "renderSize": [
+        1600,
+        900
+      ],
+      "renderSHA256": "f2f0299d81ff2e80befab1b88c9c4f2eeba1da0aac16c8edab4d32c86b5085ba",
+      "textureSHA256": "bd632124a3c5af01b59e9bfa585cc66b8bc9c4bff64e805a29b10982d8cc0dd5"
+    },
+    "strafe": {
+      "material": "opencj_guide_strafe",
+      "renderSize": [
+        1600,
+        900
+      ],
+      "renderSHA256": "e70764117a4aee3c15790d38205853271532307d934fe9a0c5a9ad6365b1f992",
+      "textureSHA256": "cc06d1ed812810158e9bf3c01fa6322ec39743a154351284866ebc350c5ceb23"
+    },
+    "techniques": {
+      "material": "opencj_guide_techniques",
+      "renderSize": [
+        1600,
+        900
+      ],
+      "renderSHA256": "77d0aeb4ad94aaf902e7e193c27bbfaf68359a59289f92c2c540f717a997e9f9",
+      "textureSHA256": "e306f7478eeef3dedd7c64a3e84a3261bc28b8658c088ce0aa14e148ca0cb000"
+    },
+    "grid": {
+      "material": "opencj_guide_grid",
+      "renderSize": [
+        1600,
+        900
+      ],
+      "renderSHA256": "9845b68fc9a4865459fec1b96a6f5f270f5e635f9ab8676309fda4937b9b2c91",
+      "textureSHA256": "362bf0e7a9bc79be33d20e2f7316efc003b243bb12661e0d59bca2a5ca5c13c2"
+    },
+    "fps": {
+      "material": "opencj_guide_fps",
+      "renderSize": [
+        1600,
+        900
+      ],
+      "renderSHA256": "78dbfece3c6c8d47de68859abae01f8c0e0289d30e69a6f839b10e4f4250b48f",
+      "textureSHA256": "afc6684db1dade0eaaa17701c7ca00e32b9623fa573b262c2e398fd3157b6a9c"
+    },
+    "bounce": {
+      "material": "opencj_guide_bounce",
+      "renderSize": [
+        1600,
+        900
+      ],
+      "renderSHA256": "ed3bd4bb05f102c74ab777ba184fd777ddebda5949f0a74353deedc23d750412",
+      "textureSHA256": "d47fc7c956bc6c9fd8af92d2d7004371165270801bdbd11c9796b90c643991c7"
+    },
+    "rpg": {
+      "material": "opencj_guide_rpg",
+      "renderSize": [
+        1600,
+        900
+      ],
+      "renderSHA256": "c640051785926eb141290a804099c4ebf56a2dc1f3bc71548287abafcdd24b3a",
+      "textureSHA256": "c8b4a35818b6e82a337314cdb97946780d2c8e7c8e12311d793aaf82becd4540"
+    }
+  }
+}

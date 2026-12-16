@@ -115,6 +115,18 @@
       "mode": "unit"
     },
     {
+      "id": "menu-materials-unit",
+      "category": "portable",
+      "description": "Menu pictures the client can and cannot draw: a material whose technique set draws its unlit pass with a fogged technique (world and effect materials, such as a 3D waypoint icon) is refused, 2d and nofog sets pass, materials from other fastfiles are skipped.",
+      "requires": "Python 3 standard library; no Docker, game or network.",
+      "effects": "Temporary folders with synthetic Unlinker-style menus, materials and techsets.",
+      "files": [
+        "dev-tools/tests/test_check_menu_materials.py"
+      ],
+      "commands": [],
+      "mode": "unit"
+    },
+    {
       "id": "dev-client-assets-unit",
       "category": "portable",
       "description": "Development client installs: content-named client IWDs, older IWDs removed or reported while the game holds them, mod.ff replaced with the previous kept, unchanged folders on missing outputs or a locked mod.ff.",
@@ -518,6 +530,32 @@
       ]
     },
     {
+      "id": "player-guide",
+      "category": "integration",
+      "description": "Player guide: release notes read from a file and cleaned for menu dvars (header order, unsafe versions, missing files, headings, list items and pages of whole lines), every lesson and overview page fitting the menu, the guide menu's responses (ignored before opening and after closing, malformed, Back at the first page, Skip only for lessons), a new account's settings, and the first-spawn order: introduction, overview, release note, each stored as seen only once closed, a postponed introduction also postponing the overview, a menu that never opens staying pending, guide commands waiting while the steps run, and the end-of-map vote closing the guide without marking it seen, with every page turn stored so the next spawn opens the lessons or overview on the same page.",
+      "requires": "Initialized Compose, current engine, licensed game/compiled mod and mp_killhouse.",
+      "effects": "An isolated server and a test client whose settings are session-only; private logs and test files in the run's home folder, no gameplay database. Does not show that a real client draws the menu or sends its responses.",
+      "files": [
+        "dev-tools/tests/run-guide.py",
+        "dev-tools/tests/guide.gsc"
+      ],
+      "commands": [
+        "python3 -B dev-tools/tests/run-guide.py mp_killhouse"
+      ]
+    },
+    {
+      "id": "guide-movement-unit",
+      "category": "portable",
+      "description": "The player guide renders' movement model against engine measurements: standing jump peaks and air times at 333, 250 and 125 FPS, held strafe speeds, strafe direction and view, bounce projection, its jump-line cap and too-steep falls, and the RPG push.",
+      "requires": "Python standard library.",
+      "effects": "Computation only; no rendering, game or files.",
+      "files": [
+        "dev-tools/tests/test_guide_movement.py"
+      ],
+      "commands": [],
+      "mode": "unit"
+    },
+    {
       "id": "fps-wheel-zones",
       "category": "integration",
       "description": "FPS wheel strip zones: measures, with the engine's own Pmove, which frame rate gains most at every strip column for each key mode, rate set and speed range, and fails when client-mod/source/fps_wheel_zones.json (what build_fps_wheel.py draws) no longer matches.",
@@ -776,10 +814,12 @@
         "dev-tools/tests/check-map-route-menu.py",
         "dev-tools/tests/check_client_init_menu.py",
         "dev-tools/tests/check_main_menu_assets.py",
-        "dev-tools/tests/check_menu_expressions.py"
+        "dev-tools/tests/check_menu_expressions.py",
+        "dev-tools/tests/check_menu_materials.py"
       ],
       "commands": [
         "python3 -B dev-tools/tests/check_menu_expressions.py UNLINKED_MENU_ROOT",
+        "python3 -B dev-tools/tests/check_menu_materials.py UNLINKED_MENU_ROOT",
         "python3 -B dev-tools/tests/check-command-menu-assets.py UNLINKED_MENU_ROOT",
         "python3 -B dev-tools/tests/check_client_init_menu.py UNLINKED_MENU_ROOT",
         "python3 -B dev-tools/tests/check-map-route-menu.py UNLINKED_MENU_ROOT",

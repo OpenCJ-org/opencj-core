@@ -83,7 +83,7 @@ main(atLastSavedPosition)
     self openCJ\huds\hudStatistics::onSpawnPlayer();
     self openCJ\playTime::onSpawnPlayer();
     self openCJ\fps::onSpawnPlayer();
-    self openCJ\tutorial::onSpawnPlayer();
+    self openCJ\guide::onSpawnPlayer();
     self openCJ\elevate::_updateAllowEle();
     self openCJ\oldSchool::onSpawnPlayer();
     self openCJ\jumpStats::onSpawnPlayer();

@@ -116,7 +116,7 @@
     textscale       _txtScale \
     textalign       ITEM_ALIGN_MIDDLE_CENTER \
     mouseEnter      { setitemcolor _name backcolor HIGHLIGHT_COLOR; setitemcolor _name foreColor WHITE_COLOR; play "mouse_over" } \
-    mouseExit       { setitemcolor _name backcolor NO_COLOR; setitemcolor _name foreColor WHITE_COLOR } \
+    mouseExit       { setitemcolor _name backcolor _backColor; setitemcolor _name foreColor WHITE_COLOR } \
     visible         1
 
 #define BUTTON_RECT_BORDER_BASE(_name, _font, _backColor, _foreColor, _txtScale, orgX, orgY, sizeX, sizeY, _borderColor, _borderSize) \

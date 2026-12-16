@@ -2,6 +2,8 @@ main()
 {
     // This event is the 'safe' version of 'onTimeLimitReached'. It is only called once when end map vote starts.
     level.mapEnded = true;
+    // Before the vote opens, so it closes the guide and not the vote.
+    openCJ\guide::onMapEnded();
     level thread openCJ\menus\endMapVote::holdPlayersInVote();
 }
 

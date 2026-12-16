@@ -74,6 +74,7 @@ main()
     openCJ\oldSchool::onInit();
     openCJ\jumpStats::onInit();
     openCJ\tutorial::onInit();
+    openCJ\guide::onInit();
     openCJ\playerRuns::onInit();
     openCJ\halfBeat::onInit();
     openCJ\AFK::onInit();

@@ -1,0 +1,7001 @@
+{
+ "about": "Recorded in game with tutorial autostrafe and AutoFPS (125 only for the beginner strafe): from standing still through the ground prestrafe to the bounce. The recorded 125 strafes of beginner_125 and held_321 stop gaining just past a map axis; their source 'engine' samples continue each with autostrafe at 125 in the engine until the path heads 90 degrees from the first running direction, where the bounce is. Units are game units relative to the takeoff, turned so the first running direction is +x; fps is null on the ground.",
+ "techniques": {
+  "beginner_125": [
+   {
+    "time_ms": -587,
+    "origin": [
+     -131.47,
+     -57.38,
+     -1.73
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -571,
+    "origin": [
+     -131.41,
+     -57.31,
+     -1.73
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -555,
+    "origin": [
+     -131.1,
+     -57.12,
+     -1.73
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -540,
+    "origin": [
+     -130.35,
+     -57.02,
+     -1.73
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -524,
+    "origin": [
+     -129.04,
+     -56.96,
+     -1.73
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -508,
+    "origin": [
+     -127.23,
+     -56.95,
+     -1.73
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -492,
+    "origin": [
+     -124.93,
+     -56.98,
+     -1.73
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -476,
+    "origin": [
+     -122.2,
+     -57.03,
+     -1.73
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -460,
+    "origin": [
+     -119.06,
+     -57.12,
+     -1.73
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -443,
+    "origin": [
+     -115.3,
+     -57.2,
+     -1.73
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -427,
+    "origin": [
+     -111.43,
+     -57.26,
+     -1.73
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -411,
+    "origin": [
+     -107.25,
+     -57.3,
+     -1.73
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -402,
+    "origin": [
+     -104.77,
+     -57.3,
+     -1.73
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -383,
+    "origin": [
+     -99.33,
+     -57.23,
+     -1.73
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -367,
+    "origin": [
+     -94.73,
+     -57.11,
+     -1.73
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -350,
+    "origin": [
+     -89.83,
+     -56.91,
+     -1.73
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -334,
+    "origin": [
+     -85.19,
+     -56.63,
+     -1.73
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -318,
+    "origin": [
+     -80.53,
+     -56.23,
+     -1.73
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -302,
+    "origin": [
+     -75.83,
+     -55.7,
+     -1.73
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -287,
+    "origin": [
+     -71.41,
+     -55.06,
+     -1.73
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -271,
+    "origin": [
+     -66.67,
+     -54.21,
+     -1.73
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -255,
+    "origin": [
+     -61.91,
+     -53.16,
+     -1.73
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -240,
+    "origin": [
+     -57.45,
+     -51.97,
+     -1.73
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -224,
+    "origin": [
+     -52.69,
+     -50.47,
+     -1.73
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -208,
+    "origin": [
+     -47.96,
+     -48.72,
+     -1.73
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -192,
+    "origin": [
+     -43.26,
+     -46.69,
+     -1.73
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -176,
+    "origin": [
+     -38.63,
+     -44.38,
+     -1.73
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -160,
+    "origin": [
+     -34.08,
+     -41.77,
+     -1.73
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -143,
+    "origin": [
+     -29.4,
+     -38.66,
+     -1.73
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -127,
+    "origin": [
+     -25.13,
+     -35.44,
+     -1.73
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -111,
+    "origin": [
+     -21.05,
+     -31.89,
+     -1.73
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -94,
+    "origin": [
+     -16.95,
+     -27.82,
+     -1.73
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -78,
+    "origin": [
+     -13.33,
+     -23.67,
+     -1.73
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -62,
+    "origin": [
+     -9.98,
+     -19.26,
+     -1.73
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -47,
+    "origin": [
+     -7.11,
+     -14.89,
+     -1.73
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -31,
+    "origin": [
+     -4.37,
+     -10.0,
+     -1.73
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -15,
+    "origin": [
+     -1.98,
+     -4.9,
+     -1.73
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 0,
+    "origin": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 16,
+    "origin": [
+     2.11,
+     5.23,
+     3.8
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 32,
+    "origin": [
+     4.22,
+     10.46,
+     7.42
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 49,
+    "origin": [
+     6.44,
+     16.06,
+     11.05
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 65,
+    "origin": [
+     8.51,
+     21.35,
+     14.26
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 81,
+    "origin": [
+     10.54,
+     26.69,
+     17.28
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 97,
+    "origin": [
+     12.17,
+     32.56,
+     20.11
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 112,
+    "origin": [
+     13.97,
+     37.72,
+     22.58
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 128,
+    "origin": [
+     15.86,
+     43.24,
+     25.02
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 145,
+    "origin": [
+     17.87,
+     49.11,
+     27.41
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 160,
+    "origin": [
+     19.63,
+     54.32,
+     29.33
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 176,
+    "origin": [
+     21.48,
+     59.9,
+     31.18
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 193,
+    "origin": [
+     23.41,
+     65.88,
+     32.94
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 208,
+    "origin": [
+     24.97,
+     71.35,
+     34.3
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 224,
+    "origin": [
+     26.72,
+     77.07,
+     35.56
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 240,
+    "origin": [
+     28.45,
+     82.82,
+     36.63
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 257,
+    "origin": [
+     30.13,
+     89.12,
+     37.55
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 273,
+    "origin": [
+     31.79,
+     94.96,
+     38.22
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 289,
+    "origin": [
+     33.42,
+     100.84,
+     38.7
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 304,
+    "origin": [
+     34.93,
+     106.38,
+     38.97
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 320,
+    "origin": [
+     36.5,
+     112.33,
+     39.06
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 336,
+    "origin": [
+     38.05,
+     118.32,
+     38.96
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 352,
+    "origin": [
+     39.45,
+     124.5,
+     38.67
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 368,
+    "origin": [
+     40.94,
+     130.58,
+     38.17
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 384,
+    "origin": [
+     42.39,
+     136.69,
+     37.48
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 400,
+    "origin": [
+     43.82,
+     142.84,
+     36.59
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 416,
+    "origin": [
+     45.22,
+     149.03,
+     35.5
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 432,
+    "origin": [
+     46.59,
+     155.25,
+     34.22
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 450,
+    "origin": [
+     48.1,
+     162.29,
+     32.54
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 466,
+    "origin": [
+     49.42,
+     168.59,
+     30.84
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 482,
+    "origin": [
+     50.72,
+     174.92,
+     28.95
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 498,
+    "origin": [
+     51.98,
+     181.28,
+     26.87
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 513,
+    "origin": [
+     53.14,
+     187.29,
+     24.74
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 529,
+    "origin": [
+     54.35,
+     193.73,
+     22.27
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 546,
+    "origin": [
+     55.61,
+     200.61,
+     19.44
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 561,
+    "origin": [
+     56.7,
+     206.71,
+     16.75
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 578,
+    "origin": [
+     57.9,
+     213.67,
+     13.49
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 594,
+    "origin": [
+     58.98,
+     220.26,
+     10.22
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 609,
+    "origin": [
+     59.98,
+     226.47,
+     6.98
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 625,
+    "origin": [
+     61.01,
+     233.13,
+     3.33
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 641,
+    "origin": [
+     62.02,
+     239.82,
+     -0.51
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 658,
+    "origin": [
+     63.05,
+     246.97,
+     -4.81
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 674,
+    "origin": [
+     63.99,
+     253.75,
+     -9.05
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 690,
+    "origin": [
+     64.9,
+     260.55,
+     -13.49
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 706,
+    "origin": [
+     65.77,
+     267.39,
+     -18.12
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 722,
+    "origin": [
+     66.61,
+     274.28,
+     -22.95
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 738,
+    "origin": [
+     67.43,
+     281.19,
+     -27.98
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 753,
+    "origin": [
+     68.34,
+     287.68,
+     -32.87
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 769,
+    "origin": [
+     69.12,
+     294.67,
+     -38.28
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 777,
+    "origin": [
+     69.51,
+     298.16,
+     -41.06
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 785,
+    "origin": [
+     69.88,
+     301.67,
+     -43.88
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 793,
+    "origin": [
+     70.26,
+     305.19,
+     -46.76
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 801,
+    "origin": [
+     70.62,
+     308.71,
+     -49.68
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 809,
+    "origin": [
+     70.98,
+     312.25,
+     -52.65
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 817,
+    "origin": [
+     71.33,
+     315.79,
+     -55.67
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 825,
+    "origin": [
+     71.67,
+     319.35,
+     -58.73
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 833,
+    "origin": [
+     72.01,
+     322.91,
+     -61.84
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 841,
+    "origin": [
+     72.34,
+     326.48,
+     -65.01
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 849,
+    "origin": [
+     72.66,
+     330.06,
+     -68.22
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 857,
+    "origin": [
+     72.98,
+     333.65,
+     -71.47
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 865,
+    "origin": [
+     73.29,
+     337.25,
+     -74.78
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 873,
+    "origin": [
+     73.59,
+     340.85,
+     -78.13
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 881,
+    "origin": [
+     73.89,
+     344.47,
+     -81.53
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 889,
+    "origin": [
+     74.18,
+     348.09,
+     -84.98
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 897,
+    "origin": [
+     74.46,
+     351.73,
+     -88.48
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 905,
+    "origin": [
+     74.73,
+     355.37,
+     -92.03
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 913,
+    "origin": [
+     75.0,
+     359.03,
+     -95.62
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 921,
+    "origin": [
+     75.27,
+     362.69,
+     -99.26
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 929,
+    "origin": [
+     75.52,
+     366.36,
+     -102.95
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 937,
+    "origin": [
+     75.77,
+     370.04,
+     -106.69
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 945,
+    "origin": [
+     76.01,
+     373.73,
+     -110.47
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 953,
+    "origin": [
+     76.25,
+     377.42,
+     -114.31
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 961,
+    "origin": [
+     76.48,
+     381.13,
+     -118.19
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 969,
+    "origin": [
+     76.69,
+     384.84,
+     -122.12
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 977,
+    "origin": [
+     76.89,
+     388.55,
+     -126.1
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 985,
+    "origin": [
+     77.07,
+     392.26,
+     -130.12
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 993,
+    "origin": [
+     77.23,
+     395.97,
+     -134.2
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1001,
+    "origin": [
+     77.38,
+     399.69,
+     -138.32
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1009,
+    "origin": [
+     77.51,
+     403.41,
+     -142.49
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1017,
+    "origin": [
+     77.63,
+     407.13,
+     -146.71
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1025,
+    "origin": [
+     77.73,
+     410.86,
+     -150.97
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1033,
+    "origin": [
+     77.82,
+     414.58,
+     -155.28
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1041,
+    "origin": [
+     77.89,
+     418.31,
+     -159.65
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1049,
+    "origin": [
+     77.94,
+     422.04,
+     -164.05
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1057,
+    "origin": [
+     77.98,
+     425.78,
+     -168.51
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1065,
+    "origin": [
+     78.0,
+     429.52,
+     -173.02
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1073,
+    "origin": [
+     78.01,
+     433.25,
+     -177.57
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1081,
+    "origin": [
+     78.0,
+     436.99,
+     -182.17
+    ],
+    "fps": 125,
+    "source": "engine"
+   }
+  ],
+  "held_321": [
+   {
+    "time_ms": -325,
+    "origin": [
+     -68.63,
+     12.58,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -313,
+    "origin": [
+     -68.61,
+     12.56,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -301,
+    "origin": [
+     -68.51,
+     12.45,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -288,
+    "origin": [
+     -68.09,
+     12.39,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -276,
+    "origin": [
+     -67.42,
+     12.36,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -264,
+    "origin": [
+     -66.46,
+     12.35,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -252,
+    "origin": [
+     -65.21,
+     12.35,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -240,
+    "origin": [
+     -63.67,
+     12.36,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -227,
+    "origin": [
+     -61.71,
+     12.38,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -215,
+    "origin": [
+     -59.65,
+     12.41,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -203,
+    "origin": [
+     -57.36,
+     12.45,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -191,
+    "origin": [
+     -54.86,
+     12.5,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -180,
+    "origin": [
+     -52.4,
+     12.55,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -168,
+    "origin": [
+     -49.53,
+     12.56,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -156,
+    "origin": [
+     -46.48,
+     12.54,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -144,
+    "origin": [
+     -43.29,
+     12.46,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -133,
+    "origin": [
+     -40.23,
+     12.31,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -121,
+    "origin": [
+     -36.77,
+     12.07,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -109,
+    "origin": [
+     -33.21,
+     11.69,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -97,
+    "origin": [
+     -29.57,
+     11.17,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -84,
+    "origin": [
+     -25.56,
+     10.42,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -72,
+    "origin": [
+     -21.82,
+     9.53,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -60,
+    "origin": [
+     -18.07,
+     8.44,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -48,
+    "origin": [
+     -14.34,
+     7.16,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -36,
+    "origin": [
+     -10.66,
+     5.65,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -24,
+    "origin": [
+     -7.03,
+     3.92,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -12,
+    "origin": [
+     -3.5,
+     2.0,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 0,
+    "origin": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 12,
+    "origin": [
+     3.5,
+     -2.0,
+     2.84
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 23,
+    "origin": [
+     6.71,
+     -3.83,
+     5.36
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 35,
+    "origin": [
+     10.21,
+     -5.87,
+     8.01
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 47,
+    "origin": [
+     13.71,
+     -7.95,
+     10.56
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 59,
+    "origin": [
+     17.22,
+     -10.05,
+     13.02
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 70,
+    "origin": [
+     20.46,
+     -12.72,
+     15.18
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 82,
+    "origin": [
+     23.98,
+     -15.05,
+     17.45
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 94,
+    "origin": [
+     27.49,
+     -17.43,
+     19.62
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 106,
+    "origin": [
+     31.01,
+     -19.84,
+     21.69
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 119,
+    "origin": [
+     34.82,
+     -22.54,
+     23.83
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 131,
+    "origin": [
+     38.34,
+     -25.07,
+     25.7
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 143,
+    "origin": [
+     41.87,
+     -27.64,
+     27.47
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 156,
+    "origin": [
+     45.69,
+     -30.48,
+     29.28
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 167,
+    "origin": [
+     48.92,
+     -32.92,
+     30.72
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 179,
+    "origin": [
+     52.45,
+     -35.62,
+     32.2
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 191,
+    "origin": [
+     55.98,
+     -38.37,
+     33.57
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 203,
+    "origin": [
+     59.52,
+     -41.17,
+     34.86
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 217,
+    "origin": [
+     63.64,
+     -44.5,
+     36.22
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 229,
+    "origin": [
+     67.18,
+     -47.39,
+     37.29
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 241,
+    "origin": [
+     70.72,
+     -50.33,
+     38.26
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 253,
+    "origin": [
+     74.26,
+     -53.32,
+     39.13
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 265,
+    "origin": [
+     77.81,
+     -56.36,
+     39.91
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 277,
+    "origin": [
+     81.35,
+     -59.44,
+     40.58
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 289,
+    "origin": [
+     84.9,
+     -62.56,
+     41.15
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 301,
+    "origin": [
+     88.45,
+     -65.73,
+     41.63
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 314,
+    "origin": [
+     92.3,
+     -69.22,
+     42.04
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 325,
+    "origin": [
+     95.56,
+     -72.2,
+     42.29
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 337,
+    "origin": [
+     99.11,
+     -75.51,
+     42.46
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 349,
+    "origin": [
+     102.67,
+     -78.86,
+     42.55
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 362,
+    "origin": [
+     106.52,
+     -82.54,
+     42.53
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 372,
+    "origin": [
+     109.49,
+     -85.41,
+     42.43
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 384,
+    "origin": [
+     113.06,
+     -88.89,
+     42.22
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 396,
+    "origin": [
+     116.62,
+     -92.42,
+     41.92
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 409,
+    "origin": [
+     120.48,
+     -96.3,
+     41.48
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 420,
+    "origin": [
+     123.76,
+     -99.62,
+     41.02
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 432,
+    "origin": [
+     127.33,
+     -103.28,
+     40.42
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 444,
+    "origin": [
+     130.9,
+     -106.99,
+     39.72
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 457,
+    "origin": [
+     134.77,
+     -111.06,
+     38.85
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 468,
+    "origin": [
+     138.05,
+     -114.55,
+     38.03
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 480,
+    "origin": [
+     141.63,
+     -118.39,
+     37.03
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 492,
+    "origin": [
+     145.21,
+     -122.28,
+     35.93
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 505,
+    "origin": [
+     149.09,
+     -126.55,
+     34.64
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 515,
+    "origin": [
+     152.08,
+     -129.86,
+     33.57
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 527,
+    "origin": [
+     155.66,
+     -133.89,
+     32.18
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 539,
+    "origin": [
+     159.25,
+     -137.96,
+     30.7
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 551,
+    "origin": [
+     162.84,
+     -142.07,
+     29.13
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 564,
+    "origin": [
+     166.73,
+     -146.57,
+     27.32
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 577,
+    "origin": [
+     170.62,
+     -151.08,
+     25.38
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 589,
+    "origin": [
+     174.22,
+     -155.25,
+     23.5
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 601,
+    "origin": [
+     177.81,
+     -159.42,
+     21.51
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 613,
+    "origin": [
+     181.4,
+     -163.6,
+     19.43
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 622,
+    "origin": [
+     184.12,
+     -167.21,
+     17.81
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 634,
+    "origin": [
+     187.71,
+     -171.53,
+     15.54
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 646,
+    "origin": [
+     191.31,
+     -175.88,
+     13.17
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 658,
+    "origin": [
+     194.91,
+     -180.27,
+     10.69
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 670,
+    "origin": [
+     198.51,
+     -184.69,
+     8.11
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 682,
+    "origin": [
+     202.1,
+     -189.14,
+     5.41
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 694,
+    "origin": [
+     205.69,
+     -193.63,
+     2.61
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 706,
+    "origin": [
+     209.29,
+     -198.15,
+     -0.3
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 717,
+    "origin": [
+     212.65,
+     -202.57,
+     -3.07
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 729,
+    "origin": [
+     216.26,
+     -207.17,
+     -6.18
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 741,
+    "origin": [
+     219.87,
+     -211.81,
+     -9.4
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 753,
+    "origin": [
+     223.48,
+     -216.49,
+     -12.74
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 765,
+    "origin": [
+     227.09,
+     -221.2,
+     -16.18
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 777,
+    "origin": [
+     230.69,
+     -225.94,
+     -19.72
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 789,
+    "origin": [
+     234.3,
+     -230.71,
+     -23.38
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 801,
+    "origin": [
+     237.91,
+     -235.52,
+     -27.14
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 813,
+    "origin": [
+     241.51,
+     -240.36,
+     -31.01
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 824,
+    "origin": [
+     244.82,
+     -244.83,
+     -34.66
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 836,
+    "origin": [
+     248.43,
+     -249.73,
+     -38.73
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 848,
+    "origin": [
+     252.05,
+     -254.67,
+     -42.91
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 860,
+    "origin": [
+     255.66,
+     -259.65,
+     -47.2
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 873,
+    "origin": [
+     259.57,
+     -265.08,
+     -51.98
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 885,
+    "origin": [
+     263.17,
+     -270.13,
+     -56.5
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 897,
+    "origin": [
+     266.78,
+     -275.21,
+     -61.12
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 909,
+    "origin": [
+     270.39,
+     -280.33,
+     -65.86
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 921,
+    "origin": [
+     274.21,
+     -285.48,
+     -70.7
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 933,
+    "origin": [
+     277.83,
+     -290.66,
+     -75.65
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 945,
+    "origin": [
+     281.46,
+     -295.87,
+     -80.71
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 957,
+    "origin": [
+     285.09,
+     -301.12,
+     -85.88
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 969,
+    "origin": [
+     288.71,
+     -306.41,
+     -91.16
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 981,
+    "origin": [
+     292.32,
+     -311.72,
+     -96.54
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 993,
+    "origin": [
+     295.94,
+     -317.07,
+     -102.03
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1005,
+    "origin": [
+     299.56,
+     -322.45,
+     -107.63
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1017,
+    "origin": [
+     303.17,
+     -327.87,
+     -113.34
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1029,
+    "origin": [
+     306.78,
+     -333.32,
+     -119.15
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1041,
+    "origin": [
+     310.4,
+     -338.8,
+     -125.08
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1053,
+    "origin": [
+     314.01,
+     -344.31,
+     -131.11
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1065,
+    "origin": [
+     317.6,
+     -349.87,
+     -137.25
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1077,
+    "origin": [
+     321.5,
+     -355.44,
+     -143.5
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1089,
+    "origin": [
+     325.06,
+     -361.07,
+     -149.85
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1102,
+    "origin": [
+     328.88,
+     -367.21,
+     -156.86
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1114,
+    "origin": [
+     332.37,
+     -372.91,
+     -163.44
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1125,
+    "origin": [
+     335.54,
+     -378.16,
+     -169.57
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1137,
+    "origin": [
+     338.97,
+     -383.93,
+     -176.36
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1149,
+    "origin": [
+     342.37,
+     -389.73,
+     -183.25
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1161,
+    "origin": [
+     345.73,
+     -395.57,
+     -190.25
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1173,
+    "origin": [
+     350.72,
+     -401.37,
+     -197.36
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1185,
+    "origin": [
+     354.26,
+     -407.28,
+     -204.58
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1197,
+    "origin": [
+     357.78,
+     -413.22,
+     -211.91
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1209,
+    "origin": [
+     361.25,
+     -419.2,
+     -219.35
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1221,
+    "origin": [
+     365.18,
+     -425.19,
+     -226.89
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1233,
+    "origin": [
+     368.68,
+     -431.22,
+     -234.54
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1245,
+    "origin": [
+     372.15,
+     -437.3,
+     -242.3
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1257,
+    "origin": [
+     375.59,
+     -443.41,
+     -250.17
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1269,
+    "origin": [
+     378.99,
+     -449.56,
+     -258.14
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1281,
+    "origin": [
+     382.37,
+     -455.73,
+     -266.23
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1293,
+    "origin": [
+     385.71,
+     -461.94,
+     -274.42
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1306,
+    "origin": [
+     389.3,
+     -468.72,
+     -283.41
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1317,
+    "origin": [
+     392.3,
+     -474.48,
+     -291.13
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1329,
+    "origin": [
+     395.55,
+     -480.79,
+     -299.64
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1341,
+    "origin": [
+     398.77,
+     -487.14,
+     -308.27
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1353,
+    "origin": [
+     401.95,
+     -493.53,
+     -317.0
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1365,
+    "origin": [
+     405.1,
+     -499.95,
+     -325.84
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1377,
+    "origin": [
+     408.5,
+     -506.39,
+     -334.79
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1390,
+    "origin": [
+     411.88,
+     -513.42,
+     -344.6
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1402,
+    "origin": [
+     414.96,
+     -519.92,
+     -353.78
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1414,
+    "origin": [
+     418.0,
+     -526.42,
+     -363.06
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1425,
+    "origin": [
+     420.77,
+     -532.38,
+     -371.66
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1441,
+    "origin": [
+     424.76,
+     -541.09,
+     -384.34
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1458,
+    "origin": [
+     428.97,
+     -550.37,
+     -398.02
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1473,
+    "origin": [
+     432.93,
+     -558.81,
+     -410.27
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1489,
+    "origin": [
+     436.9,
+     -567.66,
+     -423.54
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1505,
+    "origin": [
+     440.84,
+     -576.54,
+     -437.0
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1522,
+    "origin": [
+     444.99,
+     -586.02,
+     -451.51
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1536,
+    "origin": [
+     448.38,
+     -593.85,
+     -463.63
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1552,
+    "origin": [
+     452.22,
+     -602.83,
+     -477.66
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1569,
+    "origin": [
+     456.28,
+     -612.41,
+     -492.79
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1583,
+    "origin": [
+     459.59,
+     -620.32,
+     -505.41
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1599,
+    "origin": [
+     463.34,
+     -629.4,
+     -520.02
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1615,
+    "origin": [
+     467.06,
+     -638.52,
+     -534.83
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1630,
+    "origin": [
+     470.53,
+     -647.09,
+     -548.89
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1646,
+    "origin": [
+     474.19,
+     -656.28,
+     -564.07
+    ],
+    "fps": 125,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1654,
+    "origin": [
+     476.01,
+     -660.88,
+     -571.74
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1662,
+    "origin": [
+     477.82,
+     -665.49,
+     -579.45
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1670,
+    "origin": [
+     479.62,
+     -670.11,
+     -587.21
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1678,
+    "origin": [
+     481.42,
+     -674.74,
+     -595.02
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1686,
+    "origin": [
+     483.21,
+     -679.38,
+     -602.88
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1694,
+    "origin": [
+     484.99,
+     -684.02,
+     -610.79
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1702,
+    "origin": [
+     486.76,
+     -688.67,
+     -618.74
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1710,
+    "origin": [
+     488.53,
+     -693.34,
+     -626.74
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1718,
+    "origin": [
+     490.29,
+     -698.01,
+     -634.79
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1726,
+    "origin": [
+     492.04,
+     -702.68,
+     -642.89
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1734,
+    "origin": [
+     493.78,
+     -707.37,
+     -651.03
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1742,
+    "origin": [
+     495.52,
+     -712.07,
+     -659.23
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1750,
+    "origin": [
+     497.24,
+     -716.77,
+     -667.47
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1758,
+    "origin": [
+     498.96,
+     -721.48,
+     -675.76
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1766,
+    "origin": [
+     500.68,
+     -726.2,
+     -684.1
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1774,
+    "origin": [
+     502.38,
+     -730.93,
+     -692.48
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1782,
+    "origin": [
+     504.08,
+     -735.67,
+     -700.92
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1790,
+    "origin": [
+     505.77,
+     -740.41,
+     -709.4
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1798,
+    "origin": [
+     507.45,
+     -745.16,
+     -717.93
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1806,
+    "origin": [
+     509.12,
+     -749.93,
+     -726.5
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1814,
+    "origin": [
+     510.79,
+     -754.69,
+     -735.13
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1822,
+    "origin": [
+     512.45,
+     -759.47,
+     -743.8
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1830,
+    "origin": [
+     514.1,
+     -764.26,
+     -752.53
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1838,
+    "origin": [
+     515.74,
+     -769.05,
+     -761.3
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1846,
+    "origin": [
+     517.38,
+     -773.86,
+     -770.11
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1854,
+    "origin": [
+     519.01,
+     -778.67,
+     -778.98
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1862,
+    "origin": [
+     520.63,
+     -783.49,
+     -787.89
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1870,
+    "origin": [
+     522.24,
+     -788.32,
+     -796.85
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1878,
+    "origin": [
+     523.85,
+     -793.15,
+     -805.86
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1886,
+    "origin": [
+     525.44,
+     -798.0,
+     -814.92
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1894,
+    "origin": [
+     527.03,
+     -802.85,
+     -824.03
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1902,
+    "origin": [
+     528.62,
+     -807.71,
+     -833.18
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1910,
+    "origin": [
+     530.19,
+     -812.58,
+     -842.38
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1918,
+    "origin": [
+     531.76,
+     -817.46,
+     -851.63
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1926,
+    "origin": [
+     533.31,
+     -822.35,
+     -860.93
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1934,
+    "origin": [
+     534.87,
+     -827.24,
+     -870.27
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1942,
+    "origin": [
+     536.41,
+     -832.14,
+     -879.67
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1950,
+    "origin": [
+     537.95,
+     -837.05,
+     -889.11
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1958,
+    "origin": [
+     539.48,
+     -841.97,
+     -898.6
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1966,
+    "origin": [
+     541.0,
+     -846.9,
+     -908.14
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1974,
+    "origin": [
+     542.51,
+     -851.84,
+     -917.72
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1982,
+    "origin": [
+     544.01,
+     -856.78,
+     -927.36
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1990,
+    "origin": [
+     545.51,
+     -861.73,
+     -937.04
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 1998,
+    "origin": [
+     547.0,
+     -866.7,
+     -946.77
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2006,
+    "origin": [
+     548.49,
+     -871.67,
+     -956.55
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2014,
+    "origin": [
+     549.96,
+     -876.64,
+     -966.37
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2022,
+    "origin": [
+     551.43,
+     -881.63,
+     -976.24
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2030,
+    "origin": [
+     552.89,
+     -886.62,
+     -986.17
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2038,
+    "origin": [
+     554.34,
+     -891.63,
+     -996.14
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2046,
+    "origin": [
+     555.78,
+     -896.64,
+     -1006.15
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2054,
+    "origin": [
+     557.22,
+     -901.66,
+     -1016.22
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2062,
+    "origin": [
+     558.65,
+     -906.69,
+     -1026.33
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2070,
+    "origin": [
+     560.07,
+     -911.72,
+     -1036.49
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2078,
+    "origin": [
+     561.49,
+     -916.77,
+     -1046.7
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2086,
+    "origin": [
+     562.89,
+     -921.82,
+     -1056.96
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2094,
+    "origin": [
+     564.29,
+     -926.88,
+     -1067.27
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2102,
+    "origin": [
+     565.68,
+     -931.95,
+     -1077.62
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2110,
+    "origin": [
+     567.06,
+     -937.03,
+     -1088.02
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2118,
+    "origin": [
+     568.44,
+     -942.11,
+     -1098.47
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2126,
+    "origin": [
+     569.81,
+     -947.21,
+     -1108.97
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2134,
+    "origin": [
+     571.17,
+     -952.31,
+     -1119.51
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2142,
+    "origin": [
+     572.52,
+     -957.42,
+     -1130.11
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2150,
+    "origin": [
+     573.87,
+     -962.54,
+     -1140.75
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2158,
+    "origin": [
+     575.2,
+     -967.67,
+     -1151.44
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2166,
+    "origin": [
+     576.53,
+     -972.8,
+     -1162.18
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2174,
+    "origin": [
+     577.86,
+     -977.95,
+     -1172.96
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2182,
+    "origin": [
+     579.17,
+     -983.1,
+     -1183.8
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2190,
+    "origin": [
+     580.48,
+     -988.26,
+     -1194.68
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2198,
+    "origin": [
+     581.77,
+     -993.43,
+     -1205.61
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2206,
+    "origin": [
+     583.07,
+     -998.61,
+     -1216.59
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2214,
+    "origin": [
+     584.35,
+     -1003.79,
+     -1227.61
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2222,
+    "origin": [
+     585.63,
+     -1008.99,
+     -1238.68
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2230,
+    "origin": [
+     586.89,
+     -1014.19,
+     -1249.81
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2238,
+    "origin": [
+     588.16,
+     -1019.4,
+     -1260.98
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2246,
+    "origin": [
+     589.41,
+     -1024.62,
+     -1272.19
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2254,
+    "origin": [
+     590.65,
+     -1029.85,
+     -1283.46
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2262,
+    "origin": [
+     591.89,
+     -1035.09,
+     -1294.77
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2270,
+    "origin": [
+     593.12,
+     -1040.33,
+     -1306.13
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2278,
+    "origin": [
+     594.34,
+     -1045.58,
+     -1317.54
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2286,
+    "origin": [
+     595.56,
+     -1050.84,
+     -1329.0
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2294,
+    "origin": [
+     596.77,
+     -1056.11,
+     -1340.51
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2302,
+    "origin": [
+     597.97,
+     -1061.39,
+     -1352.06
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2310,
+    "origin": [
+     599.16,
+     -1066.68,
+     -1363.66
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2318,
+    "origin": [
+     600.34,
+     -1071.97,
+     -1375.31
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2326,
+    "origin": [
+     601.52,
+     -1077.27,
+     -1387.01
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2334,
+    "origin": [
+     602.69,
+     -1082.58,
+     -1398.75
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2342,
+    "origin": [
+     603.85,
+     -1087.9,
+     -1410.55
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2350,
+    "origin": [
+     605.0,
+     -1093.23,
+     -1422.39
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2358,
+    "origin": [
+     606.15,
+     -1098.57,
+     -1434.28
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2366,
+    "origin": [
+     607.29,
+     -1103.91,
+     -1446.22
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2374,
+    "origin": [
+     608.42,
+     -1109.26,
+     -1458.2
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2382,
+    "origin": [
+     609.54,
+     -1114.62,
+     -1470.24
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2390,
+    "origin": [
+     610.66,
+     -1119.99,
+     -1482.32
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2398,
+    "origin": [
+     611.76,
+     -1125.37,
+     -1494.45
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2406,
+    "origin": [
+     612.86,
+     -1130.76,
+     -1506.63
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2414,
+    "origin": [
+     613.96,
+     -1136.15,
+     -1518.85
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2422,
+    "origin": [
+     615.04,
+     -1141.55,
+     -1531.12
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2430,
+    "origin": [
+     616.12,
+     -1146.96,
+     -1543.45
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2438,
+    "origin": [
+     617.19,
+     -1152.38,
+     -1555.81
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2446,
+    "origin": [
+     618.25,
+     -1157.81,
+     -1568.23
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2454,
+    "origin": [
+     619.3,
+     -1163.25,
+     -1580.7
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2462,
+    "origin": [
+     620.35,
+     -1168.69,
+     -1593.21
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2470,
+    "origin": [
+     621.39,
+     -1174.14,
+     -1605.77
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2478,
+    "origin": [
+     622.42,
+     -1179.6,
+     -1618.38
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2486,
+    "origin": [
+     623.44,
+     -1185.07,
+     -1631.04
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2494,
+    "origin": [
+     624.46,
+     -1190.55,
+     -1643.75
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2502,
+    "origin": [
+     625.47,
+     -1196.03,
+     -1656.5
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2510,
+    "origin": [
+     626.47,
+     -1201.53,
+     -1669.3
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2518,
+    "origin": [
+     627.46,
+     -1207.03,
+     -1682.15
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2526,
+    "origin": [
+     628.45,
+     -1212.54,
+     -1695.05
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2534,
+    "origin": [
+     629.43,
+     -1218.06,
+     -1707.99
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2542,
+    "origin": [
+     630.4,
+     -1223.59,
+     -1720.99
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2550,
+    "origin": [
+     631.36,
+     -1229.12,
+     -1734.03
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2558,
+    "origin": [
+     632.31,
+     -1234.67,
+     -1747.12
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2566,
+    "origin": [
+     633.26,
+     -1240.22,
+     -1760.26
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2574,
+    "origin": [
+     634.2,
+     -1245.78,
+     -1773.44
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2582,
+    "origin": [
+     635.13,
+     -1251.35,
+     -1786.68
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2590,
+    "origin": [
+     636.05,
+     -1256.93,
+     -1799.96
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2598,
+    "origin": [
+     636.97,
+     -1262.51,
+     -1813.29
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2606,
+    "origin": [
+     637.88,
+     -1268.11,
+     -1826.67
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2614,
+    "origin": [
+     638.78,
+     -1273.71,
+     -1840.09
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2622,
+    "origin": [
+     639.67,
+     -1279.32,
+     -1853.56
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2630,
+    "origin": [
+     640.56,
+     -1284.94,
+     -1867.09
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2638,
+    "origin": [
+     641.44,
+     -1290.56,
+     -1880.66
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2646,
+    "origin": [
+     642.31,
+     -1296.2,
+     -1894.27
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2654,
+    "origin": [
+     643.17,
+     -1301.84,
+     -1907.94
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2662,
+    "origin": [
+     644.03,
+     -1307.49,
+     -1921.65
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2670,
+    "origin": [
+     644.88,
+     -1313.15,
+     -1935.41
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2678,
+    "origin": [
+     645.72,
+     -1318.82,
+     -1949.22
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2686,
+    "origin": [
+     646.55,
+     -1324.5,
+     -1963.08
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2694,
+    "origin": [
+     647.37,
+     -1330.19,
+     -1976.99
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2702,
+    "origin": [
+     648.19,
+     -1335.88,
+     -1990.94
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2710,
+    "origin": [
+     649.0,
+     -1341.58,
+     -2004.94
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2718,
+    "origin": [
+     649.8,
+     -1347.29,
+     -2018.99
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2726,
+    "origin": [
+     650.6,
+     -1353.01,
+     -2033.09
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2734,
+    "origin": [
+     651.38,
+     -1358.74,
+     -2047.23
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2742,
+    "origin": [
+     652.16,
+     -1364.47,
+     -2061.43
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2750,
+    "origin": [
+     652.93,
+     -1370.22,
+     -2075.67
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2758,
+    "origin": [
+     653.7,
+     -1375.97,
+     -2089.96
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2766,
+    "origin": [
+     654.45,
+     -1381.73,
+     -2104.3
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2774,
+    "origin": [
+     655.2,
+     -1387.5,
+     -2118.68
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2782,
+    "origin": [
+     655.94,
+     -1393.28,
+     -2133.12
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2790,
+    "origin": [
+     656.67,
+     -1399.06,
+     -2147.6
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2798,
+    "origin": [
+     657.4,
+     -1404.85,
+     -2162.13
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2806,
+    "origin": [
+     658.12,
+     -1410.66,
+     -2176.7
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2814,
+    "origin": [
+     658.83,
+     -1416.47,
+     -2191.33
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2822,
+    "origin": [
+     659.53,
+     -1422.29,
+     -2206.0
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2830,
+    "origin": [
+     660.22,
+     -1428.11,
+     -2220.73
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2838,
+    "origin": [
+     660.92,
+     -1433.94,
+     -2235.5
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2846,
+    "origin": [
+     661.61,
+     -1439.78,
+     -2250.31
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2854,
+    "origin": [
+     662.28,
+     -1445.61,
+     -2265.18
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2862,
+    "origin": [
+     662.95,
+     -1451.44,
+     -2280.09
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2870,
+    "origin": [
+     663.62,
+     -1457.28,
+     -2295.05
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2878,
+    "origin": [
+     664.27,
+     -1463.11,
+     -2310.06
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2886,
+    "origin": [
+     664.92,
+     -1468.95,
+     -2325.12
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2894,
+    "origin": [
+     665.55,
+     -1474.78,
+     -2340.23
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2902,
+    "origin": [
+     666.19,
+     -1480.62,
+     -2355.38
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2910,
+    "origin": [
+     666.81,
+     -1486.45,
+     -2370.58
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2918,
+    "origin": [
+     667.42,
+     -1492.29,
+     -2385.83
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2926,
+    "origin": [
+     668.03,
+     -1498.13,
+     -2401.13
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2934,
+    "origin": [
+     668.63,
+     -1503.96,
+     -2416.47
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2942,
+    "origin": [
+     669.22,
+     -1509.8,
+     -2431.87
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2950,
+    "origin": [
+     669.8,
+     -1515.64,
+     -2447.31
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2958,
+    "origin": [
+     670.37,
+     -1521.47,
+     -2462.8
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2966,
+    "origin": [
+     670.94,
+     -1527.31,
+     -2478.34
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2974,
+    "origin": [
+     671.5,
+     -1533.15,
+     -2493.92
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2982,
+    "origin": [
+     672.05,
+     -1538.99,
+     -2509.56
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2990,
+    "origin": [
+     672.59,
+     -1544.83,
+     -2525.24
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 2998,
+    "origin": [
+     673.12,
+     -1550.67,
+     -2540.97
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3006,
+    "origin": [
+     673.65,
+     -1556.51,
+     -2556.74
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3014,
+    "origin": [
+     674.17,
+     -1562.35,
+     -2572.57
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3022,
+    "origin": [
+     674.68,
+     -1568.19,
+     -2588.44
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3030,
+    "origin": [
+     675.18,
+     -1574.03,
+     -2604.36
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3038,
+    "origin": [
+     675.67,
+     -1579.87,
+     -2620.33
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3046,
+    "origin": [
+     676.16,
+     -1585.71,
+     -2636.35
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3054,
+    "origin": [
+     676.64,
+     -1591.55,
+     -2652.42
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3062,
+    "origin": [
+     677.11,
+     -1597.4,
+     -2668.53
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3070,
+    "origin": [
+     677.57,
+     -1603.24,
+     -2684.69
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3078,
+    "origin": [
+     678.03,
+     -1609.08,
+     -2700.9
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3086,
+    "origin": [
+     678.47,
+     -1614.93,
+     -2717.16
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3094,
+    "origin": [
+     678.91,
+     -1620.77,
+     -2733.47
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3102,
+    "origin": [
+     679.34,
+     -1626.61,
+     -2749.82
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3110,
+    "origin": [
+     679.77,
+     -1632.46,
+     -2766.22
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3118,
+    "origin": [
+     680.18,
+     -1638.3,
+     -2782.67
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3126,
+    "origin": [
+     680.59,
+     -1644.15,
+     -2799.17
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3134,
+    "origin": [
+     680.98,
+     -1649.99,
+     -2815.71
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3142,
+    "origin": [
+     681.37,
+     -1655.84,
+     -2832.31
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3150,
+    "origin": [
+     681.76,
+     -1661.69,
+     -2848.95
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3158,
+    "origin": [
+     682.13,
+     -1667.53,
+     -2865.64
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3166,
+    "origin": [
+     682.5,
+     -1673.38,
+     -2882.38
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3174,
+    "origin": [
+     682.86,
+     -1679.23,
+     -2899.16
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3182,
+    "origin": [
+     683.21,
+     -1685.07,
+     -2916.0
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3190,
+    "origin": [
+     683.55,
+     -1690.92,
+     -2932.88
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3198,
+    "origin": [
+     683.88,
+     -1696.77,
+     -2949.81
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3206,
+    "origin": [
+     684.21,
+     -1702.62,
+     -2966.78
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3214,
+    "origin": [
+     684.53,
+     -1708.47,
+     -2983.81
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3222,
+    "origin": [
+     684.84,
+     -1714.32,
+     -3000.88
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3230,
+    "origin": [
+     685.14,
+     -1720.17,
+     -3018.01
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3238,
+    "origin": [
+     685.44,
+     -1726.02,
+     -3035.17
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3246,
+    "origin": [
+     685.71,
+     -1731.87,
+     -3052.39
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3254,
+    "origin": [
+     685.98,
+     -1737.72,
+     -3069.66
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3262,
+    "origin": [
+     686.22,
+     -1743.57,
+     -3086.97
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3270,
+    "origin": [
+     686.45,
+     -1749.43,
+     -3104.33
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3278,
+    "origin": [
+     686.67,
+     -1755.28,
+     -3121.74
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3286,
+    "origin": [
+     686.87,
+     -1761.14,
+     -3139.2
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3294,
+    "origin": [
+     687.05,
+     -1766.99,
+     -3156.71
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3302,
+    "origin": [
+     687.22,
+     -1772.85,
+     -3174.26
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3310,
+    "origin": [
+     687.37,
+     -1778.71,
+     -3191.86
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3318,
+    "origin": [
+     687.5,
+     -1784.56,
+     -3209.51
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3326,
+    "origin": [
+     687.62,
+     -1790.42,
+     -3227.21
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3334,
+    "origin": [
+     687.73,
+     -1796.28,
+     -3244.95
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3342,
+    "origin": [
+     687.82,
+     -1802.14,
+     -3262.75
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3350,
+    "origin": [
+     687.89,
+     -1808.0,
+     -3280.59
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3358,
+    "origin": [
+     687.94,
+     -1813.86,
+     -3298.48
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3366,
+    "origin": [
+     687.98,
+     -1819.73,
+     -3316.42
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3374,
+    "origin": [
+     688.0,
+     -1825.59,
+     -3334.4
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3382,
+    "origin": [
+     688.01,
+     -1831.45,
+     -3352.44
+    ],
+    "fps": 125,
+    "source": "engine"
+   },
+   {
+    "time_ms": 3390,
+    "origin": [
+     688.0,
+     -1837.32,
+     -3370.52
+    ],
+    "fps": 125,
+    "source": "engine"
+   }
+  ],
+  "switch_3232": [
+   {
+    "time_ms": -395,
+    "origin": [
+     -81.58,
+     -14.17,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -383,
+    "origin": [
+     -81.57,
+     -14.16,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -371,
+    "origin": [
+     -81.49,
+     -14.07,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -359,
+    "origin": [
+     -81.33,
+     -13.9,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -347,
+    "origin": [
+     -81.11,
+     -13.65,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -336,
+    "origin": [
+     -80.83,
+     -13.36,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -324,
+    "origin": [
+     -80.32,
+     -13.09,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -312,
+    "origin": [
+     -79.52,
+     -12.9,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -300,
+    "origin": [
+     -78.44,
+     -12.78,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -287,
+    "origin": [
+     -76.96,
+     -12.75,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -275,
+    "origin": [
+     -75.31,
+     -12.79,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -263,
+    "origin": [
+     -73.42,
+     -12.89,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -251,
+    "origin": [
+     -71.31,
+     -13.05,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -239,
+    "origin": [
+     -68.95,
+     -13.21,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -227,
+    "origin": [
+     -66.39,
+     -13.38,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -215,
+    "origin": [
+     -63.64,
+     -13.55,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -203,
+    "origin": [
+     -60.7,
+     -13.72,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -190,
+    "origin": [
+     -57.32,
+     -13.88,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -178,
+    "origin": [
+     -54.05,
+     -13.97,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -166,
+    "origin": [
+     -50.61,
+     -14.0,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -154,
+    "origin": [
+     -47.09,
+     -13.96,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -144,
+    "origin": [
+     -44.13,
+     -13.87,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -132,
+    "origin": [
+     -40.51,
+     -13.66,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -120,
+    "origin": [
+     -36.84,
+     -13.34,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -108,
+    "origin": [
+     -33.12,
+     -12.87,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -95,
+    "origin": [
+     -29.05,
+     -12.17,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -83,
+    "origin": [
+     -25.27,
+     -11.34,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -71,
+    "origin": [
+     -21.48,
+     -10.31,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -59,
+    "origin": [
+     -17.69,
+     -9.08,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -47,
+    "origin": [
+     -13.94,
+     -7.64,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -36,
+    "origin": [
+     -10.56,
+     -6.13,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -24,
+    "origin": [
+     -6.96,
+     -4.27,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": -12,
+    "origin": [
+     -3.46,
+     -2.18,
+     -2.94
+    ],
+    "fps": null,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 0,
+    "origin": [
+     -0.0,
+     0.0,
+     0.0
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 13,
+    "origin": [
+     3.75,
+     2.39,
+     3.07
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 25,
+    "origin": [
+     7.22,
+     4.64,
+     5.8
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 37,
+    "origin": [
+     10.71,
+     6.93,
+     8.44
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 49,
+    "origin": [
+     14.21,
+     9.28,
+     10.98
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 61,
+    "origin": [
+     17.79,
+     11.92,
+     13.43
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 73,
+    "origin": [
+     21.32,
+     14.41,
+     15.78
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 85,
+    "origin": [
+     24.87,
+     16.93,
+     18.03
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 97,
+    "origin": [
+     28.44,
+     19.51,
+     20.19
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 108,
+    "origin": [
+     31.71,
+     21.9,
+     22.08
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 120,
+    "origin": [
+     35.29,
+     24.53,
+     24.05
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 132,
+    "origin": [
+     38.87,
+     27.16,
+     25.92
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 145,
+    "origin": [
+     42.74,
+     30.0,
+     27.83
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 158,
+    "origin": [
+     46.62,
+     32.86,
+     29.63
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 170,
+    "origin": [
+     50.2,
+     35.51,
+     31.19
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 182,
+    "origin": [
+     53.78,
+     38.16,
+     32.65
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 195,
+    "origin": [
+     57.66,
+     41.03,
+     34.13
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 206,
+    "origin": [
+     60.95,
+     43.47,
+     35.28
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 218,
+    "origin": [
+     64.95,
+     47.6,
+     36.44
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 230,
+    "origin": [
+     68.59,
+     50.49,
+     37.51
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 243,
+    "origin": [
+     72.54,
+     53.61,
+     38.56
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 255,
+    "origin": [
+     76.19,
+     56.5,
+     39.42
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 263,
+    "origin": [
+     78.93,
+     59.49,
+     39.94
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 275,
+    "origin": [
+     82.64,
+     62.61,
+     40.62
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 287,
+    "origin": [
+     86.36,
+     65.77,
+     41.21
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 300,
+    "origin": [
+     90.4,
+     69.23,
+     41.71
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 311,
+    "origin": [
+     93.96,
+     72.69,
+     42.04
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 323,
+    "origin": [
+     97.72,
+     76.04,
+     42.3
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 335,
+    "origin": [
+     101.49,
+     79.42,
+     42.45
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 348,
+    "origin": [
+     105.59,
+     83.13,
+     42.48
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 358,
+    "origin": [
+     108.74,
+     86.0,
+     42.43
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 370,
+    "origin": [
+     112.52,
+     89.48,
+     42.25
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 382,
+    "origin": [
+     116.32,
+     92.99,
+     41.97
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 394,
+    "origin": [
+     120.12,
+     96.54,
+     41.58
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 406,
+    "origin": [
+     123.93,
+     100.12,
+     41.08
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 418,
+    "origin": [
+     127.93,
+     103.68,
+     40.47
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 430,
+    "origin": [
+     131.77,
+     107.32,
+     39.75
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 442,
+    "origin": [
+     135.62,
+     110.99,
+     38.93
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 455,
+    "origin": [
+     139.8,
+     115.01,
+     37.91
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 466,
+    "origin": [
+     143.33,
+     118.43,
+     36.96
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 478,
+    "origin": [
+     147.2,
+     122.2,
+     35.81
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 490,
+    "origin": [
+     151.07,
+     126.0,
+     34.55
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 502,
+    "origin": [
+     154.96,
+     129.84,
+     33.19
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 514,
+    "origin": [
+     159.03,
+     133.66,
+     31.72
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 526,
+    "origin": [
+     162.96,
+     137.56,
+     30.14
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 539,
+    "origin": [
+     167.22,
+     141.82,
+     28.31
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 551,
+    "origin": [
+     171.16,
+     145.79,
+     26.5
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 562,
+    "origin": [
+     174.77,
+     149.46,
+     24.75
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 574,
+    "origin": [
+     178.72,
+     153.49,
+     22.74
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 586,
+    "origin": [
+     182.68,
+     157.56,
+     20.62
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 599,
+    "origin": [
+     186.97,
+     162.0,
+     18.2
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 610,
+    "origin": [
+     190.61,
+     165.79,
+     16.05
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 622,
+    "origin": [
+     194.58,
+     169.95,
+     13.61
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 634,
+    "origin": [
+     198.56,
+     174.14,
+     11.06
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 646,
+    "origin": [
+     202.5,
+     178.39,
+     8.4
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 657,
+    "origin": [
+     206.28,
+     182.26,
+     5.87
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 669,
+    "origin": [
+     210.21,
+     186.57,
+     3.0
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 681,
+    "origin": [
+     214.11,
+     190.93,
+     0.03
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 693,
+    "origin": [
+     217.99,
+     195.33,
+     -3.05
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 706,
+    "origin": [
+     222.16,
+     200.14,
+     -6.51
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 718,
+    "origin": [
+     226.75,
+     204.42,
+     -9.81
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 730,
+    "origin": [
+     230.68,
+     208.91,
+     -13.23
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 742,
+    "origin": [
+     234.58,
+     213.45,
+     -16.75
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 755,
+    "origin": [
+     238.78,
+     218.42,
+     -20.69
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 766,
+    "origin": [
+     243.14,
+     222.43,
+     -24.12
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 778,
+    "origin": [
+     247.12,
+     227.05,
+     -27.97
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 790,
+    "origin": [
+     251.07,
+     231.71,
+     -31.93
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 803,
+    "origin": [
+     255.32,
+     236.81,
+     -36.34
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 814,
+    "origin": [
+     259.45,
+     241.01,
+     -40.16
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 826,
+    "origin": [
+     263.41,
+     245.77,
+     -44.44
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 838,
+    "origin": [
+     267.35,
+     250.57,
+     -48.83
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 851,
+    "origin": [
+     271.59,
+     255.82,
+     -53.71
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 862,
+    "origin": [
+     275.17,
+     260.29,
+     -57.93
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 874,
+    "origin": [
+     279.07,
+     265.16,
+     -62.64
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 886,
+    "origin": [
+     282.98,
+     270.03,
+     -67.46
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 899,
+    "origin": [
+     287.21,
+     275.3,
+     -72.81
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 910,
+    "origin": [
+     290.78,
+     279.77,
+     -77.43
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 922,
+    "origin": [
+     294.69,
+     284.64,
+     -82.57
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 934,
+    "origin": [
+     298.59,
+     289.51,
+     -87.8
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 947,
+    "origin": [
+     302.82,
+     294.78,
+     -93.58
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 958,
+    "origin": [
+     307.58,
+     298.91,
+     -98.57
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 970,
+    "origin": [
+     311.81,
+     303.69,
+     -104.1
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 982,
+    "origin": [
+     316.09,
+     308.46,
+     -109.73
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 995,
+    "origin": [
+     320.77,
+     313.61,
+     -115.94
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1006,
+    "origin": [
+     324.76,
+     317.96,
+     -121.28
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1018,
+    "origin": [
+     329.13,
+     322.7,
+     -127.21
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1030,
+    "origin": [
+     333.56,
+     327.42,
+     -133.24
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1043,
+    "origin": [
+     338.4,
+     332.53,
+     -139.88
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1055,
+    "origin": [
+     342.92,
+     337.23,
+     -146.11
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1067,
+    "origin": [
+     347.47,
+     341.91,
+     -152.43
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1079,
+    "origin": [
+     352.07,
+     346.59,
+     -158.86
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1092,
+    "origin": [
+     357.1,
+     351.64,
+     -165.92
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1104,
+    "origin": [
+     361.79,
+     356.29,
+     -172.55
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1115,
+    "origin": [
+     366.32,
+     360.49,
+     -178.71
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1127,
+    "origin": [
+     371.09,
+     365.12,
+     -185.53
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1140,
+    "origin": [
+     376.31,
+     370.12,
+     -193.03
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1152,
+    "origin": [
+     381.17,
+     374.72,
+     -200.05
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1162,
+    "origin": [
+     385.45,
+     378.5,
+     -205.98
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1174,
+    "origin": [
+     390.42,
+     383.07,
+     -213.18
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1186,
+    "origin": [
+     395.43,
+     387.63,
+     -220.48
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1198,
+    "origin": [
+     400.49,
+     392.18,
+     -227.87
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1211,
+    "origin": [
+     406.02,
+     397.09,
+     -235.99
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1223,
+    "origin": [
+     411.18,
+     401.61,
+     -243.59
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1235,
+    "origin": [
+     416.37,
+     406.12,
+     -251.29
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1247,
+    "origin": [
+     421.62,
+     410.62,
+     -259.08
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1258,
+    "origin": [
+     426.47,
+     414.73,
+     -266.3
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1270,
+    "origin": [
+     431.79,
+     419.2,
+     -274.29
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1282,
+    "origin": [
+     437.16,
+     423.66,
+     -282.36
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1295,
+    "origin": [
+     443.04,
+     428.48,
+     -291.22
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1306,
+    "origin": [
+     448.04,
+     432.55,
+     -298.81
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1318,
+    "origin": [
+     453.72,
+     436.92,
+     -307.19
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1330,
+    "origin": [
+     459.28,
+     441.33,
+     -315.67
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1343,
+    "origin": [
+     465.35,
+     446.09,
+     -324.95
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1355,
+    "origin": [
+     471.0,
+     450.47,
+     -333.63
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1365,
+    "origin": [
+     475.74,
+     454.12,
+     -340.94
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1377,
+    "origin": [
+     481.47,
+     458.48,
+     -349.8
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1389,
+    "origin": [
+     487.25,
+     462.83,
+     -358.75
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1401,
+    "origin": [
+     493.07,
+     467.16,
+     -367.8
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1414,
+    "origin": [
+     499.43,
+     471.85,
+     -377.72
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1426,
+    "origin": [
+     505.34,
+     476.16,
+     -386.97
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1438,
+    "origin": [
+     511.31,
+     480.45,
+     -396.33
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1450,
+    "origin": [
+     517.31,
+     484.74,
+     -405.77
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1463,
+    "origin": [
+     523.87,
+     489.36,
+     -416.12
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1475,
+    "origin": [
+     529.97,
+     493.62,
+     -425.77
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1487,
+    "origin": [
+     536.12,
+     497.87,
+     -435.51
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1499,
+    "origin": [
+     542.31,
+     502.1,
+     -445.36
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1511,
+    "origin": [
+     548.55,
+     506.32,
+     -455.29
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1523,
+    "origin": [
+     554.83,
+     510.53,
+     -465.33
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1535,
+    "origin": [
+     561.16,
+     514.72,
+     -475.46
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1547,
+    "origin": [
+     567.54,
+     518.9,
+     -485.69
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1558,
+    "origin": [
+     573.43,
+     522.72,
+     -495.15
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1570,
+    "origin": [
+     579.88,
+     526.88,
+     -505.56
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1582,
+    "origin": [
+     586.37,
+     531.04,
+     -516.08
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1595,
+    "origin": [
+     593.39,
+     535.54,
+     -527.58
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1608,
+    "origin": [
+     600.41,
+     540.04,
+     -539.19
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1620,
+    "origin": [
+     606.89,
+     544.19,
+     -550.02
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1632,
+    "origin": [
+     613.38,
+     548.35,
+     -560.94
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1645,
+    "origin": [
+     620.4,
+     552.85,
+     -572.88
+    ],
+    "fps": 333,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1656,
+    "origin": [
+     626.34,
+     556.66,
+     -583.08
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1667,
+    "origin": [
+     632.28,
+     560.47,
+     -593.37
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1679,
+    "origin": [
+     638.76,
+     564.62,
+     -604.69
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1691,
+    "origin": [
+     645.25,
+     568.77,
+     -616.12
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1703,
+    "origin": [
+     651.73,
+     572.93,
+     -627.66
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1714,
+    "origin": [
+     657.67,
+     576.74,
+     -638.33
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1726,
+    "origin": [
+     664.15,
+     580.89,
+     -650.07
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1738,
+    "origin": [
+     670.64,
+     585.05,
+     -661.92
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1750,
+    "origin": [
+     677.12,
+     589.2,
+     -673.88
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1761,
+    "origin": [
+     683.06,
+     593.01,
+     -684.94
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1773,
+    "origin": [
+     689.54,
+     597.17,
+     -697.1
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1785,
+    "origin": [
+     696.02,
+     601.32,
+     -709.37
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1797,
+    "origin": [
+     702.51,
+     605.48,
+     -721.75
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1810,
+    "origin": [
+     709.53,
+     609.98,
+     -735.29
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1822,
+    "origin": [
+     716.01,
+     614.13,
+     -747.89
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1834,
+    "origin": [
+     722.49,
+     618.29,
+     -760.61
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1846,
+    "origin": [
+     728.97,
+     622.44,
+     -773.43
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1857,
+    "origin": [
+     734.92,
+     626.25,
+     -785.28
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1869,
+    "origin": [
+     741.4,
+     630.41,
+     -798.31
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1881,
+    "origin": [
+     747.88,
+     634.56,
+     -811.44
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1893,
+    "origin": [
+     754.36,
+     638.72,
+     -824.69
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1905,
+    "origin": [
+     760.84,
+     642.87,
+     -838.04
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1916,
+    "origin": [
+     766.79,
+     646.68,
+     -850.37
+    ],
+    "fps": 250,
+    "source": "recorded"
+   },
+   {
+    "time_ms": 1928,
+    "origin": [
+     773.27,
+     650.83,
+     -863.93
+    ],
+    "fps": 250,
+    "source": "recorded"
+   }
+  ]
+ }
+}

@@ -27,6 +27,10 @@ python client-mod/source/prepare_main_menu_materials.py \
   --output "$PRIVATE_MATERIAL_OUTPUT"
 ```
 
+`--weapon-model` selects another weapon GLB from the weapon export (default
+`weapon_desert_eagle_silver_lod0.glb`); the player guide's RPG picture uses
+`weapon_rpg7_lod0.glb` exported from OpenCJ's `mod.ff`.
+
 The output `materials.json` maps exact glTF material names to PNG filenames
 relative to that manifest. Pass it to the scene renderer as `--material-inputs`.
 The manifest records hashes of the original fastfiles, models, material metadata,

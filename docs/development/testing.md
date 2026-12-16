@@ -66,10 +66,11 @@ to their listed harnesses, not standalone commands.
 | Player visibility or ping sampling | `native-unit`, `focused-gsc` |
 | Platform or movement code | `platform-engine`, `movement-engine`, `sticky-walls`, `native-unit` |
 | Client build scripts and private Windows helper | `client-build-unit`, `client-build-windows` and an actual asset build |
-| Menus or notification artwork | `compiled-menus`, `demo-menu-source`, `notification-assets` |
+| Menus or notification artwork | `compiled-menus`, `menu-expressions-unit`, `menu-materials-unit`, `demo-menu-source`, `notification-assets` |
 | Query growth or capacity | `capacity` |
 | Shared route-catalogue refresh ownership | `map-routes`, `focused-gsc` |
 | Tutorial mode, automatic FPS or landing targets | `tutorial-mode` |
+| Player guide: lessons, overview, first-spawn steps or release notes in game | `player-guide`, `tutorial-mode`, `guide-movement-unit` |
 | Old school mode, its checkpoint allowance or per-player jump height | `old-school`, `checkpoint-engine` |
 | TAS mode, `!tas` or TAS auto | `tas-mode`, `notification-sql`, `notifications-engine` |
 | FPS mode detection or fast frames | `native-unit`, `focused-gsc` |

@@ -1,7 +1,7 @@
 #include openCJ\util;
 
 // Tutorial mode: a separate run mode for new players with five assists that the
-// player switches one by one (!tutorial opens their menu):
+// player switches one by one (!tutorial shows the basics, then their menu):
 // - autofps: the server sets the player's com_maxfps during jumps (native code:
 //   server-ext/opencj_autofps.cpp);
 // - autostrafe: W+A and W+D in the air strafe for the player and turn the view
@@ -39,7 +39,8 @@ onInit()
                "bad moment.", ::_onSettingEasierBounce);
 
     openCJ\commands_base::registerCommand("tutorial",
-        "Opens the tutorial mode menu, where you switch each assist. !tutorial on or off " +
+        "Shows the basics of CodJumper, then the tutorial mode menu, where you switch each " +
+        "assist. !tutorial on or off " +
         "switches every assist. Tutorial runs never count for leaderboards or challenges. " +
         "Usage: !tutorial [on/off]", ::_onCommandTutorial, 0, 1);
 
@@ -72,7 +73,9 @@ _addAssist(name, description, updateFunc)
 
 onPlayerConnect()
 {
-    self.tutorialIntroShownThisConnection = false;
+    // Counted so that showAssistsMenu cannot miss a quick open and close.
+    self.tutorialAssistsMenuOpenedCount = 0;
+    self.tutorialAssistsMenuClosedCount = 0;
     self.tutorialAssisting = false;
     self.tutorialChangingAssist = undefined;
     self.tutorialChangingAssistValue = undefined;
@@ -508,12 +511,13 @@ _setAssistQuietly(name, enabled)
     self.tutorialQuietAssistChange = false;
 }
 
-// !tutorial opens the assists menu; !tutorial on/off switches every assist.
+// !tutorial shows the lessons and then the assists menu (the Tutorial button of the
+// Escape menu opens the assists menu alone); !tutorial on/off switches every assist.
 _onCommandTutorial(arguments)
 {
     if (arguments.size == 0)
     {
-        self openMenu(level.tutorialAssistsMenu);
+        self openCJ\guide::startTutorialLessons();
         return;
     }
     if (!isValidBool(arguments[0]))
@@ -573,12 +577,15 @@ _onAssistsMenuResponse(response)
     }
     if (response == "begin")
     {
+        self.tutorialAssistsMenuOpenedCount++;
         self.tutorialAllOffNoticePending = false;
         self _publishAssists();
         return;
     }
     if (response == "close")
     {
+        self.tutorialAssistsMenuClosedCount++;
+        self notify("tutorial_assists_closed");
         self _sendPendingAllOffNotice();
         return;
     }
@@ -654,37 +661,23 @@ _onSettingTutorialIntro(showIntroduction)
 {
     if (showIntroduction)
     {
-        self.tutorialIntroShownThisConnection = false;
+        self openCJ\guide::onIntroductionRequested();
     }
 }
 
-// Shows the introduction once per connection while it is still unanswered, so a
-// player who closes it with Escape is asked again on the next connection only.
-onSpawnPlayer()
+// The question is pending until it is answered; guide.gsc asks it on a spawn.
+isIntroductionPending()
 {
-    if (self.tutorialIntroShownThisConnection)
-    {
-        return;
-    }
-    if (!self openCJ\settings::areSettingsLoaded())
-    {
-        return;
-    }
-    if (!self openCJ\settings::getSetting(level.tutorialIntroSettingName))
-    {
-        return;
-    }
-    self.tutorialIntroShownThisConnection = true;
-    self thread _runIntroduction();
+    return self openCJ\settings::getSetting(level.tutorialIntroSettingName);
 }
 
-// Asks "familiar with CodJumper?"; a "No" leads to the tutorial mode offer.
-// Waits for the player's answers until they choose or disconnect.
-_runIntroduction()
+// Asks "familiar with CodJumper?"; a "No" leads to the tutorial mode offer. Waits
+// for the player's answers and returns "tutorial" (every assist is now on),
+// "normal", or "later" when a popup was closed with Escape: the question then
+// comes again on the next connection.
+askIntroduction()
 {
     self endon("disconnect");
-    // Let the spawn finish first, so the popup is not closed by spawn menu handling.
-    wait 1;
     self openMenu(level.tutorialIntroMenu);
 
     while (true)
@@ -696,7 +689,7 @@ _runIntroduction()
             {
                 self _finishIntroduction(false);
                 self sendLocalChatMessage("Welcome! You can try tutorial mode any time with !tutorial.");
-                return;
+                return "normal";
             }
             if (response == "new")
             {
@@ -705,7 +698,7 @@ _runIntroduction()
             }
             if (response == "later")
             {
-                return;
+                return "later";
             }
         }
         else if (menu == level.tutorialOfferMenu)
@@ -713,31 +706,54 @@ _runIntroduction()
             if (response == "yes")
             {
                 self _finishIntroduction(true);
-                return;
+                return "tutorial";
             }
             if (response == "no")
             {
                 self _finishIntroduction(false);
                 self sendLocalChatMessage("You can switch to tutorial mode any time with !tutorial.");
-                return;
+                return "normal";
             }
             if (response == "later")
             {
-                return;
+                return "later";
             }
         }
     }
 }
 
-// "Yes" switches every assist on (which starts a tutorial run) and opens the
-// assists menu, so the player sees what each one does and can switch some off.
+// "Yes" switches every assist on (which starts a tutorial run). The guide then
+// shows the lessons and the assists menu, where the player can switch some off.
 _finishIntroduction(useTutorial)
 {
     self openCJ\settings::setSettingByScript(level.tutorialIntroSettingName, false);
     if (useTutorial)
     {
         self _setAllAssists(true);
-        self openMenu(level.tutorialAssistsMenu);
+    }
+}
+
+// Opens the assists menu and waits until it closes. Goes on without it when the
+// menu does not report that it opened within the guide's timeout.
+showAssistsMenu()
+{
+    self endon("disconnect");
+    openedBefore = self.tutorialAssistsMenuOpenedCount;
+    closedBefore = self.tutorialAssistsMenuClosedCount;
+    self openMenu(level.tutorialAssistsMenu);
+    waitedSeconds = 0;
+    while (self.tutorialAssistsMenuOpenedCount == openedBefore)
+    {
+        if (waitedSeconds >= level.guideMenuOpenTimeoutSeconds)
+        {
+            return;
+        }
+        wait 0.05;
+        waitedSeconds += 0.05;
+    }
+    while (self.tutorialAssistsMenuClosedCount == closedBefore)
+    {
+        self waittill("tutorial_assists_closed");
     }
 }
 

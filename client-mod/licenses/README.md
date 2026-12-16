@@ -6,6 +6,7 @@ These files identify specific third-party inputs:
 - `db-ip.txt`: DB-IP Lite data attribution, CC BY 4.0.
 - `pixabay-audio.txt`: route-finish sound creators, source URLs and Pixabay Content License.
 - `map-previews.txt`: mapper credits, source links and the recorded map-preview licensing status.
+- `guide-game-assets.txt`: the boundary for the stock game assets in the player guide's renders.
 
 Matching copies live under `../cod4/licenses/` so client builders include them
 in `z_opencj.iwd`. The Lucide 0.468.0 notice also lives there and in the optional

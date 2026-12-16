@@ -91,6 +91,13 @@
 // KeyBinding gives the localized "Unbound" for a command without a key.
 #define VOTE_HAS_KEY(cmd)   KeyBinding(cmd) != "" && KeyBinding(cmd) != locString("@KEY_UNBOUND")
 #define VOTE_KEYLESS(cmd)   (KeyBinding(cmd) == "" || KeyBinding(cmd) == locString("@KEY_UNBOUND"))
+// Vote keys: CodJumper mods' own command first (players keep their binds from other
+// CJ servers), then the stock command, then the chat command for players without either.
+#define VOTE_CJ_YES         "openscriptmenu cjvote cjvoteyes"
+#define VOTE_CJ_NO          "openscriptmenu cjvote cjvoteno"
+#define VOTE_SHOWS_CJ(cj)   VOTE_HAS_KEY(cj)
+#define VOTE_SHOWS_STOCK(cj, stock) VOTE_KEYLESS(cj) && VOTE_HAS_KEY(stock)
+#define VOTE_SHOWS_CHAT(cj, stock)  VOTE_KEYLESS(cj) && VOTE_KEYLESS(stock)
 
 // A rect inside a one-line macro expansion must name its alignment: the parser
 // reads the tokens after the four numbers on that line as alignment values.
@@ -379,17 +386,22 @@
         VOTE_TEXT(VOTE_TEXT_X, VOTE_STATUS_Y, VOTE_TEXT_W, VOTE_STATUS_H, .19, ITEM_ALIGN_MIDDLE_LEFT,
             VOTE_MUTED_COLOR, 1, dvar "openCJ_voteStatus")
 
-        // Yes side: the player's key for "vote yes", or the chat command without one.
+        // Yes side: the player's vote yes key (VOTE_CJ_YES, else "vote yes"), or the chat
+        // command without one.
         VOTE_KEY_BOX(VOTE_YES_KEY_X, 0 0 0 0, VOTE_NOT_MINE("yes"))
         VOTE_KEY_BOX(VOTE_YES_KEY_X, VOTE_YES_COLOR, VOTE_MINE("yes"))
         VOTE_TEXT(VOTE_YES_KEY_X, VOTE_ROW_Y, VOTE_KEY_W, VOTE_ROW_H, .17, ITEM_ALIGN_MIDDLE_CENTER,
-            VOTE_MUTED_COLOR, VOTE_HAS_KEY("vote yes") && VOTE_NOT_MINE("yes"), exp text (KeyBinding("vote yes")))
+            VOTE_MUTED_COLOR, VOTE_SHOWS_CJ(VOTE_CJ_YES) && VOTE_NOT_MINE("yes"), exp text (KeyBinding(VOTE_CJ_YES)))
         VOTE_TEXT(VOTE_YES_KEY_X, VOTE_ROW_Y, VOTE_KEY_W, VOTE_ROW_H, .17, ITEM_ALIGN_MIDDLE_CENTER,
-            0 0 0 1, VOTE_HAS_KEY("vote yes") && VOTE_MINE("yes"), exp text (KeyBinding("vote yes")))
+            0 0 0 1, VOTE_SHOWS_CJ(VOTE_CJ_YES) && VOTE_MINE("yes"), exp text (KeyBinding(VOTE_CJ_YES)))
+        VOTE_TEXT(VOTE_YES_KEY_X, VOTE_ROW_Y, VOTE_KEY_W, VOTE_ROW_H, .17, ITEM_ALIGN_MIDDLE_CENTER,
+            VOTE_MUTED_COLOR, VOTE_SHOWS_STOCK(VOTE_CJ_YES, "vote yes") && VOTE_NOT_MINE("yes"), exp text (KeyBinding("vote yes")))
+        VOTE_TEXT(VOTE_YES_KEY_X, VOTE_ROW_Y, VOTE_KEY_W, VOTE_ROW_H, .17, ITEM_ALIGN_MIDDLE_CENTER,
+            0 0 0 1, VOTE_SHOWS_STOCK(VOTE_CJ_YES, "vote yes") && VOTE_MINE("yes"), exp text (KeyBinding("vote yes")))
         VOTE_TEXT(VOTE_YES_KEY_X, VOTE_ROW_Y, VOTE_KEY_W, VOTE_ROW_H, .19, ITEM_ALIGN_MIDDLE_CENTER,
-            VOTE_MUTED_COLOR, VOTE_KEYLESS("vote yes") && VOTE_NOT_MINE("yes"), text "!v yes")
+            VOTE_MUTED_COLOR, VOTE_SHOWS_CHAT(VOTE_CJ_YES, "vote yes") && VOTE_NOT_MINE("yes"), text "!v yes")
         VOTE_TEXT(VOTE_YES_KEY_X, VOTE_ROW_Y, VOTE_KEY_W, VOTE_ROW_H, .19, ITEM_ALIGN_MIDDLE_CENTER,
-            0 0 0 1, VOTE_KEYLESS("vote yes") && VOTE_MINE("yes"), text "!v yes")
+            0 0 0 1, VOTE_SHOWS_CHAT(VOTE_CJ_YES, "vote yes") && VOTE_MINE("yes"), text "!v yes")
         VOTE_TEXT(VOTE_YES_LABEL_X, VOTE_ROW_Y, VOTE_LABEL_W, VOTE_ROW_H, .21, ITEM_ALIGN_MIDDLE_LEFT,
             VOTE_MUTED_COLOR, VOTE_NOT_MINE("yes"), text "Yes")
         VOTE_TEXT(VOTE_YES_LABEL_X, VOTE_ROW_Y, VOTE_LABEL_W, VOTE_ROW_H, .21, ITEM_ALIGN_MIDDLE_LEFT,
@@ -411,13 +423,17 @@
         VOTE_KEY_BOX(VOTE_NO_KEY_X, 0 0 0 0, VOTE_NOT_MINE("no"))
         VOTE_KEY_BOX(VOTE_NO_KEY_X, VOTE_NO_FILL, VOTE_MINE("no"))
         VOTE_TEXT(VOTE_NO_KEY_X, VOTE_ROW_Y, VOTE_KEY_W, VOTE_ROW_H, .17, ITEM_ALIGN_MIDDLE_CENTER,
-            VOTE_MUTED_COLOR, VOTE_HAS_KEY("vote no") && VOTE_NOT_MINE("no"), exp text (KeyBinding("vote no")))
+            VOTE_MUTED_COLOR, VOTE_SHOWS_CJ(VOTE_CJ_NO) && VOTE_NOT_MINE("no"), exp text (KeyBinding(VOTE_CJ_NO)))
         VOTE_TEXT(VOTE_NO_KEY_X, VOTE_ROW_Y, VOTE_KEY_W, VOTE_ROW_H, .17, ITEM_ALIGN_MIDDLE_CENTER,
-            VOTE_NO_FILL_TEXT, VOTE_HAS_KEY("vote no") && VOTE_MINE("no"), exp text (KeyBinding("vote no")))
+            VOTE_NO_FILL_TEXT, VOTE_SHOWS_CJ(VOTE_CJ_NO) && VOTE_MINE("no"), exp text (KeyBinding(VOTE_CJ_NO)))
+        VOTE_TEXT(VOTE_NO_KEY_X, VOTE_ROW_Y, VOTE_KEY_W, VOTE_ROW_H, .17, ITEM_ALIGN_MIDDLE_CENTER,
+            VOTE_MUTED_COLOR, VOTE_SHOWS_STOCK(VOTE_CJ_NO, "vote no") && VOTE_NOT_MINE("no"), exp text (KeyBinding("vote no")))
+        VOTE_TEXT(VOTE_NO_KEY_X, VOTE_ROW_Y, VOTE_KEY_W, VOTE_ROW_H, .17, ITEM_ALIGN_MIDDLE_CENTER,
+            VOTE_NO_FILL_TEXT, VOTE_SHOWS_STOCK(VOTE_CJ_NO, "vote no") && VOTE_MINE("no"), exp text (KeyBinding("vote no")))
         VOTE_TEXT(VOTE_NO_KEY_X, VOTE_ROW_Y, VOTE_KEY_W, VOTE_ROW_H, .19, ITEM_ALIGN_MIDDLE_CENTER,
-            VOTE_MUTED_COLOR, VOTE_KEYLESS("vote no") && VOTE_NOT_MINE("no"), text "!v no")
+            VOTE_MUTED_COLOR, VOTE_SHOWS_CHAT(VOTE_CJ_NO, "vote no") && VOTE_NOT_MINE("no"), text "!v no")
         VOTE_TEXT(VOTE_NO_KEY_X, VOTE_ROW_Y, VOTE_KEY_W, VOTE_ROW_H, .19, ITEM_ALIGN_MIDDLE_CENTER,
-            VOTE_NO_FILL_TEXT, VOTE_KEYLESS("vote no") && VOTE_MINE("no"), text "!v no")
+            VOTE_NO_FILL_TEXT, VOTE_SHOWS_CHAT(VOTE_CJ_NO, "vote no") && VOTE_MINE("no"), text "!v no")
 
         VOTE_RECT(VOTE_BAR_X, VOTE_BAR_Y, VOTE_BAR_W, VOTE_BAR_H, VOTE_TRACK_COLOR)
         itemDef

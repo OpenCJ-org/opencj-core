@@ -95,6 +95,8 @@
         onOpen
         {
             setdvar opencj_tutorial_ready 0;
+            // A close while hovered would keep the hover colour for the next open.
+            setitemcolor tutorial_done backcolor TUT_BUTTON_COLOR;
             scriptMenuResponse "begin";
         }
         onEsc

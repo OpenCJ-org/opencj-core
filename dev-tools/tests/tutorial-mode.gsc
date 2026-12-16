@@ -72,6 +72,9 @@ checkAutoFPSOnTestClient()
     // Test clients skip the connect callbacks; settings count as not loaded,
     // so a test client without a run is not practising unless a check says so.
     player.settingsLoaded = false;
+    // Set by tutorial::onPlayerConnect: the assists menu counts its opens and closes.
+    player.tutorialAssistsMenuOpenedCount = 0;
+    player.tutorialAssistsMenuClosedCount = 0;
     player spawn((0, 0, 700), (0, 0, 0));
     wait 0.05;
 

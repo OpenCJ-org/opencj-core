@@ -264,8 +264,8 @@ def textured_metal(name, colour, metallic, roughness, grain_scale):
     return material
 
 
-def build_course(config):
-    """A forward repeating course with blue landing decks and faceted stone bounces."""
+def course_materials():
+    """The platform and bounce materials, shared with the player guide's renders."""
     chassis = make_material("Blue black platform chassis", (0.012, 0.024, 0.04), 0.35, 0.65)
     deck = textured_metal("Inset brushed blue steel deck", (0.11, 0.18, 0.23), 0.5, 0.5, 90)
     cyan = make_material("Cyan platform edge lights", (0.025, 0.53, 0.68), 0.35, emission=2.2)
@@ -285,6 +285,63 @@ def build_course(config):
     dark_stone = make_material("Dark faceted bounce body", (0.028, 0.043, 0.065), 0.8, 0.0)
     side_stone = make_material("Bounce cut side facets", (0.065, 0.085, 0.11), 0.8, 0.0)
     amber = make_material("Amber bounce trim", (1.0, 0.27, 0.025), 0.35, emission=2.8)
+    return {
+        "chassis": chassis, "deck": deck, "cyan": cyan, "stone": stone,
+        "dark_stone": dark_stone, "side_stone": side_stone, "amber": amber,
+    }
+
+
+def faceted_bounce(face_point, rotation, run, span, rise, materials):
+    """A solid faceted stone whose working face rises along the rotated +x axis.
+
+    The face plane passes through face_point with slope rise / run; its lower edge
+    lies 0.42 of the rise below that point.
+    """
+    origin = face_point - Vector((0, 0, rise * 0.42))
+    low_x = -run * 0.42
+    high_x = run * 0.58
+    # All six front vertices remain on the validated contact plane.
+    points = [
+        (low_x, -span * 0.34, 0),
+        (low_x + run * 0.10, -span / 2, rise * 0.10),
+        (high_x, -span * 0.36, rise),
+        (high_x, span * 0.36, rise),
+        (low_x + run * 0.10, span / 2, rise * 0.10),
+        (low_x, span * 0.34, 0),
+        (high_x + 0.46, -span * 0.31, rise * 0.55),
+        (high_x + 0.46, span * 0.31, rise * 0.55),
+        (high_x + 1.0, -span * 0.36, -0.22),
+        (high_x + 1.0, span * 0.36, -0.22),
+        (low_x - 0.035, -span * 0.40, -0.22),
+        (low_x - 0.035, span * 0.40, -0.22),
+    ]
+    vertices = [origin + rotation @ Vector(point) for point in points]
+    faces = [(0, 1, 2, 3, 4, 5), (2, 6, 7, 3), (6, 8, 9, 7),
+             (0, 10, 8, 6, 2, 1), (5, 4, 3, 7, 9, 11),
+             (0, 5, 11, 10), (10, 11, 9, 8)]
+    mesh = bpy.data.meshes.new("Solid faceted stone bounce")
+    mesh.from_pydata(vertices, [], faces)
+    mesh.materials.append(materials["dark_stone"])
+    mesh.materials.append(materials["stone"])
+    mesh.materials.append(materials["side_stone"])
+    mesh.polygons[0].material_index = 1
+    mesh.polygons[1].material_index = 2
+    mesh.polygons[3].material_index = 2
+    wedge = bpy.data.objects.new(mesh.name, mesh)
+    bpy.context.collection.objects.link(wedge)
+    bevel = wedge.modifiers.new("Clipped stone edges", "BEVEL")
+    bevel.width = 0.022
+    bevel.segments = 2
+    wedge.modifiers.new("Stone facet normals", "WEIGHTED_NORMAL")
+    marker_position = origin + rotation @ Vector((low_x + 0.18, -span * 0.45, 0.24))
+    marker = cube("Small amber side inset", marker_position, (0.18, 0.025, 0.025), materials["amber"], 0.005)
+    marker.rotation_euler = rotation.to_euler()
+    return wedge
+
+
+def build_course(config):
+    """A forward repeating course with blue landing decks and faceted stone bounces."""
+    materials = course_materials()
     course = config["floating_course"]
     start, contact, _, direction, period = course_positions(config)
     angle = math.radians(course["bounce_angle_degrees"])
@@ -296,47 +353,10 @@ def build_course(config):
     width, depth = course["platform_size_m"]
     for repeat in range(-1, 3):
         offset = direction * (repeat * period)
-        octagonal_platform(start + offset, width, depth, deck, chassis, cyan)
+        octagonal_platform(start + offset, width, depth, materials["deck"], materials["chassis"],
+                           materials["cyan"])
         visual_contact = contact + offset + direction * course["bounce_visual_forward_offset_m"]
-        origin = visual_contact - Vector((0, 0, rise * 0.42))
-        low_x = -run * 0.42
-        high_x = run * 0.58
-        # All six front vertices remain on the validated 3:1 contact plane.
-        points = [
-            (low_x, -span * 0.34, 0),
-            (low_x + run * 0.10, -span / 2, rise * 0.10),
-            (high_x, -span * 0.36, rise),
-            (high_x, span * 0.36, rise),
-            (low_x + run * 0.10, span / 2, rise * 0.10),
-            (low_x, span * 0.34, 0),
-            (high_x + 0.46, -span * 0.31, rise * 0.55),
-            (high_x + 0.46, span * 0.31, rise * 0.55),
-            (high_x + 1.0, -span * 0.36, -0.22),
-            (high_x + 1.0, span * 0.36, -0.22),
-            (low_x - 0.035, -span * 0.40, -0.22),
-            (low_x - 0.035, span * 0.40, -0.22),
-        ]
-        vertices = [origin + rotation @ Vector(point) for point in points]
-        faces = [(0, 1, 2, 3, 4, 5), (2, 6, 7, 3), (6, 8, 9, 7),
-                 (0, 10, 8, 6, 2, 1), (5, 4, 3, 7, 9, 11),
-                 (0, 5, 11, 10), (10, 11, 9, 8)]
-        mesh = bpy.data.meshes.new("Solid faceted stone bounce")
-        mesh.from_pydata(vertices, [], faces)
-        mesh.materials.append(dark_stone)
-        mesh.materials.append(stone)
-        mesh.materials.append(side_stone)
-        mesh.polygons[0].material_index = 1
-        mesh.polygons[1].material_index = 2
-        mesh.polygons[3].material_index = 2
-        wedge = bpy.data.objects.new(mesh.name, mesh)
-        bpy.context.collection.objects.link(wedge)
-        bevel = wedge.modifiers.new("Clipped stone edges", "BEVEL")
-        bevel.width = 0.022
-        bevel.segments = 2
-        wedge.modifiers.new("Stone facet normals", "WEIGHTED_NORMAL")
-        marker_position = origin + rotation @ Vector((low_x + 0.18, -span * 0.45, 0.24))
-        marker = cube("Small amber side inset", marker_position, (0.18, 0.025, 0.025), amber, 0.005)
-        marker.rotation_euler = rotation.to_euler()
+        faceted_bounce(visual_contact, rotation, run, span, rise, materials)
 
 
 def sky_view_basis(config):

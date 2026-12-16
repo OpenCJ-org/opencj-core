@@ -1,0 +1,633 @@
+#include "ui/menudef.h"
+#include "ui_mp/scriptmenus/opencj_common.inc"
+
+// The player guide: lessons on the basics, the overview for new players and the
+// release note (server-gsc/opencj/guide.gsc). On open it sends "begin"; the server
+// then publishes the page:
+//   opencj_guide_title, opencj_guide_step   title and "Lesson 2 of 7"
+//   opencj_guide_progress                   share of the pages seen, 0 to 1, for
+//                                           the bar under the title
+//   opencj_guide_line0 .. line17            text lines, already wrapped (14 beside
+//                                           a picture, 18 without one)
+//   opencj_guide_visual                     picture to show; "" gives the text
+//                                           the whole width
+//   opencj_guide_back, opencj_guide_skip    1 shows Back or Skip to assists
+//   opencj_guide_next                       text of the Next button
+//   opencj_guide_ready                      1 once the page has arrived
+// Buttons send "back", "skip" and "next"; every close sends "close", after which
+// the server goes on with the next step. The server closes the menu after Next on
+// the last page.
+//
+// Lesson pictures are rendered by client-mod/source/render_guide_pictures.py and
+// packaged by build_guide_pictures.py; they fill the 300 x 169 picture box. Label
+// positions below are in picture box units, taken from the renderer's
+// <picture>-labels.json for the points they name; re-render means re-check them.
+
+#define GD_PANEL_COLOR      .015 .025 .03 .98
+#define GD_DIVIDER_COLOR    .10 .23 .26 .65
+#define GD_TEXT_COLOR       .90 .94 .95 1
+#define GD_MUTED_COLOR      .50 .59 .62 1
+#define GD_BUTTON_COLOR     .10 .19 .22 .95
+#define GD_HOVER_COLOR      .08 .38 .44 1
+#define GD_FRAME_COLOR      .10 .23 .26 1
+// Colours of the rendered paths and bars: the left and right strafes, and the
+// three FPS peaks.
+#define GD_LEFT_COLOR       0 .8 .85 1
+#define GD_RIGHT_COLOR      1 .62 .25 1
+#define GD_FPS333_COLOR     .4 .78 .9 1
+#define GD_FPS250_COLOR     .45 .85 .35 1
+#define GD_FPS125_COLOR     1 .62 .25 1
+#define GD_GROUND_COLOR     .72 .76 .8 1
+#define GD_GOLD_COLOR       1 .82 .3 1
+// Platform and bounce names in the colours of their edges in the renders: the
+// platforms' cyan light and the bounces' amber top edge.
+#define GD_PLATFORM_COLOR   .35 .85 .95 1
+#define GD_BOUNCE_COLOR     1 .6 .25 1
+// The demo toolbar's colours (opencj_demo.menu): button, chosen button and border.
+#define GD_DEMO_BUTTON_COLOR   .08 .12 .15 .85
+#define GD_DEMO_SELECTED_COLOR .15 .38 .43 1
+#define GD_DEMO_BORDER_COLOR   .22 .3 .34 1
+
+#define GD_PANEL_W          600
+#define GD_PANEL_H          340
+#define GD_PANEL_X          ((FULLSCREEN_X - GD_PANEL_W) / 2)
+#define GD_PANEL_Y          ((FULLSCREEN_Y - GD_PANEL_H) / 2)
+#define GD_INSET            14
+#define GD_CONTENT_X        (GD_PANEL_X + GD_INSET)
+#define GD_CONTENT_RIGHT    (GD_PANEL_X + GD_PANEL_W - GD_INSET)
+#define GD_CONTENT_W        (GD_PANEL_W - (2 * GD_INSET))
+#define GD_TITLE_Y          (GD_PANEL_Y + 10)
+#define GD_TITLE_H          24
+// OPENCJ_CLOSE_BUTTON draws a 26 x 22 button.
+#define GD_CLOSE_X          (GD_CONTENT_RIGHT - 26)
+#define GD_CLOSE_Y          (GD_TITLE_Y + ((GD_TITLE_H - 22) / 2))
+#define GD_STEP_W           150
+#define GD_STEP_X           (GD_CLOSE_X - 10 - GD_STEP_W)
+#define GD_TOP_DIVIDER_Y    (GD_TITLE_Y + GD_TITLE_H + 6)
+
+// Text: 18 lines, the count guide.gsc publishes (level.guideLineCount); pages with a
+// picture use the first 14 (level.guidePictureLineCount).
+#define GD_LINES_Y          (GD_TOP_DIVIDER_Y + 8)
+#define GD_LINE_PITCH       14
+#define GD_LINE_Y(_index)   (GD_LINES_Y + ((_index) * GD_LINE_PITCH))
+
+// Picture box, 16:9, at the right of the text.
+#define GD_VIS_W            300
+#define GD_VIS_H            169
+#define GD_VIS_X            (GD_CONTENT_RIGHT - GD_VIS_W)
+#define GD_VIS_Y            GD_LINES_Y
+#define GD_VX(_x)           (GD_VIS_X + (_x))
+#define GD_VY(_y)           (GD_VIS_Y + (_y))
+// Below the picture: captions and the save and load key boxes.
+#define GD_CAPTION_Y        (GD_VIS_Y + GD_VIS_H + 6)
+#define GD_NARROW_W         (GD_VIS_X - 12 - GD_CONTENT_X)
+
+#define GD_FOOTER_DIVIDER_Y (GD_PANEL_Y + GD_PANEL_H - 34)
+#define GD_BUTTON_Y         (GD_FOOTER_DIVIDER_Y + 6)
+#define GD_BUTTON_H         22
+#define GD_BACK_W           90
+#define GD_SKIP_W           130
+#define GD_NEXT_W           120
+// Skip leaves the flow at the left; Back and Next stay together at the right.
+#define GD_NEXT_X           (GD_CONTENT_RIGHT - GD_NEXT_W)
+#define GD_BACK_X           (GD_NEXT_X - 10 - GD_BACK_W)
+
+// Negations are written as the opposite comparison, never as ! before a group: the
+// linker drops the group's parentheses, so ! applies to the first operand only (and a
+// ! of a string errors every frame).
+#define GD_READY            (dvarInt("opencj_guide_ready") == 1)
+#define GD_NOT_READY        (dvarInt("opencj_guide_ready") != 1)
+#define GD_HAS_VISUAL       (dvarString("opencj_guide_visual") != "")
+#define GD_NO_VISUAL        (dvarString("opencj_guide_visual") == "")
+#define GD_SHOWS(_visual)   (GD_READY && dvarString("opencj_guide_visual") == _visual)
+
+// One text line in each layout: beside a picture, or across the whole width.
+#define GD_LINE(_index) \
+    itemDef \
+    { \
+        type ITEM_TYPE_TEXT \
+        rect DEFAULT_RECT(GD_CONTENT_X GD_LINE_Y(_index) GD_NARROW_W GD_LINE_PITCH) \
+        dvar "opencj_guide_line"#_index \
+        textfont UI_FONT_NORMAL \
+        textscale .22 \
+        textalign ITEM_ALIGN_MIDDLE_LEFT \
+        forecolor GD_TEXT_COLOR \
+        visible when (GD_READY && GD_HAS_VISUAL) \
+        decoration \
+    } \
+    itemDef \
+    { \
+        type ITEM_TYPE_TEXT \
+        rect DEFAULT_RECT(GD_CONTENT_X GD_LINE_Y(_index) GD_CONTENT_W GD_LINE_PITCH) \
+        dvar "opencj_guide_line"#_index \
+        textfont UI_FONT_NORMAL \
+        textscale .22 \
+        textalign ITEM_ALIGN_MIDDLE_LEFT \
+        forecolor GD_TEXT_COLOR \
+        visible when (GD_READY && GD_NO_VISUAL) \
+        decoration \
+    }
+
+#define GD_PICTURE(_visual, _material, _x, _y, _w, _h) \
+    itemDef \
+    { \
+        rect DEFAULT_RECT(GD_VX(_x) GD_VY(_y) _w _h) \
+        style WINDOW_STYLE_SHADER \
+        background _material \
+        forecolor 1 1 1 1 \
+        visible when (GD_SHOWS(_visual)) \
+        decoration \
+    }
+
+#define GD_LABEL(_visual, _text, _scale, _align, _color, _x, _y, _w, _h) \
+    itemDef \
+    { \
+        type ITEM_TYPE_TEXT \
+        rect DEFAULT_RECT(GD_VX(_x) GD_VY(_y) _w _h) \
+        text _text \
+        textfont UI_FONT_NORMAL \
+        textscale _scale \
+        textalign _align \
+        textstyle ITEM_TEXTSTYLE_SHADOWED \
+        forecolor _color \
+        visible when (GD_SHOWS(_visual)) \
+        decoration \
+    }
+
+// The view a picture is drawn from, large and shadowed in an empty corner of it.
+#define GD_VIEW_TITLE(_visual, _text, _align, _x, _y, _w) \
+    itemDef \
+    { \
+        type ITEM_TYPE_TEXT \
+        rect DEFAULT_RECT(GD_VX(_x) GD_VY(_y) _w 18) \
+        text _text \
+        textfont UI_FONT_NORMAL \
+        textscale .30 \
+        textalign _align \
+        textstyle ITEM_TEXTSTYLE_SHADOWED \
+        forecolor 1 1 1 1 \
+        visible when (GD_SHOWS(_visual)) \
+        decoration \
+    }
+
+// A key box for one console command on the page with visual _visual. Clicking it
+// waits for a key and binds that key to the command; it shows the keys the player
+// has bound to exactly this command.
+#define GD_BIND_ROW(_visual, _name, _label, _command, _y) \
+    GD_BIND_ROW_WHEN(_name, _label, _command, _y, GD_SHOWS(_visual))
+
+// GD_BIND_ROW with its own visibility, for a key box that gives way to another.
+#define GD_BIND_ROW_WHEN(_name, _label, _command, _y, _visibility) \
+    itemDef \
+    { \
+        type ITEM_TYPE_TEXT \
+        rect DEFAULT_RECT(GD_VX(12) GD_VY(_y) 140 20) \
+        text _label \
+        textfont UI_FONT_NORMAL \
+        textscale .22 \
+        textalign ITEM_ALIGN_MIDDLE_LEFT \
+        forecolor GD_TEXT_COLOR \
+        visible when (_visibility) \
+        decoration \
+    } \
+    itemDef \
+    { \
+        name _name \
+        type ITEM_TYPE_BIND \
+        rect DEFAULT_RECT(GD_VX(156) GD_VY(_y) 132 20) \
+        style WINDOW_STYLE_FILLED \
+        backcolor GD_BUTTON_COLOR \
+        text " " \
+        dvar _command \
+        textfont UI_FONT_NORMAL \
+        textscale .22 \
+        textalign ITEM_ALIGN_MIDDLE_LEFT \
+        textalignx 6 \
+        forecolor GD_TEXT_COLOR \
+        visible when (_visibility) \
+        mouseEnter \
+        { \
+            setitemcolor _name backcolor GD_HOVER_COLOR; \
+            play "mouse_over"; \
+        } \
+        mouseExit \
+        { \
+            setitemcolor _name backcolor GD_BUTTON_COLOR; \
+        } \
+    }
+
+// KeyBinding gives the localized "Unbound" for a command without a key.
+#define GD_HAS_KEY(_command)  (KeyBinding(_command) != "" && KeyBinding(_command) != locString("@KEY_UNBOUND"))
+#define GD_KEYLESS(_command)  (KeyBinding(_command) == "" || KeyBinding(_command) == locString("@KEY_UNBOUND"))
+
+// A filled box in the picture box, for the drawn pictures.
+#define GD_BOX(_visual, _color, _x, _y, _w, _h) \
+    itemDef \
+    { \
+        rect DEFAULT_RECT(GD_VX(_x) GD_VY(_y) _w _h) \
+        style WINDOW_STYLE_FILLED \
+        backcolor _color \
+        visible when (GD_SHOWS(_visual)) \
+        decoration \
+    }
+
+// A demo toolbar button in the demos picture: fill, border and text in one item.
+#define GD_DEMO_BUTTON(_text, _scale, _color, _x, _y, _w, _h) \
+    itemDef \
+    { \
+        type ITEM_TYPE_TEXT \
+        rect DEFAULT_RECT(GD_VX(_x) GD_VY(_y) _w _h) \
+        style WINDOW_STYLE_FILLED \
+        border WINDOW_BORDER_FULL \
+        bordersize 1 \
+        bordercolor GD_DEMO_BORDER_COLOR \
+        backcolor _color \
+        text _text \
+        textfont UI_FONT_NORMAL \
+        textscale _scale \
+        textalign ITEM_ALIGN_MIDDLE_CENTER \
+        forecolor 1 1 1 1 \
+        visible when (GD_SHOWS("demos")) \
+        decoration \
+    }
+
+// How to change a key box, under the boxes of a page.
+#define GD_BIND_HINT(_visual, _y) \
+    GD_LABEL(_visual, "Click a box, then press a key.", .20, ITEM_ALIGN_MIDDLE_LEFT, GD_MUTED_COLOR, 12, _y, 280, 14) \
+    GD_LABEL(_visual, "Backspace clears it.", .20, ITEM_ALIGN_MIDDLE_LEFT, GD_MUTED_COLOR, 12, (_y + 14), 280, 14)
+
+// A mode icon (drawn 4:5, like every OpenCJ mode badge) with its name below it.
+#define GD_MODE_ICON(_visual, _material, _name, _x, _y, _w) \
+    GD_PICTURE(_visual, _material, _x, _y, _w, (_w * 1.25)) \
+    GD_LABEL(_visual, _name, .20, ITEM_ALIGN_MIDDLE_CENTER, GD_TEXT_COLOR, (_x - 10), (_y + (_w * 1.25) + 4), (_w + 20), 14)
+
+// The parts of a footer button that do not depend on its text.
+#define GD_FOOTER_BUTTON_BODY(_name, _x, _w, _visibility, _response) \
+        name _name \
+        type ITEM_TYPE_BUTTON \
+        rect DEFAULT_RECT(_x GD_BUTTON_Y _w GD_BUTTON_H) \
+        style WINDOW_STYLE_FILLED \
+        backcolor GD_BUTTON_COLOR \
+        forecolor GD_TEXT_COLOR \
+        textfont UI_FONT_NORMAL \
+        textscale .24 \
+        textalign ITEM_ALIGN_MIDDLE_CENTER \
+        visible when (_visibility) \
+        mouseEnter \
+        { \
+            setitemcolor _name backcolor GD_HOVER_COLOR; \
+            play "mouse_over"; \
+        } \
+        mouseExit \
+        { \
+            setitemcolor _name backcolor GD_BUTTON_COLOR; \
+        } \
+        action \
+        { \
+            play "mouse_click"; \
+            scriptMenuResponse _response; \
+        }
+
+{
+    menuDef
+    {
+        name opencj_guide
+        rect DEFAULT_RECT(0 0 FULLSCREEN_X FULLSCREEN_Y)
+        style WINDOW_STYLE_EMPTY
+        focuscolor GD_TEXT_COLOR
+        blurWorld 3
+        onOpen
+        {
+            setdvar opencj_guide_ready 0;
+            setitemcolor guide_back backcolor GD_BUTTON_COLOR;
+            setitemcolor bind_save backcolor GD_BUTTON_COLOR;
+            setitemcolor bind_load backcolor GD_BUTTON_COLOR;
+            setitemcolor bind_sprint backcolor GD_BUTTON_COLOR;
+            setitemcolor bind_sprint_breath backcolor GD_BUTTON_COLOR;
+            setitemcolor bind_vote_yes backcolor GD_BUTTON_COLOR;
+            setitemcolor bind_vote_no backcolor GD_BUTTON_COLOR;
+            setitemcolor bind_vote_yes_stock backcolor GD_BUTTON_COLOR;
+            setitemcolor bind_vote_no_stock backcolor GD_BUTTON_COLOR;
+            setitemcolor guide_skip backcolor GD_BUTTON_COLOR;
+            setitemcolor guide_next backcolor GD_BUTTON_COLOR;
+            scriptMenuResponse "begin";
+        }
+        onClose
+        {
+            scriptMenuResponse "close";
+        }
+        onEsc
+        {
+            close self;
+        }
+
+        FIXED_RECT(GD_PANEL_COLOR, GD_PANEL_X, GD_PANEL_Y, GD_PANEL_W, GD_PANEL_H)
+        FIXED_RECT(HIGHLIGHT_COLOR, GD_PANEL_X, GD_PANEL_Y, GD_PANEL_W, 2)
+        itemDef
+        {
+            type ITEM_TYPE_TEXT
+            rect DEFAULT_RECT(GD_CONTENT_X GD_TITLE_Y 360 GD_TITLE_H)
+            dvar "opencj_guide_title"
+            textfont UI_FONT_NORMAL
+            textscale .32
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor HIGHLIGHT_COLOR
+            visible when (GD_READY)
+            decoration
+        }
+        itemDef
+        {
+            type ITEM_TYPE_TEXT
+            rect DEFAULT_RECT(GD_STEP_X GD_TITLE_Y GD_STEP_W GD_TITLE_H)
+            dvar "opencj_guide_step"
+            textfont UI_FONT_NORMAL
+            textscale .26
+            textalign ITEM_ALIGN_MIDDLE_RIGHT
+            forecolor GD_TEXT_COLOR
+            visible when (GD_READY)
+            decoration
+        }
+        OPENCJ_CLOSE_BUTTON(guide_close, close self, GD_CLOSE_X, GD_CLOSE_Y)
+        // Progress bar under the title: the track, then the share of pages seen.
+        FIXED_RECT(GD_DIVIDER_COLOR, GD_CONTENT_X, (GD_TOP_DIVIDER_Y - 1), GD_CONTENT_W, 3)
+        itemDef
+        {
+            rect DEFAULT_RECT(GD_CONTENT_X (GD_TOP_DIVIDER_Y - 1) GD_CONTENT_W 3)
+            exp rect W (GD_CONTENT_W * dvarFloat("opencj_guide_progress"))
+            style WINDOW_STYLE_FILLED
+            backcolor HIGHLIGHT_COLOR
+            visible when (GD_READY)
+            decoration
+        }
+        itemDef
+        {
+            type ITEM_TYPE_TEXT
+            rect DEFAULT_RECT(GD_CONTENT_X GD_LINES_Y 200 GD_LINE_PITCH)
+            text "Loading..."
+            textfont UI_FONT_NORMAL
+            textscale .22
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor GD_MUTED_COLOR
+            visible when (GD_NOT_READY)
+            decoration
+        }
+
+        GD_LINE(0)
+        GD_LINE(1)
+        GD_LINE(2)
+        GD_LINE(3)
+        GD_LINE(4)
+        GD_LINE(5)
+        GD_LINE(6)
+        GD_LINE(7)
+        GD_LINE(8)
+        GD_LINE(9)
+        GD_LINE(10)
+        GD_LINE(11)
+        GD_LINE(12)
+        GD_LINE(13)
+        GD_LINE(14)
+        GD_LINE(15)
+        GD_LINE(16)
+        GD_LINE(17)
+
+        // Picture box frame, drawn behind every visual.
+        itemDef
+        {
+            rect DEFAULT_RECT((GD_VIS_X - 1) (GD_VIS_Y - 1) (GD_VIS_W + 2) (GD_VIS_H + 2))
+            style WINDOW_STYLE_FILLED
+            backcolor GD_FRAME_COLOR
+            visible when (GD_READY && GD_HAS_VISUAL)
+            decoration
+        }
+        itemDef
+        {
+            rect DEFAULT_RECT(GD_VIS_X GD_VIS_Y GD_VIS_W GD_VIS_H)
+            style WINDOW_STYLE_FILLED
+            backcolor .025 .045 .052 1
+            visible when (GD_READY && GD_HAS_VISUAL)
+            decoration
+        }
+
+        // Course: a short CoD4 route in an isometric view: a bounce, an RPG jump for height
+        // and a distance jump onto a bounce up to the finish.
+        GD_PICTURE("course", "opencj_guide_course", 0, 0, GD_VIS_W, GD_VIS_H)
+        GD_VIEW_TITLE("course", "Isometric view", ITEM_ALIGN_MIDDLE_LEFT, 6, 4, 140)
+        // Each icon's tip stands on its platform (render_guide_pictures.py label points).
+        GD_LABEL("course", "Start", .19, ITEM_ALIGN_MIDDLE_RIGHT, GD_TEXT_COLOR, 0, 58, 22, 12)
+        GD_PICTURE("course", "opencj_checkpoint_cyan_obj", 95, 67, 7, 7)
+        GD_PICTURE("course", "opencj_checkpoint_cyan_obj", 121, 63, 7, 7)
+        GD_PICTURE("course", "opencj_checkpoint_gold_obj", 274, 87, 7, 7)
+        GD_LABEL("course", "Finish", .19, ITEM_ALIGN_MIDDLE_CENTER, GD_GOLD_COLOR, 258, 100, 40, 12)
+        GD_LABEL("course", "A bounce, an RPG jump for height and a distance jump", .19, ITEM_ALIGN_MIDDLE_LEFT, GD_MUTED_COLOR, 0, 175, 300, 14)
+
+        // Save and load lessons: the player's own keys for saving and loading.
+        GD_BIND_ROW("saveload", bind_save, "Save position", "openscriptmenu cj save", 24)
+        GD_BIND_ROW("saveload", bind_load, "Load position", "openscriptmenu cj load", 52)
+        GD_BIND_HINT("saveload", 88)
+
+        // Sprint lesson: one sprint key box, the stock Sprint/Hold breath command when the
+        // player has a key for it, else their +sprint key. Both press the same sprint button
+        // while held (+breath_sprint also holds breath); a press starts a sprint, which runs
+        // on until the next press (client analysis and engine check, 2026-12-16).
+        GD_BIND_ROW_WHEN(bind_sprint_breath, "Sprint", "+breath_sprint", 24,
+            GD_SHOWS("sprint") && (GD_HAS_KEY("+breath_sprint") || GD_KEYLESS("+sprint")))
+        GD_BIND_ROW_WHEN(bind_sprint, "Sprint", "+sprint", 24,
+            GD_SHOWS("sprint") && GD_KEYLESS("+breath_sprint") && GD_HAS_KEY("+sprint"))
+        GD_BIND_HINT("sprint", 60)
+
+        // Strafe: a beginner's strafe jump from straight above: the end of the grey
+        // prestrafe on a platform, the 125 FPS strafe off its edge, the bounce in front.
+        GD_PICTURE("strafe", "opencj_guide_strafe", 0, 0, GD_VIS_W, GD_VIS_H)
+        GD_VIEW_TITLE("strafe", "Top view", ITEM_ALIGN_MIDDLE_LEFT, 6, 4, 100)
+        GD_LABEL("strafe", "Platform", .20, ITEM_ALIGN_MIDDLE_CENTER, GD_PLATFORM_COLOR, 226, 30, 50, 12)
+        GD_LABEL("strafe", "Start", .19, ITEM_ALIGN_MIDDLE_CENTER, GD_GROUND_COLOR, 234, 80, 40, 12)
+        GD_LABEL("strafe", "Jump off the edge", .19, ITEM_ALIGN_MIDDLE_RIGHT, GD_GROUND_COLOR, 127, 52, 90, 12)
+        GD_LABEL("strafe", "W+A, mouse left", .20, ITEM_ALIGN_MIDDLE_LEFT, GD_TEXT_COLOR, 100, 96, 120, 12)
+        GD_LABEL("strafe", "Bounce", .20, ITEM_ALIGN_MIDDLE_CENTER, GD_BOUNCE_COLOR, 10, 64, 50, 12)
+        GD_LABEL("strafe", "125 FPS", .19, ITEM_ALIGN_MIDDLE_LEFT, GD_FPS125_COLOR, 0, 175, 60, 14)
+        GD_LABEL("strafe", "Prestrafe", .19, ITEM_ALIGN_MIDDLE_LEFT, GD_GROUND_COLOR, 62, 175, 70, 14)
+        GD_LABEL("strafe", "A beginner's strafe at 125 FPS", .19, ITEM_ALIGN_MIDDLE_LEFT, GD_MUTED_COLOR, 0, 189, 300, 14)
+
+        // FPS: the same standing jump at its peak at 333, 250 and 125 FPS, from the front, against
+        // a scale every 10 units.
+        GD_PICTURE("fps", "opencj_guide_fps", 0, 0, GD_VIS_W, GD_VIS_H)
+        GD_VIEW_TITLE("fps", "Front view", ITEM_ALIGN_MIDDLE_CENTER, 68, 4, 60)
+        GD_LABEL("fps", "10", .16, ITEM_ALIGN_MIDDLE_RIGHT, GD_MUTED_COLOR, 6, 109, 18, 10)
+        GD_LABEL("fps", "20", .16, ITEM_ALIGN_MIDDLE_RIGHT, GD_MUTED_COLOR, 6, 99, 18, 10)
+        GD_LABEL("fps", "30", .16, ITEM_ALIGN_MIDDLE_RIGHT, GD_MUTED_COLOR, 6, 89, 18, 10)
+        GD_LABEL("fps", "40", .16, ITEM_ALIGN_MIDDLE_RIGHT, GD_MUTED_COLOR, 6, 79, 18, 10)
+        GD_LABEL("fps", "50", .16, ITEM_ALIGN_MIDDLE_RIGHT, GD_MUTED_COLOR, 6, 69, 18, 10)
+        GD_LABEL("fps", "333 FPS: 46.4", .19, ITEM_ALIGN_MIDDLE_CENTER, GD_FPS333_COLOR, 11, 140, 90, 12)
+        GD_LABEL("fps", "250 FPS: 41.6", .19, ITEM_ALIGN_MIDDLE_CENTER, GD_FPS250_COLOR, 105, 140, 90, 12)
+        GD_LABEL("fps", "125 FPS: 41.3", .19, ITEM_ALIGN_MIDDLE_CENTER, GD_FPS125_COLOR, 199, 140, 90, 12)
+        GD_LABEL("fps", "Peak height of a standing jump, in units", .19, ITEM_ALIGN_MIDDLE_LEFT, GD_MUTED_COLOR, 0, 175, 300, 14)
+
+        // Techniques: one recorded jump from straight above, forward up, from standing still
+        // to a bounce, that switches strafes once at the white marker: W+A, then W+D, with
+        // 333 then 250 in each strafe. Label points from techniques-labels.json.
+        GD_PICTURE("techniques", "opencj_guide_techniques", 0, 0, GD_VIS_W, GD_VIS_H)
+        GD_VIEW_TITLE("techniques", "Top view", ITEM_ALIGN_MIDDLE_LEFT, 6, 4, 100)
+        GD_LABEL("techniques", "Start platform", .19, ITEM_ALIGN_MIDDLE_LEFT, GD_PLATFORM_COLOR, 212, 140, 80, 12)
+        GD_LABEL("techniques", "W+A, mouse left", .20, ITEM_ALIGN_MIDDLE_LEFT, GD_TEXT_COLOR, 194, 110, 100, 12)
+        GD_LABEL("techniques", "Switch to W+D", .20, ITEM_ALIGN_MIDDLE_LEFT, 1 1 1 1, 170, 89, 100, 12)
+        GD_LABEL("techniques", "W+D, mouse right", .20, ITEM_ALIGN_MIDDLE_LEFT, GD_TEXT_COLOR, 142, 58, 100, 12)
+        GD_LABEL("techniques", "Bounce", .20, ITEM_ALIGN_MIDDLE_RIGHT, GD_BOUNCE_COLOR, 42, 15, 50, 12)
+        GD_LABEL("techniques", "333 FPS", .19, ITEM_ALIGN_MIDDLE_LEFT, GD_FPS333_COLOR, 0, 175, 60, 14)
+        GD_LABEL("techniques", "250 FPS", .19, ITEM_ALIGN_MIDDLE_LEFT, GD_FPS250_COLOR, 62, 175, 60, 14)
+        GD_LABEL("techniques", "Prestrafe", .19, ITEM_ALIGN_MIDDLE_LEFT, GD_GROUND_COLOR, 124, 175, 70, 14)
+
+        // Grid: the FPS that gains the most for each view direction while W+A turns the
+        // view left, as a ring around a soldier on the map's grid (render_guide_pictures.py
+        // GRID_ZONES), with the rate in every zone; the arrow is the way W+A turns the view.
+        GD_PICTURE("grid", "opencj_guide_grid", 0, 0, GD_VIS_W, GD_VIS_H)
+        GD_VIEW_TITLE("grid", "Top view", ITEM_ALIGN_MIDDLE_LEFT, 6, 4, 100)
+        GD_LABEL("grid", "125", .22, ITEM_ALIGN_MIDDLE_CENTER, 1 1 1 1, 181, 67, 30, 12)
+        GD_LABEL("grid", "333", .22, ITEM_ALIGN_MIDDLE_CENTER, 1 1 1 1, 172, 49, 30, 12)
+        GD_LABEL("grid", "250", .22, ITEM_ALIGN_MIDDLE_CENTER, 1 1 1 1, 141, 32, 30, 12)
+        GD_LABEL("grid", "125", .22, ITEM_ALIGN_MIDDLE_CENTER, 1 1 1 1, 123, 33, 30, 12)
+        GD_LABEL("grid", "333", .22, ITEM_ALIGN_MIDDLE_CENTER, 1 1 1 1, 99, 48, 30, 12)
+        GD_LABEL("grid", "250", .22, ITEM_ALIGN_MIDDLE_CENTER, 1 1 1 1, 88, 73, 30, 12)
+        GD_LABEL("grid", "125", .22, ITEM_ALIGN_MIDDLE_CENTER, 1 1 1 1, 89, 90, 30, 12)
+        GD_LABEL("grid", "333", .22, ITEM_ALIGN_MIDDLE_CENTER, 1 1 1 1, 104, 114, 30, 12)
+        GD_LABEL("grid", "250", .22, ITEM_ALIGN_MIDDLE_CENTER, 1 1 1 1, 129, 125, 30, 12)
+        GD_LABEL("grid", "125", .22, ITEM_ALIGN_MIDDLE_CENTER, 1 1 1 1, 147, 124, 30, 12)
+        GD_LABEL("grid", "333", .22, ITEM_ALIGN_MIDDLE_CENTER, 1 1 1 1, 171, 109, 30, 12)
+        GD_LABEL("grid", "250", .22, ITEM_ALIGN_MIDDLE_CENTER, 1 1 1 1, 182, 84, 30, 12)
+        GD_LABEL("grid", "Your view", .19, ITEM_ALIGN_MIDDLE_LEFT, GD_TEXT_COLOR, 196, 20, 60, 12)
+        GD_LABEL("grid", "W+A turns", .19, ITEM_ALIGN_MIDDLE_LEFT, GD_TEXT_COLOR, 222, 40, 70, 12)
+        GD_LABEL("grid", "your view this way", .19, ITEM_ALIGN_MIDDLE_LEFT, GD_TEXT_COLOR, 222, 51, 78, 12)
+        GD_LABEL("grid", "Grid line", .19, ITEM_ALIGN_MIDDLE_CENTER, GD_TEXT_COLOR, 232, 72, 50, 12)
+        GD_LABEL("grid", "Best FPS for where you look, holding W+A", .19, ITEM_ALIGN_MIDDLE_LEFT, GD_MUTED_COLOR, 0, 175, 300, 14)
+
+        // Bounce: a bounce from the side: hit the face low, ride up it, strafe on.
+        GD_PICTURE("bounce", "opencj_guide_bounce", 0, 0, GD_VIS_W, GD_VIS_H)
+        GD_VIEW_TITLE("bounce", "Side view", ITEM_ALIGN_MIDDLE_LEFT, 6, 4, 100)
+        GD_LABEL("bounce", "1", .24, ITEM_ALIGN_MIDDLE_CENTER, 1 1 1 1, 64, 50, 14, 14)
+        GD_LABEL("bounce", "2", .24, ITEM_ALIGN_MIDDLE_CENTER, 1 1 1 1, 148, 104, 14, 14)
+        GD_LABEL("bounce", "3", .24, ITEM_ALIGN_MIDDLE_CENTER, 1 1 1 1, 156, 70, 14, 14)
+        GD_LABEL("bounce", "4", .24, ITEM_ALIGN_MIDDLE_CENTER, 1 1 1 1, 205, 44, 14, 14)
+        GD_LABEL("bounce", "1 Jump   2 Hit the slope with enough speed", .19, ITEM_ALIGN_MIDDLE_LEFT, GD_MUTED_COLOR, 0, 175, 300, 14)
+        GD_LABEL("bounce", "3 You bounce   4 Fly on and land", .19, ITEM_ALIGN_MIDDLE_LEFT, GD_MUTED_COLOR, 0, 189, 300, 14)
+
+        // RPG: look down and fire early, jump as the rocket comes out; the push lifts the
+        // jump onto a ledge.
+        GD_PICTURE("rpg", "opencj_guide_rpg", 0, 0, GD_VIS_W, GD_VIS_H)
+        GD_VIEW_TITLE("rpg", "Side view", ITEM_ALIGN_MIDDLE_LEFT, 6, 4, 100)
+        GD_LABEL("rpg", "1", .24, ITEM_ALIGN_MIDDLE_CENTER, 1 1 1 1, 93, 52, 14, 14)
+        GD_LABEL("rpg", "2", .24, ITEM_ALIGN_MIDDLE_CENTER, 1 1 1 1, 134, 92, 14, 14)
+        GD_LABEL("rpg", "3", .24, ITEM_ALIGN_MIDDLE_CENTER, 1 1 1 1, 190, 40, 14, 14)
+        GD_LABEL("rpg", "1 Look down, press fire   2 Jump as it fires   3 The push lifts you", .19, ITEM_ALIGN_MIDDLE_LEFT, GD_MUTED_COLOR, 0, 175, 300, 14)
+
+        // Tutorial: the tutorial badge.
+        GD_PICTURE("tutorial", "opencj_icon_fps_tutorial", 118, 30, 64, 80)
+        GD_LABEL("tutorial", "Tutorial run", .24, ITEM_ALIGN_MIDDLE_CENTER, GD_TEXT_COLOR, 0, 120, 300, 18)
+
+        // Overview pictures reuse existing artwork.
+        GD_PICTURE("logo", "opencj_logo_nobg", 95, 10, 110, 110)
+        GD_LABEL("logo", "OpenCJ", .32, ITEM_ALIGN_MIDDLE_CENTER, GD_TEXT_COLOR, 0, 126, 300, 24)
+        GD_PICTURE("runs", "opencj_checkpoint_cyan_obj", 106, 14, 88, 88)
+        GD_LABEL("runs", "Checkpoints record your progress", .21, ITEM_ALIGN_MIDDLE_CENTER, GD_TEXT_COLOR, 0, 120, 300, 18)
+
+        // The three FPS categories, in the lessons and the overview.
+        GD_MODE_ICON("fpsmodes", "opencj_icon_fps_classic", "Classic", 26, 26, 48)
+        GD_MODE_ICON("fpsmodes", "opencj_icon_fps_standard", "Standard", 126, 26, 48)
+        GD_MODE_ICON("fpsmodes", "opencj_icon_fps_any", "Hax", 226, 26, 48)
+        GD_LABEL("fpsmodes", "125 only", .19, ITEM_ALIGN_MIDDLE_CENTER, GD_MUTED_COLOR, 0, 106, 100, 12)
+        GD_LABEL("fpsmodes", "250 and 333", .19, ITEM_ALIGN_MIDDLE_CENTER, GD_MUTED_COLOR, 100, 106, 100, 12)
+        GD_LABEL("fpsmodes", "Any FPS", .19, ITEM_ALIGN_MIDDLE_CENTER, GD_MUTED_COLOR, 200, 106, 100, 12)
+
+        // The marks that set a run apart, with the names the overview text uses.
+        GD_MODE_ICON("modes", "opencj_icon_ele", "Ele", 15, 36, 32)
+        GD_MODE_ICON("modes", "opencj_icon_anypct", "Any%", 64, 36, 32)
+        GD_MODE_ICON("modes", "opencj_icon_halfbeat", "Halfbeat", 113, 36, 32)
+        GD_MODE_ICON("modes", "opencj_icon_oldschool", "Old school", 162, 36, 32)
+        GD_MODE_ICON("modes", "opencj_icon_tas", "TAS", 211, 36, 32)
+        GD_MODE_ICON("modes", "opencj_icon_fps_tutorial", "Tutorial", 260, 36, 32)
+
+        // Every challenge rank, 1 to 10, in two rows.
+        GD_PICTURE("ranks", "opencj_rank_1", 28, 12, 44, 44)
+        GD_PICTURE("ranks", "opencj_rank_2", 78, 12, 44, 44)
+        GD_PICTURE("ranks", "opencj_rank_3", 128, 12, 44, 44)
+        GD_PICTURE("ranks", "opencj_rank_4", 178, 12, 44, 44)
+        GD_PICTURE("ranks", "opencj_rank_5", 228, 12, 44, 44)
+        GD_PICTURE("ranks", "opencj_rank_6", 28, 64, 44, 44)
+        GD_PICTURE("ranks", "opencj_rank_7", 78, 64, 44, 44)
+        GD_PICTURE("ranks", "opencj_rank_8", 128, 64, 44, 44)
+        GD_PICTURE("ranks", "opencj_rank_9", 178, 64, 44, 44)
+        GD_PICTURE("ranks", "opencj_rank_10", 228, 64, 44, 44)
+        GD_LABEL("ranks", "Challenge ranks 1 to 10", .21, ITEM_ALIGN_MIDDLE_CENTER, GD_TEXT_COLOR, 0, 118, 300, 18)
+
+        // Voting: the player's vote keys, as the vote panel finds them (hud.menu): CodJumper
+        // mods' cjvote command first, so binds from other CJ servers show, then the stock
+        // command. A player with neither gets the cjvote box.
+        GD_BIND_ROW_WHEN(bind_vote_yes, "Vote yes", "openscriptmenu cjvote cjvoteyes", 24,
+            GD_SHOWS("voting") && (GD_HAS_KEY("openscriptmenu cjvote cjvoteyes") || GD_KEYLESS("vote yes")))
+        GD_BIND_ROW_WHEN(bind_vote_yes_stock, "Vote yes", "vote yes", 24,
+            GD_SHOWS("voting") && GD_KEYLESS("openscriptmenu cjvote cjvoteyes") && GD_HAS_KEY("vote yes"))
+        GD_BIND_ROW_WHEN(bind_vote_no, "Vote no", "openscriptmenu cjvote cjvoteno", 52,
+            GD_SHOWS("voting") && (GD_HAS_KEY("openscriptmenu cjvote cjvoteno") || GD_KEYLESS("vote no")))
+        GD_BIND_ROW_WHEN(bind_vote_no_stock, "Vote no", "vote no", 52,
+            GD_SHOWS("voting") && GD_KEYLESS("openscriptmenu cjvote cjvoteno") && GD_HAS_KEY("vote no"))
+        GD_BIND_HINT("voting", 88)
+
+        // Demos: the playback controls as they look at the bottom of the screen
+        // (opencj_demo.menu): the demo types above a dark toolbar with the checkpoint and
+        // pause buttons, the demo's status, the direction and the speeds, in the game's
+        // colours. The toolbar is split into two rows to keep its text readable here.
+        GD_DEMO_BUTTON("Walkthrough", .18, GD_DEMO_SELECTED_COLOR, 20, 22, 76, 18)
+        GD_DEMO_BUTTON("Speedrun", .18, GD_DEMO_BUTTON_COLOR, 98, 22, 60, 18)
+        GD_DEMO_BUTTON("Low RPG", .18, GD_DEMO_BUTTON_COLOR, 160, 22, 56, 18)
+        GD_BOX("demos", 0 0 0 .82, 12, 42, 276, 70)
+        GD_DEMO_BUTTON("", .18, GD_DEMO_BUTTON_COLOR, 20, 48, 24, 24)
+        GD_BOX("demos", 1 1 1 1, 27.5, 57, 2, 8)
+        GD_PICTURE("demos", "opencj_icon_leftarrow", 29.5, 54, 12, 12)
+        GD_DEMO_BUTTON("", .18, GD_DEMO_BUTTON_COLOR, 48, 48, 24, 24)
+        GD_BOX("demos", 1 1 1 1, 56.5, 56, 3, 8)
+        GD_BOX("demos", 1 1 1 1, 61.5, 56, 3, 8)
+        GD_DEMO_BUTTON("", .18, GD_DEMO_BUTTON_COLOR, 76, 48, 24, 24)
+        GD_PICTURE("demos", "opencj_icon_rightarrow", 80.5, 54, 12, 12)
+        GD_BOX("demos", 1 1 1 1, 92.5, 57, 2, 8)
+        GD_LABEL("demos", "Walkthrough  0:12", .20, ITEM_ALIGN_MIDDLE_LEFT, 1 1 1 1, 108, 49, 110, 12)
+        GD_LABEL("demos", "Checkpoint 3 of 9", .18, ITEM_ALIGN_MIDDLE_LEFT, .8 .85 .9 1, 108, 61, 110, 12)
+        GD_DEMO_BUTTON("Forward >", .18, GD_DEMO_BUTTON_COLOR, 220, 48, 60, 24)
+        GD_DEMO_BUTTON("Slowest", .18, GD_DEMO_BUTTON_COLOR, 20, 82, 46, 24)
+        GD_DEMO_BUTTON("Slow", .18, GD_DEMO_BUTTON_COLOR, 69, 82, 40, 24)
+        GD_DEMO_BUTTON("Normal", .18, GD_DEMO_SELECTED_COLOR, 112, 82, 46, 24)
+        GD_DEMO_BUTTON("Fast", .18, GD_DEMO_BUTTON_COLOR, 161, 82, 40, 24)
+        GD_DEMO_BUTTON("Fastest", .18, GD_DEMO_BUTTON_COLOR, 204, 82, 46, 24)
+        GD_LABEL("demos", "The demo controls at the bottom of the screen; Escape hides them", .19, ITEM_ALIGN_MIDDLE_LEFT, GD_MUTED_COLOR, 0, 175, 300, 14)
+
+        // Clips: the steps from recording to watching.
+        GD_BOX("clips", GD_BUTTON_COLOR, 40, 8, 220, 22)
+        GD_LABEL("clips", "1   !record", .21, ITEM_ALIGN_MIDDLE_LEFT, GD_TEXT_COLOR, 48, 8, 210, 22)
+        GD_BOX("clips", GD_BUTTON_COLOR, 40, 40, 220, 22)
+        GD_LABEL("clips", "2   Make the jump", .21, ITEM_ALIGN_MIDDLE_LEFT, GD_TEXT_COLOR, 48, 40, 210, 22)
+        GD_BOX("clips", GD_BUTTON_COLOR, 40, 72, 220, 22)
+        GD_LABEL("clips", "3   !stoprecord", .21, ITEM_ALIGN_MIDDLE_LEFT, GD_TEXT_COLOR, 48, 72, 210, 22)
+        GD_BOX("clips", GD_BUTTON_COLOR, 40, 104, 220, 22)
+        GD_LABEL("clips", "4   Trim it and name it", .21, ITEM_ALIGN_MIDDLE_LEFT, GD_TEXT_COLOR, 48, 104, 210, 22)
+        GD_BOX("clips", GD_HOVER_COLOR, 40, 136, 220, 22)
+        GD_LABEL("clips", "5   Watch it under Clips", .21, ITEM_ALIGN_MIDDLE_LEFT, GD_TEXT_COLOR, 48, 136, 210, 22)
+
+        FIXED_RECT(GD_DIVIDER_COLOR, GD_CONTENT_X, GD_FOOTER_DIVIDER_Y, GD_CONTENT_W, 1)
+        itemDef
+        {
+            GD_FOOTER_BUTTON_BODY(guide_skip, GD_CONTENT_X, GD_SKIP_W,
+                GD_READY && dvarInt("opencj_guide_skip") == 1, "skip")
+            text "Skip to assists"
+        }
+        itemDef
+        {
+            GD_FOOTER_BUTTON_BODY(guide_back, GD_BACK_X, GD_BACK_W,
+                GD_READY && dvarInt("opencj_guide_back") == 1, "back")
+            text "Back"
+        }
+        itemDef
+        {
+            GD_FOOTER_BUTTON_BODY(guide_next, GD_NEXT_X, GD_NEXT_W,
+                GD_READY, "next")
+            exp text (dvarString("opencj_guide_next"))
+        }
+    }
+}
