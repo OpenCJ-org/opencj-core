@@ -136,12 +136,12 @@ _showRunStatus(player)
     {
         if(!player openCJ\playerRuns::hasRunID())
         {
-            self.hudRunInfo["status"] setText("^1Not in a run");
+            self _setRunStatusText("^1Not in a run");
             self.hudRunInfo["status"].alpha = 1;
         }
         else if(player openCJ\playerRuns::isRunPaused())
         {
-            self.hudRunInfo["status"] setText("^5Run is paused");
+            self _setRunStatusText("^5Run is paused");
             self.hudRunInfo["status"].alpha = 1;
         }
         else
@@ -153,6 +153,19 @@ _showRunStatus(player)
     {
         self.hudRunInfo["status"].alpha = 0;
     }
+}
+
+// This runs every frame. CoD4x's setText frees the old text's configstring and
+// allocates it again, two reliable commands to the player each time, which overflowed
+// players' command buffers, so the text is only set when it changes.
+_setRunStatusText(text)
+{
+    if (isDefined(self.hudRunInfo_statusText) && self.hudRunInfo_statusText == text)
+    {
+        return;
+    }
+    self.hudRunInfo_statusText = text;
+    self.hudRunInfo["status"] setText(text);
 }
 
 _hideRunStatus()
@@ -257,6 +270,7 @@ _createRunInfoHud()
     // The following is a HUD in the top of your screen that shows the current run status of the
     // player (Not in a run or Paused. Otherwise nothing is shown)
     self.hudRunInfo["status"] = newClientHudElem(self);
+    self.hudRunInfo_statusText = undefined;
     self.hudRunInfo["status"].horzAlign = "center_safearea";
     self.hudRunInfo["status"].vertAlign = "center_safearea";
     self.hudRunInfo["status"].alignX = "center";
