@@ -945,9 +945,9 @@
     {
       "id": "shared-support",
       "category": "support",
-      "description": "Compose prerequisites, owned schema/container fixtures and synthetic run tables shared by integration runners.",
+      "description": "Compose prerequisites, owned schema/container fixtures and synthetic run tables shared by integration runners, and the map-field accessor that the map-message, map-script-cleanup and map-trigger-ownership runners install as ocj/testaccess.gsc in their fixture copies.",
       "requires": "Imported helpers; database operations require a selected disposable installation.",
-      "effects": "No work at import. Helpers resolve Compose prerequisites or construct and explicitly execute synthetic SQL scenarios.",
+      "effects": "No work at import. Helpers resolve Compose prerequisites or construct and explicitly execute synthetic SQL scenarios; the map-field accessor runs only inside those runners' isolated servers.",
       "files": [
         "dev-tools/tests/compose_environment.py",
         "dev-tools/tests/sql_run_fixture.py",
@@ -956,7 +956,8 @@
         "dev-tools/tests/capacity_data.py",
         "dev-tools/tests/capacity_fixture.py",
         "dev-tools/tests/capacity_observers.py",
-        "dev-tools/tests/capacity_metrics.py"
+        "dev-tools/tests/capacity_metrics.py",
+        "dev-tools/tests/map-field-access.gsc"
       ],
       "commands": []
     },
