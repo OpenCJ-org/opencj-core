@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise engine protocol, rotation and plugin layouts without traffic or a live server."""
+"""Exercise engine protocol, HTTP chunk decoding, rotation and plugin layouts without traffic."""
 
 import hashlib
 import json
@@ -49,10 +49,24 @@ def prepare_packet_source(home):
     )
     (home / "packet-event-under-test.c").write_text(extracted)
     write_map_change_wait_source(home, sources["sv_main.c"])
-    return {
+    hashes = {
         name: hashlib.sha256((ROOT / "cod4x-server/src" / name).read_bytes()).hexdigest()
         for name in source_paths
     }
+    hashes.update(prepare_http_source(home))
+    return hashes
+
+
+def prepare_http_source(home):
+    """Copy the chunked-response decoder and the HTTP_ limits it reads from httpftp.c."""
+    source_path = ROOT / "cod4x-server/src/httpftp.c"
+    source = source_path.read_text()
+    # An older httpftp.c has no HTTP_ limits; the decoder then compiles without them.
+    limits = re.findall(r"(?m)^#define\s+HTTP_MAX_\w+\s+[^\n]+", source)
+    decoder = extract_function(source, "HTTP_ProcessChunkedEncoding")
+    extracted = "\n".join(limits) + "\n" + decoder + "\n"
+    (home / "http-chunked-under-test.c").write_text(extracted)
+    return {"httpftp.c": hashlib.sha256(source_path.read_bytes()).hexdigest()}
 
 
 def extract_marked_block(source, begin_marker):
@@ -146,6 +160,7 @@ def main():
         "snapshot-recovery": ["src/msg.c"],
         "reliable-transport": ["src/msg.c", "src/net_reliabletransport.c"],
         "bone-rotation": ["src/dobj.c"],
+        "http-chunked": ["src/msg.c"],
     }
     for test_name, production_sources in fixtures.items():
         output = "/workspace/" + relative_home + "/" + test_name

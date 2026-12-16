@@ -331,7 +331,7 @@
     {
       "id": "native-protocol",
       "category": "integration",
-      "description": "Snapshot recovery, reliable-fragment bounds, map change delivery, bone rotations and engine/plugin client layouts.",
+      "description": "Snapshot recovery, reliable-fragment bounds, map change delivery, the HTTP client's chunked-response decoder (chunk size limits), bone rotations and engine/plugin client layouts.",
       "requires": "Initialized CoD4 submodule; Docker Compose build image and compiler.",
       "effects": "Temporary build containers and local binaries; no network traffic or game server.",
       "files": [
@@ -341,6 +341,7 @@
         "dev-tools/tests/map-change-wait.c",
         "dev-tools/tests/reliable-transport.c",
         "dev-tools/tests/bone-rotation.c",
+        "dev-tools/tests/http-chunked.c",
         "dev-tools/tests/plugin-client-layout.c"
       ],
       "commands": [
