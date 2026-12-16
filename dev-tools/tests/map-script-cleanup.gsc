@@ -18,6 +18,7 @@ main()
     player spawn((0, 0, 5000), (0, 90, 0));
     player.maxhealth = 100;
     player.health = 100;
+    listLevelPlayer(getDvar("mapname"), player);
     checkInvalidActors();
     player checkTeleports();
     player checkBoostImpulses();
@@ -29,11 +30,50 @@ main()
     finish();
 }
 
+// Map scripts loop over the stock level.players list of joined players. The isolated
+// fixture skips the connect handler that fills it, so list the client for the maps
+// whose scripts read it.
+listLevelPlayer(mapName, player)
+{
+    switch (mapName)
+    {
+        case "mp_eb_explicitbouncers":
+        case "mp_eb_xmas":
+        case "mp_mario":
+        case "mp_miner_r4":
+        case "mp_portal":
+        case "mp_ramp":
+        case "mp_sonic":
+        case "mp_two":
+            level.players = [];
+            level.players[0] = player;
+            break;
+    }
+}
+
 // The checks of mechanics that only one map has.
 checkMapMechanics(mapName)
 {
     switch (mapName)
     {
+        case "mp_miner_r4":
+            self checkMinerFinish();
+            self checkMinerKillZone();
+            break;
+        case "mp_eb_explicitbouncers":
+            self checkFlightEndsAtLoad(firstMapTrigger("spacefighter_trig"), "mp_eb_explicitbouncers");
+            self checkEbExplicitBouncersFighter();
+            break;
+        case "mp_eb_xmas":
+            self checkEbXmasCombination();
+            self checkEbXmasSlenderman();
+            break;
+        case "mp_portal":
+            self checkPortalTravel();
+            break;
+        case "mp_mario":
+            self checkMarioTravel();
+            break;
         case "mp_christmas":
             checkChristmasJumpHeight();
             break;
@@ -50,6 +90,17 @@ checkMapMechanics(mapName)
             break;
         case "mp_race":
             self checkRaceKeys();
+            break;
+        case "mp_ramp":
+            self checkBoostPadKeepsKnockback("trig1");
+            self checkRampCodeLock();
+            self checkFlightEndsAtLoad(getEnt("spacefighter_trig", "targetname"), "mp_ramp");
+            break;
+        case "mp_sonic":
+            self checkBoostPadKeepsKnockback("speed");
+            break;
+        case "mp_two":
+            self checkTwoRaceTriggers();
             break;
         case "mp_toxic":
             self checkToxicShortcuts();
@@ -504,13 +555,464 @@ checkChristmasJumpHeight()
           "Christmas leaves the server jump height at " + stockJumpHeight);
 }
 
+// The first boost pad with this name pushes the player with OpenCJ's knockback emulation and leaves the
+// server's g_knockback alone; the original changed it for everyone.
+checkBoostPadKeepsKnockback(targetName)
+{
+    pads = getEntArray(targetName, "targetname");
+    check(pads.size > 0, "boost pad exists: " + targetName);
+    if (pads.size == 0)
+    {
+        return;
+    }
+    pad = pads[0];
+    knockbackBefore = getDvar("g_knockback");
+    healthBefore = self.health;
+    self setOriginAndAngles(getBrushModelCenter(pad), (0, 0, 0));
+    self setVelocity((0, 0, 0));
+    pad notify("trigger", self);
+    wait 0.05;
+    minimumPushSpeed = 100;
+    check(length(self getVelocity()) > minimumPushSpeed, targetName + " pushes the player");
+    check(getDvar("g_knockback") == knockbackBefore, targetName + " leaves g_knockback unchanged");
+    check(self.health == healthBefore, targetName + " leaves the player's health unchanged");
+    self setOriginAndAngles((0, 0, 5000), (0, 90, 0));
+    self setVelocity((0, 0, 0));
+    wait 0.1;
+}
+
+// Boarding a space fighter pauses the run like noclip, and the travel boundary a position
+// load passes (openCJ\mapBoost::cancel) ends the flight: the pilot is free and visible
+// again and the fighter returns to its hangar for the next pilot.
+checkFlightEndsAtLoad(trigger, label)
+{
+    check(isDefined(trigger), label + ": space fighter trigger exists");
+    if (!isDefined(trigger))
+    {
+        return;
+    }
+    fighter = getEnt("fighter", "targetname");
+    if (isDefined(trigger.target))
+    {
+        fighter = getEnt(trigger.target, "targetname");
+    }
+    // OpenCJ's connect and login handlers give a real player these; the isolated
+    // fixture skips them, and the flight end applies the player's camera settings.
+    self.cheating = false;
+    self.settingValues["thirdperson"] = false;
+    self.settingValues["thirdpersondistance"] = 120;
+    self.settingValues["thirdpersonangle"] = 0;
+    // OpenCJ registers its player models at start-up, which the isolated fixture skips.
+    // Register a stand-in default model the map has loaded, so the flight end can dress
+    // the pilot through OpenCJ's player model code.
+    if (!isDefined(level.playerModels_models))
+    {
+        standIn = spawnStruct();
+        standIn.model = fighter.model;
+        standIn.viewModel = fighter.model;
+        standIn.attach = [];
+        level.playerModels_models = [];
+        level.playerModels_models["default"] = standIn;
+    }
+    hangarOrigin = fighter.origin;
+    self setOriginAndAngles(getBrushModelCenter(trigger), (0, 0, 0));
+    trigger notify("trigger", self);
+    wait 0.2;
+    check(isDefined(self.isPiloting), label + ": the player boards the space fighter");
+    check(self.model == "", label + ": the pilot is hidden in the fighter");
+    check(self openCJ\cheating::isCheating(), label + ": boarding pauses the run like noclip");
+    loadOrigin = (0, 0, 5000);
+    self openCJ\mapBoost::cancel();
+    self setOriginAndAngles(loadOrigin, (0, 90, 0));
+    wait 0.3;
+    horizontalOffset = (self.origin[0] - loadOrigin[0], self.origin[1] - loadOrigin[1], 0);
+    check(!isDefined(self.isPiloting) && length(horizontalOffset) < 1,
+          label + ": a position load ends the flight and the fighter no longer carries the player");
+    check(self.model != "", label + ": the pilot has a player model again");
+    check(!fighter.hasPilot && distance(fighter.origin, hangarOrigin) < 1,
+          label + ": the fighter returns to its hangar for the next pilot");
+    // Only the real load restores the run state of the loaded save.
+    check(self openCJ\cheating::isCheating(), label + ": the flight itself never resumes the run");
+    self.cheating = false;
+}
+
+// The right code unlocks the space fighter once and gives no weapon.
+checkRampCodeLock()
+{
+    weaponsBefore = self getWeaponsList().size;
+    level.input = "" + level.passworda;
+    lock = getEnt("trigUnlock", "targetname");
+    lock notify("trigger", self);
+    wait 0.05;
+    check(isDefined(level.rampFighterUnlocked), "the right code unlocks the space fighter");
+    check(self getWeaponsList().size == weaponsBefore, "the right code gives no weapon");
+}
+
+// The race triggers of mp_two no longer move a player or start a race.
+checkTwoRaceTriggers()
+{
+    names = strTok("race1_start_blue race2_start_red race1_area_red", " ");
+    for (i = 0; i < names.size; i++)
+    {
+        trigger = getEnt(names[i], "targetname");
+        standOrigin = getBrushModelCenter(trigger);
+        self setOriginAndAngles(standOrigin, (0, 0, 0));
+        trigger notify("trigger", self);
+        wait 0.3;
+        horizontalOffset = (self.origin[0] - standOrigin[0], self.origin[1] - standOrigin[1], 0);
+        check(length(horizontalOffset) < 1, names[i] + " leaves the player where they are");
+    }
+    check(!isDefined(level.race), "no race state is kept");
+    self setOriginAndAngles((0, 0, 5000), (0, 90, 0));
+}
+
+// mp_miner_r4: the village finish answers its player once per connection.
+checkMinerFinish()
+{
+    trigger = getEnt("vill_finish", "targetname");
+    check(isDefined(trigger), "Miner finish trigger exists");
+    if (!isDefined(trigger))
+    {
+        return;
+    }
+    trigger notify("trigger", self);
+    wait 0.05;
+    check(isDefined(self.minerFinished), "Miner finish remembered for the player");
+}
+
+// mp_miner_r4: the lava still kills the player who falls in. Runs last: it kills the client.
+checkMinerKillZone()
+{
+    triggers = getEntArray("death_trig", "targetname");
+    check(triggers.size > 0, "Miner lava triggers exist");
+    if (triggers.size == 0)
+    {
+        return;
+    }
+    self setOriginAndAngles(getBrushModelCenter(triggers[0]), (0, 0, 0));
+    triggers[0] notify("trigger", self);
+    wait 0.1;
+    check(!isAlive(self), "Miner lava kills the player who falls in");
+}
+
+// A player boards a spacefighter. Without its cannons and damage the flight still starts,
+// and a crash, if one happens within a few seconds, ends it cleanly: the pilot is no longer
+// marked as piloting and the fighter is back at its hangar, free for the next pilot.
+checkEbExplicitBouncersFighter()
+{
+    trigger = firstMapTrigger("spacefighter_trig");
+    check(isDefined(trigger), "spacefighter trigger exists");
+    if (!isDefined(trigger))
+    {
+        return;
+    }
+    fighter = getEnt(trigger.target, "targetname");
+    hangarOrigin = fighter.origin;
+    self setOriginAndAngles(getBrushModelCenter(trigger), (0, 0, 0));
+    trigger notify("trigger", self);
+    wait 0.1;
+    check(isDefined(self.isPiloting) && isDefined(fighter.owner) && fighter.owner == self,
+          "player boards the spacefighter");
+    // Damage from anyone, the pilot included, no longer shoots a fighter down.
+    fighter notify("damage", 5000, self, (0, 0, 1), fighter.origin, "MOD_RIFLE_BULLET");
+    wait 0.1;
+    check(isDefined(self.isPiloting), "damage does not end the flight");
+    crashWaitFrames = 100;
+    for (frame = 0; frame < crashWaitFrames && isDefined(self.isPiloting); frame++)
+    {
+        wait 0.05;
+    }
+    if (isDefined(self.isPiloting))
+    {
+        printf("MAP CLEANUP note: the test flight did not crash within five seconds\n");
+        return;
+    }
+    wait 0.2;
+    check(!fighter.hasPilot && distance(fighter.origin, hangarOrigin) < 1,
+          "a crashed spacefighter returns to its hangar for the next pilot");
+    self respawnForMapCheck();
+}
+
+// The first trigger with this targetname.
+firstMapTrigger(triggerName)
+{
+    triggers = getEntArray(triggerName, "targetname");
+    if (triggers.size == 0)
+    {
+        return undefined;
+    }
+    return triggers[0];
+}
+
+// Puts the test client back into play after a map check killed it.
+respawnForMapCheck()
+{
+    if (isAlive(self))
+    {
+        return;
+    }
+    self.sessionState = "playing";
+    self spawn((0, 0, 5000), (0, 90, 0));
+    self.maxhealth = 100;
+    self.health = 100;
+}
+
+// Shooting the marks in their order moves the last shooter to the end room below.
+checkEbXmasCombination()
+{
+    names = strTok("door3_trig1 door3_trig2 door3_trig3 door3_trig4 gunner_trig door3_trig2", " ");
+    self setOriginAndAngles((0, 0, 5000), (0, 45, 0));
+    for (i = 0; i < names.size; i++)
+    {
+        mark = getEnt(names[i], "targetname");
+        check(isDefined(mark), "combination mark exists: " + names[i]);
+        if (!isDefined(mark))
+        {
+            return;
+        }
+        mark notify("trigger", self);
+        wait 0.05;
+    }
+    endRoom = (6488, -15544, -408);
+    check(distance(self.origin, endRoom) < 32, "the combination moves the shooter to the end room");
+    check(abs((self getPlayerAngles())[1] - 45) < 0.1, "the combination keeps the shooter's view");
+    self setOriginAndAngles((0, 0, 5000), (0, 90, 0));
+}
+
+// Slenderman catches a player who stays in his room, and lets go of one who left in time.
+checkEbXmasSlenderman()
+{
+    trigger = getEnt("slenderman", "targetname");
+    check(isDefined(trigger), "slenderman trigger exists");
+    if (!isDefined(trigger))
+    {
+        return;
+    }
+    self setOriginAndAngles(getBrushModelCenter(trigger), (0, 0, 0));
+    trigger notify("trigger", self);
+    wait 0.2;
+    self setOriginAndAngles((0, 0, 5000), (0, 90, 0));
+    wait 2.2;
+    check(isAlive(self), "a player who left slenderman's room in time survives");
+    self setOriginAndAngles(getBrushModelCenter(trigger), (0, 0, 0));
+    trigger notify("trigger", self);
+    wait 2.3;
+    check(!isAlive(self), "slenderman catches a player who stays in his room");
+    self respawnForMapCheck();
+}
+
+// A portal moves the player who walks in to the other portal at once and pushes them
+// out of it; a position load right afterwards is not undone by the portal.
+checkPortalTravel()
+{
+    entrances = getEntArray("portal_blue", "targetname");
+    check(entrances.size > 0, "portal triggers exist");
+    if (entrances.size == 0)
+    {
+        return;
+    }
+    entrance = entrances[0];
+    exitTrigger = getEnt(entrance.target, "targetname");
+    exitOrigin = getEnt(exitTrigger.target, "targetname");
+    exitPush = getEnt(exitOrigin.target, "targetname");
+    self setOriginAndAngles(getBrushModelCenter(entrance), (0, 0, 0));
+    self setVelocity((0, 0, 0));
+    check(self isTouching(entrance), "test player touches the portal");
+    entrance notify("trigger", self);
+    wait 0.05;
+    check(distance(self.origin, exitOrigin.origin) < 64, "the portal places the player at the other portal");
+    exitDirection = vectorNormalize(exitOrigin.origin - exitPush.origin);
+    check(vectorDot(self getVelocity(), exitDirection) > 0,
+          "the portal pushes the player out of the other portal");
+    laterPosition = (0, 0, 5000);
+    self setOriginAndAngles(laterPosition, (0, 90, 0));
+    wait 0.5;
+    // The player falls from the loaded position, so compare across the ground only.
+    check(distance2D(self.origin, laterPosition) < 30, "a load after the portal is not undone");
+    check(isDefined(self.portal) && !self.portal, "the portal is free for the player again");
+}
+
+// mp_mario's warps, paintings, shell ride and end flag scene all end at an OpenCJ travel
+// boundary (openCJ\mapBoost::cancel, which a position load calls before it places the
+// player), so a load always wins and nothing moves the player afterwards.
+checkMarioTravel()
+{
+    self marioCheckWarp();
+    self marioCheckWarpCancelled();
+    self marioCheckPaintingCancelled();
+    self marioCheckShellRide();
+    self marioCheckFlagCancelled();
+    self marioCheckFlag();
+    self setOriginAndAngles((0, 0, 5000), (0, 90, 0));
+}
+
+// Stands the player in a trigger and lets the map see the contact.
+marioEnter(trigger)
+{
+    self setOriginAndAngles(getBrushModelCenter(trigger), (0, 90, 0));
+    self setVelocity((0, 0, 0));
+    trigger notify("trigger", self);
+}
+
+// What a position load does: cancel map movement first, then place the player.
+marioLoadPosition(origin)
+{
+    self openCJ\mapBoost::cancel();
+    self setOriginAndAngles(origin, (0, 90, 0));
+}
+
+marioCastleWarp()
+{
+    warps = getEntArray("warp", "targetname");
+    for (i = 0; i < warps.size; i++)
+    {
+        if (warps[i].script_noteworthy == "castle1")
+        {
+            return warps[i];
+        }
+    }
+    return undefined;
+}
+
+marioCheckWarp()
+{
+    warp = marioCastleWarp();
+    check(isDefined(warp), "Mario castle warp exists");
+    if (!isDefined(warp))
+    {
+        return;
+    }
+    // The castle1 zone's arrival point in the map entities.
+    castleArrival = (0, 224, -8);
+    self marioEnter(warp);
+    fadeSeconds = 1.3;
+    wait fadeSeconds;
+    check(distance(self.origin, castleArrival) < 32, "a warp moves the player to its zone after the fade");
+    check(!isDefined(self.teleporting), "the warp is finished");
+}
+
+marioCheckWarpCancelled()
+{
+    warp = marioCastleWarp();
+    if (!isDefined(warp))
+    {
+        return;
+    }
+    loadedOrigin = (0, 0, 5000);
+    self marioEnter(warp);
+    wait 0.3;
+    self marioLoadPosition(loadedOrigin);
+    wait 1.2;
+    check(marioHorizontalDistance(self.origin, loadedOrigin) < 1, "a position load during a warp's fade wins");
+    check(!isDefined(self.teleporting), "a cancelled warp lets the player warp again");
+}
+
+marioCheckPaintingCancelled()
+{
+    pictures = getEntArray("picture", "targetname");
+    check(pictures.size > 0, "Mario paintings exist");
+    if (pictures.size == 0)
+    {
+        return;
+    }
+    loadedOrigin = (0, 0, 5000);
+    frame = getEnt(pictures[0].target, "targetname");
+    self setOriginAndAngles(getBrushModelCenter(pictures[0]), (0, 90, 0));
+    self setVelocity((0, 0, 0));
+    frame notify("trigger", self);
+    wait 0.5;
+    check(isDefined(self.marioPaintingHolder), "jumping into a painting starts its scene");
+    self marioLoadPosition(loadedOrigin);
+    wait 2;
+    check(!isDefined(self.marioPaintingHolder) && marioHorizontalDistance(self.origin, loadedOrigin) < 1,
+          "a position load ends the painting scene and the player stays where they loaded");
+}
+
+marioCheckShellRide()
+{
+    boxes = getEntArray("box", "targetname");
+    check(boxes.size > 0, "Mario shell box exists");
+    if (boxes.size == 0)
+    {
+        return;
+    }
+    tag = getEnt(boxes[0].target, "targetname");
+    trigger = getEnt(tag.target, "targetname");
+    cockpit = getEnt("cockpit", "targetname");
+    cockpitStart = cockpit.origin;
+    self marioEnter(trigger);
+    // The shell drops 1.8 seconds after the box breaks.
+    wait 2.5;
+    check(isDefined(self.marioShellRide) && distance(self.origin, cockpit.origin) < 64,
+          "breaking the box puts the player into the shell's cockpit");
+    loadedOrigin = (0, 0, 5000);
+    self marioLoadPosition(loadedOrigin);
+    wait 0.5;
+    check(marioHorizontalDistance(self.origin, loadedOrigin) < 1, "a position load ends the shell ride");
+    check(!isDefined(cockpit.inUse) && distance(cockpit.origin, cockpitStart) < 1,
+          "the ended ride frees the cockpit at its start");
+}
+
+marioFlagPole()
+{
+    flag = getEnt("flag_pull", "targetname");
+    if (!isDefined(flag))
+    {
+        return undefined;
+    }
+    return getEnt(flag.target, "targetname");
+}
+
+marioCheckFlagCancelled()
+{
+    pole = marioFlagPole();
+    check(isDefined(pole), "Mario flag pole exists");
+    if (!isDefined(pole))
+    {
+        return;
+    }
+    loadedOrigin = (0, 0, 5000);
+    self marioEnter(pole);
+    wait 0.5;
+    check(isDefined(self.marioFlag), "touching the pole starts the flag scene");
+    self marioLoadPosition(loadedOrigin);
+    wait 3.5;
+    check(!isDefined(self.marioFlag) && marioHorizontalDistance(self.origin, loadedOrigin) < 1,
+          "a position load ends the flag scene and the player stays where they loaded");
+    // The flag returns to the top before the next player can pull it.
+    flagReturnSeconds = 8.5;
+    wait flagReturnSeconds;
+}
+
+marioCheckFlag()
+{
+    pole = marioFlagPole();
+    if (!isDefined(pole))
+    {
+        return;
+    }
+    self marioEnter(pole);
+    poleOrigin = self.origin;
+    sceneSeconds = 5;
+    wait sceneSeconds;
+    check(!isDefined(self.marioFlag), "the flag scene ends by itself");
+    check(marioHorizontalDistance(self.origin, poleOrigin) < 32, "the flag scene puts the player back at the pole");
+}
+
+// The loaded spots are in the air and the player falls afterwards, so compare the
+// horizontal position only.
+marioHorizontalDistance(origin, otherOrigin)
+{
+    offset = origin - otherOrigin;
+    return length((offset[0], offset[1], 0));
+}
+
 // Verify a real map trigger resolves its shipped destination through the installed adapter.
 checkInstalledTeleporter()
 {
     mapName = getDvar("mapname");
-    if (mapName == "mp_qube_v2")
+    if (!hasInstalledTeleporter(mapName))
     {
-        // This map has no teleports.
         return;
     }
     triggers = getEntArray(installedTeleportName(mapName), "targetname");
@@ -536,14 +1038,33 @@ checkInstalledTeleporter()
     self setOriginAndAngles((0, 0, 5000), (0, 90, 0));
 }
 
+// Whether the map script installs a teleport handler to check.
+hasInstalledTeleporter(mapName)
+{
+    switch (mapName)
+    {
+        case "mp_qube_v2":
+        case "mp_sonic":
+        case "mp_two":
+            return false;
+        default:
+            return true;
+    }
+}
+
 // The targetname of a teleport trigger whose handler the map script installs.
 installedTeleportName(mapName)
 {
     switch (mapName)
     {
+        case "mp_miner_r4":
+            return "crystal_tp_1";
+        case "mp_portal":
+            return "portal_teleport";
         case "mp_qube_v3":
         case "mp_palm_v3":
             return "entrance";
+        case "mp_mario":
         case "mp_brony":
         case "mp_brony_v2":
         case "mp_cyber":
@@ -561,6 +1082,8 @@ installedTeleportName(mapName)
         case "mp_restyled_v3":
         case "mp_toxic":
             return "enter_easy";
+        case "mp_ramp":
+            return "tp";
         case "mp_4_seasons":
             return "coolteleporter";
         case "mp_descent":
@@ -603,6 +1126,11 @@ installedTeleportDestination(mapName, trigger)
             return getEnt("easystart2", "targetname");
         case "mp_void_v2":
             return getEnt("endorigin", "targetname");
+        case "mp_miner_r4":
+            // The spawn crystals send the player to a position written in the map script.
+            destination = spawnStruct();
+            destination.origin = (-36, 144, 37);
+            return destination;
         case "mp_descent":
             // The end-room teleport has a destination written in the map script.
             destination = spawnStruct();

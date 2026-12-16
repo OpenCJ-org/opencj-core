@@ -14,6 +14,8 @@ MAPS = (
     "mp_mosaic",
     "mp_brony", "mp_descent", "mp_descent_v3", "mp_minecraft", "mp_mody_v2", "mp_mody_v4",
     "mp_spirits", "mp_toxic",
+    "mp_eb_explicitbouncers", "mp_eb_xmas", "mp_mario", "mp_miner_r4", "mp_portal",
+    "mp_ramp", "mp_sonic", "mp_two",
 )
 
 

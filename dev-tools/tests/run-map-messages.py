@@ -20,6 +20,8 @@ MAPS = (
     "mp_4_seasons", "mp_mosaic",
     "mp_brony", "mp_descent", "mp_descent_v3", "mp_minecraft", "mp_mody_v2",
     "mp_mody_v4", "mp_spirits", "mp_toxic",
+    "mp_eb_explicitbouncers", "mp_eb_xmas", "mp_mario", "mp_miner_r4", "mp_portal",
+    "mp_ramp", "mp_sonic", "mp_two",
 )
 
 # Maps whose own scripts contain no print call. Their messages, if any, come from
@@ -27,6 +29,7 @@ MAPS = (
 # and runs the script in its own fastfile.
 MAPS_WITHOUT_OWN_PRINTS = (
     "mp_brony_v2", "mp_empyreal", "mp_pfx_evacuate", "mp_rift", "mp_spirits",
+    "mp_sonic", "mp_two",
 )
 
 # The fixture waits 13 seconds after the simulated join, and some maps answer a

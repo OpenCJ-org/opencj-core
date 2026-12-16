@@ -19,6 +19,7 @@ main()
     }
     first preparePlayer((0, 0, 5000));
     second preparePlayer((100, 0, 5000));
+    listLevelPlayers(getDvar("mapname"), first, second);
 
     // Nothing may be printed just because the map started or time passed.
     wait 3;
@@ -57,6 +58,28 @@ recordPrint(message)
     level.testBroadcasts[level.testBroadcasts.size] = message;
 }
 
+// Map scripts loop over the stock level.players list of joined players. The isolated
+// fixture skips the connect handler that fills it, so list both clients for the maps
+// whose scripts read it, before the map start and join checks.
+listLevelPlayers(mapName, first, second)
+{
+    switch (mapName)
+    {
+        case "mp_eb_explicitbouncers":
+        case "mp_eb_xmas":
+        case "mp_mario":
+        case "mp_miner_r4":
+        case "mp_portal":
+        case "mp_ramp":
+        case "mp_sonic":
+        case "mp_two":
+            level.players = [];
+            level.players[0] = first;
+            level.players[1] = second;
+            break;
+    }
+}
+
 // Real players connect and spawn through OpenCJ's callbacks, which signal the map
 // scripts (events/playerconnect.gsc and events/spawnplayer.gsc). The isolated
 // fixture empties those callbacks, so send the same signals for both players.
@@ -92,6 +115,21 @@ checkMapTriggers(mapName, first, second)
 {
     switch (mapName)
     {
+        case "mp_miner_r4":
+            checkMinerR4(first, second);
+            break;
+        case "mp_eb_explicitbouncers":
+            checkEbExplicitBouncers(first, second);
+            break;
+        case "mp_eb_xmas":
+            checkEbXmas(first, second);
+            break;
+        case "mp_portal":
+            checkPortal(first, second);
+            break;
+        case "mp_mario":
+            checkMario(first, second);
+            break;
         case "mp_12":
             checkMp12(first, second);
             break;
@@ -176,6 +214,9 @@ checkMapTriggers(mapName, first, second)
         case "mp_race":
             checkRace(first, second);
             break;
+        case "mp_ramp":
+            checkRamp(first, second);
+            break;
         case "mp_restyled_v3":
             checkRestyled(first, second);
             break;
@@ -187,6 +228,9 @@ checkMapTriggers(mapName, first, second)
             break;
         case "mp_sierra":
             checkSierra(first, second);
+            break;
+        case "mp_sonic":
+            checkSonic(first, second);
             break;
         case "mp_spirits":
             checkSpirits(first, second);
@@ -205,6 +249,9 @@ checkMapTriggers(mapName, first, second)
             break;
         case "mp_toxic":
             checkToxic(first, second);
+            break;
+        case "mp_two":
+            checkTwo(first, second);
             break;
         case "mp_unbelievable":
             checkUnbelievable(first, second);
@@ -1098,6 +1145,377 @@ checkToxic(first, second)
     {
         landOnTrigger(names[i], first, second);
     }
+}
+
+checkRamp(first, second)
+{
+    // The two secrets are found in order by each player on their own: touching the
+    // second one first tells nothing, and one player's first secret does not give
+    // another player the code.
+    touchTrigger("s2", first, second, false);
+    touchTrigger("s1", first, second, true);
+    messages = touchTrigger("s2", first, second, true);
+    check(containsText(messages, "secret code"), "second secret tells the code: " + describe(messages));
+    touchTrigger("s1", first, second, true);
+    touchTrigger("s2", second, first, false);
+    // The finish tells the finisher once per connection, without the map's own time.
+    messages = touchTrigger("end333", first, second, true);
+    check(containsText(messages, "333 fps way"), "finish names the route: " + describe(messages));
+    check(!containsText(messages, "place"), "finish has no map placement: " + describe(messages));
+    touchTrigger("end333", first, second, false);
+    touchTrigger("end333", second, first, true);
+    // A wrong code at the lock tells only the player who tried it and gives no weapon.
+    weaponsBefore = first getWeaponsList().size;
+    level.input = "";
+    level.passworda = 1;
+    touchTrigger("trigUnlock", first, second, true);
+    check(first getWeaponsList().size == weaponsBefore, "the code lock gives no weapon");
+    // Teleports are silent.
+    names = strTok("tp tp2 nono startp1000 startp333 resettrigger", " ");
+    for (i = 0; i < names.size; i++)
+    {
+        standInTrigger(names[i], first, second, false);
+    }
+}
+
+checkSonic(first, second)
+{
+    // The music buttons and the boost pads answer without messages.
+    names = strTok("button0 button1 button2", " ");
+    for (i = 0; i < names.size; i++)
+    {
+        touchTrigger(names[i], first, second, false);
+    }
+    standInTrigger("speed", first, second, false);
+    // The end sign spins for 1.75 seconds and then starts the private end credits;
+    // the original then announced the finish, its time and placement to everyone.
+    endSeconds = 5;
+    touchTrigger("auto6", first, second, false, endSeconds);
+}
+
+checkTwo(first, second)
+{
+    // The race mode is gone: the race triggers neither announce nor move anyone.
+    names = strTok("race1_start_blue race1_start_red race2_start_blue race2_start_red " +
+                   "race1_area_blue race2_area_red race1_halfway_blue race1_finish_blue", " ");
+    for (i = 0; i < names.size; i++)
+    {
+        twoCheckTriggerLeavesPlayer(names[i], first, second);
+    }
+}
+
+// Stand in a race trigger and check that nobody is told and the player stays there.
+twoCheckTriggerLeavesPlayer(triggerName, player, otherPlayer)
+{
+    trigger = getEnt(triggerName, "targetname");
+    check(isDefined(trigger), "trigger exists: " + triggerName);
+    if (!isDefined(trigger))
+    {
+        return;
+    }
+    clearTestPrints(player, otherPlayer);
+    standOrigin = getBrushModelCenter(trigger);
+    player setOriginAndAngles(standOrigin, (0, 0, 0));
+    player setVelocity((0, 0, 0));
+    trigger notify("trigger", player);
+    // The original moved an entrant within the same frame.
+    wait 0.3;
+    horizontalOffset = (player.origin[0] - standOrigin[0], player.origin[1] - standOrigin[1], 0);
+    check(length(horizontalOffset) < 1, triggerName + " leaves the player where they are");
+    player setOriginAndAngles(player.testStartOrigin, (0, 0, 0));
+    checkReceivers(triggerName, player.testPrints, otherPlayer, false);
+}
+
+checkMinerR4(first, second)
+{
+    // The removed spawn intro handed out a cutscene weapon, then a beretta and an RPG,
+    // to every player who spawned; the removed mod menu lobby set MainLobby.
+    check(getDvar("MainLobby") != "1", "the mod menu lobby is not set up");
+    check(!first hasWeapon("beretta_mp") && !first hasWeapon("cinematic_mp") &&
+          !second hasWeapon("beretta_mp") && !second hasWeapon("cinematic_mp"),
+          "spawning gives no intro weapons");
+    // The village pickups gave a pickaxe and a sword; they are silent props now.
+    touchPickup("vill_pickaxe", first, second, false);
+    touchPickup("vill_sword", first, second, false);
+    // The spawn crystals teleport without a message.
+    standInTrigger("crystal_tp_1", first, second, false);
+    standInTrigger("crystal_tp_2", first, second, false);
+    // The finish used to freeze and message every player; now only the finishing player
+    // sees the finish text with the creator credit, once per connection.
+    messages = touchTrigger("vill_finish", first, second, true);
+    check(containsText(messages, "r4d0xzz"), "finish names the creator");
+    touchTrigger("vill_finish", first, second, false);
+    touchTrigger("vill_finish", second, first, true);
+}
+
+checkEbExplicitBouncers(first, second)
+{
+    // The credit pads in the room of the former weapon vending machines answer privately.
+    for (padNumber = 1; padNumber <= 6; padNumber++)
+    {
+        touchTrigger("square" + padNumber, first, second, true);
+    }
+    // The vending machines and the admin zone pad give nothing.
+    for (machineNumber = 1; machineNumber <= 7; machineNumber++)
+    {
+        touchPickup("weapon_vend" + machineNumber + "_trig", first, second, false);
+    }
+    standInTrigger("admin", first, second, false);
+    // The ship pads still lead to the spacefighter zones and say so to the traveller only.
+    messages = standInTrigger("ship_blue", first, second, true);
+    check(containsText(messages, "spacefighter zone"), "blue ship pad names its zone");
+    messages = standInTrigger("ship_red", first, second, true);
+    check(containsText(messages, "spacefighter zone"), "red ship pad names its zone");
+    // The finish keeps the creator credit and the thanks from the removed welcome, once.
+    messages = touchTrigger("end", first, second, true);
+    check(containsText(messages, "rotant"), "finish keeps the creator credit: end");
+    check(containsText(messages, "rain"), "finish keeps the special thanks: end");
+    touchTrigger("end", first, second, false);
+    touchTrigger("end", second, first, true);
+    checkEbExplicitBouncersQuake(first, second);
+}
+
+// The earthquake machine shakes and tells only the player who started it, seven seconds
+// after the button. The other player stands out of reach of that player's quake.
+checkEbExplicitBouncersQuake(first, second)
+{
+    quake = getEnt("earthquake", "targetname");
+    check(isDefined(quake), "trigger exists: earthquake");
+    if (!isDefined(quake))
+    {
+        return;
+    }
+    second setOriginAndAngles(second.testStartOrigin + (3000, 0, 0), (0, 0, 0));
+    clearTestPrints(first, second);
+    level.testEarthquakes = [];
+    quake notify("trigger", first);
+    wait 0.1;
+    check(containsText(first.testPrints, "earthquake") && second.testPrints.size == 0 &&
+          level.testBroadcasts.size == 0,
+          "earthquake machine tells only the player who started it: " + describe(level.testBroadcasts));
+    quakeStartSeconds = 7.3;
+    wait quakeStartSeconds;
+    check(quakeShook(first) && !quakeShook(second) && eachQuakeShakesOnePlayer(),
+          "earthquake shakes only the player who started it");
+    second setOriginAndAngles(second.testStartOrigin, (0, 0, 0));
+}
+
+checkEbXmas(first, second)
+{
+    // Both finishes keep their credit and tell the finisher once per connection.
+    names = strTok("msfin end", " ");
+    for (i = 0; i < names.size; i++)
+    {
+        messages = touchTrigger(names[i], first, second, true);
+        check(containsText(messages, "rotant"), "finish keeps the creator credit: " + names[i]);
+        touchTrigger(names[i], first, second, false);
+        touchTrigger(names[i], second, first, true);
+    }
+    // The end room's credit pads answer privately; the contacts and the website are silent.
+    touchTrigger("square3", first, second, true);
+    touchTrigger("square4", first, second, true);
+    messages = touchTrigger("square5", first, second, true);
+    check(containsText(messages, "energie"), "contest winner keeps the thanks");
+    touchTrigger("square6", first, second, false);
+    touchTrigger("square7", first, second, false);
+    // The vending machines give nothing, and the former model switches leave the
+    // player's own OpenCJ model alone.
+    for (machineNumber = 1; machineNumber <= 7; machineNumber++)
+    {
+        touchPickup("weapon_vend" + machineNumber + "_trig", first, second, false);
+    }
+    names = strTok("price alasad zak pilot", " ");
+    for (i = 0; i < names.size; i++)
+    {
+        modelBefore = first.model;
+        touchPickup(names[i], first, second, false);
+        check(first.model == modelBefore, names[i] + " does not change the player's model");
+    }
+    checkEbXmasCombinationOrder(first, second);
+    standInTrigger("enter_admin", first, second, false);
+    checkEbXmasKeyboard(first, second);
+    checkEbXmasQuake(first, second);
+}
+
+// Each player shoots the combination in their own order: another player's shots do not
+// count, and a position load starts the order again.
+checkEbXmasCombinationOrder(first, second)
+{
+    names = strTok("door3_trig1 door3_trig2 door3_trig3 door3_trig4 gunner_trig door3_trig2", " ");
+    endRoom = (6488, -15544, -408);
+    ebXmasShootMarks(names, 0, 3, first);
+    ebXmasShootMarks(names, 3, names.size, second);
+    check(distance(second.origin, endRoom) > 32, "another player's first marks do not count");
+    ebXmasShootMarks(names, 0, names.size, second);
+    check(distance(second.origin, endRoom) < 32, "a player's own full order opens the end room");
+    second setOriginAndAngles(second.testStartOrigin, (0, 0, 0));
+    ebXmasShootMarks(names, 3, names.size, first);
+    check(distance(first.origin, endRoom) < 32, "the first player's progress was their own");
+    first setOriginAndAngles(first.testStartOrigin, (0, 0, 0));
+    ebXmasShootMarks(names, 0, 3, first);
+    // The travel boundary a position load passes.
+    first openCJ\mapBoost::cancel();
+    ebXmasShootMarks(names, 3, names.size, first);
+    check(distance(first.origin, endRoom) > 32, "a position load starts the order again");
+    first setOriginAndAngles(first.testStartOrigin, (0, 0, 0));
+}
+
+// The player shoots the combination marks from firstPlace up to, not including, endPlace.
+ebXmasShootMarks(names, firstPlace, endPlace, player)
+{
+    for (i = firstPlace; i < endPlace; i++)
+    {
+        getEnt(names[i], "targetname") notify("trigger", player);
+        wait 0.05;
+    }
+}
+
+// Each player types their own text, and Enter shows it only to that player.
+checkEbXmasKeyboard(first, second)
+{
+    messages = touchTrigger("buttonA", first, second, true);
+    check(containsText(messages, "a"), "first player's key adds its letter");
+    messages = touchTrigger("buttonB", second, first, true);
+    check(containsText(messages, "b") && !containsText(messages, "ab"),
+          "second player's text is their own: " + describe(messages));
+    messages = touchTrigger("buttonENTER", first, second, true);
+    check(containsText(messages, "a") && !containsText(messages, "b"),
+          "Enter shows the player's own text only to them: " + describe(messages));
+}
+
+// The earthquake shakes only the player who started it. It prints nothing.
+checkEbXmasQuake(first, second)
+{
+    quake = getEnt("earthquake", "targetname");
+    check(isDefined(quake), "trigger exists: earthquake");
+    if (!isDefined(quake))
+    {
+        return;
+    }
+    second setOriginAndAngles(second.testStartOrigin + (3000, 0, 0), (0, 0, 0));
+    clearTestPrints(first, second);
+    level.testEarthquakes = [];
+    quake notify("trigger", first);
+    quakeStartSeconds = 1.3;
+    wait quakeStartSeconds;
+    check(level.testBroadcasts.size == 0 && second.testPrints.size == 0,
+          "earthquake broadcasts nothing: " + describe(level.testBroadcasts));
+    check(quakeShook(first) && !quakeShook(second) && eachQuakeShakesOnePlayer(),
+          "earthquake shakes only the player who started it");
+    second setOriginAndAngles(second.testStartOrigin, (0, 0, 0));
+}
+
+checkPortal(first, second)
+{
+    // The frame charge pickup, the glass and the strafe meter only tell the player at them.
+    touchTrigger("get_tnt", first, second, true);
+    messages = touchTrigger("auto1396", second, first, true);
+    check(containsText(messages, "do not have"), "the glass tells a player without a frame charge");
+    messages = touchTrigger("auto1398", first, second, true);
+    check(containsText(messages, "strafed"), "the strafe meter reports the jump");
+    // Fall teleports and portals move the player silently.
+    standInTrigger("portal_teleport", first, second, false);
+    standInTrigger("portal_blue", first, second, false);
+    portalCheckTurret(first, second);
+    portalCheckFrameCharge(first, second);
+}
+
+// A turret only shoots at the player in its zone, never at anyone else.
+portalCheckTurret(first, second)
+{
+    second.health = 100;
+    turretSeconds = 0.6;
+    standInTrigger("auto1435", first, second, false, turretSeconds);
+    check(second.health == 100, "a turret does not hurt a player outside its zone");
+    first.health = 100;
+}
+
+// Both players wait next to the frame charge. The original killed every player within
+// 200 units of the blast; only the player who planted it may die now.
+portalCheckFrameCharge(first, second)
+{
+    charge = getEnt("auto1394", "targetname");
+    check(isDefined(charge), "frame charge model exists");
+    if (!isDefined(charge))
+    {
+        return;
+    }
+    first setOriginAndAngles(charge.origin + (40, 0, 0), (0, 0, 0));
+    second setOriginAndAngles(charge.origin + (-40, 0, 0), (0, 0, 0));
+    messages = touchTrigger("auto1396", first, second, true);
+    check(containsText(messages, "set for"), "the planter is told the charge is set");
+    fuseSeconds = 11;
+    wait fuseSeconds;
+    check(level.testBroadcasts.size == 0, "the blast broadcasts nothing: " + describe(level.testBroadcasts));
+    check(isAlive(second), "the blast spares a player who did not plant the charge");
+    check(!isAlive(first), "the blast still kills the planter next to it");
+    check(!isDefined(getEnt("exploding_glass", "targetname")), "the blast removes the glass");
+}
+
+checkMario(first, second)
+{
+    // The map's own teleports along the classic course say nothing.
+    standInTrigger("teleport", first, second, false);
+    marioCheckBulletBillBlast(first, second);
+    marioCheckBulletBillPickup(first, second);
+    marioCheckDoorBlocking(first, second);
+}
+
+// The Bullet Bill chase in the danger zone never worked and is not started: standing
+// there says nothing and shakes nobody.
+marioCheckBulletBillBlast(first, second)
+{
+    level.testEarthquakes = [];
+    dangerZoneSeconds = 3;
+    standInTrigger("danger_zone", first, second, false, dangerZoneSeconds);
+    check(level.testEarthquakes.size == 0, "the danger zone starts no earthquake");
+}
+
+// The Bullet Bill pickup, taken with Use, tells only the finder and gives no weapon.
+marioCheckBulletBillPickup(first, second)
+{
+    zone = getEnt("danger_zone", "targetname");
+    if (!isDefined(zone))
+    {
+        return;
+    }
+    pickup = getEnt(zone.target, "targetname");
+    check(isDefined(pickup), "trigger exists: Bullet Bill pickup");
+    if (!isDefined(pickup))
+    {
+        return;
+    }
+    weaponsBefore = first getWeaponsList().size;
+    clearTestPrints(first, second);
+    first setOriginAndAngles(getBrushModelCenter(pickup), (0, 0, 0));
+    pickup notify("trigger", first);
+    wait 0.1;
+    first botAction("+activate");
+    wait 0.3;
+    first botAction("-activate");
+    received = first.testPrints;
+    first setOriginAndAngles(first.testStartOrigin, (0, 0, 0));
+    checkReceivers("Bullet Bill pickup", received, second, true);
+    check(containsText(received, "you found the secret!"), "the pickup says the secret was found: " +
+          describe(received));
+    check(first getWeaponsList().size == weaponsBefore, "the Bullet Bill pickup gives no weapon");
+}
+
+// A player who stands in a doorway for more than five seconds after opening the door is
+// told, privately, and warped to the castle.
+marioCheckDoorBlocking(first, second)
+{
+    doors = getEntArray("doorBasic", "targetname");
+    check(doors.size > 0, "trigger exists: doorBasic");
+    if (doors.size == 0)
+    {
+        return;
+    }
+    // Door swing, two seconds open, eleven checks half a second apart, then the warp.
+    blockingSeconds = 10;
+    messages = standInTriggerEntity(doors[0], "doorBasic", first, second, true, blockingSeconds);
+    check(containsText(messages, "potential blocking"), "a blocking player is told why they move: " +
+          describe(messages));
 }
 
 // Two players touch the same trigger one after the other: both are told, so one
