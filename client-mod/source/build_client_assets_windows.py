@@ -214,6 +214,9 @@ def prepare_toolroot(paths):
             shutil.copy2(white_material, paths.raw / folder / "white")
     copy_stock_assets(paths)
     shutil.copytree(paths.stage, paths.cod4, dirs_exist_ok=True)
+    # The linker reads the asset lists named by mod.csv ignore lines from here.
+    for asset_list in (paths.stage / "zone_source/english/assetlist").glob("*.csv"):
+        shutil.copy2(asset_list, paths.toolroot / "zone_source/english/assetlist" / asset_list.name)
     for folder in ["techsets", "techniques"]:
         shutil.copytree(paths.stage / folder, paths.raw / folder, dirs_exist_ok=True)
 

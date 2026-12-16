@@ -1,3 +1,8 @@
+// Stock models, materials and images that every client already loads from common_mp and
+// code_post_gfx_mp. The linker leaves them out (zone_source/english/assetlist/
+// opencj_stock_shared.csv); a second copy in mod.ff would take another asset pool slot.
+ignore,opencj_stock_shared
+
 menufile,ui_mp\hud.menu
 menufile,ui_mp\hud.txt
 menufile,ui_mp\menuitems.menu

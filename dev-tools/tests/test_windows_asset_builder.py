@@ -408,6 +408,27 @@ class CanonicalBuilderTests(unittest.TestCase):
         self.assertFalse((self.source / "weapons").exists())
         self.assertFalse(list(self.source.glob(".opencj-build-*")))
 
+    def test_ignored_asset_lists_reach_the_linker(self):
+        asset_lists = self.source / "zone_source/english/assetlist"
+        asset_lists.mkdir(parents=True)
+        (asset_lists / "shared_stock.csv").write_text("image,stock_picture\n")
+        (self.source / "mod.csv").write_text("ignore,shared_stock\nrawfile,synthetic.txt\n")
+        linked_lists = self.installation / "zone_source/english/assetlist"
+
+        def linker_reads_asset_list(arguments, **options):
+            self.assertEqual(
+                (linked_lists / "shared_stock.csv").read_text(), "image,stock_picture\n"
+            )
+            return self.linker_result(arguments, **options)
+
+        with (
+            mock.patch.object(make_mod.subprocess, "run", side_effect=linker_reads_asset_list),
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            make_mod.build(self.source)
+
+        self.assertEqual((self.source.parent / "mod.ff").read_bytes(), b"compiled fastfile")
+
     def test_invalid_inputs_preserve_previous_outputs(self):
         (self.source / "mod.csv").unlink()
         with self.assertRaisesRegex(ValueError, "Missing build inputs"):

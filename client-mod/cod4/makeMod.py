@@ -72,6 +72,11 @@ def copy_fastfile_inputs(source_directory, installation):
         if source.is_dir():
             shutil.copytree(source, installation / "raw" / folder, dirs_exist_ok=True)
     shutil.copyfile(source_directory / "mod.csv", installation / "zone_source/mod.csv")
+    # The linker reads the asset lists named by mod.csv ignore lines from here.
+    asset_list_directory = installation / "zone_source/english/assetlist"
+    asset_list_directory.mkdir(parents=True, exist_ok=True)
+    for asset_list in (source_directory / "zone_source/english/assetlist").glob("*.csv"):
+        shutil.copyfile(asset_list, asset_list_directory / asset_list.name)
 
 
 def run_linker(installation):

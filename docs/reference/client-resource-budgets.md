@@ -320,6 +320,18 @@ the rule. User-facing reports and unresolved tradeoff decisions concern new or
 worsened critical pressure, not routine count growth or unknown headroom alone.
 These bands are not engine errors or measured runtime occupancy.
 
+## Stock assets shared with the base zones
+
+An asset with the same name in a later zone does not replace the earlier one in
+its pool: the engine keeps both, each with its own pool entry
+(`DB_LinkXAssetEntry` in [db_load.cpp](../../cod4x-server/src/db_load.cpp)
+links the newer one into an override chain). Our weapon files and menus pull
+stock models, materials and images into `mod.ff` that `common_mp` and
+`code_post_gfx_mp` already load, so each copy cost a second slot. The
+`opencj_stock_shared` ignore list leaves out 11 models, 36 materials and 43
+images (compiled comparison, December 2026); `mod.ff` now refers to the stock
+copies. Weapon files, menus and OpenCJ's own `default` image stay in `mod.ff`.
+
 ## Server-browser flags
 
 The ten-row server browser reuses the scoreboard's eight flag atlas materials,
