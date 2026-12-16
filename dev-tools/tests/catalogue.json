@@ -598,6 +598,20 @@
       ]
     },
     {
+      "id": "usercmd-default-state",
+      "category": "integration",
+      "description": "The first movement command of a packet takes its default button bits from the snapshot the client acknowledged: held sprint and crouch are not read as released, a released sprint is not read as held, no-delta packets keep the stock buttons, and the weapon and view angles keep the stock default.",
+      "requires": "Initialized Compose, an engine built from the selected checkout's cod4x-server source, licensed game/compiled mod and mp_killhouse.",
+      "effects": "Isolated fixture server, a compiled test plugin and a synthetic client; private logs, no gameplay database. Passes crafted movement packets to SV_UserMove; does not cover the real client's encoder or network timing. Shares the usercmd-time.gsc fixture.",
+      "files": [
+        "dev-tools/tests/run-usercmd-default.py",
+        "dev-tools/tests/usercmd-default-engine.cpp"
+      ],
+      "commands": [
+        "python3 -B dev-tools/tests/run-usercmd-default.py mp_killhouse"
+      ]
+    },
+    {
       "id": "map-finishes",
       "category": "integration",
       "description": "Blue2 and Descent finish flags with real synthetic clients: first/repeated triggers, rejected non-player actors and Descent spectators. Blue2's 13 former weapon pickups remain inert.",

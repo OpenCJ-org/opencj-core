@@ -471,6 +471,22 @@ single log line. It calls the engine's time check directly. It does not send a
 movement packet, so it does not prove that `SV_UserMove` applies the check; the
 cost of refused commands was measured separately on the development server.
 
+### Movement command defaults
+
+`run-usercmd-default.py` builds `usercmd-default-engine.cpp` as a plugin and loads
+it into an isolated server with one synthetic client. The client sends the first
+movement command of a packet as a change from a default command; its sprint,
+crouch, prone, lean and aim button bits come from the snapshot the client
+acknowledged, while the weapon and view angles keep the stock default from the
+server's current state. The plugin makes that snapshot and the current state
+disagree and passes real movement packets to `SV_UserMove`: an unchanged
+command, a command that only presses forward, and two commands in one packet.
+It checks that held sprint and crouch arrive held, that a released sprint is not
+read as held, that no-delta packets and snapshots the server no longer stores
+keep the stock buttons, and that an unchanged weapon and view angle still come
+from the current state. The real client's own encoder and network timing are
+not covered; those were checked in game with a diagnostic log.
+
 ### Map finish handlers
 
 The Blue2 and Descent runners use the shared isolated-server harness and require

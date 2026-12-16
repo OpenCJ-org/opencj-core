@@ -1,4 +1,5 @@
-// Adds the one connected client that usercmd-time-engine.cpp runs its checks for.
+// Adds the one connected client that the movement-command engine tests
+// (usercmd-time-engine.cpp, usercmd-default-engine.cpp) run their checks for.
 main()
 {
     if (getCvarInt("opencj_isolated_demo_test") != 1)
