@@ -11,6 +11,8 @@ import uuid
 ROOT = Path(__file__).resolve().parents[2]
 BUILD_TIMEOUT_SECONDS = 120
 TEST_TIMEOUT_SECONDS = 30
+OPENCJ_END_MARKER = "// End OpenCJ"
+MAP_CHANGE_WAIT_MARKER = "// Begin OpenCJ: load a new map only after players have the commands sent before it"
 C_TOKENS = re.compile(r'//[^\n]*|/\*[\s\S]*?\*/|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|[{}]')
 
 
@@ -46,10 +48,33 @@ def prepare_packet_source(home):
         + "\n"
     )
     (home / "packet-event-under-test.c").write_text(extracted)
+    write_map_change_wait_source(home, sources["sv_main.c"])
     return {
         name: hashlib.sha256((ROOT / "cod4x-server/src" / name).read_bytes()).hexdigest()
         for name in source_paths
     }
+
+
+def extract_marked_block(source, begin_marker):
+    """Read an OpenCJ block from its begin marker through the next end marker."""
+    start = source.find(begin_marker)
+    if start < 0:
+        raise ValueError("Production block not found: " + begin_marker)
+    end = source.find(OPENCJ_END_MARKER, start)
+    if end < 0:
+        raise ValueError("Unclosed production block: " + begin_marker)
+    return source[start : end + len(OPENCJ_END_MARKER)]
+
+
+def write_map_change_wait_source(home, server_source):
+    """Extract the postponed map change, its helpers and the real SV_Map that uses them."""
+    extracted = (
+        extract_marked_block(server_source, MAP_CHANGE_WAIT_MARKER)
+        + "\n"
+        + extract_function(server_source, "SV_Map")
+        + "\n"
+    )
+    (home / "map-change-wait-under-test.c").write_text(extracted)
 
 
 def isolated_command(home, name, entrypoint, arguments, timeout_seconds):
@@ -117,6 +142,7 @@ def main():
     counts = {}
     fixtures = {
         "packet-ack-recovery": ["src/msg.c"],
+        "map-change-wait": ["src/msg.c"],
         "snapshot-recovery": ["src/msg.c"],
         "reliable-transport": ["src/msg.c", "src/net_reliabletransport.c"],
         "bone-rotation": ["src/dobj.c"],

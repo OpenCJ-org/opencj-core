@@ -331,13 +331,14 @@
     {
       "id": "native-protocol",
       "category": "integration",
-      "description": "Snapshot recovery, reliable-fragment bounds, bone rotations and engine/plugin client layouts.",
+      "description": "Snapshot recovery, reliable-fragment bounds, map change delivery, bone rotations and engine/plugin client layouts.",
       "requires": "Initialized CoD4 submodule; Docker Compose build image and compiler.",
       "effects": "Temporary build containers and local binaries; no network traffic or game server.",
       "files": [
         "dev-tools/tests/run-snapshot-recovery.py",
         "dev-tools/tests/snapshot-recovery.c",
         "dev-tools/tests/packet-ack-recovery.c",
+        "dev-tools/tests/map-change-wait.c",
         "dev-tools/tests/reliable-transport.c",
         "dev-tools/tests/bone-rotation.c",
         "dev-tools/tests/plugin-client-layout.c"

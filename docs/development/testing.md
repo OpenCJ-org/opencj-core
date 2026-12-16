@@ -142,8 +142,10 @@ Run `python3 -B dev-tools/tests/run-snapshot-recovery.py` in an initialized
 Compose development checkout. The `native-protocol` group compiles current
 production functions and headers into temporary 32-bit fixture executables.
 It checks stale-packet/snapshot recovery, selective reliable acknowledgements
-(including truncated and overflowing lengths), known quaternion rotations,
-and matching voice/client layouts across the engine and plugin headers.
+(including truncated and overflowing lengths), that a map change waits
+until players have confirmed the reliable commands sent before it (at most one
+second, ignoring bots and connecting players), known quaternion rotations, and matching voice/client layouts across
+the engine and plugin headers.
 The malformed-length fixture has its own two-second alarm in addition to the
 runner's process deadlines. Inputs stay in memory; no packets, game server,
 database or game assets are used. These checks do not validate real-client
