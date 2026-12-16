@@ -1,4 +1,8 @@
 #!/bin/sh
-# Refuse a push whose commits add material that does not belong in core.
+# Refuse a push whose commits add material that does not belong in core, or
+# whose pushed commits fail the checks of the GitHub "Core checks" workflow.
 # Git passes the remote name as $1 and the updated refs on stdin.
-exec python3 -B dev-tools/tests/check_private_topics.py --push "$1"
+# `git push --no-verify` skips both.
+pushed_refs=$(cat)
+printf '%s\n' "$pushed_refs" | python3 -B dev-tools/tests/check_private_topics.py --push "$1" || exit 1
+printf '%s\n' "$pushed_refs" | python3 -B dev-tools/scripts/ci_checks.py --pushed-refs

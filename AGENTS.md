@@ -22,5 +22,11 @@ Before running, adding or changing tests, read the
 shows every group with its command, prerequisites and effects; the guide maps
 each kind of change to its groups.
 
+Before saying that a change is ready to push, run
+`python3 -B dev-tools/scripts/ci_checks.py COMMIT` on the exact commit to be
+pushed and report its result. It runs the GitHub checks in a clean worktree
+([test guide](docs/development/testing.md#check-a-commit-before-it-is-pushed));
+do not hand over a commit that fails it.
+
 This repository holds what builds, runs or documents the OpenCJ game server,
 the mod and the Discord bridge. Do not add other work here.

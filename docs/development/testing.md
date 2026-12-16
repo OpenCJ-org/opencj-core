@@ -13,8 +13,28 @@ game assets or network access. SQL-client and backup-stream tests use short-live
 Discord uses a temporary Unix socket. Failures,
 empty unit suites and skipped unit tests produce a nonzero exit status.
 
-CI uses this same command. A portable pass is not an engine, database,
-compiled-client or performance pass.
+CI runs this command through `dev-tools/scripts/ci_checks.py`, together with a
+whitespace check of the pushed commit and a secret scan of its history. A
+portable pass is not an engine, database, compiled-client or performance pass.
+
+## Check a commit before it is pushed
+
+```sh
+python3 -B dev-tools/scripts/ci_checks.py [COMMIT...]
+```
+
+This runs every check of the GitHub "Core checks" workflow on each commit
+(default `HEAD`) in a clean temporary worktree, so uncommitted and untracked
+files can neither hide a failure nor cause one. It runs every check even after
+one fails, then lists the failures; a run takes about 15 seconds. The first run
+downloads the pinned gitleaks release, verifies its checksum and caches it under
+`~/.cache/opencj-ci`. The workflow runs the same script with `--in-place`, so
+add or change CI checks in that script, not in the workflow.
+
+Agents run it on the exact commit to be pushed (for a merge into main, the merge
+commit) and report its result before saying a change is ready to push. The
+`.githooks/pre-push` hook runs it on every pushed commit as a backstop;
+`git push --no-verify` skips the hook.
 
 ## Find the right tests
 

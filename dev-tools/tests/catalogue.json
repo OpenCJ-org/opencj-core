@@ -31,6 +31,18 @@
       "mode": "unit"
     },
     {
+      "id": "ci-checks-unit",
+      "category": "portable",
+      "description": "The shared Core checks entry point: pushed-ref parsing, clean-worktree checks that ignore uncommitted files, every check running after a failure, and the workflow calling only that entry point.",
+      "requires": "Python 3 standard library and Git.",
+      "effects": "Temporary synthetic repositories and worktrees with stand-in tools; no network.",
+      "files": [
+        "dev-tools/tests/test_ci_checks.py"
+      ],
+      "commands": [],
+      "mode": "unit"
+    },
+    {
       "id": "release-notes-unit",
       "category": "portable",
       "description": "The version in VERSION has a release note whose header names that version and a release date.",
