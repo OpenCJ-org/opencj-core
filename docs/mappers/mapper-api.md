@@ -507,26 +507,26 @@ ocjDecals(true);
 
 ### ocjSpecular(enabled)
 
-Turns specular shine on or off for players whose specular setting is Map. For maps whose materials look wrong with specular, or that were made without it. Call it in main().
+Turns specular shine on or off for players whose specular setting is Map. Without this call those players see no specular, so call ocjSpecular(true) in main() for a map made to shine.
 
 | Parameter | Meaning |
 | --- | --- |
 | `enabled` | true for the map's specular shine, false for none. |
 
 ```c
-ocjSpecular(false);
+ocjSpecular(true);
 ```
 
 ### ocjShadows(enabled)
 
-Turns dynamic shadows on or off for players whose shadow setting is Map. Call it in main().
+Turns dynamic shadows on or off for players whose shadow setting is Map. Without this call those players see none, so call ocjShadows(true) in main() for a map made with them.
 
 | Parameter | Meaning |
 | --- | --- |
 | `enabled` | true for the map's dynamic shadows, false for none. |
 
 ```c
-ocjShadows(false);
+ocjShadows(true);
 ```
 
 ### player ocjScreenShake(strength, seconds)

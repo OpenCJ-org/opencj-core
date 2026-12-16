@@ -274,7 +274,7 @@
         , scriptMenuRespondOnDvarIntValue "opencj_gfx_edit_gfx_specular" 0 "gfx_specular:0";
         scriptMenuRespondOnDvarIntValue "opencj_gfx_edit_gfx_specular" 1 "gfx_specular:1";
         scriptMenuRespondOnDvarIntValue "opencj_gfx_edit_gfx_specular" 2 "gfx_specular:2";
-        , 62, 173, "On forces white specular masks; Map uses the original materials.")
+        , 62, 173, "On forces white masks; Map shines only where the map asks for it.")
         GFX_ROW(gfx_normal, "Normal maps",
         {
             "Off" 0 "On" 1
@@ -304,7 +304,7 @@
         , scriptMenuRespondOnDvarIntValue "opencj_gfx_edit_gfx_shadows" 0 "gfx_shadows:0";
         scriptMenuRespondOnDvarIntValue "opencj_gfx_edit_gfx_shadows" 1 "gfx_shadows:1";
         scriptMenuRespondOnDvarIntValue "opencj_gfx_edit_gfx_shadows" 2 "gfx_shadows:2";
-        , 62, 261, "On enables sun and spot shadows; Map restores map shadow switches.")
+        , 62, 261, "On enables sun and spot shadows; Map shows them where the map asks.")
         GFX_ROW(gfx_glow, "Glow",
         {
             "Off" 0 "Map" 1

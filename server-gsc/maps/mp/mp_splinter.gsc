@@ -9,6 +9,7 @@
 // - teleports go through OpenCJ's checked placement and clear carried speed.
 main()
 {
+    ocj\map::ocjSpecular(true); // The original forced specular on.
     maps\mp\_load::main();
 
     game["allies"] = "sas";

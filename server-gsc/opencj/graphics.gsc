@@ -394,14 +394,15 @@ _gfx_decals(value)
 }
 
 // What a Map choice of a graphics setting shows: the map's choice from ocjDecals,
-// ocjSpecular or ocjShadows, or on, the map's own look, when the map made none.
+// ocjSpecular or ocjShadows. Without one, decals are on, as in stock CoD4, and
+// specular and dynamic shadows are off.
 mapGraphicsChoice(settingName)
 {
     if(isDefined(level.graphicsMapChoices) && isDefined(level.graphicsMapChoices[settingName]))
     {
         return level.graphicsMapChoices[settingName];
     }
-    return true;
+    return settingName == "gfx_decals";
 }
 
 // The map's choice for one graphics setting (gfx_decals, gfx_specular or

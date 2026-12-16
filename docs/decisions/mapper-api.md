@@ -47,12 +47,15 @@ see.
   `r_drawDecals`, `r_specular` or `sm_enable` on every spawn. A map calls `ocjDecals`,
   `ocjSpecular` or `ocjShadows` instead, and the choice applies only to players whose
   setting is Map. Off and On stay the player's own choice. Without a map preference,
-  Map shows the map's own look (decals, specular and shadows on). Decals treat the
-  unset default as Map, so mp_portal's portals show for everyone; specular and shadows
-  leave an unset setting alone. Of the eight graphics rows with a Map choice, only
-  decals, specular and shadows were forced differently from Map by cleaned maps;
-  mp_palm_v3's forced blur is left out on purpose. mp_eb_explicitbouncers asks for
-  specular off because its materials shine red, though its original forced nothing.
+  Map shows decals (as stock CoD4 does) but no specular and no dynamic shadows: a map
+  made to shine or cast shadows asks for them (mp_eb_explicitbouncers, which never
+  asked, shines red with specular). Decals treat the unset default as Map, so
+  mp_portal's portals show for everyone; specular and shadows leave an unset setting
+  alone. Of the eight graphics rows with a Map choice, only decals, specular and
+  shadows were forced by cleaned maps; mp_palm_v3's forced blur is left out on purpose.
+- **A map's fastfile may need another mod's images.** mp_ramp's fastfile holds the
+  CoDJumper mod's `cjbanner` material; without its image the client cannot load the
+  map. OpenCJ's IWD ships a transparent `images/cjbanner.iwi` stand-in.
 
 ## Movement
 

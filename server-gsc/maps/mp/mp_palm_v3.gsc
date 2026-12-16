@@ -20,6 +20,7 @@
 
 main()
 {
+	ocj\map::ocjShadows(true); // The original forced dynamic shadows on.
 	ocj\map::ocjDecals(true);
 	// BACKGROUND //
 	maps\mp\_load::main();

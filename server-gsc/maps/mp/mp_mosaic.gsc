@@ -10,6 +10,7 @@
 //   the final room credits no longer hold up other players for ten seconds.
 main()
 {
+    ocj\map::ocjSpecular(true); // The original forced specular on.
     maps\mp\_load::main();
 
     game["allies"] = "sas";

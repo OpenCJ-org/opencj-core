@@ -8,6 +8,7 @@
 // - teleports use the shared per-player helper.
 main()
 {
+	ocj\map::ocjSpecular(true); // The original forced specular on.
 	maps\mp\_load::main();
 	teleport();
 

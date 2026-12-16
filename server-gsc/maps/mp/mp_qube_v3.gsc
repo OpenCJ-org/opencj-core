@@ -1,9 +1,8 @@
 main()
 {
-	// The original forced decals on and dynamic shadows off; OpenCJ keeps both for
-	// players whose settings are Map. Its other forced graphics settings are removed.
+	// The original forced decals on and dynamic shadows off; players on Map get both
+	// (shadows are off on Map unless a map asks). Its other forced settings are removed.
 	ocj\map::ocjDecals(true);
-	ocj\map::ocjShadows(false);
 	// BACKGROUND //
 	maps\mp\_load::main();
 

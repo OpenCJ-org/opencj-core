@@ -10,6 +10,7 @@
 // - finish and roof messages only reach the player who reached them.
 main()
 {
+    ocj\map::ocjSpecular(true); // The original forced specular on.
     maps\mp\_load::main();
     maps\mp\mp_void_v2_fx::main();
 

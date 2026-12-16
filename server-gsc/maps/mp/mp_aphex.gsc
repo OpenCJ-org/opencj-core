@@ -6,6 +6,7 @@
 // - teleports, the bhop pad hint and finish messages only reach the player who touches them.
 main()
 {
+    ocj\map::ocjSpecular(true); // The original forced specular on.
     ocj\map::ocjDecals(true);
     level._effect["effect_1"] = loadfx("misc/water_level_edge");
     level._effect["effect_2"] = loadfx("impacts/water_splash_bodydump");
