@@ -235,7 +235,7 @@ class HistoryVerification:
 
     def prepare_script_tree(self):
         """Copy production scripts and isolate the fixture from account callbacks."""
-        for folder in ("opencj", "maps"):
+        for folder in ("opencj", "ocj", "maps"):
             shutil.copytree(ROOT / "server-gsc" / folder, self.mod / folder)
         for asset in ("mod.ff", "z_opencj.iwd"):
             (self.mod / asset).symlink_to("/mod-assets/" + asset)
