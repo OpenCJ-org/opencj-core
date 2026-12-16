@@ -56,7 +56,7 @@ slidingDoor(doorName, switchName)
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player) || !player useButtonPressed())
+        if (!ocj\map::ocjCanActivate(player) || !player useButtonPressed())
         {
             continue;
         }
@@ -81,7 +81,7 @@ earthMachine()
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player) || !player useButtonPressed())
+        if (!ocj\map::ocjCanActivate(player) || !player useButtonPressed())
         {
             continue;
         }
@@ -108,20 +108,18 @@ quake()
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player)
-            || trigger maps\mp\_opencj_map_players::isCoolingDown(player))
+        if (!ocj\map::ocjCanActivate(player)
+            || trigger ocj\map::ocjIsCoolingDown(player))
         {
             continue;
         }
-        trigger maps\mp\_opencj_map_players::startCooldown(player, cooldownSeconds);
+        trigger ocj\map::ocjStartCooldown(player, cooldownSeconds);
         player iPrintLnBold("Earthquake sequence ^3initiated.");
         player thread shakeScreen();
     }
 }
 
-// The engine's earthquake has no player argument: every client within its radius of the
-// source shakes. So a short quake is started at this player's eyes every tenth of a second
-// with a small radius, fading as the original eight-second quake did (as on mp_unbelievable).
+// Shakes this player's screen as the original quake did; nobody else shakes.
 shakeScreen()
 {
     self notify("explicitbouncers_quake");
@@ -129,25 +127,13 @@ shakeScreen()
     self endon("disconnect");
     // The original started the earthquake seven seconds after the button was pressed.
     wait 7;
-    if (!maps\mp\_opencj_map_players::canActivate(self))
+    if (!ocj\map::ocjCanActivate(self))
     {
         return;
     }
     self playLocalSound("elm_quake_sub_rumble");
-    quakeScale = 0.7;
-    quakeSeconds = 8;
-    refreshSeconds = 0.1;
-    // Each short quake outlasts the next refresh, so the shake does not drop out between them.
-    pieceSeconds = 0.5;
-    // Large enough for the player's movement until the next refresh, small enough to leave
-    // other players out.
-    quakeRadius = 128;
-    for (elapsedSeconds = 0; elapsedSeconds < quakeSeconds; elapsedSeconds += refreshSeconds)
-    {
-        remainingScale = quakeScale * (1 - elapsedSeconds / quakeSeconds);
-        earthquake(remainingScale, pieceSeconds, self getEye(), quakeRadius);
-        wait refreshSeconds;
-    }
+    // The original eight-second quake, fading out, for this player only.
+    self ocj\map::ocjScreenShake(0.7, 8);
 }
 
 // Each player sees their own finish message once per connection. OpenCJ already
@@ -162,7 +148,7 @@ finishMessage()
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player) || isDefined(player.explicitBouncersFinished))
+        if (!ocj\map::ocjCanActivate(player) || isDefined(player.explicitBouncersFinished))
         {
             continue;
         }
@@ -188,7 +174,7 @@ creditPads()
     names = getArrayKeys(credits);
     for (i = 0; i < names.size; i++)
     {
-        maps\mp\_opencj_map_players::messageTriggers(names[i], credits[names[i]], messageSeconds);
+        ocj\map::ocjMessageZones(names[i], credits[names[i]], messageSeconds);
     }
 }
 
@@ -196,7 +182,7 @@ teleports()
 {
     // The original teleporter waited 0.1 seconds before and after each teleport.
     teleportCooldownSeconds = 0.1;
-    maps\mp\_opencj_map_players::teleports("enter", teleportCooldownSeconds, false);
+    ocj\map::ocjTeleporters("enter", ocj\map::ocjTeleportOptions(teleportCooldownSeconds, false, undefined));
 
     // The ship pads at the spawn lead to the two spacefighter zones. They keep the
     // player's view, as the original did.
@@ -217,7 +203,5 @@ shipPad(targetName, destination, message)
     }
     teleportCooldownSeconds = 0.1;
     keepAngles = true;
-    trigger thread maps\mp\_opencj_map_players::transporter(teleportCooldownSeconds, keepAngles,
-                                                           message, destination);
+    trigger thread ocj\map::ocjTeleporter(destination, ocj\map::ocjTeleportOptions(teleportCooldownSeconds, keepAngles, message));
 }
-

@@ -4,6 +4,9 @@ main()
     {
         level.script = toLower(getcvar("mapname"));
     }
+    // OpenCJ's own level fields are private to its scripts; map scripts get the stock
+    // game-mode fields from the mapper API module.
+    ocj\map::prepareMapScripts();
 
     // Stock CoD4 game modes keep every joined player in level.players, and map
     // scripts loop over it. Stock creates it empty at game start, just after the

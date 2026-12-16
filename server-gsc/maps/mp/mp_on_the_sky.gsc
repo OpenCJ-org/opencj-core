@@ -27,7 +27,7 @@ main()
         "enter_10 enter_11 enter_12 enter_13 enter_14 enter_easy125 enter_easy333", " ");
     for (i = 0; i < teleportNames.size; i++)
     {
-        maps\mp\_opencj_map_players::teleports(teleportNames[i], teleportCooldownSeconds, false);
+        ocj\map::ocjTeleporters(teleportNames[i], ocj\map::ocjTeleportOptions(teleportCooldownSeconds, false, undefined));
     }
 
     creditForBounces = "^4M^7ap ^4m^7ade by ^1Sk^7a^2zy^7, ^4S^7pecial ^4t^7hanks ^4to ^1Ru^7leZ^2zzz^7";
@@ -52,7 +52,7 @@ finishMessage(triggerName, routeName, credit)
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -72,4 +72,3 @@ finishMessage(triggerName, routeName, credit)
         player iPrintLn("Tested by: ^1Sk^7a^2zy^7, ^1Ru^7leZ^2zzz^7, ke^1V.^7, ^1B^7i^2rd^7, ^7We^1ed");
     }
 }
-

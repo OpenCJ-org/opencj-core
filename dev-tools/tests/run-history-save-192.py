@@ -235,7 +235,7 @@ class HistoryVerification:
 
     def prepare_script_tree(self):
         """Copy production scripts and isolate the fixture from account callbacks."""
-        for folder in ("opencj", "maps"):
+        for folder in ("opencj", "ocj", "maps"):
             shutil.copytree(ROOT / "server-gsc" / folder, self.mod / folder)
         for asset in ("mod.ff", "z_opencj.iwd"):
             (self.mod / asset).symlink_to("/mod-assets/" + asset)
@@ -354,10 +354,20 @@ class HistoryVerification:
             for line in lines
         ]
         assert any(self.database_name[:-1] in line for line in lines)
+        # The fixture briefly points db_port elsewhere to test a refused connection
+        # and restores it from this copy: scripts cannot read the db_* settings.
+        port_match = next(
+            (re.match(r'\s*set(?:a)?\s+db_port\s+"?([0-9]+)"?', line) for line in lines
+             if re.match(r'\s*set(?:a)?\s+db_port\s', line)),
+            None,
+        )
+        assert port_match is not None, "runtime config has no db_port"
         self.config_path.write_text(
             "\n".join(lines)
             + '\nset history192_database "'
             + self.database_name
+            + '"\nset history192_db_port "'
+            + port_match.group(1)
             + '"\n'
         )
         self.config_path.chmod(0o600)

@@ -4,12 +4,8 @@
 onInit()
 {
     _initConstants();
-    level.database = [];
-    level.database["host"] = getCvar("db_host");
-    level.database["user"] = getCvar("db_user");
-    level.database["pass"] = getCvar("db_pass");
-    level.database["port"] = int(getCvar("db_port"));
-    level.database["name"] = getCvar("db_base") + getCodVersion();
+    // The database settings never pass through scripts: the natives read the db_*
+    // dvars themselves.
 
     level.mySQL = mysql_reuse_connection();
     if(!isDefined(level.mySQL))
@@ -19,9 +15,7 @@ onInit()
         {
             return;
         }
-        connectionResult = mysql_real_connect(level.mySQL, level.database["host"],
-                                              level.database["user"], level.database["pass"],
-                                              level.database["name"], level.database["port"]);
+        connectionResult = mysql_real_connect(level.mySQL);
         if(!isDefined(connectionResult) || !connectionResult)
         {
             printf("ERROR: MYSQL errno=" + mysql_errno(level.mySQL) +
@@ -72,9 +66,7 @@ _initConstants()
 // This level-owned loop releases results that no script caller still needs.
 _asyncMySQL()
 {
-    mysql_async_initializer(level.database["host"], level.database["user"], level.database["pass"],
-                            level.database["name"], level.database["port"],
-                            level.sqlConstants.workerCount);
+    mysql_async_initializer(level.sqlConstants.workerCount);
     while(true)
     {
         completedIDs = mysql_async_getdone_list();

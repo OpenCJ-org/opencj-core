@@ -45,7 +45,7 @@ teleports()
         {
             message = easyRouteNote;
         }
-        triggers[i] thread maps\mp\_opencj_map_players::transporter(cooldownSeconds, false, message);
+        triggers[i] thread ocj\map::ocjTeleporter(undefined, ocj\map::ocjTeleportOptions(cooldownSeconds, false, message));
     }
 }
 
@@ -88,7 +88,7 @@ showOnce(triggerName, lines, startsWithName)
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }

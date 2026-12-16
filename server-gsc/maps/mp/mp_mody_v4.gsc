@@ -38,10 +38,10 @@ main()
 
     // The original moved the player as soon as the trigger fired.
     teleportCooldownSeconds = 0;
-    maps\mp\_opencj_map_players::teleports("spawntele", teleportCooldownSeconds, false);
-    maps\mp\_opencj_map_players::teleports("intertele", teleportCooldownSeconds, false);
-    maps\mp\_opencj_map_players::teleports("easytele", teleportCooldownSeconds, false);
-    maps\mp\_opencj_map_players::teleports("hardtele", teleportCooldownSeconds, false);
+    ocj\map::ocjTeleporters("spawntele", ocj\map::ocjTeleportOptions(teleportCooldownSeconds, false, undefined));
+    ocj\map::ocjTeleporters("intertele", ocj\map::ocjTeleportOptions(teleportCooldownSeconds, false, undefined));
+    ocj\map::ocjTeleporters("easytele", ocj\map::ocjTeleportOptions(teleportCooldownSeconds, false, undefined));
+    ocj\map::ocjTeleporters("hardtele", ocj\map::ocjTeleportOptions(teleportCooldownSeconds, false, undefined));
 
     thread node("node1", (-5280, 5408, -6636), (270, 0, 0));
     thread node("node2", (-5280, 10976, -6636), (270, 0, 0));
@@ -50,8 +50,7 @@ main()
 
     // The prize no longer gives the USP; the message still tells the player they found it.
     prizeMessageSeconds = 5;
-    maps\mp\_opencj_map_players::messageTriggers("gravgun", "^7You found the ^5secret^7!",
-        prizeMessageSeconds);
+    ocj\map::ocjMessageZones("gravgun", "^7You found the ^5secret^7!", prizeMessageSeconds);
 
     thread finishMessage("easy_end", "^7You finished ^2Easy^7!");
     thread finishMessage("inter_end", "^7You finished ^6Intermediate^7!");
@@ -77,7 +76,7 @@ node(triggerName, origin, angle)
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (maps\mp\_opencj_map_players::canActivate(player))
+        if (ocj\map::ocjCanActivate(player))
         {
             break;
         }
@@ -110,7 +109,7 @@ finishMessage(targetName, message)
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -136,7 +135,7 @@ endTeleport()
     for (;;)
     {
         self waittill("trigger", player);
-        if (self maps\mp\_opencj_map_players::teleportPlayer(player, teleportCooldownSeconds, false))
+        if (self ocj\map::ocjTeleportPlayer(player, undefined, ocj\map::ocjTeleportOptions(teleportCooldownSeconds, false, undefined)))
         {
             player thread showFinishCredits();
         }
@@ -260,4 +259,3 @@ bars2()
         wait 1;
     }
 }
-

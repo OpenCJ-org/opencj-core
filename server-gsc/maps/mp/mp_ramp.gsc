@@ -8,6 +8,9 @@
 //   player's controls;
 // - teleports move only a player touching the trigger, at once, keeping the view as
 //   the original did, with a cooldown per player instead of freezing the player;
+// - the unused precache of the CoDJumper mod's banner (cjbanner) is removed. The map's
+//   fastfile still holds that material, whose image only the CoDJumper mod shipped;
+//   OpenCJ's IWD has a transparent stand-in image so the client can load the map;
 // - the 333 finish tells only the finisher, once per connection, without the map's
 //   own time, placement and RPG count, and no longer announces the finish to everyone;
 // - the two secrets are tracked per player, so another player's first secret no
@@ -33,7 +36,6 @@ main()
 	level.fx_spacefighter_contrail = loadfx("spacefighter_contrail");
 	level.fx_spacefighter_burner = loadfx("spacefighter_afterburner");
 	level.fx_spacefighter_explosion = loadfx("spacefighter_explosion");
-	preCacheShader("cjbanner");
 
 	boosts();
 	teleports();
@@ -96,7 +98,7 @@ boostPad(useTargetDirection, pushAwayFrom)
     for (;;)
     {
         self waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -133,7 +135,7 @@ pushPlayer(trigger, useTargetDirection, pushAwayFrom)
         padSpeed = int(strTok(trigger.script_noteworthy, ",")[0]);
         // The original damage and g_knockback were both (speed * 9) - 3000.
         knockback = (padSpeed * 9) - 3000;
-        self openCJ\mapApi::emulateKnockback(knockback, direction, knockback);
+        self ocj\map::ocjDamageKnockback(knockback, direction, knockback);
     }
 
     while (self isTouching(trigger))
@@ -153,7 +155,7 @@ teleports()
     names = strTok("tp tp2 nono startp1000 startp333", " ");
     for (i = 0; i < names.size; i++)
     {
-        maps\mp\_opencj_map_players::teleports(names[i], cooldownSeconds, keepView);
+        ocj\map::ocjTeleporters(names[i], ocj\map::ocjTeleportOptions(cooldownSeconds, keepView, undefined));
     }
     // The reset trigger under the spinning bars sends players back to their start.
     reset = getEnt("resettrigger", "targetname");
@@ -162,7 +164,7 @@ teleports()
         resetStart = spawnStruct();
         resetStart.origin = (-2384, 4584, 2896);
         resetStart.angles = (0, 0, 0);
-        reset thread maps\mp\_opencj_map_players::transporter(cooldownSeconds, keepView, undefined, resetStart);
+        reset thread ocj\map::ocjTeleporter(resetStart, ocj\map::ocjTeleportOptions(cooldownSeconds, keepView, undefined));
     }
 }
 
@@ -194,7 +196,7 @@ firstSecret()
     for (;;)
     {
         self waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player) || isDefined(player.rampFoundFirstSecret))
+        if (!ocj\map::ocjCanActivate(player) || isDefined(player.rampFoundFirstSecret))
         {
             continue;
         }
@@ -208,7 +210,7 @@ secondSecret()
     for (;;)
     {
         self waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player) || !isDefined(player.rampFoundFirstSecret))
+        if (!ocj\map::ocjCanActivate(player) || !isDefined(player.rampFoundFirstSecret))
         {
             continue;
         }
@@ -326,7 +328,7 @@ finishMessage(targetName, message)
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -563,12 +565,11 @@ moveFighter(fighter)
 // Flying is not running: like noclip, boarding pauses the player's run, and a position
 // load back to a save from before the flight resumes it. OpenCJ ends the flight at every
 // travel boundary (position loads, spawning, spectating, death, noclip, demos and editor
-// travel) through mapMovementReset. Weapons stay with the player, only disabled.
+// travel) as a ride (ocjStartRide), which calls endFlightAtTravel. Weapons stay with the player, only disabled.
 startFlight(fighter)
 {
     self.pilotedFighter = fighter;
-    self openCJ\cheating::setCheating(true);
-    self.mapMovementReset = ::endFlightAtTravel;
+    self ocj\map::ocjStartRide(::endFlightAtTravel);
     self disableWeapons();
 }
 
@@ -583,10 +584,11 @@ endFlightAtTravel()
     }
 }
 
-// Give the pilot back their model, weapons and own camera.
+// Free the pilot and give back their weapons.
 endFlight()
 {
-    self.mapMovementReset = undefined;
+    // OpenCJ gives the pilot back their model and camera.
+    self ocj\map::ocjEndRide();
     if (!isDefined(self.isPiloting))
     {
         return;
@@ -596,8 +598,6 @@ endFlight()
     self.pilotedFighter = undefined;
     self unlink();
     self enableWeapons();
-    self openCJ\playerModels::setPlayerModel();
-    self openCJ\camera::apply();
 }
 
 // The flight ends when the pilot leaves the server or travels. The original also ended
@@ -645,4 +645,3 @@ explodeFighter()
 	playFx(level.fx_spacefighter_explosion, self.origin);
 	self playsound("explo_metal_rand");
 }
-

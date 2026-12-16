@@ -7,6 +7,7 @@ main()
 
     while(self.sessionState == "spectator")
     {
+        self openCJ\mapApi::whileSpectating();
         self openCJ\demos::spectatorCaption();
         self openCJ\playerNames::whileSpectating();
         self openCJ\events\eventHandler::whileSpectating();

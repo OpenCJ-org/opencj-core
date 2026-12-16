@@ -15,6 +15,5 @@ main()
 
 	// The original waited another 0.1 seconds after each teleport.
 	teleportCooldownSeconds = 0.1;
-	maps\mp\_opencj_map_players::teleports("teleport", teleportCooldownSeconds, false);
+	ocj\map::ocjTeleporters("teleport", ocj\map::ocjTeleportOptions(teleportCooldownSeconds, false, undefined));
 }
-

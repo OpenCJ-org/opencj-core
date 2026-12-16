@@ -32,7 +32,6 @@ main() // Threaded
     self openCJ\huds\hudTimeLimit::onPlayerConnect();
     self openCJ\huds\hudRunInfo::onPlayerConnect();
     self openCJ\events\onGroundChanged::onPlayerConnect();
-    self openCJ\mapPatches::onPlayerConnect();
     self openCJ\demos::onPlayerConnect();
     self openCJ\playerNames::onPlayerConnect();
     self openCJ\chat::onPlayerConnect();

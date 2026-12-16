@@ -26,7 +26,7 @@ main()
 
     // The original waited 0.1 seconds before and after each teleport.
     teleportCooldownSeconds = 0.1;
-    maps\mp\_opencj_map_players::teleports("teleport", teleportCooldownSeconds, false);
+    ocj\map::ocjTeleporters("teleport", ocj\map::ocjTeleportOptions(teleportCooldownSeconds, false, undefined));
 
     messages = [];
     // Easy, inter and hard end rooms: the finish, then the mapper credit and thanks.
@@ -72,7 +72,7 @@ messageOnce(targetName, message)
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -88,4 +88,3 @@ messageOnce(targetName, message)
         player iPrintLnBold(message);
     }
 }
-

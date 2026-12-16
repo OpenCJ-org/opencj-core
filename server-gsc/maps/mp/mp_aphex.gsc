@@ -1,10 +1,13 @@
 // mp_aphex by Noxe. OpenCJ cleanup of the original map script:
-// - the forced client graphics settings (decals, specular maps and their colour scale) are removed;
+// - the forced client graphics settings (specular maps and their colour scale) are removed;
+//   decals stay on through ocjDecals, for players whose decal setting is Map;
 // - the "Map by Noxe" credit 35 seconds after spawning, repeated every 20 minutes,
 //   now ends each finish message instead;
 // - teleports, the bhop pad hint and finish messages only reach the player who touches them.
 main()
 {
+    ocj\map::ocjSpecular(true); // The original forced specular on.
+    ocj\map::ocjDecals(true);
     level._effect["effect_1"] = loadfx("misc/water_level_edge");
     level._effect["effect_2"] = loadfx("impacts/water_splash_bodydump");
 
@@ -26,11 +29,11 @@ main()
 
     // The original scripts waited 0.1 seconds after each teleport.
     teleportCooldownSeconds = 0.1;
-    maps\mp\_opencj_map_players::teleports("enter", teleportCooldownSeconds, false);
+    ocj\map::ocjTeleporters("enter", ocj\map::ocjTeleportOptions(teleportCooldownSeconds, false, undefined));
 
     // The original showed this hint once per life; OpenCJ players rarely die, so use a cooldown.
     bhopHintSeconds = 30;
-    maps\mp\_opencj_map_players::messageTriggers("bhop_trigger", "^2Bhop on pad", bhopHintSeconds);
+    ocj\map::ocjMessageZones("bhop_trigger", "^2Bhop on pad", bhopHintSeconds);
 
     thread finishMessage("easy_finish", "Easy");
     thread finishMessage("inter_finish", "Inter");
@@ -49,7 +52,7 @@ finishMessage(targetName, routeName)
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }

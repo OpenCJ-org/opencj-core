@@ -117,7 +117,7 @@ def prepare_home(home, plugin_path, suite):
     """Create an isolated fs_homepath with a copy of the current scripts."""
     mod = home / "mods/opencj"
     mod.mkdir(parents=True)
-    for name in ["opencj", "maps"]:
+    for name in ["opencj", "ocj", "maps"]:
         shutil.copytree(ROOT / "server-gsc" / name, mod / name)
     for name in ["mod.ff", "z_opencj.iwd"]:
         (mod / name).symlink_to("/mod-assets/" + name)

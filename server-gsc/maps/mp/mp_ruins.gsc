@@ -1,6 +1,6 @@
 // mp_ruins by Rextrus. OpenCJ cleanup of the original map script:
-// - the forced client decal setting and the GUID list whose players had their view
-//   turned at random are removed;
+// - the GUID list whose players had their view turned at random is removed; the
+//   forced decals stay on through ocjDecals, for players whose decal setting is Map;
 // - the welcome, Steam, Discord and website lines after connecting and on every spawn
 //   are removed; "Map by Rextrus" and the thanks to remix for the advanced way now
 //   follow the finish messages;
@@ -9,6 +9,7 @@
 // - finish and roof messages only reach the player who reached them, once per connection.
 main()
 {
+    ocj\map::ocjDecals(true);
     maps\mp\_load::main();
 
     game["allies"] = "marines";
@@ -29,7 +30,7 @@ main()
     // The original teleported without any delay; the cooldown only stops a second
     // contact in the same moment.
     teleportCooldownSeconds = 0.1;
-    maps\mp\_opencj_map_players::teleports("teleport", teleportCooldownSeconds, false);
+    ocj\map::ocjTeleporters("teleport", ocj\map::ocjTeleportOptions(teleportCooldownSeconds, false, undefined));
 
     thread initTorchEffect();
     thread finishMessage("hardEnd", "^7You have finished ^1Hard ^7way", undefined);
@@ -112,7 +113,7 @@ roofMessage(triggerName, message)
 // Returns true the first time an eligible player reaches this message trigger.
 showOnce(player, triggerName)
 {
-    if (!maps\mp\_opencj_map_players::canActivate(player))
+    if (!ocj\map::ocjCanActivate(player))
     {
         return false;
     }
@@ -127,4 +128,3 @@ showOnce(player, triggerName)
     player.ruinsFinished[triggerName] = true;
     return true;
 }
-

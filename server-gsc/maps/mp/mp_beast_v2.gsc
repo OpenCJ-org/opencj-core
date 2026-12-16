@@ -1,7 +1,7 @@
 main()
 {
 	maps\mp\_load::main();
-    maps\mp\_opencj_map_players::teleports("enter", 0.1, false);
+    ocj\map::ocjTeleporters("enter", ocj\map::ocjTeleportOptions(0.1, false, undefined));
 
 	game["allies"] = "marines";
 	game["axis"] = "opfor";

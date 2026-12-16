@@ -25,7 +25,7 @@ teleport()
     for (;;)
     {
         self waittill("trigger", player);
-        if (self maps\mp\_opencj_map_players::teleportPlayer(player, 0.1, false, destination))
+        if (self ocj\map::ocjTeleportPlayer(player, destination, ocj\map::ocjTeleportOptions(0.1, false, undefined)))
         {
             if (isDefined(level.routes[route]))
             {

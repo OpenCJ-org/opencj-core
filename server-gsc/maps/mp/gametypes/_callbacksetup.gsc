@@ -2,6 +2,9 @@ CodeCallback_StartGameType()
 {
 	openCJ\events\init::main();
 	maps\mp\gametypes\cj::onStartGameType();
+	// Triggers named ocj_teleport, ocj_nosave, ocj_load and ocj_message work without
+	// any map script.
+	level thread ocj\map::setupNamedTriggers();
 }
 
 CodeCallback_PlayerConnect()

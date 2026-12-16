@@ -61,7 +61,9 @@ onInit()
                                    "Graphics menu: glow", ::_gfx_glow);
     openCJ\settings::addSettingInt("gfx_dof", unsetPreference, 1, unsetPreference,
                                    "Graphics menu: dof", ::_gfx_dof);
-    openCJ\settings::addSettingInt("gfx_decals", unsetPreference, 1, unsetPreference,
+    // Decals: 0 off, 1 the map decides (also for unset), 2 on.
+    maximumDecalMode = 2;
+    openCJ\settings::addSettingInt("gfx_decals", unsetPreference, maximumDecalMode, unsetPreference,
                                    "Graphics menu: decals", ::_gfx_decals);
     openCJ\settings::addSettingInt("gfx_fog", unsetPreference, 1, unsetPreference,
                                    "Graphics menu: fog", ::_gfx_fog);
@@ -104,6 +106,8 @@ onPlayerConnected()
         unsetPreference = -1;
         self setClientCvar("opencj_gfx_specular", unsetPreference);
         self setClientCvar("opencj_gfx_shadows", unsetPreference);
+        mapDecalMode = 1;
+        self setClientCvar("opencj_gfx_decals", mapDecalMode);
         self setClientCvar("opencj_gfx_blur", 1);
         showAllPlayers = 0;
         hideNearbyPlayers = 1;
@@ -302,7 +306,13 @@ _gfx_specular(value)
         return;
     }
     self setClientCvar("opencj_gfx_specular", value);
-    self setClientCvar("r_specular", value != 0);
+    mapSpecular = 1;
+    enabled = (value != 0);
+    if(value == mapSpecular)
+    {
+        enabled = mapGraphicsChoice("gfx_specular");
+    }
+    self setClientCvar("r_specular", enabled);
     whiteSpecularMap = 2;
     if(value == whiteSpecularMap)
     {
@@ -322,7 +332,13 @@ _gfx_shadows(value)
         return;
     }
     self setClientCvar("opencj_gfx_shadows", value);
-    self setClientCvar("sm_enable", value != 0);
+    mapShadows = 1;
+    enabled = (value != 0);
+    if(value == mapShadows)
+    {
+        enabled = mapGraphicsChoice("gfx_shadows");
+    }
+    self setClientCvar("sm_enable", enabled);
     allDynamicShadows = 2;
     if(value == allDynamicShadows)
     {
@@ -356,15 +372,56 @@ _gfx_dof(value)
     self setClientCvar("r_dof_enable", value);
 }
 
+// Off (0) and on (2) are the player's choice. Map (1, and unset) uses the map's
+// choice from ocjDecals, or stock CoD4's default, on, when the map made none.
 _gfx_decals(value)
 {
-    // No override until the player chooses one.
-    if(value < 0)
+    decalsOff = 0;
+    mapDecalMode = 1;
+    decalsOn = 2;
+    if(value != decalsOff && value != decalsOn)
     {
-        return;
+        value = mapDecalMode;
     }
-    self setClientCvar("r_drawDecals", value);
-    self setClientCvar("fx_marks", value);
+    self setClientCvar("opencj_gfx_decals", value);
+    enabled = (value == decalsOn);
+    if(value == mapDecalMode)
+    {
+        enabled = mapGraphicsChoice("gfx_decals");
+    }
+    self setClientCvar("r_drawDecals", enabled);
+    self setClientCvar("fx_marks", enabled);
+}
+
+// What a Map choice of a graphics setting shows: the map's choice from ocjDecals,
+// ocjSpecular or ocjShadows. Without one, decals are on, as in stock CoD4, and
+// specular and dynamic shadows are off.
+mapGraphicsChoice(settingName)
+{
+    if(isDefined(level.graphicsMapChoices) && isDefined(level.graphicsMapChoices[settingName]))
+    {
+        return level.graphicsMapChoices[settingName];
+    }
+    return settingName == "gfx_decals";
+}
+
+// The map's choice for one graphics setting (gfx_decals, gfx_specular or
+// gfx_shadows), for players whose setting is Map.
+setMapGraphicsChoice(settingName, enabled)
+{
+    if(!isDefined(level.graphicsMapChoices))
+    {
+        level.graphicsMapChoices = [];
+    }
+    level.graphicsMapChoices[settingName] = (enabled == true);
+    players = getEntArray("player", "classname");
+    for(i = 0; i < players.size; i++)
+    {
+        if(players[i] openCJ\settings::areSettingsLoaded())
+        {
+            players[i] [[level.settings[settingName].updateFunc]](players[i] openCJ\settings::getSetting(settingName));
+        }
+    }
 }
 
 _gfx_fog(value)

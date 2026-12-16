@@ -6,6 +6,8 @@
 // - teleports, hints, credits and finish messages only reach the player who touches them;
 // - the old Xfire contact, the website advert and the welcome credit on the start
 //   platform are removed; the credits in the end rooms stay.
+// - the map's background track is not started: the map does not ship it, so players'
+//   consoles reported it missing.
 main()
 {
     maps\mp\_load::main();
@@ -16,8 +18,6 @@ main()
     game["defenders"] = "allies";
     game["allies_soldiertype"] = "woodland";
     game["axis_soldiertype"] = "woodland";
-
-    ambientPlay("ambient_xmas_ext");
 
     setdvar("r_specularcolorscale", "1");
     setdvar("r_glowbloomintensity0", ".25");
@@ -42,7 +42,7 @@ teleports()
                    "enter35 enter36 enter37 enter38 enter39 enter40", " ");
     for (i = 0; i < names.size; i++)
     {
-        maps\mp\_opencj_map_players::teleports(names[i], cooldownSeconds, false);
+        ocj\map::ocjTeleporters(names[i], ocj\map::ocjTeleportOptions(cooldownSeconds, false, undefined));
     }
 }
 
@@ -77,13 +77,12 @@ hints()
     names = getArrayKeys(credits);
     for (i = 0; i < names.size; i++)
     {
-        maps\mp\_opencj_map_players::messageTriggers(names[i], credits[names[i]], messageSeconds);
+        ocj\map::ocjMessageZones(names[i], credits[names[i]], messageSeconds);
     }
 
     // The map was built for old school jump height; tell players on the start platform.
     startSeconds = 30;
-    maps\mp\_opencj_map_players::messageTriggers("startmap",
-        "^7This map is made for ^3old school^7: " +
+    ocj\map::ocjMessageZones("startmap", "^7This map is made for ^3old school^7: " +
         "type ^3!oldschool ^7(or ^3!os^7) to jump as high as it intends.", startSeconds);
 }
 
@@ -99,7 +98,7 @@ finishMessage(targetName, text)
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -126,7 +125,7 @@ deathRoom()
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (maps\mp\_opencj_map_players::canActivate(player))
+        if (ocj\map::ocjCanActivate(player))
         {
             player suicide();
         }
@@ -137,19 +136,17 @@ deathRoom()
 avalanche()
 {
     trigger = getEnt("earthquake", "targetname");
-    center = getEnt("quake", "targetname");
     speaker = getEnt("sound", "targetname");
-    if (!isDefined(trigger) || !isDefined(center) || !isDefined(speaker))
+    if (!isDefined(trigger) || !isDefined(speaker))
     {
         return;
     }
     magnitude = 0.7;
     durationSeconds = 8;
-    radius = 10000;
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -159,7 +156,11 @@ avalanche()
             iPrintLnBold(player.name + " active ^1Snow ^1Avalanche!!!");
         }
         speaker playSound("elm_quake_sub_rumble");
-        earthquake(magnitude, durationSeconds, center.origin, radius);
+        // The original shook the whole map; now only the player who started it.
+        if (isDefined(player))
+        {
+            player ocj\map::ocjScreenShake(magnitude, durationSeconds);
+        }
         wait 2;
     }
 }

@@ -1,5 +1,6 @@
 // Sonic - scripted and mapped by _DanTheMan_. OpenCJ cleanup of the original map script:
-// - com_maxfps 125, forced every frame, and the forced r_drawDecals are removed;
+// - com_maxfps 125, forced every frame, is removed; the forced decals stay on through
+//   ocjDecals, for players whose decal setting is Map;
 // - the springs and speed pads use OpenCJ's knockback emulation instead of changing
 //   g_knockback for everyone and raising the player's health; a pad touched far from
 //   its origin still gives no boost but no longer freezes the player's controls, and
@@ -18,6 +19,7 @@
 
 main()
 {
+    ocj\map::ocjDecals(true);
     // The emerald flash and the fade to the end credits. The original never precached
     // it, so its connect handler failed on OpenCJ and no player saw either.
     preCacheShader("white");
@@ -102,7 +104,7 @@ speed(trigger)
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -131,7 +133,7 @@ pushPlayer(trigger)
         padSpeed = int(settings[0]);
         // The original damage and g_knockback were both (speed * 9) - 3000.
         knockback = (padSpeed * 9) - 3000;
-        self openCJ\mapApi::emulateKnockback(knockback, (trigger.origin - target.origin), knockback);
+        self ocj\map::ocjDamageKnockback(knockback, (trigger.origin - target.origin), knockback);
         trigger playSound(settings[1]);
     }
 
@@ -165,7 +167,7 @@ emerald(emeraldModel)
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -220,7 +222,7 @@ sign_spin()
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -470,7 +472,7 @@ onSpawnPlayer()
     self endon("disconnect");
 
     // OpenCJ calls this at every position load and other travel boundaries.
-    self.mapMovementReset = ::forgetSafeGround;
+    self ocj\map::ocjOnPositionLoad(::forgetSafeGround);
     for (;;)
     {
         self waittill("spawned_player");
@@ -509,7 +511,7 @@ returnFromVoid()
         }
 
         inVoid = self.origin[2] <= voidTop && self.origin[2] > voidBottom;
-        if (inVoid && isDefined(self.sonicSafeGround) && maps\mp\_opencj_map_players::canActivate(self))
+        if (inVoid && isDefined(self.sonicSafeGround) && ocj\map::ocjCanActivate(self))
         {
             self setOriginAndAngles(self.sonicSafeGround, self getPlayerAngles());
         }
@@ -555,12 +557,12 @@ play_music(old_track)
     {
         if (self.play_intro)
         {
-            self playLocalSound("amb_sonic_" + choice + "_intro");
+            self ocj\map::ocjPlayMusic("amb_sonic_" + choice + "_intro");
             wait music[choice * 2];
             self.play_intro = false;
         }
 
-        self playLocalSound("amb_sonic_" + choice);
+        self ocj\map::ocjPlayMusic("amb_sonic_" + choice);
         wait music[1 + (choice * 2)];
     }
 }
@@ -579,7 +581,7 @@ music_change(button, num)
     for (;;)
     {
         button waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }

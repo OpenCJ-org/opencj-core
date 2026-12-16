@@ -10,6 +10,7 @@
 //   the final room credits no longer hold up other players for ten seconds.
 main()
 {
+    ocj\map::ocjSpecular(true); // The original forced specular on.
     maps\mp\_load::main();
 
     game["allies"] = "sas";
@@ -72,8 +73,7 @@ routeTeleport(triggerName, destinationName, message)
         return;
     }
     cooldownSeconds = 0.1;
-    trigger thread maps\mp\_opencj_map_players::transporter(cooldownSeconds, false, message,
-        destination);
+    trigger thread ocj\map::ocjTeleporter(destination, ocj\map::ocjTeleportOptions(cooldownSeconds, false, message));
 }
 
 // OpenCJ already announces finishes to everyone; the map tells only the finishing player.
@@ -87,7 +87,7 @@ finishMessage(triggerName, routeName)
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -115,7 +115,7 @@ finalRoom(triggerName, thanks, specialThanks)
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player) || isDefined(player.finalroom))
+        if (!ocj\map::ocjCanActivate(player) || isDefined(player.finalroom))
         {
             continue;
         }
@@ -135,4 +135,3 @@ showFinalRoomCredits(thanks, specialThanks)
     wait creditPauseSeconds;
     self iPrintLnBold(specialThanks);
 }
-

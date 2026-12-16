@@ -20,7 +20,7 @@ main()
 	maps\mp\calbum::easy();
 	// The original teleporter waited 0.1 seconds before and after each teleport.
 	teleportCooldownSeconds = 0.1;
-	maps\mp\_opencj_map_players::teleports("enter", teleportCooldownSeconds, false);
+	ocj\map::ocjTeleporters("enter", ocj\map::ocjTeleportOptions(teleportCooldownSeconds, false, undefined));
 	maps\mp\qubebumba::hghg();
 	
 	level.calfx = loadFX("calfx");
@@ -147,7 +147,7 @@ speed( trigger )
 	while(1)
 	{
 		trigger waittill( "trigger", player );
-		if( !maps\mp\_opencj_map_players::canActivate( player ) )
+		if( !ocj\map::ocjCanActivate(player) )
 		{
 			continue;
 		}
@@ -172,7 +172,7 @@ PushPlayer( trigger )
 		target = getEnt(trigger.target, "targetname");
 		speed = int(strTok(trigger.script_noteworthy, ",")[0]);
 
-		self openCJ\mapApi::emulateKnockback((speed*9)-3000, (trigger.origin - target.origin), (speed*9)-3000);
+		self ocj\map::ocjDamageKnockback((speed*9)-3000, (trigger.origin - target.origin), (speed*9)-3000);
 	}
 
 	while(self isTouching(trigger))
@@ -316,7 +316,7 @@ stair10 = getent("stair10","targetname");
 stair11 = getent("stair11","targetname");
 stair12 = getent("stair12","targetname");
 
-openCJ\mapApi::protectMovingPlatform("stair", 1, 12); // This will protect 'stair', 'stair1', ... 'stair12'
+ocj\map::ocjProtectMover("stair", 1, 12); // This will protect 'stair', 'stair1', ... 'stair12'
 
 while(1){
 
@@ -361,7 +361,7 @@ yellow = getent("yellow","targetname");
 yellow1 = getent("yellow1","targetname");
 yellow2 = getent("yellow2","targetname");
 
-openCJ\mapApi::protectMovingPlatform("yellow", 1, 2); // This will protect 'yellow', 'yellow1', 'yellow2'
+ocj\map::ocjProtectMover("yellow", 1, 2); // This will protect 'yellow', 'yellow1', 'yellow2'
 
 while(1){
 
@@ -462,8 +462,7 @@ endRoomMessages(routeName, colour)
     lines[6] = "Jack is a farmer!";
     for (padNumber = 1; padNumber <= 6; padNumber++)
     {
-        maps\mp\_opencj_map_players::messageTriggers(routeName + padNumber,
-            colour + lines[padNumber], cooldownSeconds);
+        ocj\map::ocjMessageZones(routeName + padNumber, colour + lines[padNumber], cooldownSeconds);
     }
 }
 
@@ -478,7 +477,7 @@ secretMessage(targetName)
     for (;;)
     {
         trigger waittill("trigger", user);
-        if (!maps\mp\_opencj_map_players::canActivate(user))
+        if (!ocj\map::ocjCanActivate(user))
         {
             continue;
         }
@@ -521,6 +520,5 @@ keepViewTeleport(triggerName, destinationName, message)
     }
     cooldownSeconds = 1;
     preserveAngles = true;
-    trigger thread maps\mp\_opencj_map_players::transporter(cooldownSeconds, preserveAngles,
-        message, destination);
+    trigger thread ocj\map::ocjTeleporter(destination, ocj\map::ocjTeleportOptions(cooldownSeconds, preserveAngles, message));
 }

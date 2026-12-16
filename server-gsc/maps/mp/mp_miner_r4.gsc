@@ -3,8 +3,10 @@
 //   teleport and weapon options, jukebox, lobby dvars, menu HUDs) is removed;
 // - the welcome intro on every spawn (frozen and hidden player, HUD and gun switched off,
 //   cutscene weapon, teleport to the spawn, beretta and RPG handed out) is removed;
-// - the forced 125 FPS until the minecart and the forced shadow, specular, decal, fog and
-//   light settings are removed; the map's film colour grading and day and night cycle stay;
+// - the forced 125 FPS until the minecart and the forced fog and light settings are
+//   removed; its decals stay on through ocjDecals, and its shadows and specular off
+//   are what players on Map get anyway; the
+//   map's film colour grading and day and night cycle stay;
 // - the pickaxe and sword pickups and their gun offset are removed; the box still opens;
 // - the old CJ mod save blocker over the pistons and the game music changes are removed;
 // - the rain no longer announces itself to everyone or restarts the map ambience;
@@ -13,6 +15,7 @@
 // - the spawn crystals teleport only a player touching them, with a cooldown per player.
 main()
 {
+    ocj\map::ocjDecals(true);
     maps\mp\_load::main();
 
     game["allies"] = "marines";
@@ -93,7 +96,7 @@ finishMessage()
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -135,8 +138,7 @@ crystalTeleports()
         trigger = getEnt(names[i], "targetname");
         if (isDefined(trigger))
         {
-            trigger thread maps\mp\_opencj_map_players::transporter(cooldownSeconds, true, undefined,
-                                                                   destination);
+            trigger thread ocj\map::ocjTeleporter(destination, ocj\map::ocjTeleportOptions(cooldownSeconds, true, undefined));
         }
     }
 }
@@ -156,7 +158,7 @@ deathTrigger()
     for (;;)
     {
         self waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }

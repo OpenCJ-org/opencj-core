@@ -154,7 +154,7 @@ finishWay(trigger, way, var, finishName, finishdvar, finishdvarvalue, speedName,
 
     while(1) {
         trig waittill("trigger", player);
-        if (!maps\mp\_opencj_map::isPlayerActor(player))
+        if (!(isDefined(player) && isPlayer(player)))
         {
             continue;
         }
@@ -182,7 +182,7 @@ startWay(trigger, way, var) {
 
     while(1) {
         trig waittill("trigger", player);
-        if (!maps\mp\_opencj_map::isPlayerActor(player))
+        if (!(isDefined(player) && isPlayer(player)))
         {
             continue;
         }
@@ -269,12 +269,12 @@ letterTrigger(letterIndex, letterName)
     for (;;)
     {
         self waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player)
-            || maps\mp\_opencj_map_players::isCoolingDown(player))
+        if (!ocj\map::ocjCanActivate(player)
+            || ocj\map::ocjIsCoolingDown(player))
         {
             continue;
         }
-        maps\mp\_opencj_map_players::startCooldown(player, pressCooldownSeconds);
+        ocj\map::ocjStartCooldown(player, pressCooldownSeconds);
         if (level.letter[letterIndex])
         {
             player iPrintLnBold("This letter has been ^5found^7 already");
@@ -332,7 +332,7 @@ beachEntrance()
         {
             continue;
         }
-        if (trigger maps\mp\_opencj_map_players::teleportPlayer(player, teleportCooldownSeconds, false, destination))
+        if (trigger ocj\map::ocjTeleportPlayer(player, destination, ocj\map::ocjTeleportOptions(teleportCooldownSeconds, false, undefined)))
         {
             player iPrintLnBold("Welcome to the ^5Beach^7!");
         }
@@ -388,7 +388,7 @@ teleporter() {
 
 portMe()
 {
-    maps\mp\_opencj_map::transporter(0.1, false);
+    ocj\map::ocjTeleporter(undefined, ocj\map::ocjTeleportOptions(0.1, false, undefined));
 }
 
 realtime(number) {
@@ -426,7 +426,7 @@ topLandPreset(trigger, var) {
 
     while(1) {
         trig waittill("trigger", player);
-        if (!maps\mp\_opencj_map::isPlayerActor(player))
+        if (!(isDefined(player) && isPlayer(player)))
         {
             continue;
         }
@@ -444,7 +444,7 @@ topLandCheck(trigger, var) {
 
     while(1) {
         trig waittill("trigger", player);
-        if (!maps\mp\_opencj_map::isPlayerActor(player))
+        if (!(isDefined(player) && isPlayer(player)))
         {
             continue;
         }
@@ -462,7 +462,7 @@ topLand(trigger, var, way, achievementName, dvar, dvarvalue) {
 
     while(1) {
         trig waittill("trigger", player);
-        if (!maps\mp\_opencj_map::isPlayerActor(player))
+        if (!(isDefined(player) && isPlayer(player)))
         {
             continue;
         }
@@ -480,7 +480,7 @@ topLandNoAchievement(trigger, var, way) {
 
     while(1) {
         trig waittill("trigger", player);
-        if (!maps\mp\_opencj_map::isPlayerActor(player))
+        if (!(isDefined(player) && isPlayer(player)))
         {
             continue;
         }

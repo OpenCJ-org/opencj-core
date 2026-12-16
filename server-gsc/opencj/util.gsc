@@ -91,7 +91,8 @@ getEyePos()
 // and what happens on it is not shown on other servers.
 serverHasJoinPassword()
 {
-    return getCvar("g_password") != "";
+    // The password itself never reaches scripts.
+    return hasJoinPassword();
 }
 
 getPlayerByPlayerID(playerID) //gets a player that's logged in AND has a certain playerID. If player is not on server, returns undefined.

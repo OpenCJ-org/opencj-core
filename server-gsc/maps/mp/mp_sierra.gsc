@@ -73,7 +73,7 @@ teleports()
         }
         else
         {
-            triggers[i] thread maps\mp\_opencj_map_players::transporter(cooldownSeconds, false, message);
+            triggers[i] thread ocj\map::ocjTeleporter(undefined, ocj\map::ocjTeleportOptions(cooldownSeconds, false, message));
         }
     }
 
@@ -81,7 +81,7 @@ teleports()
     funEnd = getEnt("fun_end", "targetname");
     if (isDefined(funEnd))
     {
-        funEnd thread maps\mp\_opencj_map_players::transporter(0, false);
+        funEnd thread ocj\map::ocjTeleporter(undefined, ocj\map::ocjTeleportOptions(0, false, undefined));
     }
 
     // Shooting the sign in the end room sends the player to the sauna.
@@ -108,17 +108,16 @@ shotTeleport(cooldownSeconds, message, destination)
     for (;;)
     {
         self waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
-        if (self maps\mp\_opencj_map_players::isCoolingDown(player))
+        if (self ocj\map::ocjIsCoolingDown(player))
         {
             continue;
         }
-        player openCJ\mapBoost::cancel();
         player setOriginAndAngles(destination.origin, destination.angles);
-        self maps\mp\_opencj_map_players::startCooldown(player, cooldownSeconds);
+        self ocj\map::ocjStartCooldown(player, cooldownSeconds);
         if (isDefined(message))
         {
             player iPrintLnBold(message);
@@ -188,7 +187,7 @@ secretPipes()
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (maps\mp\_opencj_map_players::canActivate(player))
+        if (ocj\map::ocjCanActivate(player))
         {
             break;
         }
@@ -243,13 +242,13 @@ collectable(route)
     for (;;)
     {
         self waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
         if (route == "^6BHOP^7")
         {
-            self maps\mp\_opencj_map_players::teleportPlayer(player, 0, false, bhopReturn);
+            self ocj\map::ocjTeleportPlayer(player, bhopReturn, ocj\map::ocjTeleportOptions(0, false, undefined));
         }
         if (found)
         {
@@ -285,7 +284,7 @@ secretDoor(triggerName, doorName, route, moveHeight)
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -293,11 +292,11 @@ secretDoor(triggerName, doorName, route, moveHeight)
         {
             break;
         }
-        if (trigger maps\mp\_opencj_map_players::isCoolingDown(player))
+        if (trigger ocj\map::ocjIsCoolingDown(player))
         {
             continue;
         }
-        trigger maps\mp\_opencj_map_players::startCooldown(player, deniedSeconds);
+        trigger ocj\map::ocjStartCooldown(player, deniedSeconds);
         player iPrintLnBold("^7Only ^6" + level.buttons_count[route] + "/" + level.buttons_arr[route].size +
                             " ^7collectables found! ^1Access Denied");
     }
@@ -320,23 +319,23 @@ rewardTeleport(triggerName, destinationName, route, itemName)
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
-        if (trigger maps\mp\_opencj_map_players::isCoolingDown(player))
+        if (trigger ocj\map::ocjIsCoolingDown(player))
         {
             continue;
         }
         if (level.buttons_count[route] == level.buttons_arr[route].size)
         {
-            if (trigger maps\mp\_opencj_map_players::teleportPlayer(player, answerSeconds, false, destination))
+            if (trigger ocj\map::ocjTeleportPlayer(player, destination, ocj\map::ocjTeleportOptions(answerSeconds, false, undefined)))
             {
                 player iPrintLnBold("^7All " + itemName + " ^7found! ^2Access Granted");
             }
             continue;
         }
-        trigger maps\mp\_opencj_map_players::startCooldown(player, answerSeconds);
+        trigger ocj\map::ocjStartCooldown(player, answerSeconds);
         player iPrintLnBold("^7Only ^6" + level.buttons_count[route] + "/" + level.buttons_arr[route].size +
                             " ^7" + itemName + " found! ^1Access Denied");
     }
@@ -366,15 +365,15 @@ choiceMessage(triggerName, message, cooldownSeconds)
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
-        if (trigger maps\mp\_opencj_map_players::isCoolingDown(player))
+        if (trigger ocj\map::ocjIsCoolingDown(player))
         {
             continue;
         }
-        trigger maps\mp\_opencj_map_players::startCooldown(player, cooldownSeconds);
+        trigger ocj\map::ocjStartCooldown(player, cooldownSeconds);
         player iPrintLn(message);
     }
 }
@@ -401,7 +400,7 @@ finishMessage(targetName, message)
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -445,7 +444,7 @@ endRoomMessages()
     names = getArrayKeys(messages);
     for (i = 0; i < names.size; i++)
     {
-        maps\mp\_opencj_map_players::messageTriggers(names[i], messages[names[i]], messageSeconds);
+        ocj\map::ocjMessageZones(names[i], messages[names[i]], messageSeconds);
     }
     thread pawz();
 }
@@ -462,15 +461,15 @@ pawz()
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
-        if (trigger maps\mp\_opencj_map_players::isCoolingDown(player))
+        if (trigger ocj\map::ocjIsCoolingDown(player))
         {
             continue;
         }
-        trigger maps\mp\_opencj_map_players::startCooldown(player, greetingSeconds);
+        trigger ocj\map::ocjStartCooldown(player, greetingSeconds);
         player iPrintLnBold("^6" + player.name + " ^7> Pawz");
     }
 }
@@ -479,8 +478,7 @@ hints()
 {
     // Shooting this sign on the hard way points stuck players to the walkthrough.
     hintSeconds = 5;
-    maps\mp\_opencj_map_players::messageTriggers("hardwt",
-        "^7Check out the ^1Hard ^7way walkthrough if you are having trouble!", hintSeconds);
+    ocj\map::ocjMessageZones("hardwt", "^7Check out the ^1Hard ^7way walkthrough if you are having trouble!", hintSeconds);
 }
 
 // The music room: each player starts and stops their own mix. Playing one mix does not
@@ -504,20 +502,20 @@ musicSwitch(track, title, lengthSeconds)
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
-        if (trigger maps\mp\_opencj_map_players::isCoolingDown(player))
+        if (trigger ocj\map::ocjIsCoolingDown(player))
         {
             continue;
         }
-        trigger maps\mp\_opencj_map_players::startCooldown(player, switchSeconds);
+        trigger ocj\map::ocjStartCooldown(player, switchSeconds);
         if (isDefined(player.sierraTrack) && player.sierraTrack == track)
         {
             player notify("sierra_music_changed");
             player.sierraTrack = undefined;
-            player playLocalSound("blank");
+            player ocj\map::ocjStopMusic();
             player iPrintLn("^3Music ^1Stopped");
             continue;
         }
@@ -525,15 +523,16 @@ musicSwitch(track, title, lengthSeconds)
     }
 }
 
-// The track counts as playing until it ends or the player picks or stops another.
+// The track counts as playing until it ends or the player picks or stops another. It is
+// the player's own music: it follows their mapmusic setting, and the map's background
+// track keeps playing for everyone else.
 playTrack(track, title, lengthSeconds)
 {
     self notify("sierra_music_changed");
     self endon("sierra_music_changed");
     self endon("disconnect");
-    ambientStop(0);
     self iPrintLn("^7Now playing: " + title);
-    self playLocalSound("funk" + track);
+    self ocj\map::ocjPlayMusic("funk" + track);
     self.sierraTrack = track;
     wait lengthSeconds;
     self.sierraTrack = undefined;
@@ -661,4 +660,3 @@ fx()
     triggerCustomFX( "cyan_light", (75, -748, 32), (270,0,0), 0);
 	triggerCustomFX( "cyan_light", (8203, -2944, 616), (270,0,0), 0);
 }
-

@@ -109,7 +109,7 @@ endRoomMessages()
     names = getArrayKeys(messages);
     for (i = 0; i < names.size; i++)
     {
-        maps\mp\_opencj_map_players::messageTriggers(names[i], messages[names[i]], messageSeconds);
+        ocj\map::ocjMessageZones(names[i], messages[names[i]], messageSeconds);
     }
 }
 

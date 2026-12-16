@@ -33,12 +33,9 @@ main()
 
     // The original blocked every end-room message for 2 seconds after any of them.
     messageSeconds = 2;
-    maps\mp\_opencj_map_players::messageTriggers("message2", "^4 Map by: ^1=.VaRtaZiaN.=",
-                                                 messageSeconds);
-    maps\mp\_opencj_map_players::messageTriggers("message4",
-        "Thanks to ^5Hustle ^7for compiling this map!", messageSeconds);
-    maps\mp\_opencj_map_players::messageTriggers("message5",
-        "Thanks to ^1Paragon^7, ^3Hustle^7 and ^8Fishy ^7for testing!", messageSeconds);
+    ocj\map::ocjMessageZones("message2", "^4 Map by: ^1=.VaRtaZiaN.=", messageSeconds);
+    ocj\map::ocjMessageZones("message4", "Thanks to ^5Hustle ^7for compiling this map!", messageSeconds);
+    ocj\map::ocjMessageZones("message5", "Thanks to ^1Paragon^7, ^3Hustle^7 and ^8Fishy ^7for testing!", messageSeconds);
 
     // The original's angle argument matched none of its cases, so the view never turned.
     destination = spawnStruct();
@@ -49,8 +46,7 @@ main()
     {
         teleportCooldownSeconds = 0.05;
         keepViewAngles = true;
-        trigger thread maps\mp\_opencj_map_players::transporter(teleportCooldownSeconds,
-            keepViewAngles, undefined, destination);
+        trigger thread ocj\map::ocjTeleporter(destination, ocj\map::ocjTeleportOptions(teleportCooldownSeconds, keepViewAngles, undefined));
     }
 }
 
@@ -65,7 +61,7 @@ finishMessage(targetName, message, credit)
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -82,4 +78,3 @@ finishMessage(targetName, message, credit)
         player iPrintLnBold(credit);
     }
 }
-

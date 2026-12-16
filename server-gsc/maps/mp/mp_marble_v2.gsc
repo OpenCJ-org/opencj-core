@@ -7,7 +7,7 @@ main()
     maps\mp\_load::main();
     // The original waited 0.1 seconds before and after each teleport.
     teleportCooldownSeconds = 0.1;
-    maps\mp\_opencj_map_players::teleports("enter", teleportCooldownSeconds, false);
+    ocj\map::ocjTeleporters("enter", ocj\map::ocjTeleportOptions(teleportCooldownSeconds, false, undefined));
     game["allies"] = "marines";
     game["axis"] = "opfor";
     game["attackers"] = "axis";

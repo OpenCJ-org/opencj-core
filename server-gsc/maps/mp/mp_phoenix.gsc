@@ -41,7 +41,7 @@ main()
 
 playerMessage(entity, showAll, message)
 {
-    maps\mp\_opencj_map_players::messageTriggers(entity, message, 5);
+    ocj\map::ocjMessageZones(entity, message, 5);
 }
 
 rotate()
@@ -70,7 +70,7 @@ ThreadMenu()
 	while(1)
 	{
 		trig waittill ( "trigger", player );
-        if (!maps\mp\_opencj_map::isPlayerActor(player))
+        if (!(isDefined(player) && isPlayer(player)))
         {
             continue;
         }
@@ -143,7 +143,7 @@ doscreen(triggerName, screens, count)
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map::isPlayerActor(player))
+        if (!(isDefined(player) && isPlayer(player)))
         {
             continue;
         }
@@ -156,7 +156,7 @@ doscreen(triggerName, screens, count)
 
 teleporter()
 {
-    maps\mp\_opencj_map_players::transporter(0.05, false);
+    ocj\map::ocjTeleporter(undefined, ocj\map::ocjTeleportOptions(0.05, false, undefined));
 }
 
 setupends()
@@ -199,7 +199,7 @@ doend(item, routeName)
     while(true)
     {
         self waittill("trigger", player);
-        if (!maps\mp\_opencj_map::isPlayerActor(player))
+        if (!(isDefined(player) && isPlayer(player)))
         {
             continue;
         }
@@ -226,7 +226,7 @@ jumppad(which, strength, direction, checkGround)
     for (;;)
     {
         bullseye waittill("trigger", player);
-        if (!maps\mp\_opencj_map::isPlayerActor(player))
+        if (!(isDefined(player) && isPlayer(player)))
         {
             continue;
         }
@@ -246,13 +246,13 @@ jumppad(which, strength, direction, checkGround)
 
 activateJumpPad(player, strength, direction, checkGround)
 {
-    if (!maps\mp\_opencj_map_players::canActivate(player)
+    if (!ocj\map::ocjCanActivate(player)
         || !(player isTouching(self)) || (checkGround && !(player isOnGround()))
-        || maps\mp\_opencj_map_players::isCoolingDown(player))
+        || ocj\map::ocjIsCoolingDown(player))
     {
         return false;
     }
-    maps\mp\_opencj_map_players::startCooldown(player, 0.05);
-    player maps\mp\_opencj_map::damageBoost(strength, direction);
+    ocj\map::ocjStartCooldown(player, 0.05);
+    player ocj\map::ocjDamageBoost(strength, direction);
     return true;
 }

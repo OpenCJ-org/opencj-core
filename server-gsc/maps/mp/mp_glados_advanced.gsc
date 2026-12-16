@@ -66,7 +66,7 @@ flyUp()
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map::isPlayerActor(player))
+        if (!(isDefined(player) && isPlayer(player)))
         {
             continue;
         }
@@ -78,7 +78,7 @@ flyUp()
 // The mover owns cleanup; never unlink an old player after a load or respawn.
 ride(player, waypoints)
 {
-    if (!maps\mp\_opencj_map::isPlayerActor(player) || !isAlive(player)
+    if (!(isDefined(player) && isPlayer(player)) || !isAlive(player)
         || !(player isTouching(self)) || waypoints.size != 4)
     {
         return;
@@ -209,7 +209,7 @@ smileySecret() {
 
     while(1) {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map::isPlayerActor(player))
+        if (!(isDefined(player) && isPlayer(player)))
         {
             continue;
         }

@@ -47,7 +47,7 @@
     execnow "setfromdvar opencj_gfx_edit_gfx_specular r_specular"; \
     execnow "setfromdvar opencj_gfx_edit_gfx_normal r_normal"; \
     execnow "setfromdvar opencj_gfx_edit_gfx_detail r_detail"; \
-    execnow "setfromdvar opencj_gfx_edit_gfx_decals r_drawDecals"; \
+    execnow "setfromdvar opencj_gfx_edit_gfx_decals opencj_gfx_decals"; \
     execnow "setfromdvar opencj_gfx_edit_gfx_shadows sm_enable"; \
     execnow "setfromdvar opencj_gfx_edit_gfx_glow r_glow_allowed"; \
     execnow "setfromdvar opencj_gfx_edit_gfx_blur opencj_gfx_blur"; \
@@ -102,8 +102,8 @@
         scriptMenuResponse "gfx_normal:1";
         setdvar opencj_gfx_edit_gfx_detail 1;
         scriptMenuResponse "gfx_detail:1";
-        setdvar opencj_gfx_edit_gfx_decals 1;
-        scriptMenuResponse "gfx_decals:1";
+        setdvar opencj_gfx_edit_gfx_decals 2;
+        scriptMenuResponse "gfx_decals:2";
         setdvar opencj_gfx_edit_gfx_shadows 2;
         scriptMenuResponse "gfx_shadows:2";
         setdvar opencj_gfx_edit_gfx_glow 1;
@@ -142,8 +142,8 @@
         scriptMenuResponse "gfx_normal:1";
         setdvar opencj_gfx_edit_gfx_detail 1;
         scriptMenuResponse "gfx_detail:1";
-        setdvar opencj_gfx_edit_gfx_decals 1;
-        scriptMenuResponse "gfx_decals:1";
+        setdvar opencj_gfx_edit_gfx_decals 2;
+        scriptMenuResponse "gfx_decals:2";
         setdvar opencj_gfx_edit_gfx_shadows 0;
         scriptMenuResponse "gfx_shadows:0";
         setdvar opencj_gfx_edit_gfx_glow 1;
@@ -274,7 +274,7 @@
         , scriptMenuRespondOnDvarIntValue "opencj_gfx_edit_gfx_specular" 0 "gfx_specular:0";
         scriptMenuRespondOnDvarIntValue "opencj_gfx_edit_gfx_specular" 1 "gfx_specular:1";
         scriptMenuRespondOnDvarIntValue "opencj_gfx_edit_gfx_specular" 2 "gfx_specular:2";
-        , 62, 173, "On forces white specular masks; Map uses the original materials.")
+        , 62, 173, "On forces white masks; Map shines only where the map asks for it.")
         GFX_ROW(gfx_normal, "Normal maps",
         {
             "Off" 0 "On" 1
@@ -291,11 +291,12 @@
         , 62, 217, "Allow fine detail textures in map materials.")
         GFX_ROW(gfx_decals, "Decals",
         {
-            "Off" 0 "On" 1
+            "Off" 0 "Map" 1 "On" 2
         }
         , scriptMenuRespondOnDvarIntValue "opencj_gfx_edit_gfx_decals" 0 "gfx_decals:0";
         scriptMenuRespondOnDvarIntValue "opencj_gfx_edit_gfx_decals" 1 "gfx_decals:1";
-        , 62, 239, "World decals and effect marks change together.")
+        scriptMenuRespondOnDvarIntValue "opencj_gfx_edit_gfx_decals" 2 "gfx_decals:2";
+        , 62, 239, "Decals and effect marks; Map uses the map's choice (portals on mp_portal).")
         GFX_ROW(gfx_shadows, "Dynamic shadows",
         {
             "Off" 0 "Map" 1 "On" 2
@@ -303,7 +304,7 @@
         , scriptMenuRespondOnDvarIntValue "opencj_gfx_edit_gfx_shadows" 0 "gfx_shadows:0";
         scriptMenuRespondOnDvarIntValue "opencj_gfx_edit_gfx_shadows" 1 "gfx_shadows:1";
         scriptMenuRespondOnDvarIntValue "opencj_gfx_edit_gfx_shadows" 2 "gfx_shadows:2";
-        , 62, 261, "On enables sun and spot shadows; Map restores map shadow switches.")
+        , 62, 261, "On enables sun and spot shadows; Map shows them where the map asks.")
         GFX_ROW(gfx_glow, "Glow",
         {
             "Off" 0 "Map" 1

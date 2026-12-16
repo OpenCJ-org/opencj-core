@@ -34,7 +34,7 @@ waitForPlayer(trigger)
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (maps\mp\_opencj_map_players::canActivate(player))
+        if (ocj\map::ocjCanActivate(player))
         {
             return;
         }
@@ -205,14 +205,14 @@ jumppad(which, strength, vector, checkGround)
     while (1)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             wait 0.05;
             continue;
         }
         if (player isOnGround() || !checkGround)
         {
-            player maps\mp\_opencj_map::damageBoost(strength, vector);
+            player ocj\map::ocjDamageBoost(strength, vector);
         }
         wait 0.05;
     }

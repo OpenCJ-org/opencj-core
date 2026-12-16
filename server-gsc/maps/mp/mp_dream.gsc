@@ -34,8 +34,8 @@ main()
 
     // The original let a player use these teleports again after 1.5 seconds.
     teleportCooldownSeconds = 1.5;
-    maps\mp\_opencj_map_players::teleports("teleport", teleportCooldownSeconds, false);
-    maps\mp\_opencj_map_players::teleports("teleport2", teleportCooldownSeconds, true);
+    ocj\map::ocjTeleporters("teleport", ocj\map::ocjTeleportOptions(teleportCooldownSeconds, false, undefined));
+    ocj\map::ocjTeleporters("teleport2", ocj\map::ocjTeleportOptions(teleportCooldownSeconds, true, undefined));
 
     thread interRotatingSpiral();
 
@@ -103,8 +103,8 @@ sectionTeleportLoop(offset)
     for (;;)
     {
         self waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player)
-            || maps\mp\_opencj_map_players::isCoolingDown(player))
+        if (!ocj\map::ocjCanActivate(player)
+            || ocj\map::ocjIsCoolingDown(player))
         {
             continue;
         }
@@ -112,8 +112,7 @@ sectionTeleportLoop(offset)
         {
             continue;
         }
-        maps\mp\_opencj_map_players::startCooldown(player, cooldownSeconds);
-        player openCJ\mapBoost::cancel();
+        ocj\map::ocjStartCooldown(player, cooldownSeconds);
         // setOrigin keeps the player's speed and view, as the original did.
         player setOrigin(player.origin + offset);
     }
@@ -164,7 +163,7 @@ startWay(triggerName, routeName, routeIndex)
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -193,7 +192,7 @@ finishWay(triggerName, routeName, routeIndex)
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }

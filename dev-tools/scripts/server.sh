@@ -23,7 +23,7 @@ fi
 }
 # A native deployment may pin a known-good script release. Preserve it when
 # restarting; deployment explicitly switches these links after validation.
-for tree in opencj maps; do
+for tree in opencj ocj maps; do
     if [[ ! -e "$mod/$tree" && ! -L "$mod/$tree" ]]; then
         ln -s "/workspace/server-gsc/$tree" "$mod/$tree"
     fi

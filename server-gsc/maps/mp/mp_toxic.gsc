@@ -250,7 +250,7 @@ transporter()
     for (;;)
     {
         self waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -271,8 +271,7 @@ transporter()
         placement = spawnStruct();
         placement.origin = destination.origin;
         placement.angles = (viewAngles[0], destination.angles[1] + yawOffset, 0);
-        self maps\mp\_opencj_map_players::teleportPlayer(player, teleportCooldownSeconds,
-            keepViewAngles, placement);
+        self ocj\map::ocjTeleportPlayer(player, placement, ocj\map::ocjTeleportOptions(teleportCooldownSeconds, keepViewAngles, undefined));
     }
 }
 
@@ -521,7 +520,7 @@ doEnd(item, msg1, msg2)
     while (true)
     {
         self waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -539,7 +538,7 @@ doRoof(item, msg)
     while (true)
     {
         self waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -574,7 +573,7 @@ antirig_start(trigger, tname)
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -589,7 +588,7 @@ antirig_stop(tname)
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -608,12 +607,11 @@ antirig_rig(startTrig, tname)
     for (;;)
     {
         trig waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player) || !(player isInShortcutSection(tname)))
+        if (!ocj\map::ocjCanActivate(player) || !(player isInShortcutSection(tname)))
         {
             continue;
         }
-        if (trig maps\mp\_opencj_map_players::teleportPlayer(player, teleportCooldownSeconds,
-            keepViewAngles, startTrig))
+        if (trig ocj\map::ocjTeleportPlayer(player, startTrig, ocj\map::ocjTeleportOptions(teleportCooldownSeconds, keepViewAngles, undefined)))
         {
             // The placement is a travel boundary, which forgets every section, but the
             // player is back at this section's start and so inside it again.
@@ -626,7 +624,7 @@ antirig_rig(startTrig, tname)
 // Each hard section keeps its own state per player. The original shared one field
 // between both sections, so the second section's shortcut could send back a player who
 // had only started the first, and a position load kept the old state. Position loads
-// and the other travel boundaries call mapMovementReset (openCJ\mapBoost::cancel).
+// and the other travel boundaries reset it through ocjOnPositionLoad.
 enterShortcutSection(sectionName)
 {
     if (!isDefined(self.toxicShortcutSections))
@@ -634,7 +632,7 @@ enterShortcutSection(sectionName)
         self.toxicShortcutSections = [];
     }
     self.toxicShortcutSections[sectionName] = true;
-    self.mapMovementReset = ::resetShortcutSections;
+    self ocj\map::ocjOnPositionLoad(::resetShortcutSections);
 }
 
 leaveShortcutSection(sectionName)

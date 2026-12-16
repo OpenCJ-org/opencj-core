@@ -40,7 +40,7 @@ teleports()
         {
             message = "^7Map by ^2Wisp";
         }
-        triggers[i] thread maps\mp\_opencj_map_players::transporter(cooldownSeconds, false, message);
+        triggers[i] thread ocj\map::ocjTeleporter(undefined, ocj\map::ocjTeleportOptions(cooldownSeconds, false, message));
     }
 }
 
@@ -73,7 +73,6 @@ credits()
     names = getArrayKeys(texts);
     for (i = 0; i < names.size; i++)
     {
-        maps\mp\_opencj_map_players::messageTriggers(names[i], texts[names[i]], creditSeconds);
+        ocj\map::ocjMessageZones(names[i], texts[names[i]], creditSeconds);
     }
 }
-

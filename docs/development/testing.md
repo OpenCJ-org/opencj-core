@@ -499,6 +499,31 @@ detect residual player-weapon calls. These checks cover handler state and script
 errors, not client presentation or database records. Descent's map script no
 longer owns a separate start timer; OpenCJ owns run timing.
 
+### Mapper API
+
+`map-api-boundary` plants map scripts in an isolated server and checks that they
+reach only the mapper API: they cannot replace OpenCJ's scripts, refused calls do
+nothing and are logged once, OpenCJ's fields stay invisible, the map dvar store is
+capped, planted test credentials (database login, `rcon_password`, `g_password`,
+`sv_privatepassword`) stay unreadable while a readable control setting shows the probe
+works, SQL, file, log, console, Discord, kick, ban and client command calls are refused, a map's own `g_gravity` and `g_speed` reach OpenCJ and are applied to a
+player (the isolated server's bots do not move, so the physical effect needs a real
+client), and map scripts cannot call OpenCJ's scripts. It also compiles and starts
+every example in `dev-tools/tests/mapper-api-examples`. Give `--examples` when the
+examples to check are not the checkout's own. See the
+[internals reference](../reference/maps/mapper-api-internals.md) for what each rule
+protects.
+
+The map runners (`run-map-messages.py`, `run-map-trigger-ownership.py`,
+`run-map-script-cleanup.py`) start one isolated server per map. `--jobs N` runs N
+maps at once (default 4; each server has its own container and port), and every
+map runs even when one fails, so one run lists all failed maps. Their fixtures
+compile with OpenCJ's private field names and cannot name the fields map scripts
+set, so the runners install `map-field-access.gsc` as `ocj/testaccess.gsc` in the
+fixture's copy: a fixture reads a map's field with
+`ocj\testAccess::mapField(object, "name")` and sets it with `setMapField`. Add a
+field to that file before a fixture uses it.
+
 ### Map script stand-ins
 
 The add-map check uses `run-map-script-check.py` to load a new map once and list
@@ -510,6 +535,11 @@ that returns undefined. It logs one `OPENCJ_SCRIPT_STANDIN` line per map, file a
 function, and the map keeps loading. A second load with `developer_script 1`
 reports the map's first script runtime error. Give it installed map names or a
 candidate `--map-folder` inside the checkout; it installs nothing.
+
+The same load lists what the mapper API refuses: each engine call a map file makes
+that does nothing in map scripts (by file, with the reason), each reference to
+OpenCJ's own scripts, and the server settings the scripts read but cannot see.
+A map is clean only when nothing is missing and nothing is refused.
 
 The setting is off by default and write protected after start-up, so scripts and
 rcon cannot change it. Gameplay servers keep it off: a map that runs without its

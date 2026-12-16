@@ -2,7 +2,13 @@
 //vistic-clan.net
 init()
 {
-
+    // The jukebox: each track plays for the player who walks in, and follows their
+    // map music setting.
+    thread track1();
+    thread track2();
+    thread track3();
+    thread track4();
+    thread trackOff();
 }
  
 track1()
@@ -11,6 +17,8 @@ track1()
     for(;;)
     {
         trig waittill("trigger",who);
+        if(!ocj\map::ocjCanActivate(who))
+            continue;
         if(!isdefined(who.extremeMusic) || !who.extremeMusic)
             who musicSelected(true,"title1",false);
     }
@@ -22,6 +30,8 @@ track2()
     for(;;)
     {
         trig waittill("trigger",who);
+        if(!ocj\map::ocjCanActivate(who))
+            continue;
         if(!isdefined(who.extremeMusic) || !who.extremeMusic)
             who musicSelected(true,"title2",false);
     }
@@ -33,6 +43,8 @@ track3()
     for(;;)
     {
         trig waittill("trigger",who);
+        if(!ocj\map::ocjCanActivate(who))
+            continue;
         if(!isdefined(who.extremeMusic) || !who.extremeMusic)
             who musicSelected(true,"title3",false);
     }
@@ -44,6 +56,8 @@ track4()
     for(;;)
     {
         trig waittill("trigger",who);
+        if(!ocj\map::ocjCanActivate(who))
+            continue;
         if(!isdefined(who.extremeMusic) || !who.extremeMusic)
             who musicSelected(true,"title4",false);
     }
@@ -55,6 +69,8 @@ trackOff()
     for(;;)
     {
         trig waittill("trigger",who);
+        if(!ocj\map::ocjCanActivate(who))
+            continue;
         if(isdefined(who.extremeMusic) && who.extremeMusic==true)
         {
             who iprintln("^1Stopped ^7music");
@@ -63,11 +79,7 @@ trackOff()
             if(isdefined(who.extremeMusicRdm))
                 who.extremeMusicRdm=false;
 
-            for(i=1;i<5;i++)
-            {
-                who stoplocalsound("title"+i);
-                wait .05;
-            }
+            who ocj\map::ocjStopMusic();
         }
     }
 }
@@ -75,7 +87,7 @@ trackOff()
 playanddefine(what)
 {
     self iprintln("Currently playing: ^1"+getsongname(what));
-    self playlocalsound(what);
+    self ocj\map::ocjPlayMusic(what);
 }
  
 getsongname(song)
@@ -104,11 +116,10 @@ getsonglenght(song)
  
 musicSelected(state1,alias,state2)
 {
-    ambientstop();
-    musicstop();
- 
+    // The player's own music: it follows their mapmusic setting. The map's background
+    // track and music keep playing for everyone else.
     self.extremeMusic=state1;
-    self playlocalsound(alias);
+    self ocj\map::ocjPlayMusic(alias);
     self iprintln("Currently playing: ^1"+getsongname(alias));
     wait getsonglenght(alias);
     self.extremeMusic=state2;

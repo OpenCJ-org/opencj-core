@@ -1,8 +1,8 @@
 // mp_portal by _DanTheMan_. OpenCJ cleanup of the original map script:
 // - the "awesome person" lightning strike, which let four listed GUIDs freeze and
 //   kill any player they looked at, is removed;
-// - the forced 125 FPS and the forced decal, film tweak and normal map settings are
-//   removed, as is the moving-platform save helper for other mods' save positions;
+// - the forced 125 FPS and the forced film tweak and normal map settings are
+//   removed (decals, which draw the portals, stay on through ocjDecals), as is the moving-platform save helper for other mods' save positions;
 // - the admin switch-off around portal and turret damage, the anti-lag kill trigger
 //   at the first crusher and the round-end music and team name changes are removed;
 // - portals use OpenCJ's placement and its map API's knockback emulation instead of freezing the
@@ -15,6 +15,7 @@
 
 main()
 {
+    ocj\map::ocjDecals(true);
     preCacheShader("ui_portal_aperture");
     preCacheModel("portal_light_rail_platform");
     preCacheModel("portal_energy");
@@ -66,7 +67,7 @@ main()
     // The original teleported at once, without a wait. The short cooldown only
     // ignores repeated notifications of the same touch.
     fallTeleportCooldownSeconds = 0.1;
-    maps\mp\_opencj_map_players::teleports("portal_teleport", fallTeleportCooldownSeconds, false);
+    ocj\map::ocjTeleporters("portal_teleport", ocj\map::ocjTeleportOptions(fallTeleportCooldownSeconds, false, undefined));
 
     startEach("portal_offset", ::offset);
     startEach("portal_platform", ::platform);
@@ -99,7 +100,7 @@ portal(portal, type1, type2)
     {
         portal[type1] waittill("trigger", user);
 
-        if (!maps\mp\_opencj_map_players::canActivate(user))
+        if (!ocj\map::ocjCanActivate(user))
         {
             continue;
         }
@@ -130,13 +131,15 @@ doPortal(user, portal, type1, type2)
     exitOrigin = portal[type2 + "_org"];
     exitDirection = exitOrigin.origin - portal[type2 + "_push"].origin;
 
-    user openCJ\mapBoost::cancel();
     user setOriginAndAngles(exitOrigin.origin, exitOrigin.angles);
 
     // The original called the damage callback with 100 damage while g_knockback was
     // set to this value. The formula is the mapper's own; see the note in the original.
+    // The CoDJumper mod the map was made for (codjumperv3_12b) dealt this hit as 999
+    // damage instead ("MP_PORTAL FIX" in its finishPlayerDamageWrapper), so the push
+    // reaches the engine's knockback cap: twice the push of 100 damage.
     knockbackScale = (exitSpeed * 9) - 3000;
-    user pushOutOfPortal(exitDirection, knockbackScale);
+    user ocj\map::ocjDamageKnockback(999, exitDirection, knockbackScale);
 
     exitOrigin playSound("portal_exit_" + type2);
 
@@ -161,23 +164,6 @@ doPortal(user, portal, type1, type2)
     }
 }
 
-// The push of openCJ\mapApi::emulateKnockback(100, direction, knockbackScale): 100
-// damage counts as 30 for knockback and holds the knockback for twice that many
-// milliseconds. The shared helper computes those as fractions, which setPMFlags
-// rejects with a script error for this damage, so they are whole numbers here.
-pushOutOfPortal(direction, knockbackScale)
-{
-    knockbackDamage = 30;
-    knockbackTimeMs = 60;
-    knockbackSpeed = knockbackDamage * knockbackScale / 250.0;
-    self addVelocity(vectorScale(vectorNormalize(direction), knockbackSpeed));
-    if (self getPMTime() == 0)
-    {
-        // PMF_TIME_KNOCKBACK, as in openCJ\mapApi::emulateKnockback.
-        flagTimeKnockback = 256;
-        self setPMFlags(self getPMFlags() | flagTimeKnockback, knockbackTimeMs);
-    }
-}
 
 // The entry speed along the portal's axis, at least 400, as the original computed it.
 portalExitSpeed(velocity, angle)
@@ -425,12 +411,11 @@ offset(trigger)
     {
         trigger waittill("trigger", user);
 
-        if (!maps\mp\_opencj_map_players::canActivate(user) || !(user isTouching(trigger)))
+        if (!ocj\map::ocjCanActivate(user) || !(user isTouching(trigger)))
         {
             continue;
         }
 
-        user openCJ\mapBoost::cancel();
         user setOrigin(user getOrigin() - offset_org);
         user setPlayerAngles(user getPlayerAngles() - offset_ang);
 
@@ -511,7 +496,7 @@ crush_user_trigger(trigger, entNum)
     {
         trigger[0] waittill("trigger", user);
 
-        if (!maps\mp\_opencj_map_players::canActivate(user))
+        if (!ocj\map::ocjCanActivate(user))
         {
             continue;
         }
@@ -565,7 +550,7 @@ door_error(door)
     {
         trigger waittill("trigger", user);
 
-        if (!maps\mp\_opencj_map_players::canActivate(user))
+        if (!ocj\map::ocjCanActivate(user))
         {
             continue;
         }
@@ -618,7 +603,7 @@ door_noerror(door)
     {
         trigger waittill("trigger", user);
 
-        if (!maps\mp\_opencj_map_players::canActivate(user))
+        if (!ocj\map::ocjCanActivate(user))
         {
             continue;
         }
@@ -679,7 +664,7 @@ get_tnt(trigger)
     {
         trigger waittill("trigger", user);
 
-        if (!maps\mp\_opencj_map_players::canActivate(user))
+        if (!ocj\map::ocjCanActivate(user))
         {
             continue;
         }
@@ -712,7 +697,7 @@ exploding_glass(glass)
     {
         trigger waittill("trigger", user);
 
-        if (!maps\mp\_opencj_map_players::canActivate(user))
+        if (!ocj\map::ocjCanActivate(user))
         {
             continue;
         }
@@ -791,7 +776,7 @@ turret(point)
     {
         trigger waittill("trigger", user);
 
-        if (maps\mp\_opencj_map_players::canActivate(user) && !isTargeted(user))
+        if (ocj\map::ocjCanActivate(user) && !isTargeted(user))
         {
             thread turret_player(turret, user, trigger);
         }
@@ -1067,7 +1052,7 @@ GLaDOS(point)
         for (i = 0; i < players.size; i++)
         {
             player = players[i];
-            if (!maps\mp\_opencj_map_players::canActivate(player))
+            if (!ocj\map::ocjCanActivate(player))
             {
                 continue;
             }
@@ -1299,7 +1284,7 @@ gap(point)
     {
         trigger waittill("trigger", user);
 
-        if (!maps\mp\_opencj_map_players::canActivate(user) || isDefined(user.inGapTrig))
+        if (!ocj\map::ocjCanActivate(user) || isDefined(user.inGapTrig))
         {
             continue;
         }
@@ -1386,4 +1371,3 @@ getCredits()
 
 	return cred;
 }
-

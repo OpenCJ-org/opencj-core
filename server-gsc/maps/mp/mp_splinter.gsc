@@ -9,6 +9,7 @@
 // - teleports go through OpenCJ's checked placement and clear carried speed.
 main()
 {
+    ocj\map::ocjSpecular(true); // The original forced specular on.
     maps\mp\_load::main();
 
     game["allies"] = "sas";
@@ -53,7 +54,7 @@ teleport(triggerName, destinationName, preserveAngles)
         return;
     }
     cooldownSeconds = 0;
-    trigger thread maps\mp\_opencj_map_players::transporter(cooldownSeconds, preserveAngles, undefined, destination);
+    trigger thread ocj\map::ocjTeleporter(destination, ocj\map::ocjTeleportOptions(cooldownSeconds, preserveAngles, undefined));
 }
 
 // The first finish of a way congratulates the player and thanks the testers. OpenCJ
@@ -68,7 +69,7 @@ finish(triggerName, route, routeLabel)
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -94,7 +95,7 @@ roof(triggerName, route, routeLabel)
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -134,4 +135,3 @@ thankPlayer()
     wait lineSeconds;
     self iPrintLnBold("Thanks to Treaxer, Toxic, Trickshot, Sard, Noobaim, Furi, Remix and everyone else who helped");
 }
-

@@ -1,6 +1,7 @@
 """Run a GSC fixture in an isolated server with no gameplay database callbacks."""
 
 import argparse
+import concurrent.futures
 import hashlib
 import json
 from pathlib import Path
@@ -13,7 +14,7 @@ import uuid
 from compose_environment import workspace_file, workspace_path
 
 ROOT = Path(__file__).resolve().parents[2]
-SCRIPT_FOLDERS = ("opencj", "maps")
+SCRIPT_FOLDERS = ("opencj", "maps", "ocj")
 SCRIPT_ERRORS = (
     "script compile error",
     "script runtime error",
@@ -23,6 +24,8 @@ SCRIPT_ERRORS = (
     "EXE_SERVERCOMMANDOVERFLOW",
 )
 COMPLETION_TIMEOUT_SECONDS = 45
+# Each map runs in its own container with its own port, so several can run at once.
+DEFAULT_MAP_JOBS = 4
 CONTROL_TIMEOUT_SECONDS = 30
 
 
@@ -50,6 +53,12 @@ def create_parser(
         help="Exact deployed-script artifact to exercise",
     )
     parser.add_argument("--completion-marker", default=completion_marker)
+    parser.add_argument(
+        "--jobs",
+        type=int,
+        default=DEFAULT_MAP_JOBS,
+        help="Maps to run at once in runners that check several maps",
+    )
     parser.add_argument(
         "--baseline",
         action="store_true",
@@ -693,9 +702,14 @@ def run_prepared_fixture(
     extra_completion_markers=(),
     timeout_seconds=COMPLETION_TIMEOUT_SECONDS,
     extra_settings=None,
-    config_files=()
+    config_files=(),
+    fail_on_console_spam=False
 ):
-    """Run an already prepared private copy and retain its actual source hashes."""
+    """Run an already prepared private copy and retain its actual source hashes.
+
+    With fail_on_console_spam, a line the server repeats CONSOLE_SPAM_MINIMUM times or
+    more fails the run (see console_spam).
+    """
     fixture_hashes = script_hashes(home / "mods/opencj")
     container_name = "opencj-" + home.name
     completion_markers = (options.completion_marker, *extra_completion_markers)
@@ -718,6 +732,10 @@ def run_prepared_fixture(
             for marker in completion_markers
         ) and not any(error in log for error in SCRIPT_ERRORS)
         libcod_loaded = None
+        spam = console_spam(log, known=KNOWN_MAP_CONSOLE_REPEATS.get(map_name, ())) if fail_on_console_spam else []
+        for count, text in spam:
+            print("console spam: %dx %s" % (count, text), flush=True)
+        passed = passed and not spam
         if passed:
             libcod_loaded = has_libcod_mapping(container_name)
             passed = not libcod_loaded
@@ -771,6 +789,65 @@ def run_prepared_fixture(
                 if not removed:
                     report["passed"] = False
                 (home / "result.json").write_text(json.dumps(report, indent=2) + "\n")
+
+
+# A console line repeated this often during one isolated run is spam: on a real server
+# it fills the log and usually hides an error that repeats every frame.
+CONSOLE_SPAM_MINIMUM = 20
+# What every isolated server prints repeatedly whatever the map does.
+CONSOLE_NOISE = (
+    "master heartbeat",
+    "masterserver",
+    "NET_TCPOpenConnection",
+    "SV packet",
+    "Server is registered",
+    "getstatus",
+    "getinfo",
+)
+CONSOLE_COLOUR = re.compile(r"\x1b\[[0-9;]*m|\^[0-9]")
+
+
+# Repeats a map's own files cause while it loads, which no script override can remove.
+# Each needs its reason; anything else that repeats fails the map runners.
+KNOWN_MAP_CONSOLE_REPEATS = {
+    # The map file places 54 lego gun pickups; no mod ships the weapon, so each one
+    # reports the missing weapon file once per map load.
+    "mp_ramp": ("Could not load weapon file 'weapons/mp/lego_gun_mp'",),
+}
+
+
+def console_spam(log, minimum=CONSOLE_SPAM_MINIMUM, known=()):
+    """Lines the server printed at least minimum times, most repeated first.
+
+    Lines containing any text in known are left out.
+    """
+    counts = {}
+    for line in log.splitlines():
+        text = CONSOLE_COLOUR.sub("", line).strip().lstrip("]").strip()
+        if not text or any(noise in text for noise in CONSOLE_NOISE + tuple(known)):
+            continue
+        counts[text] = counts.get(text, 0) + 1
+    repeated = [(count, text) for text, count in counts.items() if count >= minimum]
+    return sorted(repeated, reverse=True)
+
+
+def run_maps(map_names, run_one, jobs):
+    """Call run_one(map_name) for every map, up to jobs at a time.
+
+    Every map runs even when an earlier one fails, so one run shows all failures.
+    Raises afterwards, naming the failed maps and their errors.
+    """
+    failures = {}
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, jobs)) as pool:
+        runs = {pool.submit(run_one, map_name): map_name for map_name in map_names}
+        for run in concurrent.futures.as_completed(runs):
+            try:
+                run.result()
+            except Exception as error:  # Reported below with every other failed map.
+                failures[runs[run]] = error
+    if failures:
+        summary = "\n".join("  %s: %s" % (name, failures[name]) for name in map_names if name in failures)
+        raise RuntimeError("%d of %d maps failed:\n%s" % (len(failures), len(map_names), summary))
 
 
 def main():

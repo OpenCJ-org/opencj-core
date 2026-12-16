@@ -1,7 +1,8 @@
 // mp_mario by _DanTheMan_. OpenCJ cleanup of the original map script:
 // - the RPG taken away on every spawn and the Bullet Bill launcher handed out instead are
 //   removed: OpenCJ owns the equipment;
-// - the forced client settings (distortion, decals) on connect are removed;
+// - the forced distortion setting on connect is removed; decals stay on through
+//   ocjDecals, for players whose decal setting is Map;
 // - the unused admin-menu hook that moved players between zones (level.players), the
 //   old CJ-mod save juggling, the unused play timer and debug prints are removed;
 // - teleports move only a player touching the trigger, through OpenCJ's placement;
@@ -17,6 +18,7 @@
 
 main()
 {
+    ocj\map::ocjDecals(true);
     preCacheMenu("mario_menu");
     preCacheItem("m_bulletbill");
     preCacheModel("m_bobomb_body");
@@ -80,7 +82,7 @@ main()
 
     // The original moved the player on every touch, without a cooldown.
     teleportCooldownSeconds = 0.05;
-    maps\mp\_opencj_map_players::teleports("teleport", teleportCooldownSeconds, false);
+    ocj\map::ocjTeleporters("teleport", ocj\map::ocjTeleportOptions(teleportCooldownSeconds, false, undefined));
 
     doorBasic = getEntArray("doorBasic", "targetname");
     for (i = 0; i < doorBasic.size; i++)
@@ -136,7 +138,7 @@ preparePlayer()
 
     // OpenCJ calls this at every travel boundary (position loads, spawns, spectating,
     // death, disconnect, demos): openCJ\mapBoost::cancel.
-    self.mapMovementReset = ::cancelTravel;
+    self ocj\map::ocjOnPositionLoad(::cancelTravel);
 }
 
 onPlayerSpawn()
@@ -187,7 +189,7 @@ paintings(picture)
     for (;;)
     {
         frame waittill("trigger", user);
-        if (!maps\mp\_opencj_map_players::canActivate(user))
+        if (!ocj\map::ocjCanActivate(user))
         {
             continue;
         }
@@ -248,7 +250,7 @@ warp(trigger)
     for (;;)
     {
         trigger waittill("trigger", user);
-        if (!maps\mp\_opencj_map_players::canActivate(user))
+        if (!ocj\map::ocjCanActivate(user))
         {
             continue;
         }
@@ -348,7 +350,7 @@ doorBasic(trigger1)
     for (;;)
     {
         trigger1 waittill("trigger", user);
-        if (!maps\mp\_opencj_map_players::canActivate(user))
+        if (!ocj\map::ocjCanActivate(user))
         {
             continue;
         }
@@ -410,7 +412,7 @@ doorSlide(trigger)
     for (;;)
     {
         trigger waittill("trigger", user);
-        if (!maps\mp\_opencj_map_players::canActivate(user))
+        if (!ocj\map::ocjCanActivate(user))
         {
             continue;
         }

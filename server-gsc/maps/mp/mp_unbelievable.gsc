@@ -84,7 +84,7 @@ showOnce(targetName, firstLine, secondLine)
 	for (;;)
 	{
 		trigger waittill("trigger", player);
-		if (!maps\mp\_opencj_map_players::canActivate(player))
+		if (!ocj\map::ocjCanActivate(player))
 		{
 			continue;
 		}
@@ -153,7 +153,7 @@ teleport(triggerName, destinationName)
 	}
 	teleportCooldownSeconds = 0.05;
 	keepViewAngles = true;
-	trigger thread maps\mp\_opencj_map_players::transporter(teleportCooldownSeconds, keepViewAngles, undefined, destination);
+	trigger thread ocj\map::ocjTeleporter(destination, ocj\map::ocjTeleportOptions(teleportCooldownSeconds, keepViewAngles, undefined));
 }
 
 // A damage trigger is shot from a distance, so the shooter is not touching it and the
@@ -175,12 +175,12 @@ shotTeleportListener(destination)
 	for (;;)
 	{
 		self waittill("trigger", player);
-		if (!maps\mp\_opencj_map_players::canActivate(player)
-			|| maps\mp\_opencj_map_players::isCoolingDown(player))
+		if (!ocj\map::ocjCanActivate(player)
+			|| ocj\map::ocjIsCoolingDown(player))
 		{
 			continue;
 		}
-		maps\mp\_opencj_map_players::startCooldown(player, shotCooldownSeconds);
+		ocj\map::ocjStartCooldown(player, shotCooldownSeconds);
 		player thread moveShooter(destination);
 	}
 }
@@ -192,11 +192,10 @@ moveShooter(destination)
 {
 	self endon("disconnect");
 	wait 0.05;
-	if (!maps\mp\_opencj_map_players::canActivate(self))
+	if (!ocj\map::ocjCanActivate(self))
 	{
 		return;
 	}
-	self openCJ\mapBoost::cancel();
 	self setOriginAndAngles(destination.origin, self getPlayerAngles());
 }
 
@@ -214,21 +213,17 @@ quake()
 	for (;;)
 	{
 		trigger waittill("trigger", player);
-		if (!maps\mp\_opencj_map_players::canActivate(player)
-			|| trigger maps\mp\_opencj_map_players::isCoolingDown(player))
+		if (!ocj\map::ocjCanActivate(player)
+			|| trigger ocj\map::ocjIsCoolingDown(player))
 		{
 			continue;
 		}
-		trigger maps\mp\_opencj_map_players::startCooldown(player, cooldownSeconds);
+		trigger ocj\map::ocjStartCooldown(player, cooldownSeconds);
 		player thread shakeScreen();
 	}
 }
 
-// The engine's earthquake has no player argument: every client within its radius of the
-// source shakes, scaled down with its distance, and the client measures that distance
-// again every frame. So a short quake is started at this player's eyes every tenth of a
-// second with a small radius, fading as the original eight-second quake did. Another
-// player standing within that radius of this player shakes too, more weakly.
+// Shakes this player's screen as the original quake did; nobody else shakes.
 shakeScreen()
 {
 	self notify("unbelievable_quake");
@@ -236,26 +231,14 @@ shakeScreen()
 	self endon("disconnect");
 	// The original waited a second before the earthquake started.
 	wait 1;
-	if (!maps\mp\_opencj_map_players::canActivate(self))
+	if (!ocj\map::ocjCanActivate(self))
 	{
 		return;
 	}
 	self iPrintLnBold("^1Unleashed The ^5Ultimates ^1FURY!!!");
 	self playLocalSound("elm_quake_sub_rumble");
-	quakeScale = 0.7;
-	quakeSeconds = 8;
-	refreshSeconds = 0.1;
-	// Each short quake outlasts the next refresh, so the shake does not drop out between them.
-	pieceSeconds = 0.5;
-	// Large enough for the distance between the player's own view and the server's eye
-	// position until the next refresh, small enough to leave other players out.
-	quakeRadius = 128;
-	for (elapsedSeconds = 0; elapsedSeconds < quakeSeconds; elapsedSeconds += refreshSeconds)
-	{
-		remainingScale = quakeScale * (1 - elapsedSeconds / quakeSeconds);
-		earthquake(remainingScale, pieceSeconds, self getEye(), quakeRadius);
-		wait refreshSeconds;
-	}
+	// The original eight-second quake, fading out, for this player only.
+	self ocj\map::ocjScreenShake(0.7, 8);
 }
 
 // The launch pad on the Inter route carries the player through four points.
@@ -286,13 +269,13 @@ launcher()
 	for (;;)
 	{
 		trigger waittill("trigger", player);
-		if (!maps\mp\_opencj_map_players::canActivate(player)
+		if (!ocj\map::ocjCanActivate(player)
 			|| !(player isTouching(trigger))
-			|| maps\mp\_opencj_map_players::isCoolingDown(player))
+			|| ocj\map::ocjIsCoolingDown(player))
 		{
 			continue;
 		}
-		maps\mp\_opencj_map_players::startCooldown(player, rideCooldownSeconds);
+		ocj\map::ocjStartCooldown(player, rideCooldownSeconds);
 		trigger thread ride(player, waypoints);
 	}
 }
@@ -318,4 +301,3 @@ ride(player, waypoints)
 	wait 0.05;
 	mover delete();
 }
-

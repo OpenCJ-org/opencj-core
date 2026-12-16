@@ -24,8 +24,7 @@ main()
     thread showBasicFinish();
     // Tell the player who found the secret bounce, not everyone on the server.
     secretMessageSeconds = 2;
-    maps\mp\_opencj_map_players::messageTriggers("message4",
-        "^1Another secret bounce?  ^3U Jelly Brah!!", secretMessageSeconds);
+    ocj\map::ocjMessageZones("message4", "^1Another secret bounce?  ^3U Jelly Brah!!", secretMessageSeconds);
 
     thread startResetTriggers();
     thread startBoostTrigger("svt_accelerate_1");
@@ -115,7 +114,7 @@ resetPlayerOnTouch()
         self waittill("trigger", player);
         if (isDefined(player) && isPlayer(player) && isAlive(player))
         {
-            player openCJ\events\eventHandler::onLoadPositionRequest(0);
+            player ocj\map::ocjLoadPosition();
         }
         wait repeatDelaySeconds;
     }
@@ -172,5 +171,5 @@ showIntermediateFinish()
 moonBoost()
 {
     boostDurationSeconds = 12;
-    self openCJ\mapBoost::start(boostDurationSeconds);
+    self ocj\map::ocjSpeedBoost(boostDurationSeconds);
 }

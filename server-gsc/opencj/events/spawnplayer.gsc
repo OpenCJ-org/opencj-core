@@ -144,6 +144,7 @@ setSharedSpawnVars(giveRPG, isSpawn)
     }
     self jumpClearStateExtended();
     self openCJ\speedMode::applySpeedMode();
+    self openCJ\mapApi::applyMapGravity();
     self openCJ\huds\hudFpsHistory::hideAndClearFPSHistory();
 }
 

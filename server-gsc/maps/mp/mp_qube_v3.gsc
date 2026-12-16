@@ -1,5 +1,8 @@
 main()
 {
+	// The original forced decals on and dynamic shadows off; players on Map get both
+	// (shadows are off on Map unless a map asks). Its other forced settings are removed.
+	ocj\map::ocjDecals(true);
 	// BACKGROUND //
 	maps\mp\_load::main();
 
@@ -18,5 +21,5 @@ main()
 
 	// THREADS //
 
-	maps\mp\_opencj_map_players::teleports("entrance", 0.1, false, "^0The Div Route");
+	ocj\map::ocjTeleporters("entrance", ocj\map::ocjTeleportOptions(0.1, false, "^0The Div Route"));
 }

@@ -10,6 +10,7 @@
 // - finish and roof messages only reach the player who reached them.
 main()
 {
+    ocj\map::ocjSpecular(true); // The original forced specular on.
     maps\mp\_load::main();
     maps\mp\mp_void_v2_fx::main();
 
@@ -117,7 +118,7 @@ yeahBoi()
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player) || isDefined(player.yeahboi))
+        if (!ocj\map::ocjCanActivate(player) || isDefined(player.yeahboi))
         {
             continue;
         }
@@ -159,12 +160,11 @@ routeStartLoop(destination, finishTriggerName, soundAlias, message)
     for (;;)
     {
         self waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player) || !isReadyToTeleport(player))
+        if (!ocj\map::ocjCanActivate(player) || !isReadyToTeleport(player))
         {
             continue;
         }
-        if (!(self maps\mp\_opencj_map_players::teleportPlayer(player, teleportCooldownSeconds(),
-            false, destination)))
+        if (!(self ocj\map::ocjTeleportPlayer(player, destination, ocj\map::ocjTeleportOptions(teleportCooldownSeconds(), false, undefined))))
         {
             continue;
         }
@@ -189,12 +189,11 @@ startBotChallenge()
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player) || !(player isOnGround()))
+        if (!ocj\map::ocjCanActivate(player) || !(player isOnGround()))
         {
             continue;
         }
-        if (trigger maps\mp\_opencj_map_players::teleportPlayer(player, teleportCooldownSeconds(),
-            false, destination))
+        if (trigger ocj\map::ocjTeleportPlayer(player, destination, ocj\map::ocjTeleportOptions(teleportCooldownSeconds(), false, undefined)))
         {
             player iPrintLnBold("^7Secret Bot Challenge!\nGoodluck!");
         }
@@ -213,12 +212,11 @@ finishTeleport(triggerName)
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player) || !isReadyToTeleport(player))
+        if (!ocj\map::ocjCanActivate(player) || !isReadyToTeleport(player))
         {
             continue;
         }
-        if (trigger maps\mp\_opencj_map_players::teleportPlayer(player, teleportCooldownSeconds(),
-            false, destination))
+        if (trigger ocj\map::ocjTeleportPlayer(player, destination, ocj\map::ocjTeleportOptions(teleportCooldownSeconds(), false, undefined)))
         {
             player playLocalSound("voidtelelink");
         }
@@ -233,8 +231,7 @@ botChallengeEndTeleport()
     {
         return;
     }
-    trigger thread maps\mp\_opencj_map_players::transporter(teleportCooldownSeconds(), false,
-        undefined, destination);
+    trigger thread ocj\map::ocjTeleporter(destination, ocj\map::ocjTeleportOptions(teleportCooldownSeconds(), false, undefined));
 }
 
 // OpenCJ already announces finishes to everyone; the map tells only the finishing player.
@@ -291,7 +288,7 @@ roofMessageLoop(triggerName, roofName)
 // Returns true the first time an eligible player reaches this message trigger.
 showOnce(player, triggerName)
 {
-    if (!maps\mp\_opencj_map_players::canActivate(player))
+    if (!ocj\map::ocjCanActivate(player))
     {
         return false;
     }
@@ -306,4 +303,3 @@ showOnce(player, triggerName)
     player.voidFinished[triggerName] = true;
     return true;
 }
-

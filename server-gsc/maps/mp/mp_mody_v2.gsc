@@ -27,7 +27,7 @@ main()
 
     // The original waited 0.1 seconds before and after each teleport.
     teleportCooldownSeconds = 0.1;
-    maps\mp\_opencj_map_players::teleports("teleport", teleportCooldownSeconds, false);
+    ocj\map::ocjTeleporters("teleport", ocj\map::ocjTeleportOptions(teleportCooldownSeconds, false, undefined));
 
     credit = "Map created by ^2HaMoDy@J";
     thread messageOnce("easyend", "Congratulations, you have completed ^1Easy ^7way!!!",
@@ -51,7 +51,7 @@ messageOnce(targetName, firstLine, secondLine, thirdLine)
     for (;;)
     {
         trigger waittill("trigger", player);
-        if (!maps\mp\_opencj_map_players::canActivate(player))
+        if (!ocj\map::ocjCanActivate(player))
         {
             continue;
         }
@@ -75,4 +75,3 @@ messageOnce(targetName, firstLine, secondLine, thirdLine)
         }
     }
 }
-
