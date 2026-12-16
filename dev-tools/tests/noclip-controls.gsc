@@ -45,8 +45,20 @@ main()
     player checkVerticalModifiers();
     player checkForwardModifiers();
     player checkUfoAndLifecycle();
+    player checkCheatingMarkWhileNoclip();
     player checkSetOrigin();
     reportCompletion();
+}
+
+// A clean load clears the cheating mark; it must not do so while noclip still flies.
+checkCheatingMarkWhileNoclip()
+{
+    self openCJ\noclip::enableNoclip();
+    self openCJ\cheating::setCheating(false);
+    check(self.cheating, "clearing the cheating mark is refused while noclip is on");
+    self openCJ\noclip::disableNoclip();
+    self openCJ\cheating::setCheating(false);
+    check(!self.cheating, "the mark clears once noclip is off");
 }
 
 // Noclip keeps the player linked to an anchor, which would undo a bare origin change.

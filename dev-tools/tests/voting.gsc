@@ -278,7 +278,7 @@ verifyNominations(otherPlayer)
     check(level.endVote["maps"].size == 2, "clearing nominations restores the random slots");
 }
 
-// An end-map vote is its own kind and cannot start once the map is ending.
+// An end-map vote is its own kind; no vote can start once the map is ending.
 verifyEndMapVoteSetup()
 {
     level.vote = undefined;
@@ -290,6 +290,10 @@ verifyEndMapVoteSetup()
     level.endVote["status"] = 1;
     self openCJ\vote::_doVoteEnd();
     check(!isDefined(level.vote), "no end-map vote while the end-of-map vote runs");
+    self openCJ\vote::_doVoteMap("mp_crossfire");
+    check(!isDefined(level.vote), "no map vote while the end-of-map vote runs");
+    self openCJ\vote::_doVoteExtend();
+    check(!isDefined(level.vote), "no extend vote while the end-of-map vote runs");
     level.endVote["status"] = 0;
 }
 

@@ -25,6 +25,7 @@ main()
     player verifySpectatorTransition();
     player verifyRunRestoreCancelsBoost();
     player verifyNoclipCancelsBoost();
+    player verifyLoadEndsNoclip();
     player verifyDeathCancelsBoost();
     player verifyCooldownOwnership();
     player verifyResetTriggerTiming();
@@ -150,6 +151,16 @@ verifyNoclipCancelsBoost()
     self thread openCJ\mapBoost::start(level.moonBoostScale);
     check(!isDefined(self.mapBoostOwned), "noclip cannot acquire boost");
     self openCJ\noclip::disableNoclip();
+}
+
+// A load must not leave noclip on: a clean save clears the run's cheating mark.
+verifyLoadEndsNoclip()
+{
+    self resetPlayerAt((-1000, -2200, 1669));
+    self openCJ\noclip::enableNoclip();
+    self openCJ\events\loadPosition::main(0);
+    check(!self.noclip && !isDefined(self.noclip_linkto), "loading a position ends noclip");
+    check(distance(self.origin, self.testSaves[0].origin) < 4, "the load still reaches the save");
 }
 
 verifyDeathCancelsBoost()

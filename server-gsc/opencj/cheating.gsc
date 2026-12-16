@@ -37,6 +37,12 @@ isCheating()
 
 setCheating(isCheating)
 {
+    // A run may not count again while noclip still moves the player; noclip
+    // ends first (disableNoclip), then a clean load can clear the mark.
+    if (!isCheating && self openCJ\noclip::hasNoclip())
+    {
+        return;
+    }
     if (self.cheating != isCheating)
     {
         self.cheating = isCheating;

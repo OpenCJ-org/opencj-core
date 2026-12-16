@@ -25,6 +25,12 @@ main(backwardsCount)
         return undefined;
     }
 
+    // Noclip holds the player on an anchor and marked the run as cheating. A clean
+    // save clears that mark below, so noclip must end here or the player could
+    // keep flying in a run that counts. The native teleport further down already
+    // unlinks the player, but it leaves the script's noclip state behind.
+    self openCJ\noclip::disableNoclip();
+
     if(getCodVersion() == 4)
     {
         giveRPG = (self openCJ\settings::getSetting("rpgonload") && self openCJ\savePosition::hasRPG(save)) || openCJ\weapons::isRPG(self getCurrentWeapon());
