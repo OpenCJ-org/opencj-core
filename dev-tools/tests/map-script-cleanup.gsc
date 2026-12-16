@@ -820,12 +820,13 @@ checkPortalTravel()
     check(self isTouching(entrance), "test player touches the portal");
     entrance notify("trigger", self);
     wait 0.05;
-    // Walking in counts as 400 units/s; the original's push for that is 100 damage
-    // under g_knockback 9 * 400 - 3000 = 600: 0.3 * 100 * 600 / 250 = 72 units/s. The
-    // knockback time keeps ground friction off for the frame measured here.
+    // Walking in counts as 400 units/s; the original's push for that is 999 damage (the
+    // CoDJumper mod's mp_portal fix) under g_knockback 9 * 400 - 3000 = 600, capped at
+    // 60 knockback: 60 * 600 / 250 = 144 units/s. The knockback time keeps ground
+    // friction off for the frame measured here.
     exitAxis = vectorNormalize(exitOrigin.origin - exitPush.origin);
     pushSpeed = vectorDot(self getVelocity(), (exitAxis[0], exitAxis[1], 0));
-    check(abs(pushSpeed - 72 * length((exitAxis[0], exitAxis[1], 0))) < 3,
+    check(abs(pushSpeed - 144 * length((exitAxis[0], exitAxis[1], 0))) < 3,
           "the portal push matches the original for a walking entry: " + pushSpeed);
     check(distance(self.origin, exitOrigin.origin) < 64, "the portal places the player at the other portal");
     exitDirection = vectorNormalize(exitOrigin.origin - exitPush.origin);

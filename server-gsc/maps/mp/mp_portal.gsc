@@ -134,8 +134,11 @@ doPortal(user, portal, type1, type2)
 
     // The original called the damage callback with 100 damage while g_knockback was
     // set to this value. The formula is the mapper's own; see the note in the original.
+    // The CoDJumper mod the map was made for (codjumperv3_12b) dealt this hit as 999
+    // damage instead ("MP_PORTAL FIX" in its finishPlayerDamageWrapper), so the push
+    // reaches the engine's knockback cap: twice the push of 100 damage.
     knockbackScale = (exitSpeed * 9) - 3000;
-    user ocj\map::ocjDamageKnockback(100, exitDirection, knockbackScale);
+    user ocj\map::ocjDamageKnockback(999, exitDirection, knockbackScale);
 
     exitOrigin playSound("portal_exit_" + type2);
 

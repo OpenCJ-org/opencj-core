@@ -47,6 +47,11 @@ see.
   the player and set it back: that pushes every player hit in between. A map's
   value goes into its own dvar store, and its damage then pushes only the damaged
   player with that strength.
+- **A push matches the mod the map was made for, not only its own script.** Old CJ
+  mods sometimes changed a map's damage. The 2009 CoDJumper mod (codjumperv3_12b)
+  dealt mp_portal's portal hit as 999 damage ("MP_PORTAL FIX"), which doubles the
+  push; mp_portal's override passes 999 so the map plays as in its videos. When a
+  converted push feels wrong, check the era's CJ mods before changing numbers.
 - **`g_speed` and `g_gravity` are map movement settings.** OpenCJ applies a map's
   values to each player together with its own modes (speed mode). `jump_height`
   is refused (a higher jump makes an old school map), and so are sprint, fall
