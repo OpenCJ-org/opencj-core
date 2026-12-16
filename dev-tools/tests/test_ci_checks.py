@@ -58,7 +58,7 @@ class CleanWorktreeTests(unittest.TestCase):
         scripts = self.repository / "dev-tools/scripts"
         scripts.mkdir(parents=True)
         self.portable_runner = scripts / "test.py"
-        self.portable_runner.write_text("import sys\nsys.exit(0)\n")
+        self.portable_runner.write_text("import sys\nprint('detailed test log')\nsys.exit(0)\n")
 
         # The stand-in scanner records the commit it scanned, then passes.
         self.scan_record = self.root / "scanned"
@@ -93,9 +93,14 @@ class CleanWorktreeTests(unittest.TestCase):
 
         self.assertEqual(failed, [])
         self.assertEqual(self.scan_record.read_text().strip(), commit)
+        # A passing check prints one line and none of its own output.
+        self.check_log.seek(0)
+        log_lines = self.check_log.read().splitlines()
+        self.assertEqual(len(log_lines), 3, log_lines)
+        self.assertTrue(all(line.startswith("  passed  ") for line in log_lines), log_lines)
 
     def test_every_check_runs_after_a_failure_and_the_worktree_is_removed(self):
-        self.portable_runner.write_text("import sys\nsys.exit(1)\n")
+        self.portable_runner.write_text("import sys\nprint('runner broke')\nsys.exit(1)\n")
         commit = self.commit_file("notes.txt", "trailing space \n")
 
         failed = self.check(commit)
@@ -105,6 +110,9 @@ class CleanWorktreeTests(unittest.TestCase):
             ["Portable tests and catalogue", "Changed-commit whitespace"],
         )
         self.assertTrue(self.scan_record.is_file(), "secret scan did not run after failures")
+        # A failing check shows its own output.
+        self.check_log.seek(0)
+        self.assertIn("runner broke", self.check_log.read())
         worktrees = git(self.repository, "worktree", "list", "--porcelain")
         self.assertEqual(worktrees.count("worktree "), 1, worktrees)
 

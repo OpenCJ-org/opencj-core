@@ -26,7 +26,8 @@ python3 -B dev-tools/scripts/ci_checks.py [COMMIT...]
 This runs every check of the GitHub "Core checks" workflow on each commit
 (default `HEAD`) in a clean temporary worktree, so uncommitted and untracked
 files can neither hide a failure nor cause one. It runs every check even after
-one fails, then lists the failures; a run takes about 15 seconds. The first run
+one fails and prints one line per check, showing a check's own output only
+when it fails; a run takes about 15 seconds. The first run
 downloads the pinned gitleaks release, verifies its checksum and caches it under
 `~/.cache/opencj-ci`. The workflow runs the same script with `--in-place`, so
 add or change CI checks in that script, not in the workflow.

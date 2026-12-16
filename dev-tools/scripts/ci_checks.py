@@ -109,28 +109,36 @@ def check_commands(gitleaks_path):
 def run_checks(checkout_directory, gitleaks_path, output=sys.stdout):
     """Run every check in checkout_directory and return the names that failed.
 
-    The checks' own output and the progress lines go to the file object output.
+    Each check writes one result line to the file object output. A check's own
+    output is shown only when it fails, so a passing push stays short.
     """
     failed_checks = []
     for check_name, command in check_commands(gitleaks_path):
-        print("== " + check_name, file=output, flush=True)
         started_seconds = time.monotonic()
-        result = subprocess.run(
-            command,
-            cwd=checkout_directory,
-            stdout=output,
-            stderr=subprocess.STDOUT,
-        )
-        elapsed_seconds = time.monotonic() - started_seconds
-        if result.returncode == 0:
-            print("-- passed in {:.1f} s".format(elapsed_seconds), file=output, flush=True)
-        else:
-            print(
-                "-- FAILED (exit status {})".format(result.returncode),
-                file=output,
-                flush=True,
+        with tempfile.TemporaryFile("w+") as check_output:
+            result = subprocess.run(
+                command,
+                cwd=checkout_directory,
+                stdout=check_output,
+                stderr=subprocess.STDOUT,
             )
-            failed_checks.append(check_name)
+            elapsed_seconds = time.monotonic() - started_seconds
+            if result.returncode == 0:
+                print(
+                    "  passed  {} ({:.1f} s)".format(check_name, elapsed_seconds),
+                    file=output,
+                    flush=True,
+                )
+                continue
+
+            check_output.seek(0)
+            output.write(check_output.read())
+        print(
+            "  FAILED  {} (exit status {})".format(check_name, result.returncode),
+            file=output,
+            flush=True,
+        )
+        failed_checks.append(check_name)
     return failed_checks
 
 
