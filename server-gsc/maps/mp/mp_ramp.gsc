@@ -8,6 +8,8 @@
 //   player's controls;
 // - teleports move only a player touching the trigger, at once, keeping the view as
 //   the original did, with a cooldown per player instead of freezing the player;
+// - the unused precache of the CoDJumper mod's banner (cjbanner) is removed: only that
+//   mod shipped its image, so on any other mod the client could not load the map;
 // - the 333 finish tells only the finisher, once per connection, without the map's
 //   own time, placement and RPG count, and no longer announces the finish to everyone;
 // - the two secrets are tracked per player, so another player's first secret no
@@ -33,7 +35,6 @@ main()
 	level.fx_spacefighter_contrail = loadfx("spacefighter_contrail");
 	level.fx_spacefighter_burner = loadfx("spacefighter_afterburner");
 	level.fx_spacefighter_explosion = loadfx("spacefighter_explosion");
-	preCacheShader("cjbanner");
 
 	boosts();
 	teleports();
