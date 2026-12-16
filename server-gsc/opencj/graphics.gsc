@@ -306,7 +306,13 @@ _gfx_specular(value)
         return;
     }
     self setClientCvar("opencj_gfx_specular", value);
-    self setClientCvar("r_specular", value != 0);
+    mapSpecular = 1;
+    enabled = (value != 0);
+    if(value == mapSpecular)
+    {
+        enabled = mapGraphicsChoice("gfx_specular");
+    }
+    self setClientCvar("r_specular", enabled);
     whiteSpecularMap = 2;
     if(value == whiteSpecularMap)
     {
@@ -326,7 +332,13 @@ _gfx_shadows(value)
         return;
     }
     self setClientCvar("opencj_gfx_shadows", value);
-    self setClientCvar("sm_enable", value != 0);
+    mapShadows = 1;
+    enabled = (value != 0);
+    if(value == mapShadows)
+    {
+        enabled = mapGraphicsChoice("gfx_shadows");
+    }
+    self setClientCvar("sm_enable", enabled);
     allDynamicShadows = 2;
     if(value == allDynamicShadows)
     {
@@ -375,31 +387,38 @@ _gfx_decals(value)
     enabled = (value == decalsOn);
     if(value == mapDecalMode)
     {
-        enabled = mapDecalsEnabled();
+        enabled = mapGraphicsChoice("gfx_decals");
     }
     self setClientCvar("r_drawDecals", enabled);
     self setClientCvar("fx_marks", enabled);
 }
 
-mapDecalsEnabled()
+// What a Map choice of a graphics setting shows: the map's choice from ocjDecals,
+// ocjSpecular or ocjShadows, or on, the map's own look, when the map made none.
+mapGraphicsChoice(settingName)
 {
-    if(isDefined(level.graphicsMapDecals))
+    if(isDefined(level.graphicsMapChoices) && isDefined(level.graphicsMapChoices[settingName]))
     {
-        return level.graphicsMapDecals;
+        return level.graphicsMapChoices[settingName];
     }
     return true;
 }
 
-// The map's decal choice, for players whose decal setting is Map.
-setMapDecals(enabled)
+// The map's choice for one graphics setting (gfx_decals, gfx_specular or
+// gfx_shadows), for players whose setting is Map.
+setMapGraphicsChoice(settingName, enabled)
 {
-    level.graphicsMapDecals = (enabled == true);
+    if(!isDefined(level.graphicsMapChoices))
+    {
+        level.graphicsMapChoices = [];
+    }
+    level.graphicsMapChoices[settingName] = (enabled == true);
     players = getEntArray("player", "classname");
     for(i = 0; i < players.size; i++)
     {
         if(players[i] openCJ\settings::areSettingsLoaded())
         {
-            players[i] _gfx_decals(players[i] openCJ\settings::getSetting("gfx_decals"));
+            players[i] [[level.settings[settingName].updateFunc]](players[i] openCJ\settings::getSetting(settingName));
         }
     }
 }

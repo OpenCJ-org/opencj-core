@@ -31,6 +31,8 @@ Put `#include ocj\map;` at the top of your map script, then call these by name:
 | [`player ocjPlayMusic(alias)`](#player-ocjplaymusicalias) | Plays a music track for this player only, if their map music setting is on. |
 | [`player ocjStopMusic()`](#player-ocjstopmusic) | Stops the music ocjPlayMusic plays for this player. |
 | [`ocjDecals(enabled)`](#ocjdecalsenabled) | Turns decals on or off for players whose decal setting is Map, the default. |
+| [`ocjSpecular(enabled)`](#ocjspecularenabled) | Turns specular shine on or off for players whose specular setting is Map. |
+| [`ocjShadows(enabled)`](#ocjshadowsenabled) | Turns dynamic shadows on or off for players whose shadow setting is Map. |
 | [`player ocjScreenShake(strength, seconds)`](#player-ocjscreenshakestrength-seconds) | Shakes this player's screen, and nobody else's. |
 | [`player ocjFade(seconds)`](#player-ocjfadeseconds) | Fades this player's screen to black and back, for scares and scene changes. |
 | [`player ocjStartRide(endFunction)`](#player-ocjstartrideendfunction) | Starts a ride: the player flies or drives a map vehicle. |
@@ -501,6 +503,30 @@ Turns decals on or off for players whose decal setting is Map, the default. For 
 
 ```c
 ocjDecals(true);
+```
+
+### ocjSpecular(enabled)
+
+Turns specular shine on or off for players whose specular setting is Map. For maps whose materials look wrong with specular, or that were made without it. Call it in main().
+
+| Parameter | Meaning |
+| --- | --- |
+| `enabled` | true for the map's specular shine, false for none. |
+
+```c
+ocjSpecular(false);
+```
+
+### ocjShadows(enabled)
+
+Turns dynamic shadows on or off for players whose shadow setting is Map. Call it in main().
+
+| Parameter | Meaning |
+| --- | --- |
+| `enabled` | true for the map's dynamic shadows, false for none. |
+
+```c
+ocjShadows(false);
 ```
 
 ### player ocjScreenShake(strength, seconds)

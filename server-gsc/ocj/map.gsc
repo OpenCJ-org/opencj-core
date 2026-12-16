@@ -447,7 +447,25 @@ ocjStopMusic()
 ///     ocjDecals(true);
 ocjDecals(enabled)
 {
-    openCJ\graphics::setMapDecals(enabled);
+    openCJ\graphics::setMapGraphicsChoice("gfx_decals", enabled);
+}
+
+/// @summary Turns specular shine on or off for players whose specular setting is Map. For maps whose materials look wrong with specular, or that were made without it. Call it in main().
+/// @param enabled true for the map's specular shine, false for none.
+/// @example
+///     ocjSpecular(false);
+ocjSpecular(enabled)
+{
+    openCJ\graphics::setMapGraphicsChoice("gfx_specular", enabled);
+}
+
+/// @summary Turns dynamic shadows on or off for players whose shadow setting is Map. Call it in main().
+/// @param enabled true for the map's dynamic shadows, false for none.
+/// @example
+///     ocjShadows(false);
+ocjShadows(enabled)
+{
+    openCJ\graphics::setMapGraphicsChoice("gfx_shadows", enabled);
 }
 
 /// @summary Shakes this player's screen, and nobody else's.

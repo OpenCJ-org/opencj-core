@@ -3,9 +3,10 @@
 //   teleport and weapon options, jukebox, lobby dvars, menu HUDs) is removed;
 // - the welcome intro on every spawn (frozen and hidden player, HUD and gun switched off,
 //   cutscene weapon, teleport to the spawn, beretta and RPG handed out) is removed;
-// - the forced 125 FPS until the minecart and the forced shadow, specular, fog and
-//   light settings are removed; decals stay on through ocjDecals; the map's film
-//   colour grading and day and night cycle stay;
+// - the forced 125 FPS until the minecart and the forced fog and light settings are
+//   removed; its decals on and shadows and specular off stay as map choices
+//   (ocjDecals, ocjShadows, ocjSpecular) for players whose settings are Map; the
+//   map's film colour grading and day and night cycle stay;
 // - the pickaxe and sword pickups and their gun offset are removed; the box still opens;
 // - the old CJ mod save blocker over the pistons and the game music changes are removed;
 // - the rain no longer announces itself to everyone or restarts the map ambience;
@@ -15,6 +16,8 @@
 main()
 {
     ocj\map::ocjDecals(true);
+    ocj\map::ocjShadows(false);
+    ocj\map::ocjSpecular(false);
     maps\mp\_load::main();
 
     game["allies"] = "marines";

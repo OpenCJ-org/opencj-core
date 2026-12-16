@@ -11,6 +11,9 @@
 //   pilot cannot hurt or shoot down other players (mp_eb_explicitbouncers_spacefighter.gsc).
 main()
 {
+    // Its materials shine red with specular on; players whose specular setting is Map
+    // see the map without it.
+    ocj\map::ocjSpecular(false);
     level.fx_spacefighter_contrail = loadfx("spacefighter_contrail");
     level.fx_spacefighter_burner = loadfx("spacefighter_afterburner");
     level.fx_spacefighter_explosion = loadfx("spacefighter_explosion");
