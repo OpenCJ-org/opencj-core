@@ -12,6 +12,8 @@ onInit(mapName)
     level.openCJBuilderCanRecover = ::canRecover;
     level.openCJBuilderAccessChanged = ::onAccessChanged;
 
+    openCJ\builder\workshop::start();
+
     openCJ\commands_base::registerCommand("builder",
         "See who is editing, or claim and edit the practice jump with unlocked cpedit. Usage: !builder [status|leave|action]",
         ::builderCommand, 0);
