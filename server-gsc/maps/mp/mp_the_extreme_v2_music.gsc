@@ -75,7 +75,7 @@ trackOff()
 playanddefine(what)
 {
     self iprintln("Currently playing: ^1"+getsongname(what));
-    self playlocalsound(what);
+    self ocj\map::ocjPlayMusic(what);
 }
  
 getsongname(song)
@@ -104,11 +104,10 @@ getsonglenght(song)
  
 musicSelected(state1,alias,state2)
 {
-    ambientstop();
-    musicstop();
- 
+    // The player's own music: it follows their mapmusic setting. The map's background
+    // track and music keep playing for everyone else.
     self.extremeMusic=state1;
-    self playlocalsound(alias);
+    self ocj\map::ocjPlayMusic(alias);
     self iprintln("Currently playing: ^1"+getsongname(alias));
     wait getsonglenght(alias);
     self.extremeMusic=state2;

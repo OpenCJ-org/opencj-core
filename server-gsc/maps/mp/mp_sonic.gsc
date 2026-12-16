@@ -555,12 +555,12 @@ play_music(old_track)
     {
         if (self.play_intro)
         {
-            self playLocalSound("amb_sonic_" + choice + "_intro");
+            self ocj\map::ocjPlayMusic("amb_sonic_" + choice + "_intro");
             wait music[choice * 2];
             self.play_intro = false;
         }
 
-        self playLocalSound("amb_sonic_" + choice);
+        self ocj\map::ocjPlayMusic("amb_sonic_" + choice);
         wait music[1 + (choice * 2)];
     }
 }

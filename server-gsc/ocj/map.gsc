@@ -414,6 +414,33 @@ ocjSpeedBoost(scale)
     self thread openCJ\mapBoost::start(scale);
 }
 
+/// @summary Plays a music track for this player only, if their map music setting is on. For a jukebox or music room; music every player hears uses musicPlay. Switching map music off stops it.
+/// @call player
+/// @param alias The track's sound alias.
+/// @example
+///     player ocjPlayMusic("my_map_track1");
+ocjPlayMusic(alias)
+{
+    if (!isPlayer(self))
+    {
+        return;
+    }
+    self playMapMusicForPlayer(alias);
+}
+
+/// @summary Stops the music ocjPlayMusic plays for this player.
+/// @call player
+/// @example
+///     player ocjStopMusic();
+ocjStopMusic()
+{
+    if (!isPlayer(self))
+    {
+        return;
+    }
+    self stopMapMusicForPlayer();
+}
+
 /// @summary Shakes this player's screen, and nobody else's.
 /// @call player
 /// @param strength How strong, as for earthquake(): 0.1 is light, 0.5 strong.

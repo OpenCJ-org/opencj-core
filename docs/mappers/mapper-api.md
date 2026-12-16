@@ -28,6 +28,8 @@ Put `#include ocj\map;` at the top of your map script, then call these by name:
 | [`player ocjDamageKnockback(damage, direction, knockback)`](#player-ocjdamageknockbackdamage-direction-knockback) | Pushes the player the way damage with a raised g_knockback did in old maps. |
 | [`player ocjDamageBoost(pulseCount, direction)`](#player-ocjdamageboostpulsecount-direction) | Launches the player with repeated damage pushes, like the damage launchers of old maps, without hurting them. |
 | [`player ocjSpeedBoost(scale)`](#player-ocjspeedboostscale) | Speeds the player up while they stay on the ground, for ramps and boost pads. |
+| [`player ocjPlayMusic(alias)`](#player-ocjplaymusicalias) | Plays a music track for this player only, if their map music setting is on. |
+| [`player ocjStopMusic()`](#player-ocjstopmusic) | Stops the music ocjPlayMusic plays for this player. |
 | [`player ocjScreenShake(strength, seconds)`](#player-ocjscreenshakestrength-seconds) | Shakes this player's screen, and nobody else's. |
 | [`player ocjFade(seconds)`](#player-ocjfadeseconds) | Fades this player's screen to black and back, for scares and scene changes. |
 | [`player ocjStartRide(endFunction)`](#player-ocjstartrideendfunction) | Starts a ride: the player flies or drives a map vehicle. |
@@ -467,6 +469,26 @@ Speeds the player up while they stay on the ground, for ramps and boost pads. En
 | Parameter | Meaning |
 | --- | --- |
 | `scale` | How much faster, for example 1.5. |
+
+### player ocjPlayMusic(alias)
+
+Plays a music track for this player only, if their map music setting is on. For a jukebox or music room; music every player hears uses musicPlay. Switching map music off stops it.
+
+| Parameter | Meaning |
+| --- | --- |
+| `alias` | The track's sound alias. |
+
+```c
+player ocjPlayMusic("my_map_track1");
+```
+
+### player ocjStopMusic()
+
+Stops the music ocjPlayMusic plays for this player.
+
+```c
+player ocjStopMusic();
+```
 
 ### player ocjScreenShake(strength, seconds)
 
@@ -949,6 +971,9 @@ Use CoD4's own calls; OpenCJ sends their audio only to the players who want it.
   track again, but not a `musicPlay` that already started.
 - `playSound`, `playSoundAsMaster`, `playLoopSound`, `playLocalSound` and
   `playSoundToPlayer` follow each player's `mapsounds` setting.
+- Music for one player only (a jukebox or music room) uses
+  `player ocjPlayMusic(alias)` and `player ocjStopMusic()`, which follow `mapmusic`.
+  Switching a setting off also stops what is still playing.
 - To shake a player's screen, use `player ocjScreenShake(strength, seconds)`. It
   shakes only that player; `earthquake` does nothing in map scripts.
 

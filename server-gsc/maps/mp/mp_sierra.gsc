@@ -515,7 +515,7 @@ musicSwitch(track, title, lengthSeconds)
         {
             player notify("sierra_music_changed");
             player.sierraTrack = undefined;
-            player playLocalSound("blank");
+            player ocj\map::ocjStopMusic();
             player iPrintLn("^3Music ^1Stopped");
             continue;
         }
@@ -523,15 +523,16 @@ musicSwitch(track, title, lengthSeconds)
     }
 }
 
-// The track counts as playing until it ends or the player picks or stops another.
+// The track counts as playing until it ends or the player picks or stops another. It is
+// the player's own music: it follows their mapmusic setting, and the map's background
+// track keeps playing for everyone else.
 playTrack(track, title, lengthSeconds)
 {
     self notify("sierra_music_changed");
     self endon("sierra_music_changed");
     self endon("disconnect");
-    ambientStop(0);
     self iPrintLn("^7Now playing: " + title);
-    self playLocalSound("funk" + track);
+    self ocj\map::ocjPlayMusic("funk" + track);
     self.sierraTrack = track;
     wait lengthSeconds;
     self.sierraTrack = undefined;

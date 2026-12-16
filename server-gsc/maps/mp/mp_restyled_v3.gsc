@@ -226,7 +226,7 @@ playMusic(song)
     }
     self.songhud.label = &"Now Playing: ";
     self.songhud setText(getMusicTitle(song));
-    self playLocalSound(song);
+    self ocj\map::ocjPlayMusic(song);
     self.songplaying = song;
     wait getMusicDuration(song);
     nextSong = "song" + (randomInt(2) + 1);

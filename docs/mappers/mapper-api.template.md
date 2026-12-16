@@ -50,6 +50,9 @@ Use CoD4's own calls; OpenCJ sends their audio only to the players who want it.
   track again, but not a `musicPlay` that already started.
 - `playSound`, `playSoundAsMaster`, `playLoopSound`, `playLocalSound` and
   `playSoundToPlayer` follow each player's `mapsounds` setting.
+- Music for one player only (a jukebox or music room) uses
+  `player ocjPlayMusic(alias)` and `player ocjStopMusic()`, which follow `mapmusic`.
+  Switching a setting off also stops what is still playing.
 - To shake a player's screen, use `player ocjScreenShake(strength, seconds)`. It
   shakes only that player; `earthquake` does nothing in map scripts.
 
