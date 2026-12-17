@@ -19,6 +19,8 @@
 
 onInit()
 {
+    // How long the tracker stays highlighted after the first visit's guide.
+    level.tutorialTrackerHighlightSeconds = 8;
     level.tutorialTasks = [];
     level.tutorialTaskIndexByKey = [];
     _addTask("saveload", "save", 1, "Save and load",
@@ -188,6 +190,8 @@ _loadProgress()
         self.tutorialTasksDone[rows[i][0]] = true;
     }
     self.tutorialTasksLoaded = true;
+    // The client keeps a highlight a disconnect cut short.
+    self setClientCvar("opencj_task_tracker_highlight", 0);
     self _refreshTracker();
 }
 
@@ -733,6 +737,34 @@ onMenuResponse(response)
         self openCJ\tutorial::closeMenus();
         self openCJ\guide::startTutorialLessonAt(task.lessonTitle);
     }
+}
+
+// After the guide of a player who took the lessons (guide.gsc), once: says where the
+// current task is and highlights the tracker for a moment.
+pointToCurrentTask()
+{
+    task = self currentTask();
+    if (!self _isActive() || !isDefined(task))
+    {
+        return;
+    }
+    which = "first";
+    if (self doneCount() > 0)
+    {
+        which = "next";
+    }
+    self playLocalSound("opencj_tutorial_task_new");
+    self iprintlnbold("Your " + which + " task is top right: ^3" + task.title);
+    self sendLocalChatMessage("Your " + which + " task: " + task.title + ". " + task.text);
+    self setClientCvar("opencj_task_tracker_highlight", 1);
+    self thread _endTrackerHighlight();
+}
+
+_endTrackerHighlight()
+{
+    self endon("disconnect");
+    wait level.tutorialTrackerHighlightSeconds;
+    self setClientCvar("opencj_task_tracker_highlight", 0);
 }
 
 // Forgets every done and skipped task, so the tasks start again from the first.

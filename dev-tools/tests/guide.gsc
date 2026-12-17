@@ -90,6 +90,7 @@ prepareTestClient(player)
     player thread openCJ\tutorial::_tutorialMenuResponses();
     player openCJ\huds\hudSpeedometer::onPlayerConnect();
     player openCJ\huds\hudFpsWheel::onPlayerConnect();
+    player openCJ\huds\hudStrafeTrainer::onPlayerConnect();
     player openCJ\bounceHints::onPlayerConnect();
     // The FPS wheel reads the field of view setting (graphics.gsc), which this fixture
     // does not load; 80 is its default.
@@ -448,10 +449,27 @@ checkNewPlayerGetsLessons(player)
           "the next page hides the speedometer in the menu again");
     sendResponse(player, level.helpersMenu, "unknown");
     check(player.helpers.pageIndex == 1, "an unknown response changes nothing");
+    check(level.helperPages[1].helper == "strafetrainer" && level.helperPages[2].helper == "fpswheel",
+          "the strafe trainer and the FPS wheel follow the speedometer");
+    listsBounceHints = false;
+    for (i = 0; i < level.helperPages.size; i++)
+    {
+        if (level.helperPages[i].helper == "bouncehints")
+        {
+            listsBounceHints = true;
+        }
+    }
+    check(!listsBounceHints, "the bounce hints page waits until they are finished");
+    check(player.strafeTrainerSample, "the strafe trainer page shows a sample strip");
+    sendResponse(player, level.helpersMenu, "next");
+    check(!player.strafeTrainerSample && player.fpsWheelSample,
+          "the FPS wheel page ends the trainer's sample and shows the wheel's");
     sendResponse(player, level.helpersMenu, "close");
     check(!player openCJ\tutorialHelpers::isExplaining(), "closing the menu ends the explanation");
+    check(!player.fpsWheelSample, "closing the menu ends the FPS wheel's sample");
     check(player.guide.setName == "overview", "the overview follows the helper explanation");
     sendResponse(player, level.guideMenu, "begin");
+    check(player.guide.values["banner"] != "", "the overview after the lessons says so above its first page");
     sendResponse(player, level.guideMenu, "close");
     check(!player openCJ\guide::isBusy(), "the steps end after the overview");
 

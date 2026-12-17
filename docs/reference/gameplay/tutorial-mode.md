@@ -60,7 +60,7 @@ passing through another FPS on the way:
 
 | Way | Keys |
 | --- | --- |
-| Two keys (most players) | `toggle com_maxfps 125 333` and `toggle com_maxfps 250 333` |
+| Two binds (recommended, in green) | `toggle com_maxfps 125 333` and `toggle com_maxfps 250 333` |
 | One key for each FPS | `com_maxfps 125`, `com_maxfps 250` and `com_maxfps 333` |
 
 The game client's `toggle` with a list of values sets the next value after the
@@ -73,18 +73,23 @@ Not yet checked in game.
 ## Your helpers
 
 `server-gsc/opencj/tutorialhelpers.gsc` and its own menu, `opencj_helpers`. One page
-per helper: speedometer, strafe trainer or FPS wheel, jump stats, run badges, bounce
-hints and the task tracker, with Back, Next and Escape to close. The strafe trainer
-and the FPS wheel share the strip under the crosshair; the page explains the FPS
-wheel when it is on and the strafe trainer otherwise, without showing the trainer's
-strip, which appears only in the air. While the menu is open every HUD
+per helper: speedometer, strafe trainer, FPS wheel, jump stats, run badges and the
+task tracker, with Back, Next and Escape to close. Bounce hints have a page too, but
+it is left out of the list until they are finished. While the menu is open every HUD
 element that hides in menus is hidden; each page shows only its own helper again,
 the way the scoreboard keeps the bottom HUDs: the speedometer with a sample speed,
 jump stats with a sample jump, the run badges also without a started run, and the
-FPS wheel, jump stats and task tracker through `opencj_helpers_show`, which
-`hud.menu` checks. Bounce hints stay visible in menus anyway. The explanation sits
-at the top centre, where no helper is drawn. The end-of-map vote closes it. It needs
-tutorial mode.
+strafe trainer, FPS wheel, jump stats and task tracker through
+`opencj_helpers_show`, which `hud.menu` checks. The strafe trainer and the FPS wheel
+share the strip under the crosshair and show a sample strip whether or not they are
+on: the trainer green under the aim with "GOOD" (its own updates pause and it moves
+the compass north meanwhile, so the minimap hides), the wheel its W+D strip. Closing
+the page puts both back as they were. The menu darkens the screen around the
+helper's box and turns the client's FPS counter (`cg_drawfps`) off; it keeps the
+value in the archived `opencj_helpers_drawfps` and restores it on close, or when the
+main menu or the Escape menu opens after a disconnect or crash skipped the close.
+The explanation sits at the top centre, where no helper is drawn. The end-of-map
+vote closes it. It needs tutorial mode.
 
 ## Tasks
 

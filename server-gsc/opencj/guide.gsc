@@ -94,6 +94,8 @@ onPlayerConnect()
     self.guide.closedCount = 0;
     self.guide.stepsRunning = false;
     self.guide.stepsDone = false;
+    // Set while the overview follows the lessons: its first page says so (banner).
+    self.guide.announceOverview = false;
     // Set when the server closes the guide for the end-of-map vote.
     self.guide.interrupted = false;
     self.guide.values = [];
@@ -154,10 +156,12 @@ _runPendingSteps()
     wait 1;
 
     resumeSetName = self _resumeSetName();
+    lessonsShown = false;
     if (resumeSetName == "lessons")
     {
         // Lessons that the map vote or a disconnect cut short go on first.
         self _runLessonsAndHelpers(true);
+        lessonsShown = true;
     }
     else if (self openCJ\tutorial::isIntroductionPending())
     {
@@ -170,16 +174,20 @@ _runPendingSteps()
         if (answer == "lessons")
         {
             self _runLessonsAndHelpers(false);
+            lessonsShown = true;
         }
     }
 
     if (self _canShowNextStep() &&
         (self openCJ\settings::getSetting(level.guideOverviewSettingName) || resumeSetName == "overview"))
     {
+        // After the lessons a new player might not see that a different guide began.
+        self.guide.announceOverview = lessonsShown;
         if (self _showPageSet("overview", true))
         {
             self openCJ\settings::setSettingByScript(level.guideOverviewSettingName, false);
         }
+        self.guide.announceOverview = false;
     }
 
     if (self _canShowNextStep() && self _isReleaseNoteNew())
@@ -189,6 +197,11 @@ _runPendingSteps()
         {
             self openCJ\settings::setSettingByScript(level.guideReleaseSettingName, version);
         }
+    }
+    // Once, after the guide of a player who took the lessons: where their first task is.
+    if (lessonsShown && self _canShowNextStep())
+    {
+        self openCJ\tutorialTasks::pointToCurrentTask();
     }
     self.guide.stepsRunning = false;
 }
@@ -539,6 +552,7 @@ _publishPage()
     self _publish("title", page.title);
     self _publish("visual", page.visual);
     self _publish("step", self _stepText());
+    self _publish("banner", self _bannerText());
     self _publish("progress", (self.guide.pageIndex + 1) * 1.0 / self.guide.pages.size);
     for (i = 0; i < level.guideLineCount; i++)
     {
@@ -568,6 +582,16 @@ _publish(fieldName, fieldValue)
     }
     self.guide.values[fieldName] = fieldValue;
     self setClientCvar("opencj_guide_" + fieldName, fieldValue);
+}
+
+// A line above the guide that says what this guide is, when another one came before it.
+_bannerText()
+{
+    if (self.guide.announceOverview && self.guide.setName == "overview" && self.guide.pageIndex == 0)
+    {
+        return "The lessons are done. Next: a short overview of what OpenCJ offers.";
+    }
+    return "";
 }
 
 _stepText()
@@ -718,18 +742,18 @@ _addLessons()
         "and 250 as you come up to the next line. With W and D it is the same, " +
         "mirrored.\n\n" +
         "So experienced players switch FPS during a jump.");
+    _addPage("lessons", "fpskeys", "Your FPS keys",
+        "You will change FPS a lot, often in the middle of a jump. So every FPS needs to " +
+        "be one key press away, without passing another FPS on the way.\n\n" +
+        "We recommend two binds: one switches between 125 and 333, the other between 250 " +
+        "and 333. Or give each FPS its own bind.\n\n" +
+        "Pick one way and set its keys on the right.");
     _addPage("lessons", "techniques", "Switching strafes",
         "Good players also switch strafes in the air. In the picture the jump strafes with " +
         "W and A and the mouse turning left, then at the white dot switches to W and D " +
         "with the mouse turning right, all the way to the bounce.\n\n" +
         "Each new strafe starts its best FPS over: 333 first, then 250 as it turns " +
         "further.");
-    _addPage("lessons", "fpskeys", "Your FPS keys",
-        "You will change FPS a lot, often in the middle of a jump. So every FPS needs to " +
-        "be one key press away, without passing another FPS on the way.\n\n" +
-        "Most players use two keys: one switches between 125 and 333, the other between " +
-        "250 and 333. Or give each FPS its own key.\n\n" +
-        "Pick one way and set its keys on the right.");
     _addPage("lessons", "", "Learn from others",
         "The quickest way to learn is to watch good players.\n\n" +
         "Spectate someone on the server with the Spectate button in the Escape menu, or " +

@@ -243,6 +243,17 @@
 		visible	when ((dvarString("opencj_task_tracker") != "" && !inkillcam() && !flashbanged() && !ui_active()
 			&& !scoped()) || HELPERS_SHOWS("tasks"));
 		rect 0 0 0 0 HORIZONTAL_ALIGN_RIGHT VERTICAL_ALIGN_TOP
+		// After the first visit's guide, the first task is pointed out once
+		// (tutorialtasks.gsc pointToCurrentTask).
+		itemDef
+		{
+			name "taskTrackerHighlight"
+			rect -206 34 206 64
+			style WINDOW_STYLE_FILLED
+			backcolor .05 .45 .5 .55
+			visible when (dvarInt("opencj_task_tracker_highlight") == 1);
+			decoration
+		}
 		itemDef
 		{
 			name "taskTracker"
@@ -523,7 +534,9 @@
             background "compass_map_default"
             ownerdraw CG_PLAYER_COMPASS_MAP
             // The map turns with the compass north, which the strafe trainer moves while it shows.
-            visible when (!selecting_location() && !dvarInt("opencj_strafetrainer_shown"));
+            // "Your helpers" turns north for the strafe trainer's sample too.
+            visible when (!selecting_location() && !dvarInt("opencj_strafetrainer_shown") &&
+                (!menuIsOpen("opencj_helpers") || dvarString("opencj_helpers_show") != "strafetrainer"));
             decoration
         }
         itemDef
@@ -582,7 +595,7 @@
         fullScreen 0
         visible when ((dvarInt("opencj_fpswheel") && dvarInt("opencj_fpswheel_shown") &&
             !inkillcam() && !flashbanged() && NO_MENU_EXCEPT_SCOREBOARD && !scoped()) ||
-            (dvarInt("opencj_fpswheel") && HELPERS_SHOWS("fpswheel")));
+            HELPERS_SHOWS("fpswheel"));
         // Strip index (opencj_fpswheel_strip): key mode W+A, W+D, A, D (0-3), plus 4 with hax 200,
         // plus 8 above 700 u/s; huds/hudfpswheel.gsc picks it, build_fps_wheel.py draws them.
 #define FPS_WHEEL_STRIP(INDEX, NAME, MATERIAL) \
@@ -703,8 +716,8 @@
         name "OpenCJ strafe trainer"
         rect 0 0 0 0 HORIZONTAL_ALIGN_CENTER VERTICAL_ALIGN_CENTER
         fullScreen 0
-        visible when (dvarInt("opencj_strafetrainer_shown") && !inkillcam() && !flashbanged() &&
-            NO_MENU_EXCEPT_SCOREBOARD && !scoped());
+        visible when ((dvarInt("opencj_strafetrainer_shown") && !inkillcam() && !flashbanged() &&
+            NO_MENU_EXCEPT_SCOREBOARD && !scoped()) || HELPERS_SHOWS("strafetrainer"));
         // Strip index (opencj_strafetrainer_strip): green width 3, 6, 10, 16, 25 or 40 degrees
         // (0-5) turning left, plus 6 turning right; build_strafe_trainer.py draws them.
 #define STRAFE_TRAINER_STRIP(INDEX, NAME, MATERIAL) \

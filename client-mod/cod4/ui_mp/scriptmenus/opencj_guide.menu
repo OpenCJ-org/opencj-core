@@ -5,6 +5,8 @@
 // release note (server-gsc/opencj/guide.gsc). On open it sends "begin"; the server
 // then publishes the page:
 //   opencj_guide_title, opencj_guide_step   title and "Lesson 2 of 7"
+//   opencj_guide_banner                     a line above the panel that says what
+//                                           this guide is ("" hides it)
 //   opencj_guide_progress                   share of the pages seen, 0 to 1, for
 //                                           the bar under the title
 //   opencj_guide_line0 .. line17            text lines, already wrapped (14 beside
@@ -39,6 +41,7 @@
 #define GD_FPS125_COLOR     1 .62 .25 1
 #define GD_GROUND_COLOR     .72 .76 .8 1
 #define GD_GOLD_COLOR       1 .82 .3 1
+#define GD_RECOMMENDED_COLOR .45 .85 .35 1
 // Platform and bounce names in the colours of their edges in the renders: the
 // platforms' cyan light and the bounces' amber top edge.
 #define GD_PLATFORM_COLOR   .35 .85 .95 1
@@ -328,6 +331,22 @@
 
         FIXED_RECT(GD_PANEL_COLOR, GD_PANEL_X, GD_PANEL_Y, GD_PANEL_W, GD_PANEL_H)
         FIXED_RECT(HIGHLIGHT_COLOR, GD_PANEL_X, GD_PANEL_Y, GD_PANEL_W, 2)
+        // What this guide is when another came before it (opencj_guide_banner, guide.gsc).
+        itemDef
+        {
+            name guide_banner
+            type ITEM_TYPE_TEXT
+            rect DEFAULT_RECT(GD_PANEL_X (GD_PANEL_Y - 30) GD_PANEL_W 24)
+            style WINDOW_STYLE_FILLED
+            backcolor .05 .38 .42 .95
+            forecolor 1 1 1 1
+            dvar "opencj_guide_banner"
+            textfont UI_FONT_NORMAL
+            textscale .26
+            textalign ITEM_ALIGN_MIDDLE_CENTER
+            visible when (dvarString("opencj_guide_banner") != "");
+            decoration
+        }
         itemDef
         {
             type ITEM_TYPE_TEXT
@@ -528,10 +547,10 @@
         // values goes to the next one after the current FPS, or the first when the
         // current FPS is not in the list, so 125 -> 333 and 250 -> 333 never pass
         // through another FPS (the stock client's toggle takes value lists).
-        GD_LABEL("fpskeys", "Two keys (most players)", .21, ITEM_ALIGN_MIDDLE_LEFT, GD_GOLD_COLOR, 12, 2, 280, 16)
+        GD_LABEL("fpskeys", "Two binds (recommended)", .21, ITEM_ALIGN_MIDDLE_LEFT, GD_RECOMMENDED_COLOR, 12, 2, 280, 16)
         GD_BIND_ROW("fpskeys", bind_fps_125_333, "125 or 333", "toggle com_maxfps 125 333", 20)
         GD_BIND_ROW("fpskeys", bind_fps_250_333, "250 or 333", "toggle com_maxfps 250 333", 44)
-        GD_LABEL("fpskeys", "Or one key for each FPS", .21, ITEM_ALIGN_MIDDLE_LEFT, GD_GOLD_COLOR, 12, 72, 280, 16)
+        GD_LABEL("fpskeys", "Or one bind for each FPS", .21, ITEM_ALIGN_MIDDLE_LEFT, GD_GOLD_COLOR, 12, 72, 280, 16)
         GD_BIND_ROW("fpskeys", bind_fps_125, "125", "com_maxfps 125", 90)
         GD_BIND_ROW("fpskeys", bind_fps_250, "250", "com_maxfps 250", 114)
         GD_BIND_ROW("fpskeys", bind_fps_333, "333", "com_maxfps 333", 138)

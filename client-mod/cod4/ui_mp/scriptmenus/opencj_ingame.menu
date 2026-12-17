@@ -226,6 +226,13 @@
         focuscolor  COLOR_UNFOCUSED
         style       WINDOW_STYLE_EMPTY
         blurWorld 2.0
+        onOpen
+        {
+            // "Your helpers" (opencj_helpers.menu) puts the FPS counter back here when a
+            // disconnect skipped its close.
+            execnowondvarintvalue opencj_helpers_fpssaved 1 "setfromdvar cg_drawfps opencj_helpers_drawfps";
+            execnow "seta opencj_helpers_fpssaved 0";
+        }
         onEsc
         {
             close self;

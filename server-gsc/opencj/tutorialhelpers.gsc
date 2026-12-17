@@ -5,8 +5,10 @@
 // (opencj_helpers) stays open the whole time, and an open menu hides every HUD
 // element that hides in menus, so each page shows only its own helper again, with
 // sample values where the helper would otherwise be empty, the way the scoreboard
-// shows the bottom HUDs. The explanation sits at the top centre, where no helper is
-// drawn.
+// shows the bottom HUDs. The strafe trainer and the FPS wheel show a sample strip
+// whether or not they are on. The menu darkens the screen around the helper and hides
+// the client's FPS counter meanwhile. The explanation sits at the top centre, where
+// no helper is drawn.
 
 onInit()
 {
@@ -17,16 +19,14 @@ onInit()
     _addPage("speedometer", "Speedometer",
         "The number at the bottom is your speed. It is green while you gain speed and red " +
         "while you keep or lose it. Strafe so it stays green.");
+    _addPage("strafetrainer", "Strafe trainer",
+        "In the air this strip shows whether you turn your mouse too slowly (orange), right " +
+        "(green) or too fast (red), and the word above it says the same. Keep the line in " +
+        "the middle on green.");
     _addPage("fpswheel", "FPS wheel",
-        "In the air this strip shows which FPS gains the most speed for each way you could " +
-        "look. The line in the middle is where you look now: use the FPS of its colour.");
-    // In the FPS wheel's place when the wheel is off (_pageAt).
-    level.strafeTrainerHelperPage = spawnStruct();
-    level.strafeTrainerHelperPage.helper = "strafetrainer";
-    level.strafeTrainerHelperPage.title = "Strafe trainer";
-    level.strafeTrainerHelperPage.text =
-        "In the air a strip under your crosshair shows whether you turn your mouse too slowly " +
-        "(orange), right (green) or too fast (red). The word above it says the same.";
+        "Instead of the strafe trainer, the same strip can show which FPS gains the most " +
+        "speed for each way you could look: use the FPS of the colour under the line. Pick " +
+        "one under Visual helper in the HUD settings.");
     _addPage("jumpstats", "Jump stats",
         "After a jump with a bounce, this panel rates it: how much speed each strafe gained " +
         "(100 is perfect), how you hit the bounce, and the timing of your RPG.");
@@ -34,7 +34,9 @@ onInit()
         "Bottom left are your run's badges. The first is its FPS category: classic (125 " +
         "only), standard (250 and 333) or hax. The cap means tutorial mode; others mark " +
         "easier modes.");
-    _addPage("bouncehints", "Bounce hints",
+    // Bounce hints are not finished yet, so their page waits (2026-12-17); add it to
+    // level.helperPages, before the task tracker, once they are.
+    level.bounceHintsHelperPage = _newPage("bouncehints", "Bounce hints",
         "Where the next jump of your route should bounce, a marker floats over the bounce " +
         "in your route's colour. Aim your jump at it.");
     _addPage("tasks", "Task tracker",
@@ -44,11 +46,16 @@ onInit()
 
 _addPage(helper, title, text)
 {
+    level.helperPages[level.helperPages.size] = _newPage(helper, title, text);
+}
+
+_newPage(helper, title, text)
+{
     page = spawnStruct();
     page.helper = helper;
     page.title = title;
     page.text = text;
-    level.helperPages[level.helperPages.size] = page;
+    return page;
 }
 
 onPlayerConnect()
@@ -186,7 +193,7 @@ onMenuResponse(response)
 _showPage()
 {
     self _hideHelper();
-    page = self _pageAt(self.helpers.pageIndex);
+    page = level.helperPages[self.helpers.pageIndex];
     isLastPage = self.helpers.pageIndex + 1 == level.helperPages.size;
     nextText = "Next";
     if (isLastPage)
@@ -206,18 +213,6 @@ _showPage()
 
 // Shows one helper while the menu is open. HUD elements made visible in menus here
 // are remembered, so _hideHelper can hide them in menus again.
-// The FPS wheel and the strafe trainer share one strip, and tutorial mode starts with
-// the trainer: the wheel's page explains the trainer unless the wheel is on.
-_pageAt(pageIndex)
-{
-    page = level.helperPages[pageIndex];
-    if (page.helper == "fpswheel" && !self.fpsWheelEnabled)
-    {
-        return level.strafeTrainerHelperPage;
-    }
-    return page;
-}
-
 _showHelper(helper)
 {
     if (helper == "speedometer")
@@ -234,6 +229,16 @@ _showHelper(helper)
     if (helper == "jumpstats")
     {
         self _showSampleJumpStats();
+        return;
+    }
+    if (helper == "strafetrainer")
+    {
+        self openCJ\huds\hudStrafeTrainer::showSample(self getPlayerAngles()[1]);
+        return;
+    }
+    if (helper == "fpswheel")
+    {
+        self openCJ\huds\hudFpsWheel::showSample();
         return;
     }
     if (helper == "badges")
@@ -276,6 +281,8 @@ _hideHelper()
     {
         self.hudSpeed["curr"].alpha = 0;
     }
+    self openCJ\huds\hudStrafeTrainer::endSample();
+    self openCJ\huds\hudFpsWheel::endSample();
     self setClientCvars(
         "opencj_helpers_show", "",
         "opencj_js_visible", 0);

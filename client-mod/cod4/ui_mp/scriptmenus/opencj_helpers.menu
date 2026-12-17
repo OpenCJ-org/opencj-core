@@ -4,10 +4,14 @@
 // "Your helpers" (server-gsc/opencj/tutorialhelpers.gsc): explains the visual helpers
 // one at a time. While it is open every HUD element that hides in menus is hidden;
 // the server shows one helper per page again, and hud.menu checks
-// opencj_helpers_show for the FPS wheel, jump stats and the task tracker. The
-// explanation sits at the top centre, where no helper is drawn, and no blur is used,
-// so the helper stays sharp. On open it sends "begin"; Back and Next send "back" and
-// "next"; every close sends "close".
+// opencj_helpers_show for the strafe trainer, the FPS wheel, jump stats and the task
+// tracker. The screen around the helper is darkened (HELP_SPOTLIGHT, drawn before the
+// panel). The explanation sits at the top centre, where no helper is drawn, and no blur
+// is used, so the helper stays sharp. The client's FPS counter (cg_drawfps) is off while
+// the menu is open: its value is kept in the archived opencj_helpers_drawfps and put
+// back on close, or by main.menu and opencj_ingame when a disconnect or crash skipped
+// the close. On open it sends "begin"; Back and Next send "back" and "next"; every
+// close sends "close".
 
 #define HELP_PANEL_W           340
 #define HELP_PANEL_H           124
@@ -32,6 +36,24 @@
 #define HELP_TEXT_COLOR        .90 .94 .95 1
 #define HELP_MUTED_COLOR       .50 .59 .62 1
 #define HELP_READY             (dvarInt("opencj_helpers_ready") == 1)
+
+// Darkens the screen around a helper: four rectangles around its box, in the helper's own
+// alignment. They reach far off screen, which is clipped.
+#define HELP_SPOT_COLOR        0 0 0 .62
+#define HELP_SPOT_RECT(_helper, _x, _y, _w, _h, _align) \
+        itemDef \
+        { \
+            rect _x _y _w _h _align \
+            style WINDOW_STYLE_FILLED \
+            backcolor HELP_SPOT_COLOR \
+            visible when (HELP_READY && dvarString("opencj_helpers_show") == _helper); \
+            decoration \
+        }
+#define HELP_SPOTLIGHT(_helper, _x, _y, _w, _h, _align) \
+        HELP_SPOT_RECT(_helper, ((_x) - 1000), ((_y) - 1000), ((_w) + 2000), 1000, _align) \
+        HELP_SPOT_RECT(_helper, ((_x) - 1000), ((_y) + (_h)), ((_w) + 2000), 1000, _align) \
+        HELP_SPOT_RECT(_helper, ((_x) - 1000), (_y), 1000, (_h), _align) \
+        HELP_SPOT_RECT(_helper, ((_x) + (_w)), (_y), 1000, (_h), _align)
 
 #define HELP_BUTTON(_name, _x, _visibility, _response) \
         name _name \
@@ -72,16 +94,33 @@
             // A close while hovered would keep the hover colour for the next open.
             setitemcolor helpers_back backcolor HELP_BUTTON_COLOR;
             setitemcolor helpers_next backcolor HELP_BUTTON_COLOR;
+            // Kept once: a second open must not store the 0 set here.
+            execnowondvarintvalue opencj_helpers_fpssaved 0 "seta opencj_helpers_drawfps 1";
+            execnowondvarintvalue opencj_helpers_fpssaved 0 "setfromdvar opencj_helpers_drawfps cg_drawfps";
+            execnow "seta opencj_helpers_fpssaved 1";
+            execnow "set cg_drawfps 0";
             scriptMenuResponse "begin";
         }
         onClose
         {
+            execnowondvarintvalue opencj_helpers_fpssaved 1 "setfromdvar cg_drawfps opencj_helpers_drawfps";
+            execnow "seta opencj_helpers_fpssaved 0";
             scriptMenuResponse "close";
         }
         onEsc
         {
             close self;
         }
+
+        // Each helper's box, matching where it is drawn: the speedometer hud element,
+        // the strip (strafe trainer and FPS wheel) and its word, jump stats and the task
+        // tracker in hud.menu, the run badges (huds/hudruninfo.gsc).
+        HELP_SPOTLIGHT("speedometer", -30, -106, 60, 32, HORIZONTAL_ALIGN_CENTER VERTICAL_ALIGN_BOTTOM)
+        HELP_SPOTLIGHT("strafetrainer", 0, 30, 640, 50, HORIZONTAL_ALIGN_FULLSCREEN VERTICAL_ALIGN_CENTER)
+        HELP_SPOTLIGHT("fpswheel", 0, 30, 640, 50, HORIZONTAL_ALIGN_FULLSCREEN VERTICAL_ALIGN_CENTER)
+        HELP_SPOTLIGHT("jumpstats", -174, 258, 174, 80, HORIZONTAL_ALIGN_RIGHT VERTICAL_ALIGN_TOP)
+        HELP_SPOTLIGHT("badges", 122, 431, 124, 28, HORIZONTAL_ALIGN_LEFT VERTICAL_ALIGN_FULLSCREEN)
+        HELP_SPOTLIGHT("tasks", -206, 34, 206, 64, HORIZONTAL_ALIGN_RIGHT VERTICAL_ALIGN_TOP)
 
         FIXED_RECT(HELP_PANEL_COLOR, HELP_PANEL_X, HELP_PANEL_Y, HELP_PANEL_W, HELP_PANEL_H)
         FIXED_RECT(HIGHLIGHT_COLOR, HELP_PANEL_X, HELP_PANEL_Y, HELP_PANEL_W, 2)

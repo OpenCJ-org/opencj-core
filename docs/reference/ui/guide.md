@@ -29,12 +29,18 @@ waiting until its menu is closed:
    end (their last page, Skip the rest, X or Escape), "Your helpers" follows in
    tutorial mode.
 3. The overview, while the `showoverview` setting is on. New accounts get it on;
-   closing the overview switches it off.
+   closing the overview switches it off. When it follows the lessons, a banner above
+   its first page says that the lessons are done and the overview comes next.
 4. The release note, while the `seenrelease` setting differs from the server's
    release. Closing the note stores the release. New accounts store the current
    release, so they never get the note of the release they started on. Accounts
    without a stored value count as having seen `beta-0.1.0`, the release before
    the guide, so they get the next release's note.
+
+After these steps, for a player who took the lessons in tutorial mode, the
+[task tracker](../gameplay/tutorial-mode.md#tasks) is pointed out once: a sound, a
+message in the middle of the screen and in the chat, and a highlight behind the
+tracker for 8 seconds.
 
 A step whose menu does not report that it opened within 5 seconds is skipped and
 stays pending for a later connection. Once the end-of-map vote has started, no
@@ -99,7 +105,7 @@ every font the resolutions select.
 | Classic, standard and hax; overview FPS records | The classic, standard and hax badges |
 | Bounces, When a bounce works | Right after the course page, since every picture after it has a bounce. A side view: a fall onto a 3:1 face low down, the ride up the face to its top edge, then a W+A strafe that wins back horizontal speed; the jump peaks 72 units above the takeoff and lands at 318 u/s |
 | RPG jumps, Timing the shot | A side view: the takeoff at the platform's front edge as a ghost looking straight down (the spine bent so the RPG points at the floor), the stock RPG-7 explosion on metal, small, where the rocket hits the edge, and a running jump, pushed by a shot aimed 85 degrees down on its first air frame, landing on a ledge 60 units up |
-| Your FPS keys | Key boxes for both ways ([tutorial mode](../gameplay/tutorial-mode.md#lessons)): two keys with `toggle com_maxfps 125 333` and `toggle com_maxfps 250 333`, or one key for each of `com_maxfps 125`, `250` and `333` |
+| Your FPS keys | Key boxes for both ways ([tutorial mode](../gameplay/tutorial-mode.md#lessons)), before Switching strafes: two binds (recommended, in green) with `toggle com_maxfps 125 333` and `toggle com_maxfps 250 333`, or one key for each of `com_maxfps 125`, `250` and `333` |
 | Learn from others, Tutorial mode | None (full width) |
 | Overview | The logo; a checkpoint marker (runs); the ele, any%, halfbeat, old school and TAS badges (run marks); all ten challenge rank icons; vote key boxes that show the CodJumper `openscriptmenu cjvote cjvoteyes`/`cjvoteno` keys, else the stock `vote yes`/`vote no` keys, as the vote panel does |
 | Demos | A drawn copy of the demo playback controls: demo types, direction, speed and checkpoint arrows |
