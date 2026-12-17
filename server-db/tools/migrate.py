@@ -6,6 +6,8 @@ import argparse
 import hashlib
 import json
 import re
+import subprocess
+import sys
 from mysql_session import MySQL
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -66,20 +68,161 @@ def read_ledger(db):
     return recorded
 
 
-def validate_history(rows, migrations):
-    """Reject changed, interrupted or noncontiguous recorded migration history."""
+def history_problems(rows, migrations):
+    """List what is wrong with the recorded history, in version order, as
+    (version or None, kind, message); kind is 'differs', 'interrupted' or 'gap'."""
+    problems = []
     for version, (name, checksum, state) in rows.items():
-        if version not in migrations:
-            raise RuntimeError("Applied migration differs from source: " + str(version))
-        expected_name, expected_checksum, _ = migrations[version]
-        if (name, checksum) != (expected_name, expected_checksum):
-            raise RuntimeError("Applied migration differs from source: " + str(version))
-        if state not in ("applied", "adopted"):
-            raise RuntimeError(
-                "Migration " + str(version) + " was interrupted; inspect/restore before continuing"
+        differs = version not in migrations or (name, checksum) != migrations[version][:2]
+        if differs:
+            problems.append(
+                (version, "differs", "Applied migration differs from source: " + str(version))
+            )
+        elif state not in ("applied", "adopted"):
+            problems.append(
+                (
+                    version,
+                    "interrupted",
+                    "Migration " + str(version) + " was interrupted; inspect/restore before continuing",
+                )
             )
     if rows and sorted(rows) != list(range(1, max(rows) + 1)):
-        raise RuntimeError("Applied migration history has a gap")
+        problems.append((None, "gap", "Applied migration history has a gap"))
+    return problems
+
+
+def validate_history(rows, migrations):
+    """Reject changed, interrupted or noncontiguous recorded migration history."""
+    problems = history_problems(rows, migrations)
+    if problems:
+        raise RuntimeError(problems[0][2])
+
+
+def normalised_sql(sql):
+    """The SQL without comments and with whitespace outside quotes collapsed to
+    single spaces, so revisions that differ only in comments or layout compare
+    equal. Quoted text is kept exactly; MySQL's executable /*! ... */ comments
+    are code and kept."""
+    result = []
+    index = 0
+    length = len(sql)
+    pending_space = False
+    while index < length:
+        char = sql[index]
+        if char in "'\"`":
+            end = index + 1
+            while end < length and sql[end] != char:
+                # A backslash escapes the next character inside '...' and "...".
+                if sql[end] == "\\" and char != "`":
+                    end += 1
+                end += 1
+            if pending_space and result:
+                result.append(" ")
+            pending_space = False
+            result.append(sql[index:end + 1])
+            index = end + 1
+            continue
+        starts_line_comment = sql.startswith("--", index) and (
+            index + 2 >= length or sql[index + 2] in " \t\r\n"
+        )
+        if starts_line_comment or char == "#":
+            newline = sql.find("\n", index)
+            index = length if newline < 0 else newline
+            pending_space = True
+            continue
+        if sql.startswith("/*", index) and not sql.startswith("/*!", index):
+            end = sql.find("*/", index + 2)
+            index = length if end < 0 else end + 2
+            pending_space = True
+            continue
+        if char.isspace():
+            pending_space = True
+            index += 1
+            continue
+        if pending_space and result:
+            result.append(" ")
+        pending_space = False
+        result.append(char)
+        index += 1
+    return "".join(result)
+
+
+def find_applied_revision(version, recorded_checksum):
+    """The text of the migration file revision with the recorded exact-byte
+    checksum, searched in every Git ref of this checkout; None when no revision
+    has it (or this is not a Git checkout)."""
+    prefix = "%03d-" % version
+    try:
+        commits = subprocess.run(
+            ["git", "-C", str(ROOT), "log", "--all", "--format=%H", "--", "migrations"],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.split()
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    seen_blobs = set()
+    for commit in commits:
+        listing = subprocess.run(
+            ["git", "-C", str(ROOT), "ls-tree", commit, "migrations/"],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout
+        for entry in listing.splitlines():
+            meta, _, path = entry.partition("\t")
+            blob = meta.split()[2]
+            if not path.split("/")[-1].startswith(prefix) or blob in seen_blobs:
+                continue
+            seen_blobs.add(blob)
+            content = subprocess.run(
+                ["git", "-C", str(ROOT), "cat-file", "blob", blob], check=True, capture_output=True
+            ).stdout
+            if hashlib.sha256(content).hexdigest() == recorded_checksum:
+                return content.decode()
+    return None
+
+
+def reconcile_decision(recorded_checksum, applied_text, current_sql):
+    """Whether a recorded migration may take the current file's name and checksum:
+    'reconcile' when the applied revision (its text, checksum-verified) differs
+    from the current file only in comments or layout, else 'refuse' with why."""
+    if applied_text is None:
+        return "refuse", "the applied revision was not found; pass it with --applied-file"
+    if hashlib.sha256(applied_text.encode()).hexdigest() != recorded_checksum:
+        return "refuse", "the given applied revision does not have the recorded checksum"
+    if normalised_sql(applied_text) != normalised_sql(current_sql):
+        return "refuse", "the SQL itself changed; write a new migration instead"
+    return "reconcile", "only comments or layout differ"
+
+
+def reconcile_migration(db, migrations, version, applied_file=None):
+    """Point a recorded migration at the current file when only its comments or
+    layout changed since it was applied (see reconcile_decision). Other rows are
+    left alone. Returns a message; raises when it refuses."""
+    rows = read_ledger(db)
+    if version not in rows or version not in migrations:
+        raise RuntimeError("Migration " + str(version) + " is not both recorded and in source")
+    recorded_name, recorded_checksum, state = rows[version]
+    name, checksum, sql = migrations[version]
+    if (recorded_name, recorded_checksum) == (name, checksum):
+        return "Migration " + str(version) + " already matches its source"
+    if state not in ("applied", "adopted"):
+        raise RuntimeError("Migration " + str(version) + " was interrupted; inspect/restore first")
+    if applied_file is not None:
+        applied_text = Path(applied_file).read_text()
+    else:
+        applied_text = find_applied_revision(version, recorded_checksum)
+    decision, reason = reconcile_decision(recorded_checksum, applied_text, sql)
+    if decision != "reconcile":
+        raise RuntimeError("Reconcile of migration " + str(version) + " refused: " + reason)
+    db.query(f"""
+        UPDATE schemaMigrations
+        SET filename = '{name}', sha256 = '{checksum}'
+        WHERE version = {version}
+          AND sha256 = '{recorded_checksum}';
+        """)
+    return "Reconciled migration " + str(version) + " to " + name + ": " + reason
 
 
 def fingerprint_schema(db):
@@ -195,28 +338,47 @@ def apply_migrations(db, migrations, *, allow_empty=False):
 def main():
     """Run the selected maintenance action only after validating its recorded history."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["status", "adopt-020", "apply"])
+    parser.add_argument("action", choices=["status", "adopt-020", "apply", "reconcile"])
     parser.add_argument("--container", default="opencj-dev-db-1")
     parser.add_argument("--database", default="openCJ_cod4")
     parser.add_argument(
         "--confirm-database", help="Required for writes; must exactly match --database"
     )
+    parser.add_argument("--version", type=int, help="reconcile: the recorded migration version")
+    parser.add_argument(
+        "--applied-file",
+        help="reconcile: the applied revision's file, when Git history does not have it",
+    )
     args = parser.parse_args()
     if args.action != "status" and args.confirm_database != args.database:
         parser.error("Write actions require --confirm-database matching --database")
+    if args.action == "reconcile" and args.version is None:
+        parser.error("reconcile requires --version")
     with MySQL(args.container, args.database) as db:
         migrations = load_migrations()
         lock_database(db, args.database)
         rows = read_ledger(db)
-        validate_history(rows, migrations)
         if args.action == "status":
+            # Status reports every problem instead of stopping at the first one.
+            problems = history_problems(rows, migrations)
             print(
                 json.dumps(
-                    {"recorded": rows, "pending": [v for v in migrations if v not in rows]},
+                    {
+                        "recorded": rows,
+                        "pending": [v for v in migrations if v not in rows],
+                        "problems": [message for _, _, message in problems],
+                    },
                     indent=2,
                 )
             )
-        elif args.action == "adopt-020":
+            if problems:
+                sys.exit(1)
+            return
+        if args.action == "reconcile":
+            print(reconcile_migration(db, migrations, args.version, args.applied_file))
+            return
+        validate_history(rows, migrations)
+        if args.action == "adopt-020":
             print("Adopted verified post-020 schema: " + adopt_post020(db, migrations))
         else:
             print("Applied migrations: " + ", ".join(map(str, apply_migrations(db, migrations))))

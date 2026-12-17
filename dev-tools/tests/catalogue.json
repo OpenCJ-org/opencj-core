@@ -103,6 +103,18 @@
       "mode": "unit"
     },
     {
+      "id": "migrations-unit",
+      "category": "portable",
+      "description": "Migration history checks: every recorded problem reported, comment- and layout-blind SQL comparison that keeps quoted text and executable comments, the applied revision found in Git history by its checksum, and reconcile updating only a comment-only revision's row.",
+      "requires": "Python 3 standard library and Git; no Docker, database or network.",
+      "effects": "Temporary Git repositories and synthetic SQL; a fake ledger instead of a database.",
+      "files": [
+        "server-db/tools/test_migrate.py"
+      ],
+      "commands": [],
+      "mode": "unit"
+    },
+    {
       "id": "client-build-unit",
       "category": "portable",
       "description": "Client-builder validation, bounded linking, output publication, flag/video shader lookup and failure preservation, matching video manifest/include/page staging, shader ownership, and notice packaging.",
@@ -146,6 +158,18 @@
       "effects": "Temporary folders and synthetic files; mocked locks and sockets.",
       "files": [
         "dev-tools/tests/test_dev_client_assets.py"
+      ],
+      "commands": [],
+      "mode": "unit"
+    },
+    {
+      "id": "dev-deploy-unit",
+      "category": "portable",
+      "description": "Development deployments (dev_deploy.py): refusals before the server stops (missing core or engine base branch, uncommitted changes, a stale engine, deployed commits the integration lacks, a refused migration history), a legacy release read from its links, the switch of engine and links with the previous state recorded, migrations after the stop, restoring the previous engine and links when the start fails, rollback, and pruning of releases no record names.",
+      "requires": "Python 3 standard library and Git on Linux; no Docker, database, game server or network.",
+      "effects": "Temporary Git repositories, folders and symlinks; a fake server instead of the development container.",
+      "files": [
+        "dev-tools/tests/test_dev_deploy.py"
       ],
       "commands": [],
       "mode": "unit"
