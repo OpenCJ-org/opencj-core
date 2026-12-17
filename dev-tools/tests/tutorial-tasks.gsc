@@ -31,6 +31,7 @@ main()
         checkJumpReports(player);
         checkJumpFPS(player);
         checkRPGTiming(player);
+        checkRunsThatDoNotCount(player);
         checkTrackerAndSkip(player);
     }
     printf("TUTORIAL TASKS COMPLETE failures=" + level.tasksFailures + " checks=" + level.tasksChecks + "\n");
@@ -49,10 +50,11 @@ prepare(player)
 }
 
 // Makes the task with this key the current one: every task before it done, the rest not.
-// A task done in this server frame would block the next one, so that is forgotten too.
+// A task done just before would keep the next one waiting for its announcement, so
+// that is forgotten too.
 makeCurrent(player, key)
 {
-    player.tutorialLastCompleteMs = undefined;
+    player.tutorialCompletableFromMs = undefined;
     player.tutorialTaskBest = [];
     player.tutorialTasksDone = [];
     index = level.tutorialTaskIndexByKey[key];
@@ -110,11 +112,11 @@ checkSaveAndLoad(player)
     player openCJ\tutorialTasks::onSavePosition();
     check(isDone(player, "save"), "a save finishes saving");
     player openCJ\tutorialTasks::onLoadPosition(0, 1);
-    check(!isDone(player, "load"), "a load in the same server frame waits for the next task");
-    wait 0.05;
+    check(!isDone(player, "load"), "a load right after waits until the next task was announced");
+    wait level.tutorialNextTaskPauseMs / 1000 + 0.1;
     player openCJ\tutorialTasks::onLoadPosition(0, 1);
-    check(isDone(player, "load"), "a later load finishes loading");
-    wait 0.05;
+    check(isDone(player, "load"), "a load after the announcement finishes loading");
+    wait level.tutorialNextTaskPauseMs / 1000 + 0.1;
 
     player openCJ\tutorialTasks::onLoadPosition(1, 1);
     check(!isDone(player, "earliersave"), "an older save needs two saves");
@@ -153,10 +155,10 @@ jumpReport(strafeCount, efficiency, bounced, bounceHeightPercent)
 // A jump good enough for several tasks finishes only the current one.
 checkOneAtATime(player)
 {
-    makeCurrent(player, "strafe40");
+    makeCurrent(player, "strafe30");
     player openCJ\tutorialTasks::onJumpReport(jumpReport(2, 80, true, 90));
-    check(isDone(player, "strafe40"), "an 80% jump finishes the current strafe task");
-    check(!isDone(player, "bounce") && !isDone(player, "strafe60") && !isDone(player, "strafe75") &&
+    check(isDone(player, "strafe30"), "an 80% jump finishes the current strafe task");
+    check(!isDone(player, "bounce") && !isDone(player, "strafe50") && !isDone(player, "strafe75") &&
           !isDone(player, "strafeswitch") && !isDone(player, "bounceheight"),
           "the same jump finishes no other task");
     current = player openCJ\tutorialTasks::currentTask();
@@ -165,10 +167,12 @@ checkOneAtATime(player)
 
 checkJumpReports(player)
 {
-    makeCurrent(player, "strafe40");
+    makeCurrent(player, "strafe30");
+    player openCJ\tutorialTasks::onJumpReport(jumpReport(1, 25, false, -1));
+    check(!isDone(player, "strafe30"), "an average of 25 is not yet a strafe jump");
+    check(player.tutorialTaskBest["strafe30"] == 25, "the best attempt is kept for the tracker");
     player openCJ\tutorialTasks::onJumpReport(jumpReport(1, 31, false, -1));
-    check(!isDone(player, "strafe40"), "31% is not yet a strafe jump");
-    check(player.tutorialTaskBest["strafe40"] == 31, "the best attempt is kept for the tracker");
+    check(isDone(player, "strafe30"), "an average of 31 is a strafe jump");
 
     makeCurrent(player, "bounce");
     player openCJ\tutorialTasks::onJumpReport(jumpReport(1, 20, false, -1));
@@ -182,9 +186,11 @@ checkJumpReports(player)
     player openCJ\tutorialTasks::onJumpReport(jumpReport(2, 45, false, -1));
     check(isDone(player, "strafeswitch"), "two strafes at 45% switch strafes");
 
-    makeCurrent(player, "strafe60");
-    player openCJ\tutorialTasks::onJumpReport(jumpReport(1, 62, false, -1));
-    check(isDone(player, "strafe60"), "62% finishes the 60% strafe task");
+    makeCurrent(player, "strafe50");
+    player openCJ\tutorialTasks::onJumpReport(jumpReport(1, 48, false, -1));
+    check(!isDone(player, "strafe50"), "an average of 48 is not yet a better strafe jump");
+    player openCJ\tutorialTasks::onJumpReport(jumpReport(1, 52, false, -1));
+    check(isDone(player, "strafe50"), "an average of 52 is a better strafe jump");
 
     makeCurrent(player, "bounceheight");
     player openCJ\tutorialTasks::onJumpReport(jumpReport(1, 20, true, 70));
@@ -207,7 +213,7 @@ checkJumpReports(player)
 // "Jump at 333 and 250" counts takeoffs while it is current, not the run's FPS mode.
 checkJumpFPS(player)
 {
-    makeCurrent(player, "strafe40");
+    makeCurrent(player, "strafe30");
     player openCJ\tutorialTasks::_noteJumpFPS(333);
     makeCurrent(player, "mixfps");
     player openCJ\tutorialTasks::_noteJumpFPS(125);
@@ -230,19 +236,43 @@ rpgTiming(kind, ms)
 checkRPGTiming(player)
 {
     makeCurrent(player, "rpgbounce");
+    player.rpgAngle = 40;
+    player openCJ\tutorialTasks::onRPGTiming(rpgTiming("late", 20));
+    check(!isDone(player, "rpgbounce"), "a flat RPG does not count, however well timed");
+    player.rpgAngle = 85;
     player openCJ\tutorialTasks::onRPGTiming(rpgTiming("early", 40));
     check(!isDone(player, "rpgbounce"), "an RPG before the bounce does not count");
     player openCJ\tutorialTasks::onRPGTiming(rpgTiming("late", 250));
     check(!isDone(player, "rpgbounce"), "250 ms late is too late");
     player openCJ\tutorialTasks::onRPGTiming(rpgTiming("perfect", 0));
-    check(isDone(player, "rpgbounce") && !isDone(player, "rpgbounce32"),
+    check(isDone(player, "rpgbounce") && !isDone(player, "rpgbouncequick"),
           "a perfect RPG finishes the RPG bounce, not yet the quick one");
 
-    makeCurrent(player, "rpgbounce32");
+    makeCurrent(player, "rpgbouncequick");
     player openCJ\tutorialTasks::onRPGTiming(rpgTiming("late", 150));
-    check(!isDone(player, "rpgbounce32"), "150 ms late is no quick RPG bounce");
-    player openCJ\tutorialTasks::onRPGTiming(rpgTiming("late", 30));
-    check(isDone(player, "rpgbounce32"), "30 ms late is a quick RPG bounce");
+    check(!isDone(player, "rpgbouncequick"), "150 ms late is no quick RPG bounce");
+    player openCJ\tutorialTasks::onRPGTiming(rpgTiming("late", 70));
+    check(isDone(player, "rpgbouncequick"), "70 ms late is a quick RPG bounce");
+}
+
+// Assists play the movement in TAS runs, and an any% run skipped checkpoints.
+checkRunsThatDoNotCount(player)
+{
+    makeCurrent(player, "strafe30");
+    player.tasRun = true;
+    player openCJ\tutorialTasks::onJumpReport(jumpReport(1, 80, false, -1));
+    check(!isDone(player, "strafe30"), "a TAS run's jump does not count");
+    player.tasRun = false;
+    player openCJ\tutorialTasks::onJumpReport(jumpReport(1, 80, false, -1));
+    check(isDone(player, "strafe30"), "the same jump in a normal run counts");
+
+    makeCurrent(player, "finish");
+    player.anyPct = true;
+    player openCJ\tutorialTasks::onRunFinished();
+    check(!isDone(player, "finish"), "an any% finish does not count");
+    player.anyPct = false;
+    player openCJ\tutorialTasks::onRunFinished();
+    check(isDone(player, "finish"), "a normal finish counts");
 }
 
 checkTrackerAndSkip(player)

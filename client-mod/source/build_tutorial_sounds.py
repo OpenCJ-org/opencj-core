@@ -68,17 +68,18 @@ def write_wav(path, samples):
 
 
 # Each sound: file name, notes (start seconds, note, decay seconds, level),
-# length in seconds and loudness (share of the -6 dBFS ceiling).
+# length in seconds and loudness (share of the -6 dBFS ceiling; up to 2, the full scale,
+# for the task sounds, which must stand out over the game).
 SOUNDS = [
     # A tip: two soft notes, a fourth apart.
     ("tutorial_hint.wav", [(0.0, "E5", 0.18, 1.0), (0.11, "A5", 0.22, 0.9)], 0.45, 0.55),
     # A new task: a quick rising triad.
     ("tutorial_task_new.wav",
-     [(0.0, "C5", 0.15, 1.0), (0.08, "E5", 0.15, 0.9), (0.16, "G5", 0.25, 0.9)], 0.55, 0.65),
+     [(0.0, "C5", 0.15, 1.0), (0.08, "E5", 0.15, 0.9), (0.16, "G5", 0.25, 0.9)], 0.55, 1.6),
     # A task done: a bright chord from the first sample, then a higher note that rings
     # out (an arpeggio that only peaked after 140 ms sounded late).
     ("tutorial_task_done.wav",
-     [(0.0, "G5", 0.3, 0.8), (0.0, "D6", 0.3, 1.0), (0.06, "G6", 0.4, 0.8)], 0.8, 1.0),
+     [(0.0, "G5", 0.3, 0.8), (0.0, "D6", 0.3, 1.0), (0.06, "G6", 0.4, 0.8)], 0.8, 1.8),
     # A new best attempt: one quiet tick.
     ("tutorial_best.wav", [(0.0, "A6", 0.03, 1.0)], 0.12, 0.35),
     # Every task done: a short fanfare ending on a chord.

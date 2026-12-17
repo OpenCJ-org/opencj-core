@@ -8,7 +8,7 @@
 // (opencj_task_*) and opencj_tutorial_ready. The switch sends "mode:0" or "mode:1";
 // the buttons send "lessons", "helpers", "task:lesson" (the current task's lesson page,
 // named by opencj_task_lesson), "task:skip" and, after its confirmation, "task:reset"
-// (Start tasks over). Each task line has a marker by opencj_task_state<n>: 1 done
+// (Reset tasks). Each task line has a marker by opencj_task_state<n>: 1 done
 // (green), 2 current (cyan), 0 to do (grey), -1 no task.
 
 #define TM_PANEL_W            620
@@ -339,7 +339,7 @@
             style WINDOW_STYLE_FILLED
             backcolor TM_BUTTON_COLOR
             forecolor WHITE_COLOR
-            text "Start tasks over"
+            text "Reset tasks"
             textfont UI_FONT_NORMAL
             textscale 0.22
             textalign ITEM_ALIGN_MIDDLE_CENTER
@@ -359,7 +359,7 @@
                 setdvar opencj_task_reset_armed 1;
             }
         }
-        TM_BUTTON(task_reset_confirm, "Yes, forget my tasks", TM_RIGHT_X, TM_FOOTER_Y, 130,
+        TM_BUTTON(task_reset_confirm, "Yes, reset my tasks", TM_RIGHT_X, TM_FOOTER_Y, 130,
             (TM_RESET_SHOWN && TM_RESET_ARMED), "task:reset")
 
         FIXED_RECT(TM_DIVIDER_COLOR, TM_CONTENT_X, TM_FOOTER_DIVIDER_Y, TM_CONTENT_W, 1)

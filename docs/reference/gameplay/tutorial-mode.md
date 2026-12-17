@@ -43,7 +43,7 @@ The green Tutorial button in the right column of the Escape menu opens
 `opencj_tutorialmenu`. Left: the tutorial mode switch, the lessons and "Your
 helpers". Right: the tasks (count, the current task with How to do it, which opens
 the lessons on its page, and Skip task, and every task, done ones in green and the
-current one in yellow), and Start tasks over, which asks once more before it forgets
+current one in yellow), and Reset tasks, which asks once more before it forgets
 every done and skipped task. The buttons that open the guide close the Escape menu
 too. The
 red Assists button under it opens the [assists](assists.md), which make runs TAS
@@ -97,9 +97,12 @@ vote closes it. It needs tutorial mode.
 
 `server-gsc/opencj/tutorialtasks.gsc`. Practice for the lessons, checked from what
 the player does on any map. The current task is the first in the list not done, and
-tasks are done one at a time: only the current task can be done, and at most one per
-server frame, so the jump that finishes a task never also finishes the next one.
-Skipping is the exception to the frame rule.
+tasks are done one at a time: only the current task can be done, and only once it was
+announced (1.5 seconds after the one before), so the jump that finishes a task never
+also finishes the next one. Tasks do not count in TAS runs (the assists play the
+movement), and the route tasks ignore any% runs. Task texts avoid the percent sign,
+which a server-sent text turns into a dot; they name the jump stats values instead
+(the strafe average, the Height line).
 
 | Task | Done when |
 | --- | --- |
@@ -108,16 +111,16 @@ Skipping is the exception to the frame rule.
 | Load an older save | Use + Fire loads the save before the last one, after two saves |
 | Sprint into a jump | A takeoff within 200 ms of the last frame the engine reported sprinting (`isSprinting()`); jumping ends a sprint |
 | Reach a checkpoint, 3 checkpoints | Checkpoints passed in the run |
-| Strafe jump (40%), better (60%), strong (75%) | Jump stats efficiency of a jump |
+| Strafe jump, better, strong | Jump stats average strafe efficiency of a jump: 30, 50, 75 |
 | Bounce | A real bounce (not a weak hop or slide) after a jump |
 | Switch strafes | Two or more strafes in one jump at 40% or more |
-| Jump at 333 and 250 | A takeoff at 333 and one at 250 while it is the current task (not the run's FPS mode, which may have been standard before) |
+| Jump at 333 and 250 | A takeoff at 333 and one at 250 while it is the current task (not the run's FPS mode, which may have been standard before); the first of the two is confirmed in the corner |
 | Switch FPS in the air | An FPS change between takeoff and landing |
 | RPG jump | An RPG from 500 ms before to 300 ms after the takeoff, and a peak at least 12 units above a plain jump at the takeoff FPS (46.4 at 333, 41.6 at 250, 41.3 at 125) |
-| RPG bounce, quick RPG bounce | An RPG at most 200 ms (quick: 32 ms) after the bounce |
-| High bounce | Jump stats show 80% or more of the possible bounce height |
+| RPG bounce, quick RPG bounce | An RPG at most 200 ms (quick: 75 ms) after the bounce, fired at 70 degrees or steeper (85 is straight down) |
+| High bounce | The jump stats Height line shows 80 or more |
 | A quarter, half, three quarters of the route | Share of the route's checkpoints passed; these and the finish come last |
-| Finish the route | A finish |
+| Finish a route | A finish of any route on any map |
 
 A done task shows "Task done" in the corner (`iprintln`) with the done sound; the
 next task follows 1.5 seconds later in the middle of the screen (`iprintlnbold`)
@@ -125,14 +128,15 @@ with its own sound. In tutorial mode the jump stats panel shows every jump with 
 strafe, not only bounces, so each strafe is rated.
 
 Tips, at most one of a kind per minute, each with the hint sound: an RPG before the
-bounce ("the bounce took its push away"), a late RPG bounce ("firing even sooner
-pushes you higher"), an RPG jump not at 333 ("If you use 333 FPS, your RPG jumps
+bounce ("the bounce took its push away"), an RPG bounce aimed too flat ("Aim straight
+down"), a late but good RPG bounce ("firing even sooner pushes you higher"), a task
+checked in a TAS run ("Tutorial tasks do not count in TAS runs"), an RPG jump not at 333 ("If you use 333 FPS, your RPG jumps
 reach higher") and the 20th load of one save ("Stuck on this jump? Type !demo ... or
 spectate a player on this route").
 
 Progress is stored per account (`playerTutorialTasks`, migration 045) by task key;
 the order lives only in the game, so a new task can go anywhere in the list.
-Skipping a task stores it like a done one. Start tasks over deletes the player's
+Skipping a task stores it like a done one. Reset tasks deletes the player's
 rows (`resetTutorialTasks`, migration 046).
 
 The task tracker (`hud.menu` "OpenCJ task tracker") shows "Task n of N" and the

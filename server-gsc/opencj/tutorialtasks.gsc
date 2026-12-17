@@ -34,15 +34,17 @@ onInit()
     _addTask("checkpoint1", "Reach a checkpoint",
         "Reach the first checkpoint of a route. The easiest route is the best start.",
         "What CodJumper is");
-    _addTask("strafe40", "Strafe jump",
-        "Strafe in the air until jump stats show 40% or more for a jump.", "Strafe jumping");
+    _addTask("strafe30", "Strafe jump",
+        "Strafe in the air until jump stats show an average (avg) of 30 or more for a jump.",
+        "Strafe jumping");
     _addTask("bounce", "Bounce",
         "Jump, then touch a bounce while you fall, before you land: it sends you up again.",
         "Bounces");
     _addTask("checkpoint3", "Reach 3 checkpoints",
         "Reach three checkpoints of your route.", "What CodJumper is");
     _addTask("strafeswitch", "Switch strafes",
-        "In one jump, strafe with W and A, then with W and D (or the other way round), at 40% or more.",
+        "In one jump, strafe with W and A, then with W and D (or the other way round), with an " +
+        "average of 40 or more.",
         "Switching strafes");
     _addTask("mixfps", "Jump at 333 and 250",
         "Do one jump at 333 FPS and one at 250 FPS, with your FPS binds.", "Your FPS keys");
@@ -52,15 +54,16 @@ onInit()
         "Look down and fire, then jump as the rocket comes out, to jump higher than a normal jump.",
         "Timing the shot");
     _addTask("rpgbounce", "RPG bounce",
-        "Fire the RPG just after you hit a bounce, for an extra push up.", "Timing the shot");
-    _addTask("strafe60", "Better strafe jump",
-        "Strafe so jump stats show 60% or more for a jump.", "Turn at the right speed");
+        "Fire the RPG straight down just after you hit a bounce, for an extra push up.",
+        "Timing the shot");
+    _addTask("strafe50", "Better strafe jump",
+        "Strafe so jump stats show an average (avg) of 50 or more for a jump.", "Turn at the right speed");
     _addTask("bounceheight", "High bounce",
-        "Bounce so jump stats show 80% or more of the possible height.", "When a bounce works");
+        "Bounce so the Height line of jump stats shows 80 or more.", "When a bounce works");
     _addTask("strafe75", "Strong strafe jump",
-        "Strafe so jump stats show 75% or more for a jump.", "Turn at the right speed");
-    _addTask("rpgbounce32", "Quick RPG bounce",
-        "Fire the RPG at most 32 ms after you hit a bounce.", "Timing the shot");
+        "Strafe so jump stats show an average (avg) of 75 or more for a jump.", "Turn at the right speed");
+    _addTask("rpgbouncequick", "Quick RPG bounce",
+        "Fire the RPG straight down at most 75 ms after you hit a bounce.", "Timing the shot");
     // The route comes last, once every skill was practised.
     _addTask("routequarter", "A quarter of the route",
         "Pass a quarter of your route's checkpoints.", "What CodJumper is");
@@ -68,20 +71,31 @@ onInit()
         "Pass half of your route's checkpoints.", "What CodJumper is");
     _addTask("routethreequarters", "Three quarters of the route",
         "Pass three quarters of your route's checkpoints.", "What CodJumper is");
-    _addTask("finish", "Finish the route",
-        "Finish a route of this map.", "What CodJumper is");
+    _addTask("finish", "Finish a route",
+        "Finish a route of any map.", "What CodJumper is");
 
     // Measures (agreed with the maintainer, 2026-12-17; raise them as players improve).
     // Jumping ends a sprint, so a takeoff this soon after the last sprinting frame
     // was a sprint into the jump.
     level.tutorialSprintBeforeTakeoffMs = 200;
+    // Jump stats' average strafe efficiency for the strafe tasks.
+    level.tutorialStrafeEfficiency = [];
+    level.tutorialStrafeEfficiency["strafe30"] = 30;
+    level.tutorialStrafeEfficiency["strafe50"] = 50;
+    level.tutorialStrafeEfficiency["strafe75"] = 75;
     level.tutorialStrafeSwitchCount = 2;
     level.tutorialStrafeSwitchEfficiency = 40;
     level.tutorialBounceHeightPercent = 80;
     // A late RPG loses about 0.064 units of height per ms (measurements.gsc), so even
     // 200 ms late still adds noticeable height for a beginner.
     level.tutorialRPGBounceMaxLateMs = 200;
-    level.tutorialRPGBounceQuickMs = 32;
+    level.tutorialRPGBounceQuickMs = 75;
+    // RPG bounces count only when fired close to straight down (85; jump stats show the
+    // angle), since a flat shot gives little push however well it is timed.
+    level.tutorialRPGBounceMinAngle = 70;
+    // A task can be done only once it was announced, so two tasks never finish back to
+    // back before the player saw the second one.
+    level.tutorialNextTaskPauseMs = 1500;
     // An RPG jump: fired from 500 ms before to 300 ms after the takeoff, reaching at
     // least this much higher than a plain jump at the takeoff FPS.
     level.tutorialRPGBeforeTakeoffMs = 500;
@@ -131,7 +145,7 @@ onPlayerConnect()
     self.tutorialLastSprintMs = undefined;
     self.tutorialTrackerText = "";
     self.tutorialTrackerDescription = "";
-    self.tutorialLastCompleteMs = undefined;
+    self.tutorialCompletableFromMs = undefined;
 }
 
 // Every server frame while alive: remembers when the player last sprinted, for the
@@ -247,13 +261,22 @@ _complete(key, wasSkipped)
         return;
     }
     skipped = isDefined(wasSkipped) && wasSkipped;
-    // One task per server frame: the jump or load that finished a task does not also
-    // finish the task after it.
-    if (!skipped && isDefined(self.tutorialLastCompleteMs) && self.tutorialLastCompleteMs == getTime())
+    if (!skipped)
     {
-        return;
+        // Not before the task was announced: the jump or load that finished a task does
+        // not also finish the next one.
+        if (isDefined(self.tutorialCompletableFromMs) && getTime() < self.tutorialCompletableFromMs)
+        {
+            return;
+        }
+        // Assists play the movement for the player, so TAS runs do not count.
+        if (self openCJ\tas::isTASRun())
+        {
+            self _hint("tas", "Tutorial tasks do not count in TAS runs. Switch the assists off to do them.");
+            return;
+        }
     }
-    self.tutorialLastCompleteMs = getTime();
+    self.tutorialCompletableFromMs = getTime() + level.tutorialNextTaskPauseMs;
     task = level.tutorialTasks[level.tutorialTaskIndexByKey[key]];
     self.tutorialTasksDone[key] = true;
     self _store(key);
@@ -290,8 +313,7 @@ _store(key)
 _announceNext(task)
 {
     self endon("disconnect");
-    pauseSeconds = 1.5;
-    wait pauseSeconds;
+    wait level.tutorialNextTaskPauseMs / 1000;
     // Meanwhile the task may be done too, or every task (no current task at all).
     current = self currentTask();
     if (!self _isActive() || !isDefined(current) || current != task)
@@ -460,14 +482,27 @@ _noteJumpFPS(takeoffFPS)
     {
         return;
     }
-    if (takeoffFPS == 333 || takeoffFPS == 250)
+    if (takeoffFPS != 333 && takeoffFPS != 250)
     {
-        self.tutorialJumpFPSSeen[takeoffFPS] = true;
+        return;
     }
-    if (isDefined(self.tutorialJumpFPSSeen[333]) && isDefined(self.tutorialJumpFPSSeen[250]))
+    if (isDefined(self.tutorialJumpFPSSeen[takeoffFPS]))
     {
-        self _complete("mixfps");
+        return;
     }
+    self.tutorialJumpFPSSeen[takeoffFPS] = true;
+    other = 250;
+    if (takeoffFPS == 250)
+    {
+        other = 333;
+    }
+    if (!isDefined(self.tutorialJumpFPSSeen[other]))
+    {
+        self playLocalSound("opencj_tutorial_best");
+        self iprintln("^2" + takeoffFPS + " FPS jump done. ^7Now a jump at " + other + " FPS.");
+        return;
+    }
+    self _complete("mixfps");
 }
 
 onFPSChanged(newFPS)
@@ -526,21 +561,15 @@ onJumpReport(report)
     bounceHeightPercent = report[12];
     if (strafeCount > 0 && efficiency >= 0)
     {
-        self _noteBest("strafe40", efficiency);
-        self _noteBest("strafe60", efficiency);
-        self _noteBest("strafe75", efficiency);
         // Only the current one of these can be done.
-        if (efficiency >= 40)
+        keys = getArrayKeys(level.tutorialStrafeEfficiency);
+        for (i = 0; i < keys.size; i++)
         {
-            self _complete("strafe40");
-        }
-        if (efficiency >= 60)
-        {
-            self _complete("strafe60");
-        }
-        if (efficiency >= 75)
-        {
-            self _complete("strafe75");
+            self _noteBest(keys[i], efficiency);
+            if (efficiency >= level.tutorialStrafeEfficiency[keys[i]])
+            {
+                self _complete(keys[i]);
+            }
         }
     }
     if (strafeCount >= level.tutorialStrafeSwitchCount && efficiency >= level.tutorialStrafeSwitchEfficiency)
@@ -579,10 +608,17 @@ onRPGTiming(timing)
     {
         return;
     }
+    // self.rpgAngle is the newest RPG's angle (events/rpgFired.gsc), 85 straight down.
+    if (!isDefined(self.rpgAngle) || self.rpgAngle < level.tutorialRPGBounceMinAngle)
+    {
+        self _hint("rpgangle", "Aim straight down when you fire on a bounce: a flatter shot pushes " +
+                               "you up much less.");
+        return;
+    }
     self _complete("rpgbounce");
     if (timing.ms <= level.tutorialRPGBounceQuickMs)
     {
-        self _complete("rpgbounce32");
+        self _complete("rpgbouncequick");
         return;
     }
     self _hint("rpglate", "Good RPG bounce! Firing even sooner after the bounce pushes you higher.");
@@ -592,6 +628,11 @@ onRPGTiming(timing)
 onCheckpointPassed(checkpoint)
 {
     if (!self _isActive())
+    {
+        return;
+    }
+    // An any% run skipped checkpoints, so its share of the route says little.
+    if (self openCJ\anyPct::hasAnyPct())
     {
         return;
     }
@@ -631,7 +672,7 @@ onCheckpointPassed(checkpoint)
 
 onRunFinished()
 {
-    if (!self _isActive())
+    if (!self _isActive() || self openCJ\anyPct::hasAnyPct())
     {
         return;
     }
@@ -678,7 +719,7 @@ trackerDescription()
     }
     if (isDefined(self.tutorialTaskBest[task.key]))
     {
-        text += "\n^3Best so far: " + self.tutorialTaskBest[task.key] + "%";
+        text += "\n^3Best so far: " + self.tutorialTaskBest[task.key];
     }
     return text;
 }
@@ -756,7 +797,7 @@ publishMenu()
 }
 
 // Tutorial menu: "skip" and "lesson" (the lesson page it practises) for the current
-// task, "reset" (Start tasks over, after its confirmation) for every task.
+// task, "reset" (Reset tasks, after its confirmation) for every task.
 onMenuResponse(response)
 {
     if (response == "reset")
@@ -814,6 +855,7 @@ _resetProgress()
 {
     // A load still on its way would bring the old progress back.
     self.tutorialTasksLoadRequest++;
+    self.tutorialCompletableFromMs = undefined;
     self.tutorialTasksLoaded = true;
     self.tutorialTasksDone = [];
     self.tutorialTaskBest = [];
