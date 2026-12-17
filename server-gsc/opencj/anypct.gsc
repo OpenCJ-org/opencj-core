@@ -11,7 +11,12 @@ hasAnyPct()
 
 setAnyPct(value)
 {
+    wasAnyPct = self hasAnyPct();
     self.anyPct = value;
+    if (value && !wasAnyPct)
+    {
+        self openCJ\tutorialTasks::onAnyPct();
+    }
 }
 
 onRunCreated()

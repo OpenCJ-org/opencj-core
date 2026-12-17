@@ -450,6 +450,12 @@
         GD_BIND_ROW("saveload", bind_load, "Load position", "openscriptmenu cj load", 52)
         GD_BIND_HINT("saveload", 88)
 
+        // Switching weapons lesson: the stock next and previous weapon commands, which with a
+        // pistol and an RPG both switch between the two.
+        GD_BIND_ROW("weapons", bind_weapnext, "Next weapon", "weapnext", 24)
+        GD_BIND_ROW("weapons", bind_weapprev, "Previous weapon", "weapprev", 52)
+        GD_BIND_HINT("weapons", 88)
+
         // Sprint lesson: one sprint key box, the stock Sprint/Hold breath command when the
         // player has a key for it, else their +sprint key. Both press the same sprint button
         // while held (+breath_sprint also holds breath); a press starts a sprint, which runs

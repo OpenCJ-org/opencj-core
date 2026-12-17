@@ -46,10 +46,9 @@ onInit()
         "In one jump, strafe with W and A, then with W and D (or the other way round), with an " +
         "average of 40 or more.",
         "Switching strafes");
-    _addTask("mixfps", "Jump at 333 and 250",
-        "Do one jump at 333 FPS and one at 250 FPS, with your FPS binds.", "Your FPS keys");
-    _addTask("fpsswitch", "Switch FPS in the air",
-        "Change your FPS in the middle of a jump.", "Switching FPS in a jump");
+    _addTask("fps333to250", "333 to 250 in a jump",
+        "Take off at 333 FPS, then switch to 250 FPS with your FPS bind before you land.",
+        "Switching FPS in a jump");
     _addTask("rpgjump", "RPG jump",
         "Look down and fire, then jump as the rocket comes out, to jump higher than a normal jump.",
         "Timing the shot");
@@ -78,6 +77,13 @@ onInit()
     // Jumping ends a sprint, so a takeoff this soon after the last sprinting frame
     // was a sprint into the jump.
     level.tutorialSprintBeforeTakeoffMs = 200;
+    // Tasks that need the route's checkpoints in order, so an any% run does not count.
+    level.tutorialRouteTasks = [];
+    routeKeys = strTok("checkpoint1 checkpoint3 routequarter routehalf routethreequarters finish", " ");
+    for (i = 0; i < routeKeys.size; i++)
+    {
+        level.tutorialRouteTasks[routeKeys[i]] = true;
+    }
     // Jump stats' average strafe efficiency for the strafe tasks.
     level.tutorialStrafeEfficiency = [];
     level.tutorialStrafeEfficiency["strafe30"] = 30;
@@ -133,14 +139,11 @@ onPlayerConnect()
     self.tutorialTasksLoadRequest = 0;
     self.tutorialTaskBest = [];
     self.tutorialSaveCount = 0;
-    // FPS values jumped at while "Jump at 333 and 250" is the current task.
-    self.tutorialJumpFPSSeen = [];
     self.tutorialStuckSaveNumber = undefined;
     self.tutorialStuckLoads = 0;
     self.tutorialTakeoffTime = undefined;
     self.tutorialTakeoffZ = undefined;
     self.tutorialTakeoffFPS = undefined;
-    self.tutorialFPSChangedInAir = false;
     self.tutorialAirPeakZ = undefined;
     self.tutorialLastSprintMs = undefined;
     self.tutorialTrackerText = "";
@@ -437,8 +440,6 @@ _onTakeoff()
     self.tutorialTakeoffTime = getTime();
     self.tutorialTakeoffZ = self.origin[2];
     self.tutorialTakeoffFPS = self openCJ\fps::getCurrentFPS();
-    self.tutorialFPSChangedInAir = false;
-    self _noteJumpFPS(self.tutorialTakeoffFPS);
     self.tutorialAirPeakZ = self.origin[2];
     if (isDefined(self.tutorialLastSprintMs) &&
         getTime() - self.tutorialLastSprintMs <= level.tutorialSprintBeforeTakeoffMs)
@@ -467,54 +468,34 @@ _trackAirPeak()
 _onLanding()
 {
     self notify("tutorial_air_peak");
-    if (self.tutorialFPSChangedInAir)
-    {
-        self _complete("fpsswitch");
-    }
     self _checkRPGJump();
 }
 
-// "Jump at 333 and 250": the FPS of each takeoff while it is the current task, so a
-// run that was standard before does not count, and neither does a run of 125 jumps.
-_noteJumpFPS(takeoffFPS)
-{
-    if (!self _isCurrent("mixfps") || !isDefined(takeoffFPS))
-    {
-        return;
-    }
-    if (takeoffFPS != 333 && takeoffFPS != 250)
-    {
-        return;
-    }
-    if (isDefined(self.tutorialJumpFPSSeen[takeoffFPS]))
-    {
-        return;
-    }
-    self.tutorialJumpFPSSeen[takeoffFPS] = true;
-    other = 250;
-    if (takeoffFPS == 250)
-    {
-        other = 333;
-    }
-    if (!isDefined(self.tutorialJumpFPSSeen[other]))
-    {
-        self playLocalSound("opencj_tutorial_best");
-        self iprintln("^2" + takeoffFPS + " FPS jump done. ^7Now a jump at " + other + " FPS.");
-        return;
-    }
-    self _complete("mixfps");
-}
-
+// The FPS reported by the client (com_maxfps) changed. "333 to 250 in a jump": a jump
+// that took off at 333 switches to 250 before it lands.
 onFPSChanged(newFPS)
 {
     if (!self _isActive() || !isDefined(self.isOnGround) || self.isOnGround)
     {
         return;
     }
-    if (isDefined(self.tutorialTakeoffTime))
+    if (isDefined(self.tutorialTakeoffFPS) && self.tutorialTakeoffFPS == 333 && newFPS == 250)
     {
-        self.tutorialFPSChangedInAir = true;
+        self _complete("fps333to250");
     }
+}
+
+// The run became any% (checkpoints.gsc skipped a checkpoint): the checkpoint and route
+// tasks no longer count in it, so a player on one is told how to get back.
+onAnyPct()
+{
+    task = self currentTask();
+    if (!self _isActive() || !isDefined(task) || !isDefined(level.tutorialRouteTasks[task.key]))
+    {
+        return;
+    }
+    self _hint("anypct", "This run skipped a checkpoint, so it is any% now and does not count for " +
+                         "your checkpoint task. Load a save from before the skip to go on.");
 }
 
 // An RPG fired around the takeoff that took the player clearly higher than a plain
@@ -859,7 +840,6 @@ _resetProgress()
     self.tutorialTasksLoaded = true;
     self.tutorialTasksDone = [];
     self.tutorialTaskBest = [];
-    self.tutorialJumpFPSSeen = [];
     self _storeReset();
     self iprintlnbold("Your tasks start again from the first one.");
     self _refreshTracker();

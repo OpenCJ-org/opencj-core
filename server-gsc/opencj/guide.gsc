@@ -694,6 +694,12 @@ _addLessons()
         "It takes you about one jump height above the spot you jumped from, a little " +
         "more after a longer fall. The slope turns most of your speed upward; strafing, " +
         "a few lessons on, wins it back.");
+    _addPage("lessons", "weapons", "Switching weapons",
+        "You carry two weapons: your pistol and the " + _highlight("RPG") + ". The RPG is for " +
+        "RPG jumps, the next lessons; the pistol is for everything else.\n\n" +
+        "With only these two, next weapon and previous weapon both switch between them. " +
+        "Most players use the mouse wheel or the keys 1 and 2.\n\n" +
+        "The boxes on the right show your keys. Click one and press a key to set it.");
     _addPage("lessons", "rpg", "RPG jumps",
         "You have an RPG on every map. Some jumps need it, because a normal jump cannot " +
         "take you high enough.\n\n" +

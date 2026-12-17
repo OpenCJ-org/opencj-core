@@ -100,7 +100,8 @@ the player does on any map. The current task is the first in the list not done, 
 tasks are done one at a time: only the current task can be done, and only once it was
 announced (1.5 seconds after the one before), so the jump that finishes a task never
 also finishes the next one. Tasks do not count in TAS runs (the assists play the
-movement), and the route tasks ignore any% runs. Task texts avoid the percent sign,
+movement), and the route tasks ignore any% runs; a run that turns any% while one is
+current gets a tip to load a save from before the skip. Task texts avoid the percent sign,
 which a server-sent text turns into a dot; they name the jump stats values instead
 (the strafe average, the Height line).
 
@@ -114,8 +115,7 @@ which a server-sent text turns into a dot; they name the jump stats values inste
 | Strafe jump, better, strong | Jump stats average strafe efficiency of a jump: 30, 50, 75 |
 | Bounce | A real bounce (not a weak hop or slide) after a jump |
 | Switch strafes | Two or more strafes in one jump at 40% or more |
-| Jump at 333 and 250 | A takeoff at 333 and one at 250 while it is the current task (not the run's FPS mode, which may have been standard before); the first of the two is confirmed in the corner |
-| Switch FPS in the air | An FPS change between takeoff and landing |
+| 333 to 250 in a jump | The client's FPS (`com_maxfps`) changes from 333 at the takeoff to 250 before the landing |
 | RPG jump | An RPG from 500 ms before to 300 ms after the takeoff, and a peak at least 12 units above a plain jump at the takeoff FPS (46.4 at 333, 41.6 at 250, 41.3 at 125) |
 | RPG bounce, quick RPG bounce | An RPG at most 200 ms (quick: 75 ms) after the bounce, fired at 70 degrees or steeper (85 is straight down) |
 | High bounce | The jump stats Height line shows 80 or more |

@@ -210,19 +210,31 @@ checkJumpReports(player)
     check(true, "a malformed report is ignored");
 }
 
-// "Jump at 333 and 250" counts takeoffs while it is current, not the run's FPS mode.
+// "333 to 250 in a jump": a jump that took off at 333 switches to 250 in the air.
 checkJumpFPS(player)
 {
-    makeCurrent(player, "strafe30");
-    player openCJ\tutorialTasks::_noteJumpFPS(333);
-    makeCurrent(player, "mixfps");
-    player openCJ\tutorialTasks::_noteJumpFPS(125);
-    player openCJ\tutorialTasks::_noteJumpFPS(125);
-    check(!isDone(player, "mixfps"), "125 jumps do not count");
-    player openCJ\tutorialTasks::_noteJumpFPS(250);
-    check(!isDone(player, "mixfps"), "a 333 jump before the task does not count");
-    player openCJ\tutorialTasks::_noteJumpFPS(333);
-    check(isDone(player, "mixfps"), "a 333 and a 250 jump finish it");
+    makeCurrent(player, "fps333to250");
+    player.isOnGround = false;
+    player.tutorialTakeoffFPS = 250;
+    player openCJ\tutorialTasks::onFPSChanged(333);
+    check(!isDone(player, "fps333to250"), "250 to 333 is the wrong way round");
+    player.tutorialTakeoffFPS = 333;
+    player openCJ\tutorialTasks::onFPSChanged(125);
+    check(!isDone(player, "fps333to250"), "333 to 125 is not the task");
+    player.isOnGround = true;
+    player openCJ\tutorialTasks::onFPSChanged(250);
+    check(!isDone(player, "fps333to250"), "switching on the ground does not count");
+    player.isOnGround = false;
+    player openCJ\tutorialTasks::onFPSChanged(250);
+    check(isDone(player, "fps333to250"), "333 to 250 in the air finishes it");
+    player.isOnGround = true;
+
+    // A run that turns any% while a checkpoint task is current says it does not count.
+    makeCurrent(player, "checkpoint3");
+    player.tutorialHintTimes = [];
+    player openCJ\anyPct::setAnyPct(true);
+    check(isDefined(player.tutorialHintTimes["anypct"]), "turning any% on a checkpoint task gives a tip");
+    player openCJ\anyPct::setAnyPct(false);
 }
 
 rpgTiming(kind, ms)
