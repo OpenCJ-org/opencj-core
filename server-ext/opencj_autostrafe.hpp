@@ -86,6 +86,13 @@ struct AutoStrafeTurnController
     // A side switch waits to snap until the command whose snapshot is the
     // last to make the client's next snapshot time, like a planned rate.
     bool snapWaiting;
+    // A contact's jump of the target, or a side switch in a flight that met a
+    // wall, is being swung to like a hand on a mouse instead of snapped, either
+    // way, until the view comes within 5 degrees of the target.
+    bool contactSwing;
+    // Set by the caller for each command: the flight met a wall, so side
+    // switches swing instead of snapping.
+    bool swingsSwitches;
 };
 
 extern "C"
@@ -146,17 +153,38 @@ extern "C"
     bool opencj_autoStrafeClientViewOffset(playerState_t *playerState, const pml_t *movementFrame,
                                            float wishSpeed, float *offsetRadians);
 
+    // Wall turn: the horizontal unit wish direction on the given side that turns
+    // the velocity the most towards that side in this air frame without losing
+    // speed (rounding included, scored like opencj_autoStrafeChooseWishDirection,
+    // velocity restored). *offsetRadians gets its angle from the velocity.
+    // Returns false, changing neither output, when no such direction turns or
+    // under the same conditions as opencj_autoStrafeChooseWishDirection.
+    bool opencj_autoStrafeChooseWallTurnDirection(playerState_t *playerState,
+                                                  const pml_t *movementFrame, float wishSpeed,
+                                                  int side, float *wishDirection,
+                                                  float *offsetRadians);
+
+    // True while a strafe turning away from a wall needs 333's height: while
+    // the turn lasts, and after one in this flight while the player still
+    // rises. AutoFPS then keeps 333.
+    bool opencj_autoStrafeHoldsHeight(int clientNum, const playerState_t *playerState);
+
     // Called from the PM_AirMove acceleration hook for a free-flight frame.
     // Applies the chosen acceleration and returns true when autostrafe is
     // enabled for this client and the command is W+A or W+D; otherwise changes
-    // nothing and returns false, so the caller accelerates normally.
+    // nothing and returns false, so the caller accelerates normally. After a
+    // wall in this flight, a switch to the other side, when that side turns
+    // away from the wall, takes opencj_autoStrafeChooseWallTurnDirection until
+    // the velocity points 45 degrees away from the wall; the side held when
+    // meeting the wall keeps the fastest strafe.
     bool opencj_autoStrafeAccelerate(pmove_t *movementContext, pml_t *movementFrame,
                                      const float *viewWishDirection, float wishSpeed);
 
     // Called after a command has moved the player. When autostrafe chose this
     // command's wish direction, turns the view towards the angle that gives
     // that wish direction for the held keys: with client turning by steering
-    // cl_yawspeed, otherwise through delta_angles and viewangles.
+    // cl_yawspeed, otherwise through delta_angles and viewangles. Also notes a
+    // wall that stopped part of the velocity (for the wall turn).
     void opencj_autoStrafeTurnView(playerState_t *playerState, const usercmd_t *movementCommand);
 
     // Client turning is on while the client mod holds +left with cl_yawspeed 0

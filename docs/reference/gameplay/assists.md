@@ -203,6 +203,38 @@ chooses the FPS, with no setting of its own.
   3 units/s (about five degrees off the axis at 750 units/s): crossing gives up
   only that part, and speed rises again past the axis. Further from an axis a
   no-gain command keeps its speed; AutoFPS gains there with another frame rate.
+- Wall turn: a command that changes the horizontal velocity by at least 5
+  units/s from the last one while the vertical speed only follows gravity met
+  a wall; the change gives the wall's normal (a bounce face's redirect, with
+  its upward speed, is no wall). Every command in the air counts: sliding up
+  a bounce face into the wall behind it, the engine still counts the face as
+  ground contact and autostrafe does not steer those commands. After that,
+  until the landing, a side that turns the velocity away from the wall takes
+  the direction that turns it the most without losing speed (0.01 units/s
+  counted as none), until the velocity points 45 degrees away from the wall's
+  surface, when the player switched to it since the wall (or held no strafe
+  there) or the wall was glancing: it kept at least 60% of the horizontal
+  speed. Past a glancing wall the velocity still goes on forward along it, so
+  turning away carries on past it: a player's own landed jump on mp_blue2
+  turned away with the strafe held at the wall after keeping 83% (demo
+  `mp_blue2`, 2026-12-17), and autostrafe's attempt of it, which kept 84% and
+  did not turn, peaked 37 units lower and missed (demo `tooslow`; replayed
+  with the turn and its 333 it lands). After a head-on wall (2-48% kept on
+  recorded walls) turning away means turning back: the strafe held when
+  meeting it keeps the fastest strafe, whichever way it turns, going on
+  elsewhere (demo `thisonedoesntwork`), and a switch to the other one turns
+  around (demo `attempts`). A wall that kept under 20% stopped the player dead
+  and starts no turn: turning away there only sends the player back, where a
+  player who switched strafe on the face beside a small ramp on mp_blue2 (0-1%
+  kept) wanted to go on forward over it (demo `weird`). A side that turns into
+  the wall presses along it. A wall whose normal
+  differs by more than 30 degrees is another wall, met with the side held
+  then. Just
+  after a wall the player is slow, often along a map axis, where the fastest
+  strafe first speeds up almost straight along the wall: 0-1 degrees in the
+  first 200 ms on recorded wall jumps, about 24 for the wall turn from
+  150 units/s at 333 in the engine. The client-turned view shows the turn's
+  own angle. AutoFPS keeps 333 meanwhile (see the FPS rule).
 - The server-turned view turns with it: 45 degrees beside the chosen
   direction, led by the velocity's turn in that command. The client-turned
   view instead follows the textbook angle from the velocity after the
@@ -243,7 +275,17 @@ chooses the FPS, with no setting of its own.
   250 ms of releasing one still counts as a switch: players hold W alone for
   75-100 ms in between (demo `overstrafe`), which otherwise read as a new
   takeoff and swung. The new side starts without a turn
-  and measures its own within a few commands. A view set directly cannot
+  and measures its own within a few commands. A contact that turns the
+  velocity, and so the target, by more than 15 degrees in one command (a wall
+  behind a bounce) swings the view there instead, like a hand on a mouse:
+  the rate rises by up to 400 degrees per second each snapshot, to at most
+  750, and comes down in time to stop at the target, in either direction
+  (simulation: 47 degrees within 210-300 ms and 100 within 280-390 ms,
+  ping 0-100 included, no overshoot). A side switch in a flight that met a
+  wall swings the same way (the turnaround off a wall). Until 2026-12-17 the
+  view crept after a wall at 150 degrees per second, and then for a while
+  snapped to the new target in an instant, which read as robotic (demo
+  `viewangle_weird`: 100 degrees at once). A view set directly cannot
   overshoot; it can only land a little behind a target that turns. Until
   2026-12-10 a switch swung like a hand on a mouse (about 400, 520 and 230
   degrees per second for 60 degrees), aimed with the last side's turn rate
