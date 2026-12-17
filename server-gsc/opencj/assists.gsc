@@ -7,7 +7,11 @@
 //   server-ext/opencj_autofps.cpp);
 // - autostrafe: W+A and W+D in the air strafe for the player and turn the view
 //   with it (server-ext/opencj_autostrafe.cpp; the client turns its own view, see
-//   _syncClientTurn).
+//   _syncClientTurn);
+// - autorpg: 1 "assisted": the RPG fires straight down, or level while facing
+//   away from the motion, and the view turns there and back with it
+//   (rpgaim.gsc); 2 "full": also, the fire key is clicked for the player, timed
+//   to each predicted bounce.
 //
 // The server playing inputs is what TAS means, so assisted runs are TAS runs
 // (tas.gsc): while any assist is on, the current run is marked TAS and so is every
@@ -22,6 +26,18 @@ onInit()
     _addAssist("autofps", "the server sets your FPS while you jump.", ::_onSettingAutoFPS);
     _addAssist("autostrafe", "holding W+A or W+D in the air strafes and turns your view for you.",
                ::_onSettingAutoStrafe);
+    // Auto RPG has three levels, so it is a number where the other assists are on/off.
+    level.assistAutoRPGOff = 0;
+    level.assistAutoRPGAssisted = 1;
+    level.assistAutoRPGFull = 2;
+    level.assistNames[level.assistNames.size] = "autorpg";
+    openCJ\settings::addSettingInt("autorpg", level.assistAutoRPGOff, level.assistAutoRPGFull,
+        level.assistAutoRPGOff,
+        "Assist: 1 (assisted) fires your RPG straight down (level when you face away from " +
+        "where you are going) and turns your view with it; 2 (full) also fires it for you on " +
+        "every bounce. While an assist is on, your runs are TAS runs. " +
+        "Usage: !autorpg <0 off/1 assisted/2 full>",
+        ::_onSettingAutoRPG);
 
     openCJ\commands_base::registerCommand("assists",
         "Opens the assists menu, where you switch each assist. !assists on or off switches " +
@@ -33,6 +49,8 @@ onInit()
 
     // cl_maxpackets during auto-FPS (players' usual competitive setting).
     level.assistsMaxPackets = 100;
+
+    openCJ\rpgAim::onInit();
 }
 
 // Registers one assist setting; its description is completed with what every
@@ -63,6 +81,7 @@ onPlayerConnect()
     self.assistClientTurnRequested = undefined;
     self.assistClientTurnRequestTime = 0;
     self.assistClientTurnUnansweredStarts = 0;
+    self openCJ\rpgAim::onPlayerConnect();
 }
 
 onPlayerConnected()
@@ -71,9 +90,9 @@ onPlayerConnected()
     self thread _assistsMenuResponses();
 }
 
-// Whether the player's setting for this assist is on. While a setting changes,
-// its update function runs before the settings store the new value, so the
-// value being set is used for that setting.
+// The player's setting for this assist: on or off, Auto RPG's level (0 is off).
+// While a setting changes, its update function runs before the settings store
+// the new value, so the value being set is used for that setting.
 _isAssistOn(name)
 {
     if (isDefined(self.assistChanging) && self.assistChanging == name)
@@ -152,6 +171,7 @@ onRPGFired()
     {
         self notifyAutoFPSRPGFired();
     }
+    self openCJ\rpgAim::onRPGFired();
 }
 
 _onSettingAutoFPS(enabled)
@@ -162,6 +182,22 @@ _onSettingAutoFPS(enabled)
 _onSettingAutoStrafe(enabled)
 {
     self _onAssistSetting("autostrafe", enabled);
+}
+
+_onSettingAutoRPG(value)
+{
+    self _onAssistSetting("autorpg", value);
+}
+
+// Auto RPG's level: 0 off, 1 assisted, 2 full.
+_autoRPGLevel()
+{
+    value = self _isAssistOn("autorpg");
+    if (!isDefined(value) || !value)
+    {
+        return level.assistAutoRPGOff;
+    }
+    return int(value);
 }
 
 // Also runs once for each stored assist when the settings are applied after
@@ -216,6 +252,9 @@ _applyAssists()
 {
     self.assisting = self _canAssist();
     self setAutoStrafeEnabled(self.assisting && self _isAssistOn("autostrafe"));
+    autoRPG = self _autoRPGLevel();
+    self setRPGAim(self.assisting && autoRPG >= level.assistAutoRPGAssisted);
+    self setAutoRPG(self.assisting && autoRPG == level.assistAutoRPGFull);
 }
 
 // !assists without arguments opens the menu; !assists on/off switches every assist.
@@ -247,7 +286,9 @@ _setAllAssists(enabled)
     for (i = 0; i < level.assistNames.size; i++)
     {
         name = level.assistNames[i];
-        if (self _isAssistOn(name) != enabled)
+        // Auto RPG's levels count as on; switching it on gives assisted.
+        isOn = self _isAssistOn(name) != false;
+        if (isOn != enabled)
         {
             self openCJ\settings::setSettingByScript(name, enabled);
         }
@@ -290,7 +331,8 @@ showAssistsMenu()
 }
 
 // Handles the assists menu. Responses: "begin" when it opens, "<assist>:0" and
-// "<assist>:1" from its rows, "close" when it closes. Anything else is ignored.
+// "<assist>:1" from its rows (also "autorpg:2"), "close" when it closes. Anything
+// else is ignored.
 _assistsMenuResponses()
 {
     self endon("disconnect");
@@ -328,15 +370,21 @@ _onAssistsMenuResponse(response)
     {
         return;
     }
-    if (responseParts[1] != "0" && responseParts[1] != "1")
+    name = responseParts[0];
+    allowsFull = name == "autorpg";
+    if (responseParts[1] != "0" && responseParts[1] != "1" &&
+        !(allowsFull && responseParts[1] == "2"))
     {
         return;
     }
-    name = responseParts[0];
-    enabled = responseParts[1] == "1";
-    if (self _isAssistOn(name) != enabled)
+    value = responseParts[1] == "1";
+    if (allowsFull)
     {
-        self openCJ\settings::setSettingByScript(name, enabled);
+        value = int(responseParts[1]);
+    }
+    if (self _isAssistOn(name) != value)
+    {
+        self openCJ\settings::setSettingByScript(name, value);
     }
     self _publishAssists();
 }
@@ -410,6 +458,7 @@ _syncAssistsLoop()
             self _syncAutoFPSHaxRates();
         }
         self _syncClientTurn();
+        self openCJ\rpgAim::sync(self.assisting && self _autoRPGLevel() >= level.assistAutoRPGAssisted);
         wait 0.05;
     }
 }

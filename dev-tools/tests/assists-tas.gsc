@@ -34,7 +34,11 @@ main()
     precacheMenu(level.menu["clientcmd"]);
     // assists::onInit and tas::onInit also register settings and commands, which
     // this isolated fixture does not load; the names are all it needs.
-    level.assistNames = strTok("autofps autostrafe", " ");
+    level.assistNames = strTok("autofps autostrafe autorpg", " ");
+    level.assistAutoRPGOff = 0;
+    level.assistAutoRPGAssisted = 1;
+    level.assistAutoRPGFull = 2;
+    openCJ\rpgAim::onInit();
     level.tasAutoSettingName = "tasauto";
 
     checkSaveFlags();
@@ -207,6 +211,7 @@ checkUnmarkedRunIsNeverAssisted(player)
     player openCJ\tas::setTASRun(false);
     player openCJ\assists::_applyAssists();
     check(!player isAutoStrafeEnabled(), "an unmarked run never strafes, whatever the settings");
+    check(!player isRPGAim() && !player isAutoRPG(), "an unmarked run never aims or fires the RPG");
 
     player openCJ\tas::setTASRun(true);
     player.playerRuns_runStarted = false;
@@ -216,6 +221,10 @@ checkUnmarkedRunIsNeverAssisted(player)
     player.playerRuns_runStarted = true;
     player openCJ\assists::_applyAssists();
     check(player isAutoStrafeEnabled(), "a started marked run with the assist on strafes");
+    check(player isRPGAim() && !player isAutoRPG(), "Auto RPG on (assisted) aims the RPG but does not fire");
+    player.settingValues["autorpg"] = 2;
+    player openCJ\assists::_applyAssists();
+    check(player isRPGAim() && player isAutoRPG(), "Auto RPG full aims and fires");
     player.settingValues["autofps"] = false;
     player openCJ\assists::_applyAssists();
     check(player isAutoStrafeEnabled(), "autostrafe works without the auto FPS assist");
@@ -232,6 +241,7 @@ checkUnmarkedRunIsNeverAssisted(player)
     player openCJ\assists::_applyAssists();
     player player_onconnect();
     check(!player isAutoStrafeEnabled(), "a player connecting to the slot has no autostrafe");
+    check(!player isRPGAim() && !player isAutoRPG(), "a player connecting to the slot has no Auto RPG");
 
     player openCJ\tas::setTASRun(false);
     setAllAssists(player, false);
@@ -305,7 +315,7 @@ checkAssistsMenuResponses(player)
     setAllAssists(player, false);
     player.settingValues["autostrafe"] = true;
     malformed = strTok("autofps:2 unknown:1 autofps:1:1 autofps: :1 autostrafe:true begin:1 " +
-                       "rpgboost:1 bounceboost:1 easierbounce:1", " ");
+                       "rpgboost:1 bounceboost:1 easierbounce:1 autorpg:3 autorpg:true", " ");
     for (i = 0; i < malformed.size; i++)
     {
         player openCJ\assists::_onAssistsMenuResponse(malformed[i]);
@@ -511,6 +521,8 @@ checkStockRPGPush()
     player.settingValues = [];
     player.settingValues[level.tasAutoSettingName] = false;
     setAllAssists(player, true);
+    // Auto RPG aims the shot, and with it the stock push; measured below.
+    player.settingValues["autorpg"] = 0;
     setStartedRun(player);
     player openCJ\tas::setTASRun(true);
     player openCJ\assists::_applyAssists();
@@ -533,6 +545,15 @@ checkStockRPGPush()
     pushed = player measureRPGPush(groundOrigin);
     check(abs(pushed - stockPushUnitsPerSecond) < toleranceUnitsPerSecond,
           "with every assist on the RPG pushes the stock 64 units/s (measured " + pushed + ")");
+
+    // Auto RPG assisted fires along its own aim (pitch 85, along the view's yaw):
+    // the stock push along that aim leaves 64 * cos(85) units/s across.
+    player.settingValues["autorpg"] = 1;
+    player openCJ\assists::_applyAssists();
+    aimedAcross = stockPushUnitsPerSecond * cos(player getRPGAimPitch());
+    pushed = player measureRPGPush(groundOrigin);
+    check(abs(pushed - aimedAcross) < toleranceUnitsPerSecond,
+          "Auto RPG aims the stock push: " + aimedAcross + " units/s across (measured " + pushed + ")");
 }
 
 // Fires one rocket while standing still and returns the shooter's speed against

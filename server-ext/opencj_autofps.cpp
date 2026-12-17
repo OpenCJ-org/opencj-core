@@ -4,7 +4,8 @@
 // within one strafe must persist briefly. When every cap pushes along the same
 // axis, a stronger 333 push can follow a braking turn before scalar speed rises.
 // Leaving 333 is immediate when a lower cap supplies the better speed. The rise
-// after an RPG push stays at 333 for height.
+// after an RPG push stays at 333 while it still climbs fast, or to the peak while
+// the player moves slowly (a height jump).
 //
 // The choice uses no checkpoint or landing position. Until 2026-12-09 it also
 // compared speed toward the next checkpoint and ground covered before falling to
@@ -46,9 +47,6 @@ enum AutoFrameRate
 static const int GROUND_ENTITY_NONE = 1023;
 static const int PM_TYPE_NORMAL = 0;
 
-// Vertical speed lost per second at 333 FPS after per-frame rounding (2 per 3 ms).
-static const float EFFECTIVE_GRAVITY_AT_333 = 2000.0f / 3.0f;
-
 // Horizon for comparing 333, 250 and 125. 48 ms is a whole number of 3, 4 and
 // 8 ms frames, so every candidate gets exactly the same time. On a recorded
 // futile attempt (2026-11-22) a 48 ms horizon with the strafe angle kept picked
@@ -64,9 +62,30 @@ static const int SPEED_COMPARISON_HORIZON_MS = 48;
 // strafe-switch advantage of 333 there was about 2.
 static const double MIN_SPEED_ADVANTAGE = 0.5;
 
-// Ping above this is treated as this, so a bad connection cannot make an RPG
-// push's rise end immediately after the push.
+// Ping above this is treated as this.
 static const int MAX_SWITCH_LEAD_MS = 300;
+
+// After an RPG push, 333 is kept while the player still rises faster than this
+// (units/s); then the speed choice takes over. 333's lower gravity buys the most
+// air time while the rise is fast; nearer the peak a lower cap's speed gain is
+// worth more. A player's landed bounce + RPG jump (2026-12-16, mp_blue2), replayed
+// through Pmove with their view: 333 to the peak (the old rule) fell 8 units
+// short of their landing, no hold 24 short; ending the hold at 250-350 units/s
+// reached 1-7 units past it with 0 and 50 ms of delivery delay. The player
+// themselves left 333 at about 400.
+static const float PUSH_RISE_END_VERTICAL_SPEED = 300.0f;
+
+// Below this horizontal speed (units/s) at the push, a push rise keeps 333 to
+// its peak: the lower caps have little speed to gain there, and their stronger
+// gravity costs height that a height jump needs. Judged on the rise's first
+// command and kept: judged on every command, a bounce, wall and RPG jump on
+// mp_blue2 (demo meh, 2026-12-17: 194 units/s at the push, more on the way up)
+// went to 250 before its peak, and a Pmove replay of it hit the platform's side
+// 4 units below the top where 333 to the peak landed. Recorded pushes: height
+// jumps at 118-231 units/s, a bounce and RPG distance jump at 326-393; with
+// 350 that jump was held at 333, where at some headings no direction gains
+// after rounding, and stopped strafing for up to half a second (demo attempts).
+static const float PUSH_RISE_SLOW_HORIZONTAL_SPEED = 260.0f;
 
 // Mouse prediction is deliberately shorter than the RPG peak lead: steering can
 // change substantially over a long ping. Twenty-four milliseconds smooths several
@@ -99,6 +118,44 @@ static const float UPWARD_GAIN_MIN_SPEED = 50.0f;
 // about the shot in a script callback, possibly after the gain was observed.
 static const int RPG_PUSH_WINDOW_MS = 500;
 
+// An expected RPG push (opencj_autoFpsExpectPush): 333 is chosen the client's
+// switch lead before the planned shot, so it takes effect at the shot; the push
+// itself then starts the usual rise. The expectation ends this long after the
+// planned shot when no push came.
+static const int EXPECTED_PUSH_WAIT_MS = 300;
+
+// The rise after a bounce, judged by its upward speed on its first command
+// (units/s). A player's own FPS on recorded bounces (demos mp_blue2 and
+// 250throughbounce, 2026-12-17, no assists): bounces up to 925 kept 333 to
+// about their peak (five height jumps, among them a wall turn); bounces of
+// 985-1208 kept 333 for 460-520 ms, then 250; a bounce of 1474 kept 250
+// throughout. Up to BOUNCE_RISE_TO_PEAK_VERTICAL_SPEED the rise keeps 333 to its
+// peak, up to BOUNCE_RISE_MAX_VERTICAL_SPEED for BOUNCE_RISE_HOLD_MS, faster
+// ones not at all. Without a hold, AutoFPS's speed choice took 250 or 125 within
+// 300 ms on four of those height jumps, and on an autostrafe attempt of the wall
+// jump (demo tooslow) the rise peaked 37 units lower and missed the landing.
+static const float BOUNCE_RISE_TO_PEAK_VERTICAL_SPEED = 955.0f;
+static const float BOUNCE_RISE_MAX_VERTICAL_SPEED = 1340.0f;
+static const int BOUNCE_RISE_HOLD_MS = 500;
+
+// Looking ahead for a bounce while falling (expectsBounceSoon): the flight is
+// traced in steps this long (a 50 ms chord of the fall bends at most 0.25
+// units from the parabola), at most once per BOUNCE_LOOKAHEAD_INTERVAL_MS of
+// command time per player, so a player costs at most about 300 hull traces a
+// second while falling. A bounce reaches this share of the falling speed back
+// upward (recorded bounces: 1.02-1.04 for full ones).
+static const int BOUNCE_LOOKAHEAD_STEP_MS = 50;
+static const int BOUNCE_LOOKAHEAD_INTERVAL_MS = 20;
+static const float BOUNCE_RETURNED_VERTICAL_SHARE = 1.03f;
+// The expectation ends this long after the predicted bounce when none came.
+static const int EXPECTED_BOUNCE_WAIT_MS = 100;
+// A face the player can bounce on: steeper than walkable ground, not a wall.
+static const float BOUNCE_FACE_MIN_NORMAL_Z = 0.1f;
+static const float WALKABLE_MIN_NORMAL_Z = 0.7f;
+static const int PLAYER_MOVEMENT_CONTENTS = 42008593;
+static const float PLAYER_MINS[3] = {-15, -15, 0};
+static const float PLAYER_MAXS[3] = {15, 15, 70};
+
 /**************************************************************************
  * Per-client state                                                       *
  **************************************************************************/
@@ -118,6 +175,15 @@ struct AutoFpsClient
     int lastRPGFiredTime;
     bool hasUnexplainedGain;
     int lastUnexplainedGainTime;
+    // An RPG shot Auto RPG "full" planned at this command time.
+    bool hasExpectedPush;
+    int expectedPushCommandTime;
+    // The last look-ahead for a bounce (expectsBounceSoon): when it ran, and
+    // the bounce it found, at this command time, if its rise keeps 333.
+    bool hasBounceLookahead;
+    int bounceLookaheadCommandTime;
+    bool hasExpectedBounce;
+    int expectedBounceCommandTime;
     // Whether the choice may use hax 200, set by script from the allowhax setting.
     AutoFpsRates rates;
     // Server time (svs.time) of the last snapshot sent right after a change.
@@ -403,28 +469,69 @@ static int clientSwitchLeadMs(int clientNum)
     return pingMs;
 }
 
+// True while a push rise keeps 333: to its peak when the player moved slower than
+// PUSH_RISE_SLOW_HORIZONTAL_SPEED on its first command (judged then and kept in
+// *pushRise), otherwise while it climbs faster than PUSH_RISE_END_VERTICAL_SPEED.
+static bool pushRiseKeeps333(AutoFpsPushRise *pushRise, const playerState_t *playerState)
+{
+    if (!pushRise->judged)
+    {
+        float horizontalSpeed = hypotf(playerState->velocity[0], playerState->velocity[1]);
+        pushRise->judged = true;
+        pushRise->holdsToPeak = horizontalSpeed < PUSH_RISE_SLOW_HORIZONTAL_SPEED;
+    }
+    float verticalSpeed = playerState->velocity[2];
+    if (pushRise->holdsToPeak)
+    {
+        return verticalSpeed > 0;
+    }
+    return verticalSpeed > PUSH_RISE_END_VERTICAL_SPEED;
+}
+
+extern "C" bool opencj_autoFpsBounceRiseHolds333(float verticalSpeed)
+{
+    return verticalSpeed <= BOUNCE_RISE_MAX_VERTICAL_SPEED;
+}
+
+// Starts the rise after a bounce at this command (BOUNCE_RISE_* above).
+static void startBounceRise(AutoFpsController &controller, const playerState_t *playerState)
+{
+    memset(&controller.bounceRise, 0, sizeof(controller.bounceRise));
+    float verticalSpeed = playerState->velocity[2];
+    if (!opencj_autoFpsBounceRiseHolds333(verticalSpeed))
+    {
+        return;
+    }
+    controller.bounceRise.active = true;
+    controller.bounceRise.holdsToPeak = verticalSpeed <= BOUNCE_RISE_TO_PEAK_VERTICAL_SPEED;
+    controller.bounceRise.startCommandTime = playerState->commandTime;
+}
+
+// Ends a push rise: the next one is judged afresh.
+static void endPushRise(AutoFpsPushRise *pushRise)
+{
+    memset(pushRise, 0, sizeof(*pushRise));
+}
+
 // Applies the speed and RPG parts of the rule at the top of this file and updates
-// *inPushRise. Pure apart from *inPushRise, so offline replays run the shipped rule.
-extern "C" int opencj_autoFpsChooseFrameRate(bool *inPushRise, const playerState_t *playerState,
-                                             const usercmd_t *movementCommand, int switchLeadMs)
+// *pushRise. Pure apart from *pushRise, so offline replays run the shipped rule.
+extern "C" int opencj_autoFpsChooseFrameRate(AutoFpsPushRise *pushRise, const playerState_t *playerState,
+                                             const usercmd_t *movementCommand)
 {
     bool isStanding = playerState->groundEntityNum != GROUND_ENTITY_NONE;
     if (isStanding)
     {
-        *inPushRise = false;
+        endPushRise(pushRise);
         return AUTO_FPS_333;
     }
 
-    if (*inPushRise)
+    if (pushRise->active)
     {
-        float verticalSpeed = playerState->velocity[2];
-        float timeUntilPeakMs = verticalSpeed / EFFECTIVE_GRAVITY_AT_333 * 1000.0f;
-        bool peakIsBeyondLead = verticalSpeed > 0 && timeUntilPeakMs > switchLeadMs;
-        if (peakIsBeyondLead)
+        if (pushRiseKeeps333(pushRise, playerState))
         {
             return AUTO_FPS_333;
         }
-        *inPushRise = false;
+        endPushRise(pushRise);
     }
     return chooseSpeedFrameRate(playerState, movementCommand);
 }
@@ -450,10 +557,13 @@ extern "C" bool opencj_autoFpsIsWithinRPGWindow(int firstTime, int secondTime)
     return distanceMs <= RPG_PUSH_WINDOW_MS;
 }
 
-// An RPG push starts a new rise: 333 for height until shortly before its peak.
+// An RPG push starts a new rise: 333 while it climbs fast (pushRiseKeeps333).
 static void startPushRise(AutoFpsClient &state)
 {
-    state.controller.inPushRise = true;
+    state.hasExpectedPush = false;
+    memset(&state.controller.bounceRise, 0, sizeof(state.controller.bounceRise));
+    endPushRise(&state.controller.pushRise);
+    state.controller.pushRise.active = true;
     state.hasUnexplainedGain = false;
 }
 
@@ -602,6 +712,7 @@ static void rememberMovement(AutoFpsController &controller, const playerState_t 
     controller.lastForwardMove = movementCommand->forwardmove;
     controller.lastRightMove = movementCommand->rightmove;
     controller.lastVerticalSpeed = playerState->velocity[2];
+    controller.lastInAir = playerState->groundEntityNum == GROUND_ENTITY_NONE;
 }
 
 // Returns true for a new phase, where old turn prediction and 333 confirmation
@@ -617,9 +728,13 @@ static bool updateMovementHistory(AutoFpsController &controller, const playerSta
     bool discontinuousTime = hadHistory && (elapsedMs <= 0 || elapsedMs > MAX_PREDICTION_LEAD_MS);
     if (!hadHistory || discontinuousTime)
     {
-        bool freshPushRise = !hadHistory && controller.inPushRise;
+        AutoFpsPushRise keptPushRise = controller.pushRise;
+        bool freshPushRise = !hadHistory && keptPushRise.active;
         opencj_autoFpsResetController(&controller);
-        controller.inPushRise = freshPushRise;
+        if (freshPushRise)
+        {
+            controller.pushRise = keptPushRise;
+        }
         controller.observedFrameRate = AUTO_FPS_333;
         rememberMovement(controller, playerState, movementCommand);
         return true;
@@ -798,32 +913,41 @@ static int stableSpeedChoice(AutoFpsController &controller, const SpeedCompariso
     return incumbent;
 }
 
-// The rise after an RPG push stays at 333 for height until the peak is closer
-// than the switch lead (ping, at most MAX_SWITCH_LEAD_MS). An ordinary bounce
-// adds no hold.
+// The rise after an RPG push stays at 333 as pushRiseKeeps333 says, judged on the
+// observed state: the 0 and 50 ms delivery replays ended best at the same speeds.
+// An ordinary bounce adds no hold.
 static int applyPushRise(AutoFpsController &controller, const playerState_t *observed,
-                         int speedChoice, int switchLeadMs)
+                         int speedChoice)
 {
-    if (!controller.inPushRise)
+    if (!controller.pushRise.active)
     {
         return speedChoice;
     }
-    int peakLeadMs = switchLeadMs;
-    if (peakLeadMs < 0)
-    {
-        peakLeadMs = 0;
-    }
-    if (peakLeadMs > MAX_SWITCH_LEAD_MS)
-    {
-        peakLeadMs = MAX_SWITCH_LEAD_MS;
-    }
-    float verticalSpeed = observed->velocity[2];
-    float timeUntilPeakMs = verticalSpeed / EFFECTIVE_GRAVITY_AT_333 * 1000.0f;
-    if (verticalSpeed > 0 && timeUntilPeakMs > peakLeadMs)
+    if (pushRiseKeeps333(&controller.pushRise, observed))
     {
         return AUTO_FPS_333;
     }
-    controller.inPushRise = false;
+    endPushRise(&controller.pushRise);
+    return speedChoice;
+}
+
+// The rise after a bounce keeps 333 to its peak or for its first
+// BOUNCE_RISE_HOLD_MS, judged when it started (startBounceRise).
+static int applyBounceRise(AutoFpsController &controller, const playerState_t *observed,
+                           int speedChoice)
+{
+    if (!controller.bounceRise.active)
+    {
+        return speedChoice;
+    }
+    const AutoFpsBounceRise &rise = controller.bounceRise;
+    long long sinceStartMs = static_cast<long long>(observed->commandTime) - rise.startCommandTime;
+    bool keeps333 = rise.holdsToPeak ? observed->velocity[2] > 0 : sinceStartMs < BOUNCE_RISE_HOLD_MS;
+    if (keeps333)
+    {
+        return AUTO_FPS_333;
+    }
+    memset(&controller.bounceRise, 0, sizeof(controller.bounceRise));
     return speedChoice;
 }
 
@@ -841,6 +965,15 @@ extern "C" int opencj_autoFpsUpdateController(AutoFpsController *controller,
         rememberMovement(*controller, playerState, movementCommand);
         return AUTO_FPS_333;
     }
+    // Read before the history update, which can reset the controller.
+    bool wallTurnHolds333 = controller->wallTurnHolds333;
+    bool pushExpected = controller->pushExpected;
+    bool bounceExpected = controller->bounceExpected;
+    // An upward gain after a command in the air that is not an RPG push (the
+    // observer starts those first) is a bounce; a jump starts from the ground.
+    bool bounced = controller->hasMovementHistory && controller->lastInAir &&
+                   !controller->pushRise.active &&
+                   opencj_autoFpsIsUpwardGain(controller->lastVerticalSpeed, playerState->velocity[2]);
 
     bool autoStrafeSteers =
         steering == AUTO_FPS_STEERING_AUTOSTRAFE &&
@@ -848,6 +981,10 @@ extern "C" int opencj_autoFpsUpdateController(AutoFpsController *controller,
             AUTOSTRAFE_NONE;
     bool changedPhase = updateMovementHistory(*controller, playerState, movementCommand,
                                               !autoStrafeSteers, rates);
+    if (bounced)
+    {
+        startBounceRise(*controller, playerState);
+    }
     playerState_t predicted = predictAtDelivery(*controller, playerState, movementCommand,
                                                 switchLeadMs, steering);
     float turnRate = boundedTurnRate(*controller, SPEED_COMPARISON_HORIZON_MS);
@@ -859,13 +996,132 @@ extern "C" int opencj_autoFpsUpdateController(AutoFpsController *controller,
     SpeedComparison comparison = compareFrameRates(&predicted, movementCommand, steering,
                                                    measuredTurnRate, rates);
     int frameRate = stableSpeedChoice(*controller, comparison, playerState->commandTime, changedPhase);
-    frameRate = applyPushRise(*controller, playerState, frameRate, switchLeadMs);
+    frameRate = applyPushRise(*controller, playerState, frameRate);
+    frameRate = applyBounceRise(*controller, playerState, frameRate);
+    // Turning around off a wall means a landing close by, where height counts:
+    // the wall jump on mp_blue2 (2026-12-17) peaked 12 units above its landing
+    // at 333, and each 100 ms of 250 early in the rise costs about 8 units.
+    if (wallTurnHolds333 || pushExpected || bounceExpected)
+    {
+        frameRate = AUTO_FPS_333;
+    }
     if (frameRate == AUTO_FPS_333)
     {
         controller->pending333 = false;
     }
     controller->lastChoice = frameRate;
     return frameRate;
+}
+
+// True from the client's switch lead before an expected RPG push; forgets the
+// expectation on landing or EXPECTED_PUSH_WAIT_MS after the planned shot.
+static bool expectsPushSoon(AutoFpsClient &state, const playerState_t *playerState)
+{
+    if (!state.hasExpectedPush)
+    {
+        return false;
+    }
+    int untilShotMs = state.expectedPushCommandTime - playerState->commandTime;
+    bool isStanding = playerState->groundEntityNum != GROUND_ENTITY_NONE;
+    if (isStanding || untilShotMs < -EXPECTED_PUSH_WAIT_MS)
+    {
+        state.hasExpectedPush = false;
+        return false;
+    }
+    return untilShotMs <= clientSwitchLeadMs(playerState->clientNum);
+}
+
+// Command time at which the falling player first touches a face steep enough to
+// bounce on within lookaheadMs, tracing the fall in BOUNCE_LOOKAHEAD_STEP_MS
+// chords without steering; false when it touches other ground, a wall or
+// nothing. *bounceVerticalSpeed is the upward speed the bounce would give.
+static bool findBounceAhead(const playerState_t *playerState, int lookaheadMs, int *bounceCommandTime,
+                            float *bounceVerticalSpeed)
+{
+    vec3_t position = {playerState->origin[0], playerState->origin[1], playerState->origin[2]};
+    float verticalSpeed = playerState->velocity[2];
+    float stepSeconds = BOUNCE_LOOKAHEAD_STEP_MS * 0.001f;
+    float gravity = float(playerState->gravity);
+    for (int elapsedMs = 0; elapsedMs < lookaheadMs; elapsedMs += BOUNCE_LOOKAHEAD_STEP_MS)
+    {
+        vec3_t next = {position[0] + playerState->velocity[0] * stepSeconds,
+                       position[1] + playerState->velocity[1] * stepSeconds,
+                       position[2] + (verticalSpeed - 0.5f * gravity * stepSeconds) * stepSeconds};
+        trace_t hit;
+        G_TraceCapsule(&hit, position, PLAYER_MINS, PLAYER_MAXS, next, playerState->clientNum,
+                       PLAYER_MOVEMENT_CONTENTS);
+        if (hit.startsolid || hit.allsolid)
+        {
+            return false;
+        }
+        if (hit.fraction < 1.0f)
+        {
+            bool isBounceFace = hit.normal[2] >= BOUNCE_FACE_MIN_NORMAL_Z &&
+                                hit.normal[2] < WALKABLE_MIN_NORMAL_Z;
+            if (!isBounceFace)
+            {
+                return false;
+            }
+            float hitSeconds = hit.fraction * stepSeconds;
+            *bounceCommandTime = playerState->commandTime + elapsedMs + int(hitSeconds * 1000.0f);
+            *bounceVerticalSpeed = -(verticalSpeed - gravity * hitSeconds) * BOUNCE_RETURNED_VERTICAL_SHARE;
+            return true;
+        }
+        position[0] = next[0];
+        position[1] = next[1];
+        position[2] = next[2];
+        verticalSpeed -= gravity * stepSeconds;
+    }
+    return false;
+}
+
+// True from the client's switch lead before a bounce whose rise keeps 333
+// (opencj_autoFpsBounceRiseHolds333), so 333 takes effect at the bounce
+// instead of a ping after it. Looks ahead while falling, at most once per
+// BOUNCE_LOOKAHEAD_INTERVAL_MS; forgets the expectation on landing, when rising
+// (the bounce happened, and its rise takes over) or EXPECTED_BOUNCE_WAIT_MS
+// after the predicted bounce.
+static bool expectsBounceSoon(AutoFpsClient &state, const playerState_t *playerState)
+{
+    bool isFalling = playerState->groundEntityNum == GROUND_ENTITY_NONE && playerState->velocity[2] < 0;
+    if (!isFalling)
+    {
+        state.hasBounceLookahead = false;
+        state.hasExpectedBounce = false;
+        return false;
+    }
+    int leadMs = clientSwitchLeadMs(playerState->clientNum);
+    long long sinceLookaheadMs =
+        static_cast<long long>(playerState->commandTime) - state.bounceLookaheadCommandTime;
+    bool looksAgain = !state.hasBounceLookahead || sinceLookaheadMs < 0 ||
+                      sinceLookaheadMs >= BOUNCE_LOOKAHEAD_INTERVAL_MS;
+    if (looksAgain)
+    {
+        state.hasBounceLookahead = true;
+        state.bounceLookaheadCommandTime = playerState->commandTime;
+        int bounceCommandTime = 0;
+        float bounceVerticalSpeed = 0;
+        bool found = findBounceAhead(playerState, leadMs + BOUNCE_LOOKAHEAD_STEP_MS,
+                                     &bounceCommandTime, &bounceVerticalSpeed);
+        // A later look-ahead may miss a bounce an earlier one found (a step
+        // ending exactly on the face): the found one stays until it expires.
+        if (found && opencj_autoFpsBounceRiseHolds333(bounceVerticalSpeed))
+        {
+            state.hasExpectedBounce = true;
+            state.expectedBounceCommandTime = bounceCommandTime;
+        }
+    }
+    if (!state.hasExpectedBounce)
+    {
+        return false;
+    }
+    int untilBounceMs = state.expectedBounceCommandTime - playerState->commandTime;
+    if (untilBounceMs < -EXPECTED_BOUNCE_WAIT_MS)
+    {
+        state.hasExpectedBounce = false;
+        return false;
+    }
+    return untilBounceMs <= leadMs;
 }
 
 // Observe one movement result, update push tracking, and send only changed choices.
@@ -901,6 +1157,10 @@ extern "C" void opencj_autoFpsObserve(const playerState_t *playerState,
     {
         steering = AUTO_FPS_STEERING_AUTOSTRAFE;
     }
+    state.controller.wallTurnHolds333 =
+        opencj_autoStrafeHoldsHeight(playerState->clientNum, playerState);
+    state.controller.pushExpected = expectsPushSoon(state, playerState);
+    state.controller.bounceExpected = expectsBounceSoon(state, playerState);
     const int frameRate = opencj_autoFpsUpdateController(
         &state.controller, playerState, movementCommand,
         clientSwitchLeadMs(playerState->clientNum), steering, state.rates);
@@ -912,6 +1172,17 @@ extern "C" void opencj_autoFpsObserve(const playerState_t *playerState,
     {
         state.sentFrameRate = frameRate;
     }
+}
+
+extern "C" void opencj_autoFpsExpectPush(int clientNum, int shotCommandTime)
+{
+    if (!isValidClientNum(clientNum) || !autoFpsClients[clientNum].enabled)
+    {
+        return;
+    }
+    AutoFpsClient &state = autoFpsClients[clientNum];
+    state.hasExpectedPush = true;
+    state.expectedPushCommandTime = shotCommandTime;
 }
 
 extern "C" void Gsc_AutoFps_NotifyRPGFired(int clientNum)

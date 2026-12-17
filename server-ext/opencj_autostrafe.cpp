@@ -250,6 +250,18 @@ static const float HANDOVER_DONE_DEGREES = 2.0f;
 // The other side within this long after the last one is still a switch (and
 // snaps); started as a new takeoff it swung instead, and overshot 15 degrees.
 static const int MAX_SWITCH_KEY_GAP_MS = 250;
+// A wall or other contact can turn the velocity, and with it the target, by
+// tens of degrees in one command. A jump of the target larger than this within
+// one strafe swings the view there like a hand on a mouse (contactSwing), in
+// either direction: turned back at the overshoot limit instead, the view crept
+// after a bounce's wall at 150 degrees per second (demo autorpg_noheight,
+// 2026-12-16: 47 degrees in one command), and snapped like a switch it changed
+// in an instant, which read as robotic (demo viewangle_weird, 2026-12-17: 100
+// degrees at once). Side switches in a flight that met a wall swing too (the
+// turnaround off a wall); other switches still snap. A strafe's own target
+// turns at most 150 degrees per second, under a degree per command even 50 ms
+// apart.
+static const float CONTACT_TARGET_JUMP_DEGREES = 15.0f;
 // Until the client's snapshot phase is known, one rate (and snapshot) per
 // 50 ms at most, so that each change can be seen on its own; none for
 // differences too small to see.
@@ -257,6 +269,40 @@ static const int MIN_TURN_RATE_SEND_INTERVAL_MS = 50;
 static const float MIN_TURN_RATE_CHANGE_DEGREES_PER_SECOND = 1.0f;
 
 static const float DEGREES_PER_RADIAN = float(180.0 / M_PI);
+
+// Wall turn (turnsAwayFromWall). A command that changes the horizontal velocity
+// by at least this much (units/s) while the vertical speed only follows gravity
+// met a wall. One air frame adds at most 1.5 units/s (8 ms at 190) and the
+// end-of-command rounding moves each component by at most half a unit; the
+// wall behind a bounce on mp_blue2 took 90-300 units/s (recordings of
+// 2026-12-17). Every command counts, also those autostrafe does not steer:
+// sliding up a bounce face into that wall, the face still counts as ground
+// contact for the engine, so autostrafe does not choose those commands.
+static const float MIN_WALL_REMOVED_SPEED = 5.0f;
+// Commands further apart than this (lag, a load) are not compared.
+static const int MAX_WALL_COMMAND_GAP_MS = 50;
+// A vertical speed further than this from gravity's result means a slope, a
+// bounce face, a step-up or a ceiling instead of a wall.
+static const float MAX_WALL_VERTICAL_DIFFERENCE = 2.0f;
+// The wall turn ends once the velocity points this far away from the wall's
+// surface (degrees); the recorded turnarounds landed about 50 degrees away.
+static const float WALL_TURN_END_DEGREES = 45.0f;
+// A wall that kept at least this share of the horizontal speed was met at a
+// glancing angle: the velocity still goes on forward along it, so turning away
+// from it carries on past it rather than back, and the strafe held through it
+// may start the turn. Recorded walls (2026-12-17): a landed jump on mp_blue2
+// turned away with the same strafe after keeping 83% (demo mp_blue2), its
+// autostrafe attempt kept 84% (tooslow); head-on walls kept 2-48%, where
+// turning away means turning back: the same strafe there must not turn
+// (thisonedoesntwork, 2-11%), the other one turns around (attempts, 34-48%).
+static const float GLANCING_WALL_KEPT_SHARE = 0.6f;
+// A wall whose normal differs this much from the remembered one is another
+// wall: the side held when meeting it is remembered afresh.
+static const float OTHER_WALL_DEGREES = 30.0f;
+// A wall turn's direction may lose this much speed per command at most: the
+// rounding crumb of a turn along a map axis, as for a strafe crossing an axis.
+static const float WALL_TURN_MAX_SPEED_LOSS = 0.01f;
+static const int WALL_GROUND_ENTITY_NONE = 1023;
 
 /**************************************************************************
  * Per-client state                                                       *
@@ -295,6 +341,21 @@ struct AutoStrafeClient
     float velocityTurnRate;
     float velocityTurnWeightMs;
     float startTurnRate;
+    // Wall turn: the velocity and command time at the end of the last command
+    // in the air, the horizontal normal of the last wall that stopped part of
+    // the velocity in this flight and the side held when meeting it, and
+    // whether the strafe turned away from it in this command and at any time
+    // in this flight. Landing clears them.
+    bool hasFlightVelocity;
+    float flightVelocity[3];
+    int flightCommandTime;
+    bool hasWall;
+    float wallNormal[2];
+    int wallContactSide;
+    // The share of the horizontal speed this wall kept when it was met.
+    float wallKeptShare;
+    bool turningAwayFromWall;
+    bool turnedAwayFromWall;
 };
 
 static AutoStrafeClient autoStrafeClients[MAX_CLIENTS];
@@ -793,6 +854,178 @@ extern "C" bool opencj_autoStrafeChooseWishDirection(playerState_t *playerState,
  * Engine hooks                                                           *
  **************************************************************************/
 
+// True when this flight met a wall, that side turns the velocity away from the
+// wall and the velocity still points less than WALL_TURN_END_DEGREES away from
+// the wall's surface, and either the player switched to the other strafe since
+// meeting it (or held none then) or the wall was glancing
+// (GLANCING_WALL_KEPT_SHARE). After a head-on wall the strafe held through the
+// bounce and the wall means going on elsewhere, not turning back (the user's
+// rule; demo thisonedoesntwork, 2026-12-17: W+A held through a bounce blocked
+// by a wall was turned around); a side turning into the wall keeps pressing
+// along it.
+static bool turnsAwayFromWall(const AutoStrafeClient &state, const float *velocity, int side)
+{
+    if (!state.hasWall)
+    {
+        return false;
+    }
+    bool switchedSide = side != state.wallContactSide;
+    bool glancingWall = state.wallKeptShare >= GLANCING_WALL_KEPT_SHARE;
+    if (!switchedSide && !glancingWall)
+    {
+        return false;
+    }
+    float horizontalSpeed = hypotf(velocity[0], velocity[1]);
+    if (!(horizontalSpeed >= MIN_STEERING_SPEED))
+    {
+        return false;
+    }
+    float awayFromWall = (velocity[0] * state.wallNormal[0] + velocity[1] * state.wallNormal[1]) /
+                         horizontalSpeed;
+    if (awayFromWall >= sinf(WALL_TURN_END_DEGREES / DEGREES_PER_RADIAN))
+    {
+        return false;
+    }
+    // Turning counterclockwise moves the velocity towards (-vy, vx).
+    float counterclockwiseTowardsNormal =
+        -velocity[1] * state.wallNormal[0] + velocity[0] * state.wallNormal[1];
+    return side * counterclockwiseTowardsNormal > 0;
+}
+
+extern "C" bool opencj_autoStrafeChooseWallTurnDirection(playerState_t *playerState,
+                                                         const pml_t *movementFrame,
+                                                         float wishSpeed, int side,
+                                                         float *wishDirection,
+                                                         float *offsetRadians)
+{
+    if (!playerState || !movementFrame || !wishDirection || !offsetRadians)
+    {
+        return false;
+    }
+    if (side != AUTOSTRAFE_LEFT && side != AUTOSTRAFE_RIGHT)
+    {
+        return false;
+    }
+    float horizontalSpeed = hypotf(playerState->velocity[0], playerState->velocity[1]);
+    bool validInput = isfinite(horizontalSpeed) && isfinite(wishSpeed) && wishSpeed > 0;
+    if (!validInput || horizontalSpeed < MIN_STEERING_SPEED)
+    {
+        return false;
+    }
+    float velocityYaw = atan2f(playerState->velocity[1], playerState->velocity[0]);
+    float stepLength = measureFullStep(playerState, movementFrame, wishSpeed, velocityYaw);
+    if (!(stepLength > 0))
+    {
+        return false;
+    }
+    OffsetRange ranges[MAX_OFFSET_RANGES];
+    float fullStepOffset = 0;
+    int rangeCount = collectOffsetRanges(playerState, movementFrame, wishSpeed, side, velocityYaw,
+                                         horizontalSpeed, stepLength, ranges, &fullStepOffset);
+    float bestTurn = 0;
+    bool found = false;
+    for (int index = 0; index < rangeCount; ++index)
+    {
+        if (ranges[index].roundedSpeed < horizontalSpeed - WALL_TURN_MAX_SPEED_LOSS)
+        {
+            continue;
+        }
+        float middleOffset = 0.5f * (ranges[index].lowerOffset + ranges[index].upperOffset);
+        float turn = roundedTurnForWishYaw(playerState, movementFrame, wishSpeed,
+                                           velocityYaw + side * middleOffset, side);
+        if (turn > bestTurn)
+        {
+            bestTurn = turn;
+            *offsetRadians = middleOffset;
+            found = true;
+        }
+    }
+    if (!found)
+    {
+        return false;
+    }
+    float chosenYaw = velocityYaw + side * *offsetRadians;
+    wishDirection[0] = cosf(chosenYaw);
+    wishDirection[1] = sinf(chosenYaw);
+    wishDirection[2] = 0;
+    return true;
+}
+
+// After a command moved the player: a wall that stopped part of the velocity
+// since the last command is remembered for the wall turn. Landing, or
+// autostrafe being off, forgets it.
+static void observeWallContact(AutoStrafeClient &state, const playerState_t *playerState,
+                               const usercmd_t *movementCommand)
+{
+    int commandTime = movementCommand->serverTime;
+    bool inFlight = state.enabled && playerState->groundEntityNum == WALL_GROUND_ENTITY_NONE;
+    if (!inFlight)
+    {
+        state.hasFlightVelocity = false;
+        state.hasWall = false;
+        state.turningAwayFromWall = false;
+        state.turnedAwayFromWall = false;
+        return;
+    }
+    int elapsedMs = commandTime - state.flightCommandTime;
+    bool isNextCommand = state.hasFlightVelocity && elapsedMs > 0 &&
+                         elapsedMs <= MAX_WALL_COMMAND_GAP_MS;
+    if (isNextCommand)
+    {
+        float removedX = playerState->velocity[0] - state.flightVelocity[0];
+        float removedY = playerState->velocity[1] - state.flightVelocity[1];
+        float removedSpeed = hypotf(removedX, removedY);
+        float gravityVerticalSpeed =
+            state.flightVelocity[2] - playerState->gravity * elapsedMs * 0.001f;
+        bool followsGravity =
+            fabsf(playerState->velocity[2] - gravityVerticalSpeed) <= MAX_WALL_VERTICAL_DIFFERENCE;
+        if (removedSpeed >= MIN_WALL_REMOVED_SPEED && followsGravity)
+        {
+            // The engine clips off the part of the velocity going into the
+            // wall, so what changed points out of the wall, along its normal.
+            float normalX = removedX / removedSpeed;
+            float normalY = removedY / removedSpeed;
+            bool isOtherWall = !state.hasWall ||
+                               normalX * state.wallNormal[0] + normalY * state.wallNormal[1] <
+                                   cosf(OTHER_WALL_DEGREES / DEGREES_PER_RADIAN);
+            if (isOtherWall)
+            {
+                // Sliding on, the same wall stops a little more velocity in
+                // later commands; only a new wall takes the side held now.
+                state.wallContactSide = opencj_autoStrafeSide(movementCommand->forwardmove,
+                                                              movementCommand->rightmove);
+                float speedBefore = hypotf(state.flightVelocity[0], state.flightVelocity[1]);
+                float speedAfter = hypotf(playerState->velocity[0], playerState->velocity[1]);
+                state.wallKeptShare = speedBefore > 0 ? speedAfter / speedBefore : 0;
+            }
+            state.hasWall = true;
+            state.wallNormal[0] = normalX;
+            state.wallNormal[1] = normalY;
+        }
+    }
+    state.hasFlightVelocity = true;
+    state.flightCommandTime = commandTime;
+    for (int axis = 0; axis < 3; ++axis)
+    {
+        state.flightVelocity[axis] = playerState->velocity[axis];
+    }
+}
+
+extern "C" bool opencj_autoStrafeHoldsHeight(int clientNum, const playerState_t *playerState)
+{
+    if (!isValidClientNum(clientNum) || !playerState)
+    {
+        return false;
+    }
+    const AutoStrafeClient &state = autoStrafeClients[clientNum];
+    if (!state.enabled)
+    {
+        return false;
+    }
+    bool risingAfterWallTurn = state.turnedAwayFromWall && playerState->velocity[2] > 0;
+    return state.turningAwayFromWall || risingAfterWallTurn;
+}
+
 extern "C" bool opencj_autoStrafeAccelerate(pmove_t *movementContext, pml_t *movementFrame,
                                             const float *viewWishDirection, float wishSpeed)
 {
@@ -810,9 +1043,25 @@ extern "C" bool opencj_autoStrafeAccelerate(pmove_t *movementContext, pml_t *mov
                                      movementContext->cmd.rightmove);
     float wishDirection[3];
     float steeringDirection[3];
-    if (!opencj_autoStrafeChooseWishDirection(playerState, movementFrame, wishSpeed, side,
-                                              viewWishDirection, wishDirection,
-                                              steeringDirection))
+    // Turning away from a wall takes the direction that turns most without
+    // losing speed: just after a wall the player is slow, where turning is
+    // cheap, and the fastest strafe would first speed up almost straight
+    // along the wall (recordings of 2026-12-17: 0-1 degrees in the first
+    // 200 ms). Otherwise, and when no direction turns, the fastest strafe.
+    float wallTurnOffset = 0;
+    bool turningAway = turnsAwayFromWall(state, playerState->velocity, side);
+    bool wallTurn = turningAway &&
+                    opencj_autoStrafeChooseWallTurnDirection(playerState, movementFrame, wishSpeed,
+                                                             side, wishDirection, &wallTurnOffset);
+    if (wallTurn)
+    {
+        steeringDirection[0] = wishDirection[0];
+        steeringDirection[1] = wishDirection[1];
+        steeringDirection[2] = 0;
+    }
+    else if (!opencj_autoStrafeChooseWishDirection(playerState, movementFrame, wishSpeed, side,
+                                                   viewWishDirection, wishDirection,
+                                                   steeringDirection))
     {
         return false;
     }
@@ -821,8 +1070,21 @@ extern "C" bool opencj_autoStrafeAccelerate(pmove_t *movementContext, pml_t *mov
     state.hasClientViewOffset =
         state.clientTurns &&
         opencj_autoStrafeClientViewOffset(playerState, movementFrame, wishSpeed, &clientViewOffset);
+    if (wallTurn)
+    {
+        // The client's view shows the turn's own angle, so its prediction
+        // turns with the server.
+        clientViewOffset = wallTurnOffset;
+    }
     state.clientViewOffsetDegrees = clientViewOffset * DEGREES_PER_RADIAN;
     OpenCJ_PM_Accelerate(playerState, movementFrame, wishDirection, wishSpeed, AIR_ACCELERATION);
+    // The turn lasts while the side turns away from the wall, also in a command
+    // where no direction turns without losing speed (then the fastest strafe).
+    state.turningAwayFromWall = turningAway;
+    if (turningAway)
+    {
+        state.turnedAwayFromWall = true;
+    }
     state.hasChosenWish = true;
     state.chosenCommandTime = movementContext->cmd.serverTime;
     state.chosenFrameMs = movementFrame->msec;
@@ -948,6 +1210,7 @@ static void steerClientTurn(AutoStrafeClient &state, playerState_t *playerState,
         state.turnControllerPending = false;
     }
     float rate = 0;
+    state.turnController.swingsSwitches = state.hasWall;
     // The rate leaves with this command's snapshot, so it is timed by the command.
     bool send = opencj_autoStrafeUpdateTurnRate(&state.turnController, hasTarget, state.chosenSide,
                                                 targetYawDegrees, viewYawDegrees, commandTime,
@@ -1306,6 +1569,16 @@ extern "C" bool opencj_autoStrafeUpdateTurnRate(AutoStrafeTurnController *contro
                     fminf(controller->targetRateWeightMs, FRAME_CHANGE_TARGET_RATE_WEIGHT_MS);
             }
             controller->targetIntervalMs = intervalMs;
+            float targetJumpDegrees =
+                wrapDegrees(targetYawDegrees - controller->targetYawDegrees);
+            if (fabsf(targetJumpDegrees) > CONTACT_TARGET_JUMP_DEGREES)
+            {
+                // A contact turned the velocity: swing to the new target and
+                // approach it afresh.
+                controller->contactSwing = true;
+                controller->handover = false;
+                controller->tracked = false;
+            }
             float elapsedMs = float(intervalMs);
             float targetRate = wrapDegrees(targetYawDegrees - controller->targetYawDegrees) /
                                (elapsedMs * 0.001f);
@@ -1336,6 +1609,7 @@ extern "C" bool opencj_autoStrafeUpdateTurnRate(AutoStrafeTurnController *contro
             controller->targetIntervalMs = 0;
             controller->handover = false;
             controller->tracked = false;
+            controller->contactSwing = controller->swingsSwitches;
         }
         else
         {
@@ -1373,7 +1647,8 @@ extern "C" bool opencj_autoStrafeUpdateTurnRate(AutoStrafeTurnController *contro
                              CLIENT_TURN_TIME_CONSTANT_SECONDS;
             correctionRate = copysignf(fmaxf(gentleRate, fastRate), remainingDegrees);
         }
-        bool wantsSnap = (switchedSide || controller->snapWaiting) &&
+        bool snapsSwitch = switchedSide && !controller->contactSwing;
+        bool wantsSnap = (snapsSwitch || controller->snapWaiting) &&
                          fabsf(remainingDegrees) > SWING_START_DEGREES;
         if (wantsSnap && !isLastCommandForSlot(controller, commandTime))
         {
@@ -1425,7 +1700,17 @@ extern "C" bool opencj_autoStrafeUpdateTurnRate(AutoStrafeTurnController *contro
         desiredRate = controller->targetRateDegreesPerSecond + correctionRate;
         desiredRate = fmaxf(-MAX_CLIENT_TURN_DEGREES_PER_SECOND,
                             fminf(MAX_CLIENT_TURN_DEGREES_PER_SECOND, desiredRate));
-        if (continues)
+        if (continues && controller->contactSwing)
+        {
+            // The swing goes either way, faster than the overshoot limit
+            // below; it ends once the view is close.
+            if (fabsf(remainingDegrees) < TRACKED_DEGREES)
+            {
+                controller->contactSwing = false;
+                controller->tracked = true;
+            }
+        }
+        else if (continues)
         {
             // A held strafe turns one way: a view ahead slows down for the
             // target instead of stopping or turning back.
@@ -1470,6 +1755,7 @@ extern "C" bool opencj_autoStrafeUpdateTurnRate(AutoStrafeTurnController *contro
         controller->hasTarget = false;
         controller->targetRateDegreesPerSecond = 0;
         controller->snapWaiting = false;
+        controller->contactSwing = false;
     }
     // cl_yawspeed is sent with one decimal.
     desiredRate = roundf(desiredRate * 10.0f) * 0.1f;
@@ -1603,6 +1889,11 @@ extern "C" void opencj_autoStrafeTurnView(playerState_t *playerState,
     bool choseThisCommand = state.hasChosenWish &&
                             state.chosenCommandTime == movementCommand->serverTime;
     state.hasChosenWish = false;
+    observeWallContact(state, playerState, movementCommand);
+    if (!choseThisCommand)
+    {
+        state.turningAwayFromWall = false;
+    }
     bool hasTarget = state.enabled && choseThisCommand && isfinite(playerState->viewangles[1]);
     updateVelocityTurnRate(state, playerState, hasTarget);
     if (state.enabled && state.clientTurns)
@@ -1659,6 +1950,10 @@ extern "C" void opencj_autoStrafeResetView(int clientNum)
     state.hasViewTarget = false;
     state.turnController.hasTarget = false;
     state.turnController.targetRateDegreesPerSecond = 0;
+    state.hasFlightVelocity = false;
+    state.hasWall = false;
+    state.turningAwayFromWall = false;
+    state.turnedAwayFromWall = false;
 }
 
 extern "C" void opencj_autoStrafeSetEnabled(int clientNum, bool enabled)

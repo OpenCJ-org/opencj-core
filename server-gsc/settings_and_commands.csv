@@ -56,6 +56,7 @@ tutorial,-,N/A,N/A,N/A,"Shows the basics of CodJumper in short lessons, then the
 assists,-,N/A,N/A,[on/off],"Opens the assists menu, where you switch each assist; on or off switches every assist. Runs with an assist on are TAS runs.",cod4,0,,,,,,,,,
 autofps,-,bool,false,[true/false yes/no on/off],"Assist: the server sets your FPS while you jump. While an assist is on, your runs are TAS runs.",cod4,0,,,,,,,,,
 autostrafe,-,bool,false,[true/false yes/no on/off],"Assist: holding W+A or W+D in the air strafes and turns your view for you. While an assist is on, your runs are TAS runs.",cod4,0,,,,,,,,,
+autorpg,-,int,0,"0 off, 1 assisted, 2 full","Assist: 1 (assisted) fires your RPG straight down (level when you face away from where you are going) and turns your view with it; 2 (full) also fires it for you on every bounce. While an assist is on, your runs are TAS runs.",cod4,0,,,,,,,,,
 overview,welcome,N/A,N/A,N/A,Shows the short tour of OpenCJ that new players get.,cod4,0,,,,,,,,,
 changes,changelog,N/A,N/A,N/A,Shows what is new in the OpenCJ release this server runs.,cod4,0,,,,,,,,,
 showoverview,-,bool,false,[true/false yes/no on/off],Show the OpenCJ overview when you next spawn. New accounts get it once.,cod4,0,,,,,,,,,

@@ -7,11 +7,13 @@ Each is switched on or off by the player:
 | --- | --- | --- |
 | Auto FPS | `autofps` | The server sets `com_maxfps` during jumps ([FPS rule](#fps-rule)). |
 | Auto strafe | `autostrafe` | W+A and W+D in the air strafe and turn the view ([Autostrafe](#autostrafe)). |
+| Auto RPG | `autorpg` | 1 assisted: the RPG fires straight down, or level when facing away from the motion, and the view follows; 2 full: it also clicks fire for the player, timed to each predicted bounce ([Auto RPG](#auto-rpg)). |
 
 The server playing inputs is what [TAS](tas.md) means, so runs with an assist on
 are TAS runs: they show the TAS badge, have their own records and never reach
 Discord. The assists change no physics: movement, jumps, bounces and the RPG
-push stay stock.
+push stay stock. Auto RPG chooses where the player's shot is aimed and can click
+fire for them; the push it gives is the stock one.
 
 Status: CoD4.
 
@@ -19,10 +21,11 @@ Status: CoD4.
 
 `!assists` opens the assists menu (`opencj_assists`), as does the Assists
 button below Game options in the Escape menu, and it follows the
-[tutorial lessons](tutorial-mode.md). It lists both assists with a one-line
-explanation and an Off/On control each, and a line about the current run.
-`!assists on` and `!assists off` switch both; each assist is also its own saved
-setting (`!autofps [on/off]`, `!autostrafe [on/off]`).
+[tutorial lessons](tutorial-mode.md). It lists the assists with a one-line
+explanation and an Off/On control each (Off/Assisted/Full for Auto RPG), and a
+line about the current run. `!assists on` and `!assists off` switch all of them
+(on gives Auto RPG assisted); each assist is also its own saved setting
+(`!autofps [on/off]`, `!autostrafe [on/off]`, `!autorpg <0/1/2>`).
 
 - **Any assist on marks runs TAS**, like [TAS auto](tas.md#tas-auto): switching
   one on marks the current run at once (a finished run keeps its category), and
@@ -91,11 +94,53 @@ Implemented in `server-ext/opencj_autofps.cpp`:
   phase, so a legitimate new strafe may use 333 immediately. Small opposite mouse
   samples preserve qualified steering history. A command-time gap, landing or
   control reset discards stale steering prediction.
-- During a rise started by an RPG push, 333 protects height until shortly before
-  the peak. The peak lead uses ping up to 300 ms. A push is an airborne upward
+- During a rise started by an RPG push, 333 is kept while the player still
+  rises faster than 300 units/s; then the speed choice takes over, well before
+  the peak. Below 260 units/s of horizontal speed at the push (a height jump)
+  333 is kept to the peak instead: the lower caps have little speed to gain
+  there and cost height. The speed is judged at the push and kept: on the way
+  up the strafe takes it faster, and judged anew every command a bounce, wall
+  and RPG jump on mp_blue2 went to 250 before its peak and reached the
+  platform's side 4 units below the top (demo `meh`, replayed through the
+  engine). Recorded pushes were at 118-231 units/s in height jumps and 326-393
+  in a bounce and RPG distance jump; with the line at 350 that jump was held
+  at 333, where at some headings nothing gains after rounding, and stopped
+  strafing for up to half a second (demo `attempts`). 333's lower gravity buys the most air time while the rise is fast,
+  and a lower cap's speed gain is worth more near the peak: on a recorded bounce
+  and RPG jump, replayed through the engine, holding 333 to the peak (the rule
+  until 2026-12-16) fell short where ending it at 250-350 units/s landed. A
+  push is an airborne upward
   gain of at least 50 units/s over one command with an RPG fired within 500 ms
   before or after it. An ordinary bounce without an RPG does not create this
-  hold.
+  hold; it gets its own:
+- The rise after a bounce (any other upward gain after a command in the air)
+  keeps 333 by its upward speed on its first command: to its peak up to 955
+  units/s, for its first 500 ms up to 1340, not at all above that. This
+  follows a player's own FPS on recorded bounces without assists (demos
+  `mp_blue2` and `250throughbounce`, 2026-12-17): bounces up to 925 kept 333
+  to about their peak (five height jumps, among them a wall turn), bounces of
+  985-1208 kept 333 for 460-520 ms and then 250, a bounce of 1474 kept 250
+  throughout. Without a hold the speed choice took 250 or 125 within 300 ms
+  on four of those height jumps; on an autostrafe attempt of the wall jump
+  (demo `tooslow`) it took 250, then 125, and the rise peaked 37 units lower
+  and missed the landing. While falling, AutoFPS looks ahead the client's
+  switch lead (its ping, at most 300 ms) for a bounce face, tracing the fall
+  in 50 ms steps at most every 20 ms of command time; a bounce whose rise
+  keeps 333 (its upward speed taken as 1.03 times the falling speed, as on
+  recorded full bounces) gets 333 that lead before it, so 333 takes effect at
+  the bounce instead of a ping after it. The expectation ends with the
+  rise, the landing or 100 ms after the predicted bounce.
+- While autostrafe turns away from a wall ([Autostrafe](#autostrafe)), and
+  after such a turn for as long as the player still rises, 333 is kept:
+  turning around off a wall means a landing close by, where height counts. The
+  wall jump behind a bounce on mp_blue2 peaked 12 units above its landing at
+  333, and each 100 ms of 250 early in that rise costs about 8 units. Height
+  jumps without a wall rely on the RPG and bounce rise holds above.
+- When Auto RPG full sends its click, it reports the planned shot time and
+  333 is kept from the client's switch lead before it, so 333 takes effect at
+  the shot instead of a ping after the push was seen; the push then starts
+  the RPG rise hold. The expectation ends with the push, the landing or 300 ms
+  after the planned shot.
 
 The choice uses no checkpoint or landing position. Until 2026-12-09 it also
 compared speed toward the next checkpoint and the ground covered before falling
@@ -156,6 +201,34 @@ chooses the FPS, with no setting of its own.
   3 units/s (about five degrees off the axis at 750 units/s): crossing gives up
   only that part, and speed rises again past the axis. Further from an axis a
   no-gain command keeps its speed; AutoFPS gains there with another frame rate.
+- Wall turn: a command that changes the horizontal velocity by at least 5
+  units/s from the last one while the vertical speed only follows gravity met
+  a wall; the change gives the wall's normal (a bounce face's redirect, with
+  its upward speed, is no wall). Every command in the air counts: sliding up
+  a bounce face into the wall behind it, the engine still counts the face as
+  ground contact and autostrafe does not steer those commands. After that,
+  until the landing, a side that turns the velocity away from the wall takes
+  the direction that turns it the most without losing speed (0.01 units/s
+  counted as none), until the velocity points 45 degrees away from the wall's
+  surface, when the player switched to it since the wall (or held no strafe
+  there) or the wall was glancing: it kept at least 60% of the horizontal
+  speed. Past a glancing wall the velocity still goes on forward along it, so
+  turning away carries on past it: a player's own landed jump on mp_blue2
+  turned away with the strafe held at the wall after keeping 83% (demo
+  `mp_blue2`, 2026-12-17), and autostrafe's attempt of it, which kept 84% and
+  did not turn, peaked 37 units lower and missed (demo `tooslow`; replayed
+  with the turn and its 333 it lands). After a head-on wall (2-48% kept on
+  recorded walls) turning away means turning back: the strafe held when
+  meeting it keeps the fastest strafe, whichever way it turns, going on
+  elsewhere (demo `thisonedoesntwork`), and a switch to the other one turns
+  around (demo `attempts`). A side that turns into the wall presses along it. A wall whose normal
+  differs by more than 30 degrees is another wall, met with the side held
+  then. Just
+  after a wall the player is slow, often along a map axis, where the fastest
+  strafe first speeds up almost straight along the wall: 0-1 degrees in the
+  first 200 ms on recorded wall jumps, about 24 for the wall turn from
+  150 units/s at 333 in the engine. The client-turned view shows the turn's
+  own angle. AutoFPS keeps 333 meanwhile (see the FPS rule).
 - The server-turned view turns with it: 45 degrees beside the chosen
   direction, led by the velocity's turn in that command. The client-turned
   view instead follows the textbook angle from the velocity after the
@@ -196,7 +269,17 @@ chooses the FPS, with no setting of its own.
   250 ms of releasing one still counts as a switch: players hold W alone for
   75-100 ms in between (demo `overstrafe`), which otherwise read as a new
   takeoff and swung. The new side starts without a turn
-  and measures its own within a few commands. A view set directly cannot
+  and measures its own within a few commands. A contact that turns the
+  velocity, and so the target, by more than 15 degrees in one command (a wall
+  behind a bounce) swings the view there instead, like a hand on a mouse:
+  the rate rises by up to 400 degrees per second each snapshot, to at most
+  750, and comes down in time to stop at the target, in either direction
+  (simulation: 47 degrees within 210-300 ms and 100 within 280-390 ms,
+  ping 0-100 included, no overshoot). A side switch in a flight that met a
+  wall swings the same way (the turnaround off a wall). Until 2026-12-17 the
+  view crept after a wall at 150 degrees per second, and then for a while
+  snapped to the new target in an instant, which read as robotic (demo
+  `viewangle_weird`: 100 degrees at once). A view set directly cannot
   overshoot; it can only land a little behind a target that turns. Until
   2026-12-10 a switch swung like a hand on a mouse (about 400, 520 and 230
   degrees per second for 60 degrees), aimed with the last side's turn rate
@@ -293,6 +376,100 @@ snapshot steps (under 10 degrees per snapshot in the tests); its client
 prediction matched the server for 100% of 333 FPS commands and 91-98% at 250
 and 125 in the engine test.
 
+## Auto RPG
+
+A number setting where the other assists are on/off: `!autorpg 0` off,
+`1` assisted, `2` full; the menu row offers Off, Assisted and Full, and
+`!assists on` gives assisted. The shot is in the engine (`Ext_AimRPGShot`
+in `cod4x-server/src/opencj_main.cpp`, called from `FireWeapon` just before
+`Weapon_RocketLauncher_Fire`); the view is `server-gsc/opencj/rpgaim.gsc`.
+Native methods: `setRPGAim(enabled)`, `isRPGAim()`, `getRPGAimPitch()`,
+`setAutoRPG(enabled)` and `isAutoRPG()`; off when a player connects to the
+slot, and `assists.gsc` sets them with the other assists, so an unmarked run
+never aims or fires.
+
+Assisted and full:
+
+- The rocket and its push leave at pitch 85 (straight down as far as the game
+  allows) along the view's yaw, whatever the view's pitch. While the view faces
+  more than 90 degrees away from a horizontal velocity of at least 100 units/s
+  (the player turned around), they leave level instead: the push then speeds
+  the player up along the motion. The weapon's spread still applies around the
+  aim. Only the server knows the aim, like the push itself; the client's view
+  does not decide where the shot goes.
+- The RPG fires only once the player is fully aimed down the sight, up to
+  0.5 s after the click (`adsTransInTime`), also after a click let go at once.
+  From the click (the sight rising with the RPG in hand, the aim key not held)
+  the client turns its
+  own view towards the aim's pitch at a rate that arrives as the sight does
+  (recomputed every server frame from `playerADS()`, at most 720 degrees per
+  second), then back to the pitch from before the click: the remaining
+  difference shrinks with a 150 ms time constant, at least 20 degrees per
+  second, so it starts quickly and slows down. A sight that goes back down
+  before the shot turns back as well. A click while already aimed down the sight
+  fires at once: the shot is aimed, the view does not move.
+- The client holds `+lookdown` for as long as the assist works (sent once
+  through the client command menu, with the player's `cl_pitchspeed` saved in
+  an archived dvar and given back when it stops); the server only changes
+  `cl_pitchspeed`, negative to turn up. Nothing goes through the client
+  command menu around a shot. The mouse keeps working.
+
+Full also presses the fire key for the player: a click, exactly as if they had
+clicked, so the sight, the shot, its animation and the movement are their own.
+A held aim key (`+speed_throw`, the version before 2026-12-17) froze air
+acceleration for the whole sight where a click's sight does not (demo
+`rpg_ads_diff`). Every server frame while the RPG is in hand and the player in
+the air, `rpgaim.gsc` asks for the shot 45 ms after the predicted bounce;
+within 150 ms of the bounce the plan stands.
+
+`predictBounceMs()` traces the player's hull every 10 ms up to 1.5 s ahead, to
+the first face with a normal z from 0.1 to 0.7. The fall keeps the speed gain
+of the last 150 ms of the flight, the acceleration along the velocity (none in
+its first 50 ms, or when the acceleration is above 1200 units/s per second,
+which only a wall, a bounce or a load gives): the player keeps strafing into
+the bounce. Not the turn, which a strafe switch before the bounce reverses
+(demo `weirdflick`: the old side's turn missed the face until too late);
+within 400 ms after a strafe switch, though, the whole acceleration measured
+since the switch (at least 40 ms of it), turn included, since the new side's
+turn is then known (demos `misses` and `attempts`: a switch about 600 ms
+before the bounce sent the speed gain alone past the face's end). When that
+finds no bounce, the fall is tried again carrying the curve since the last
+strafe switch (at most 800 ms, at least 40 ms of it): the turn of the
+velocity and the speed gain. Measured over 150 ms at 333 the turn reads about
+nothing, because rounding holds one velocity component still for stretches.
+A player curving one way the whole fall into a 16-unit ramp beside a block
+(demo `no_rpg_fired`) was predicted 30 units off the ramp, into the block's
+side, until 15 ms before the bounce; the curve finds it, and 29 of 33
+recorded bounces are found in time (28 before), with one more click on a
+landing just short of a face (9 of 11 recorded misses, 8 before). The curve
+first, or whenever one strafe was held so far, found only 19-20 of 33: most
+players switch after the shot is planned. A
+landing on walkable ground within 15 units in front of a bounce face counts as
+reaching that face, since a bounce at the foot of a face is decided by a few
+units. A landing a few units short of the face still looks like a bounce half
+a second ahead, so Full clicks for it and the RPG fires after the landing
+(all 6 recorded, whatever the allowance). On 21 recorded approaches to three bounces, 540-640 ms before them (when the
+click is planned), this found 20 within -45 to +18 ms (5th to 95th
+percentile); half the whole acceleration found 18, the free fall without
+acceleration 6 of the first 13. The 45 ms delay keeps nearly all shots at or
+after the bounce.
+
+`setAutoRPGShot(ms)` (-1 cancels) plans the
+click the sight's remaining time (`adsTransInTime`) and the measured click
+delay earlier: from the click's send to the first command with the fire key
+down, 80 ms until measured, later measurements followed with weight 0.3. When
+that moment passed more than 100 ms ago, there is no click (it returns -1): a
+bounce found far too late would get a shot long after it; one found a little
+late still gets its shot, at most about 145 ms after the bounce. Otherwise the
+engine sends it with the command that reaches that moment, in a snapshot of its
+own, through `onAutoRPGClick` (`+attack` through the client command menu), and
+the script lets go of the key as soon as the server has seen it down (the
+sight keeps rising to the shot after a short click). One click per second at
+most; a click of the player's own cancels the plan. A shot in the bounce
+command meets the face again in the next one, which turns part of the push
+into speed along it (a frame later gives 3-9 units more height on a capped
+bounce); later shots lose about 0.064 units per millisecond.
+
 ## Route
 
 Assisted runs may skip checkpoints and change route like any other run: that
@@ -305,7 +482,8 @@ changes, and waits while 32 or more reliable commands are unacknowledged.
 
 ## Storage
 
-Assisted runs are stored like any TAS run ([run category](tas.md#run-category)):
+Migration 043 adds the `autorpg` setting (0 off, 1 assisted, 2 full). Assisted
+runs are stored like any TAS run ([run category](tas.md#run-category)):
 `playerRuns.hardTAS` and `checkpointStatistics.hardTAS`, save flag 256, and demo
 and challenge mode bit 8.
 
@@ -334,9 +512,11 @@ The GSC fixture (`run-assists-tas.py`) checks that switching an assist on marks
 the current run TAS before it steers, that new, loaded and restored runs are
 marked while one is on and not once all are off, that a finished run keeps its
 category, that an unmarked, unstarted or noclip run never strafes whatever the
-settings, play without a run, that Auto FPS keeps the run's FPS mode, old
+settings, that Auto RPG aims at 1 and also fires at 2 only in a marked run and
+is off for a player connecting to the slot, play without a run, that Auto FPS keeps the run's FPS mode, old
 tutorial saves, the assists menu ignoring malformed and removed-assist
 responses, client turning with an open chat, and that a test client firing the
-real RPG with every assist on is pushed the stock 64 units/s. Test clients keep
+real RPG with every other assist on is pushed the stock 64 units/s, and with
+Auto RPG assisted gets that stock push along its aim (64 times cos 85 across). Test clients keep
 a level view, so this covers the horizontal push. Neither fixture observes a
 real client applying `com_maxfps`.

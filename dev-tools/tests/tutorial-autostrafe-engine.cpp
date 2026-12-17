@@ -650,6 +650,12 @@ static int s_lateRateNumber = 0;
 static int s_keyGapMs = 0;
 // The rate the client's turn starts at (its start commands' cl_yawspeed).
 static float s_startTurnRate = 0;
+// The second strafe keeps the first side (no key switch): a wall turned the
+// velocity, and the target, by s_switchJumpDegrees at the switch time.
+static bool s_contactKeepsSide = false;
+// The flight met a wall: side switches swing instead of snapping
+// (AutoStrafeTurnController::swingsSwitches).
+static bool s_switchSwingsAtWall = false;
 
 static float simulatedTarget(int timeMs, int *side)
 {
@@ -659,6 +665,11 @@ static float simulatedTarget(int timeMs, int *side)
         {
             *side = AUTOSTRAFE_LEFT;
             return 30.0f + s_leftRatePerMs * timeMs;
+        }
+        if (s_contactKeepsSide)
+        {
+            *side = AUTOSTRAFE_LEFT;
+            return 30.0f + s_leftRatePerMs * timeMs - s_switchJumpDegrees;
         }
         *side = AUTOSTRAFE_RIGHT;
         return 30.0f + s_leftRatePerMs * 1000 - s_switchJumpDegrees +
@@ -713,6 +724,7 @@ static TurnSimulation simulateClientTurn(int pingMs, int frameMs, int lateApplyM
     const int maxCommands = 1024;
     AutoStrafeTurnController controller;
     opencj_autoStrafeStartTurnRate(&controller, s_startTurnRate, 0);
+    controller.swingsSwitches = s_switchSwingsAtWall;
     controller.applyDelayMs = float(pingMs);
     controller.slotLeadMs = pingMs + 8.0f;
     // The client acts on a rate at its next snapshot time, at some phase of
@@ -923,6 +935,68 @@ static void checkSwitchWithLateRate()
           largestOvershoot);
 }
 
+
+// Demo autorpg_noheight (2026-12-16): a wall behind a bounce turned the
+// velocity 47 degrees against the held side in one command, and the view crept
+// after the new target at the overshoot limit. It must snap as for a switch.
+// A wall's jump of the target and a side switch in a flight that met a wall
+// swing the view there like a hand on a mouse: no instant change, at most 750
+// degrees per second, done within a ping and a few snapshots, ending close to
+// the target. 47 degrees against the held side: demo autorpg_noheight; 100:
+// demo viewangle_weird (2026-12-17), which a snap changed in an instant.
+static void checkWallContactSwings()
+{
+    const float jumps[] = {47.0f, 100.0f};
+    const int pings[] = {0, 50, 100};
+    int snaps = 0;
+    int slowestMs = 0;
+    float largestOvershoot = 0;
+    float largestRate = 0;
+    float largestFinalError = 0;
+    s_contactKeepsSide = true;
+    for (float jumpDegrees : jumps)
+    {
+        s_switchJumpDegrees = jumpDegrees;
+        for (int pingMs : pings)
+        {
+            TurnSimulation run = simulateClientTurn(pingMs, 3, 0, 20);
+            Plugin_Printf("TUTORIAL AUTOSTRAFE wall %.0f ping=%d: snaps=%d overshoot=%.2f "
+                          "switch_ms=%d rate=%.0f final=%.2f\n",
+                          jumpDegrees, pingMs, run.snaps, run.overshoot, run.switchMs,
+                          run.largestRate, run.finalError);
+            snaps += run.snaps;
+            slowestMs = run.switchMs < 0 ? 10000 : (run.switchMs > slowestMs ? run.switchMs : slowestMs);
+            largestOvershoot = fmaxf(largestOvershoot, run.overshoot);
+            largestRate = fmaxf(largestRate, run.largestRate);
+            largestFinalError = fmaxf(largestFinalError, fabsf(run.finalError));
+        }
+    }
+    s_contactKeepsSide = false;
+    s_switchJumpDegrees = 40.0f;
+    s_switchSwingsAtWall = true;
+    for (int pingMs : pings)
+    {
+        TurnSimulation run = simulateClientTurn(pingMs, 3, 0, 20);
+        Plugin_Printf("TUTORIAL AUTOSTRAFE wall switch ping=%d: snaps=%d overshoot=%.2f "
+                      "switch_ms=%d rate=%.0f final=%.2f\n",
+                      pingMs, run.snaps, run.overshoot, run.switchMs, run.largestRate,
+                      run.finalError);
+        snaps += run.snaps;
+        slowestMs = run.switchMs < 0 ? 10000 : (run.switchMs > slowestMs ? run.switchMs : slowestMs);
+        largestOvershoot = fmaxf(largestOvershoot, run.overshoot);
+        largestRate = fmaxf(largestRate, run.largestRate);
+        largestFinalError = fmaxf(largestFinalError, fabsf(run.finalError));
+    }
+    s_switchSwingsAtWall = false;
+    check(snaps == 0, "a wall's turn of the target swings the view instead of snapping it", snaps);
+    check(slowestMs <= 400,
+          "the wall swing comes within 3 degrees of the target within 400 ms, ping included",
+          slowestMs);
+    check(largestOvershoot <= 6.0f && largestFinalError <= 2.0f,
+          "the wall swing overshoots at most 6 degrees and settles on the target",
+          fmaxf(largestOvershoot, largestFinalError));
+    check(largestRate <= 750.0f, "the wall swing turns at most 750 degrees per second", largestRate);
+}
 
 // Demo "overstrafe" (2026-12-10): every switch went through 75-100 ms of W
 // alone, and the controller took the new side for a new takeoff: no snap, a
@@ -1461,6 +1535,218 @@ static void checkClientTurnTransitions()
           fmaxf(largestBackRate, largestLeadError));
 }
 
+// How a wall-turn run starts (runAfterContact).
+enum ContactKind
+{
+    // The slide move's clip at a wall: the velocity going into the wall is taken
+    // away and the vertical speed only follows gravity.
+    WALL_CONTACT,
+    // The same horizontal change with extra upward speed, as a bounce face's
+    // redirect gives: not a wall.
+    BOUNCE_CONTACT,
+};
+
+struct WallTurnRun
+{
+    float turnedDegrees;
+    float finalSpeed;
+    float finalVelocity[2];
+    int speedLosses;
+    bool heldHeightWhileTurning;
+    // Degrees between the velocity and the wall's surface when the turn ended
+    // (-1 if it did not end).
+    float endDegrees;
+    bool heldHeightRisingAfterTurn;
+};
+
+// One command with gravity kept, unlike runCommand: the wall detection compares
+// each command's vertical speed with gravity's result. The player starts high
+// above the map, so a few seconds of falling touch nothing.
+static void runFallingCommand(playerState_t &state, usercmd_t &previous, int rightMove, int frameMs)
+{
+    float verticalSpeed = state.velocity[2];
+    runCommand(state, previous, FULL_KEY_INPUT, rightMove, frameMs, 0);
+    // runCommand flew level from 0; continue from the real vertical speed.
+    state.velocity[2] = verticalSpeed - state.gravity * frameMs * 0.001f;
+    state.velocity[2] = roundf(state.velocity[2]);
+}
+
+// Whether the wall turn holds 333 for this player while falling: only during
+// the turn itself (opencj_autoStrafeHoldsHeight).
+static bool holdsHeightFalling(const playerState_t &state)
+{
+    playerState_t falling = state;
+    falling.velocity[2] = -100;
+    return opencj_autoStrafeHoldsHeight(TEST_CLIENT_NUM, &falling);
+}
+
+// How the player meets the wall in runAfterContact: at a glancing angle, keeping
+// 98% of the speed, or head-on, keeping 34%. Both leave about 150 units/s along
+// the wall.
+enum WallApproach
+{
+    GLANCING_WALL,
+    HEAD_ON_WALL,
+};
+
+// Flies the side held at the contact (contactSide, 1 W+A, -1 W+D) into a
+// contact, then side (the same or the other) at 333 for durationMs. The player
+// starts rising at 153 units/s heading 11.3 degrees towards -y (glancing) or
+// at 439 heading 70 degrees towards -y (head-on), so the contact leaves about
+// 150 units/s along +x; the wall is the plane y = const with its normal
+// pointing +y. W+A turns away from the wall, W+D into it. The test emulates
+// the contact, because the synthetic player flies above the map: it takes the
+// -y velocity away after the command's move, as PM_StepSlideMove's clip at
+// that wall would.
+static WallTurnRun runAfterContact(ContactKind contact, int contactSide, int side, int durationMs,
+                                   WallApproach approach = GLANCING_WALL)
+{
+    WallTurnRun run = {};
+    run.endDegrees = -1;
+    opencj_initMovement(TEST_CLIENT_NUM);
+    opencj_autoStrafeSetEnabled(TEST_CLIENT_NUM, true);
+    float approachSpeed = approach == GLANCING_WALL ? 153.0f : 439.0f;
+    float approachDegrees = approach == GLANCING_WALL ? -11.3f : -70.0f;
+    playerState_t state = makeFlyingState(approachSpeed, approachDegrees, approachDegrees);
+    state.velocity[2] = 300;
+    int contactRightMove = -contactSide * FULL_KEY_INPUT;
+    usercmd_t previous = makeCommand(FULL_KEY_INPUT, contactRightMove);
+    previous.serverTime = state.commandTime;
+    const int frameMs = 3;
+    runFallingCommand(state, previous, contactRightMove, frameMs);
+    opencj_observeMovement(&state, &previous);
+    runFallingCommand(state, previous, contactRightMove, frameMs);
+    state.velocity[1] = 0;
+    if (contact == BOUNCE_CONTACT)
+    {
+        state.velocity[2] += 300;
+    }
+    opencj_observeMovement(&state, &previous);
+    float startYawDegrees = velocityYawDegrees(state);
+    int rightMove = -side * FULL_KEY_INPUT;
+    for (int elapsedMs = frameMs; elapsedMs <= durationMs; elapsedMs += frameMs)
+    {
+        float speedBefore = horizontalSpeed(state);
+        runFallingCommand(state, previous, rightMove, frameMs);
+        opencj_observeMovement(&state, &previous);
+        run.speedLosses += horizontalSpeed(state) < speedBefore - 0.01f;
+        bool turning = holdsHeightFalling(state);
+        if (elapsedMs == frameMs)
+        {
+            run.heldHeightWhileTurning = turning;
+        }
+        if (!turning && run.endDegrees < 0 && elapsedMs > frameMs)
+        {
+            run.endDegrees = side * wrapDegrees(velocityYawDegrees(state));
+            playerState_t rising = state;
+            rising.velocity[2] = 100;
+            run.heldHeightRisingAfterTurn = opencj_autoStrafeHoldsHeight(TEST_CLIENT_NUM, &rising);
+        }
+    }
+    run.turnedDegrees = side * wrapDegrees(velocityYawDegrees(state) - startYawDegrees);
+    run.finalSpeed = horizontalSpeed(state);
+    run.finalVelocity[0] = state.velocity[0];
+    run.finalVelocity[1] = state.velocity[1];
+    opencj_initMovement(TEST_CLIENT_NUM);
+    return run;
+}
+
+static bool sameMovement(const WallTurnRun &first, const WallTurnRun &second)
+{
+    return first.finalVelocity[0] == second.finalVelocity[0] &&
+           first.finalVelocity[1] == second.finalVelocity[1];
+}
+
+// After a wall, a switch to the strafe that turns away from it turns most
+// without losing speed until the velocity points 45 degrees away; after a
+// glancing wall the strafe held when meeting it does too (demo mp_blue2). After
+// a head-on wall the strafe held when meeting it keeps the fastest strafe even
+// where it turns away (going on elsewhere, demo thisonedoesntwork), and a
+// switch into the wall always does; a bounce face's redirect is no wall. Measured with full Pmove from
+// 150 units/s along a map axis, as just after the wall behind a bounce: the
+// fastest strafe turns under a degree in 200 ms there (2026-12-17 turn
+// simulation: 0.3), the most-turning one about 24.
+static void checkWallTurn()
+{
+    const int AWAY = AUTOSTRAFE_LEFT;
+    const int INTO = AUTOSTRAFE_RIGHT;
+    WallTurnRun switchedAway = runAfterContact(WALL_CONTACT, INTO, AWAY, 200);
+    WallTurnRun switchedWithoutWall = runAfterContact(BOUNCE_CONTACT, INTO, AWAY, 200);
+    Plugin_Printf("TUTORIAL AUTOSTRAFE wall turn 200 ms: switched away %.1f deg %.0f u/s, "
+                  "without wall %.1f deg %.0f u/s\n",
+                  switchedAway.turnedDegrees, switchedAway.finalSpeed,
+                  switchedWithoutWall.turnedDegrees, switchedWithoutWall.finalSpeed);
+    check(switchedAway.turnedDegrees >= 15.0f &&
+              switchedAway.turnedDegrees >= switchedWithoutWall.turnedDegrees + 10.0f,
+          "a switch to the strafe away from a wall turns at least 15 degrees in 200 ms, 10 more "
+          "than without the wall",
+          switchedAway.turnedDegrees - switchedWithoutWall.turnedDegrees);
+    check(switchedAway.speedLosses == 0, "the wall turn never loses speed", switchedAway.speedLosses);
+    check(switchedAway.heldHeightWhileTurning, "the wall turn holds 333's height while it turns", 0);
+    check(!switchedWithoutWall.heldHeightWhileTurning,
+          "a bounce face's upward redirect is not a wall", 1);
+
+    WallTurnRun keptAway = runAfterContact(WALL_CONTACT, AWAY, AWAY, 200);
+    WallTurnRun keptWithoutWall = runAfterContact(BOUNCE_CONTACT, AWAY, AWAY, 200);
+    check(keptAway.turnedDegrees >= 15.0f &&
+              keptAway.turnedDegrees >= keptWithoutWall.turnedDegrees + 10.0f &&
+              keptAway.heldHeightWhileTurning,
+          "after a glancing wall the strafe held when meeting it turns away like a switch",
+          keptAway.turnedDegrees - keptWithoutWall.turnedDegrees);
+
+    WallTurnRun headOnKept = runAfterContact(WALL_CONTACT, AWAY, AWAY, 200, HEAD_ON_WALL);
+    WallTurnRun headOnWithoutWall = runAfterContact(BOUNCE_CONTACT, AWAY, AWAY, 200, HEAD_ON_WALL);
+    check(sameMovement(headOnKept, headOnWithoutWall) && !headOnKept.heldHeightWhileTurning,
+          "after a head-on wall the strafe held when meeting it keeps the fastest strafe",
+          headOnKept.turnedDegrees - headOnWithoutWall.turnedDegrees);
+    WallTurnRun headOnSwitched = runAfterContact(WALL_CONTACT, INTO, AWAY, 200, HEAD_ON_WALL);
+    check(headOnSwitched.heldHeightWhileTurning && headOnSwitched.turnedDegrees >= 15.0f,
+          "after a head-on wall a switch to the strafe away from it turns",
+          headOnSwitched.turnedDegrees);
+
+    WallTurnRun switchedInto = runAfterContact(WALL_CONTACT, AWAY, INTO, 200);
+    WallTurnRun intoWithoutWall = runAfterContact(BOUNCE_CONTACT, AWAY, INTO, 200);
+    check(sameMovement(switchedInto, intoWithoutWall) && !switchedInto.heldHeightWhileTurning,
+          "a switch into the wall keeps the fastest strafe",
+          switchedInto.finalSpeed - intoWithoutWall.finalSpeed);
+
+    WallTurnRun whole = runAfterContact(WALL_CONTACT, INTO, AWAY, 2000);
+    Plugin_Printf("TUTORIAL AUTOSTRAFE wall turn end: %.1f deg from the wall\n", whole.endDegrees);
+    // The wall's normal comes from the velocity change, which includes the
+    // contact command's own acceleration: about 1 of the 30 units/s this wall
+    // takes, so the normal, and the turn's end, can lie a degree or two off.
+    check(whole.endDegrees >= 42.0f && whole.endDegrees < 50.0f,
+          "the wall turn ends once the velocity points about 45 degrees away from the wall",
+          whole.endDegrees);
+    check(whole.heldHeightRisingAfterTurn,
+          "after the wall turn 333 is still held while the player rises", 0);
+
+    // Landing forgets the wall and the turn.
+    opencj_initMovement(TEST_CLIENT_NUM);
+    opencj_autoStrafeSetEnabled(TEST_CLIENT_NUM, true);
+    playerState_t state = makeFlyingState(153, -11.3f, -11.3f);
+    state.velocity[2] = 300;
+    usercmd_t previous = makeCommand(FULL_KEY_INPUT, -INTO * FULL_KEY_INPUT);
+    previous.serverTime = state.commandTime;
+    runFallingCommand(state, previous, -INTO * FULL_KEY_INPUT, 3);
+    opencj_observeMovement(&state, &previous);
+    runFallingCommand(state, previous, -INTO * FULL_KEY_INPUT, 3);
+    state.velocity[1] = 0;
+    opencj_observeMovement(&state, &previous);
+    runFallingCommand(state, previous, -AWAY * FULL_KEY_INPUT, 3);
+    opencj_observeMovement(&state, &previous);
+    bool heldBeforeLanding = holdsHeightFalling(state);
+    const int GROUND_ENTITY_WORLD = 1022;
+    state.groundEntityNum = GROUND_ENTITY_WORLD;
+    opencj_observeMovement(&state, &previous);
+    playerState_t risingAgain = state;
+    risingAgain.groundEntityNum = GROUND_ENTITY_NONE;
+    risingAgain.velocity[2] = 100;
+    check(heldBeforeLanding && !opencj_autoStrafeHoldsHeight(TEST_CLIENT_NUM, &risingAgain),
+          "landing ends the wall turn and its height hold", heldBeforeLanding);
+    opencj_initMovement(TEST_CLIENT_NUM);
+}
+
 static float fullMovementSpeed(const playerState_t &start, int side, int frameRate,
                                bool autostrafe)
 {
@@ -1619,6 +1905,8 @@ static void runTests()
         checkClientTurnTracking();
         checkSwitchWithLateRate();
         checkSwitchAfterKeyGap();
+        checkWallContactSwings();
+        checkWallTurn();
         checkTakeoffKeepsTurning();
         checkClientTurnTransitions();
         checkUnresponsiveClient();
