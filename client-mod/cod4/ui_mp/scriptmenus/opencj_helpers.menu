@@ -1,5 +1,6 @@
 #include "ui/menudef.h"
 #include "ui_mp/scriptmenus/opencj_common.inc"
+#include "ui_mp/scriptmenus/opencj_helpers_hud.inc"
 
 // "Your helpers" (server-gsc/opencj/tutorialhelpers.gsc): explains the visual helpers
 // one at a time. While it is open every HUD element that hides in menus is hidden;
@@ -8,10 +9,8 @@
 // tracker. The screen around the helper is darkened (HELP_SPOTLIGHT, drawn before the
 // panel). The explanation sits at the top centre, where no helper is drawn, and no blur
 // is used, so the helper stays sharp; a bright frame, its outer line pulsing, marks the
-// box. The client's FPS counter (cg_drawfps) and lagometer (cg_drawLagometer) are off
-// while the menu is open: their values are kept in the archived opencj_helpers_drawfps
-// and opencj_helpers_lagometer and put back on close, or by main.menu and
-// opencj_ingame when a disconnect or crash skipped the close. On open it sends "begin"; Back and Next send "back" and "next"; every
+// box. The client's FPS counter and lagometer are off while the menu is open
+// (opencj_helpers_hud.inc). On open it sends "begin"; Back and Next send "back" and "next"; every
 // close sends "close".
 
 #define HELP_PANEL_W           340
@@ -117,21 +116,12 @@
             // A close while hovered would keep the hover colour for the next open.
             setitemcolor helpers_back backcolor HELP_BUTTON_COLOR;
             setitemcolor helpers_next backcolor HELP_BUTTON_COLOR;
-            // Kept once: a second open must not store the 0 set here.
-            execnowondvarintvalue opencj_helpers_saved 0 "seta opencj_helpers_drawfps 1";
-            execnowondvarintvalue opencj_helpers_saved 0 "setfromdvar opencj_helpers_drawfps cg_drawfps";
-            execnowondvarintvalue opencj_helpers_saved 0 "seta opencj_helpers_lagometer 1";
-            execnowondvarintvalue opencj_helpers_saved 0 "setfromdvar opencj_helpers_lagometer cg_drawLagometer";
-            execnow "seta opencj_helpers_saved 1";
-            execnow "set cg_drawfps 0";
-            execnow "set cg_drawLagometer 0";
+            HELPERS_HUD_SAVE
             scriptMenuResponse "begin";
         }
         onClose
         {
-            execnowondvarintvalue opencj_helpers_saved 1 "setfromdvar cg_drawfps opencj_helpers_drawfps";
-            execnowondvarintvalue opencj_helpers_saved 1 "setfromdvar cg_drawLagometer opencj_helpers_lagometer";
-            execnow "seta opencj_helpers_saved 0";
+            HELPERS_HUD_RESTORE
             scriptMenuResponse "close";
         }
         onEsc

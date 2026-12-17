@@ -1,6 +1,7 @@
 #include "ui/menudef.h"
 
 #include "ui_mp/scriptmenus/opencj_common.inc"
+#include "ui_mp/scriptmenus/opencj_helpers_hud.inc"
 
 // Local palette: keep the main menu consistent without changing other menus.
 #define IG_PANEL_COLOR       .015 .025 .03 .98
@@ -230,9 +231,7 @@
         {
             // "Your helpers" (opencj_helpers.menu) puts the FPS counter and lagometer back here when a
             // disconnect skipped its close.
-            execnowondvarintvalue opencj_helpers_saved 1 "setfromdvar cg_drawfps opencj_helpers_drawfps";
-            execnowondvarintvalue opencj_helpers_saved 1 "setfromdvar cg_drawLagometer opencj_helpers_lagometer";
-            execnow "seta opencj_helpers_saved 0";
+            HELPERS_HUD_RESTORE
         }
         onEsc
         {

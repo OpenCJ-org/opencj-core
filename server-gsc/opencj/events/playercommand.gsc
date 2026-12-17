@@ -80,11 +80,6 @@ main(args)
             {
                 return;
             }
-            // pistol, rpg
-            if(self openCJ\weapons::onPlayerCommand(args))
-            {
-                return;
-            }
             // Chat command: commands (kick, ignore, mute ..), settings (fov, rpgputaway, timestring ..)
             if(self openCJ\commands_base::onPlayerCommand(args))
             {

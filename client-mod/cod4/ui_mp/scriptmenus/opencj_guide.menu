@@ -450,9 +450,10 @@
         GD_BIND_ROW("saveload", bind_load, "Load position", "openscriptmenu cj load", 52)
         GD_BIND_HINT("saveload", 88)
 
-        // Switching weapons lesson: a key for each weapon (weapons.gsc onPlayerCommand).
-        GD_BIND_ROW("weapons", bind_pistol, "Pistol", "openscriptmenu cj pistol", 24)
-        GD_BIND_ROW("weapons", bind_rpg, "RPG", "openscriptmenu cj rpg", 52)
+        // Switching weapons lesson: the stock binds. weapnext cycles the primary weapons, which
+        // here is only the pistol; the RPG sits in action slot 4.
+        GD_BIND_ROW("weapons", bind_pistol, "Pistol", "weapnext", 24)
+        GD_BIND_ROW("weapons", bind_rpg, "RPG", "+actionslot 4", 52)
         GD_BIND_HINT("weapons", 88)
 
         // Sprint lesson: one sprint key box, the stock Sprint/Hold breath command when the

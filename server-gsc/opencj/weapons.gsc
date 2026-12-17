@@ -238,26 +238,6 @@ setWeaponSpread(value)
         self ResetSpreadOverride();
     }
 }
-// "openscriptmenu cj pistol" and "openscriptmenu cj rpg", which the client sends as
-// "mr <menu> -1 <name>": a key for each weapon (the guide's Switching weapons lesson).
-onPlayerCommand(args)
-{
-    if (args[0] != "mr" || !isDefined(args[3]) || (args[3] != "pistol" && args[3] != "rpg"))
-    {
-        return false;
-    }
-    weapon = self pistolWeapon();
-    if (args[3] == "rpg")
-    {
-        weapon = self rpgWeapon();
-    }
-    if (self hasWeapon(weapon) && self getCurrentWeapon() != weapon)
-    {
-        self switchToWeapon(weapon);
-    }
-    return true;
-}
-
 pistolWeapon()
 {
     return level.weapons_loadouts[self openCJ\shop::resource(level.weapons_loadouts["default"])];
