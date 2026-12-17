@@ -133,8 +133,8 @@ _hideSpeedometer()
 
 whileAlive()
 {
-    // The tour of the screen shows a sample speed meanwhile.
-    if (self openCJ\tutorialTour::isTouring())
+    // "Your helpers" shows a sample speed meanwhile.
+    if (self openCJ\tutorialHelpers::isExplaining())
     {
         return;
     }

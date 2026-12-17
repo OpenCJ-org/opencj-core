@@ -96,8 +96,30 @@ _updateForSpectators() // Function to avoid getting the string multiple times if
     }
 }
 
+// Shows the task tracker or the statistics again at once, after tutorial mode or a
+// task changed.
+refreshForSpectators()
+{
+    specs = self getSpectatorList(true); // true -> includes the player that is the spectator
+    for(i = 0; i < specs.size; i++)
+    {
+        specs[i] _updateStatisticsHud(self, undefined);
+    }
+}
+
 _updateStatisticsHud(playerBeingWatched, newString)
 {
+    // In tutorial mode the task tracker takes the statistics' place, also before the
+    // run has started.
+    tracker = playerBeingWatched openCJ\tutorialTasks::trackerText();
+    if (isDefined(tracker))
+    {
+        self setClientCvar("openCJ_statistics", tracker);
+        self.statisticsHudString = tracker;
+        self openCJ\statistics::setHasUpdatedStatistics();
+        return;
+    }
+
     // Only update if the player being watched should have their statistics up
     if (!playerBeingWatched openCJ\playerRuns::hasRunID() || !playerBeingWatched openCJ\playerRuns::hasRunStarted())
     {

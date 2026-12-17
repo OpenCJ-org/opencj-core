@@ -34,7 +34,8 @@ main()
     openCJ\huds\hudFpsWheel::onInit();
     openCJ\jumpStats::onInit();
     openCJ\bounceHints::onInit();
-    openCJ\tutorialTour::onInit();
+    openCJ\tutorialHelpers::onInit();
+    openCJ\tutorialTasks::onInit();
     // Menus can only be precached before the first wait; guide::onInit precaches its own.
     precacheMenu(level.tutorialIntroMenu);
     precacheMenu(level.tutorialMenu);
@@ -76,7 +77,10 @@ prepareTestClient(player)
     // Tutorial mode, its tour and the helpers it shows; their other threads need a
     // playing client.
     player openCJ\tutorial::onPlayerConnect();
-    player openCJ\tutorialTour::onPlayerConnect();
+    player openCJ\tutorialHelpers::onPlayerConnect();
+    player thread openCJ\tutorialHelpers::_menuResponses();
+    player openCJ\tutorialTasks::onPlayerConnect();
+    player openCJ\huds\hudStatistics::onPlayerConnected();
     player thread openCJ\tutorial::_tutorialMenuResponses();
     player openCJ\huds\hudSpeedometer::onPlayerConnect();
     player openCJ\huds\hudFpsWheel::onPlayerConnect();
@@ -419,25 +423,26 @@ checkNewPlayerGetsLessons(player)
     lastPage = level.guidePageSets["lessons"].size - 1;
     player.guide.pageIndex = lastPage;
     player openCJ\guide::_publishPage();
-    check(player.guide.values["next"] == "Start the tour", "in tutorial mode the last lesson leads to the tour");
+    check(player.guide.values["next"] == "Explain my helpers",
+          "in tutorial mode the last lesson leads to the helper explanation");
     sendResponse(player, level.guideMenu, "close");
 
-    // The tour: the tutorial menu's second view.
-    sendResponse(player, level.tutorialMenu, "tour:begin");
-    check(player openCJ\tutorialTour::isTouring() && player.tour.pageIndex == 0,
-          "the tour follows the lessons, on its first page");
-    check(player.guide.setName == "lessons", "the overview waits for the tour");
-    sendResponse(player, level.tutorialMenu, "tour:back");
-    check(player.tour.pageIndex == 0, "Back stops at the tour's first page");
+    // "Your helpers" follows.
+    sendResponse(player, level.helpersMenu, "begin");
+    check(player openCJ\tutorialHelpers::isExplaining() && player.helpers.pageIndex == 0,
+          "the helper explanation follows the lessons, on its first page");
+    check(player.guide.setName == "lessons", "the overview waits for the helper explanation");
+    sendResponse(player, level.helpersMenu, "back");
+    check(player.helpers.pageIndex == 0, "Back stops at the first helper");
     check(!player.hudSpeed["curr"].hideWhenInMenu, "the speedometer page shows the speedometer in the menu");
-    sendResponse(player, level.tutorialMenu, "tour:next");
-    check(player.tour.pageIndex == 1 && player.hudSpeed["curr"].hideWhenInMenu,
+    sendResponse(player, level.helpersMenu, "next");
+    check(player.helpers.pageIndex == 1 && player.hudSpeed["curr"].hideWhenInMenu,
           "the next page hides the speedometer in the menu again");
-    sendResponse(player, level.tutorialMenu, "tour:unknown");
-    check(player.tour.pageIndex == 1, "an unknown tour response changes nothing");
-    sendResponse(player, level.tutorialMenu, "close");
-    check(!player openCJ\tutorialTour::isTouring(), "closing the menu ends the tour");
-    check(player.guide.setName == "overview", "the overview follows the tour");
+    sendResponse(player, level.helpersMenu, "unknown");
+    check(player.helpers.pageIndex == 1, "an unknown response changes nothing");
+    sendResponse(player, level.helpersMenu, "close");
+    check(!player openCJ\tutorialHelpers::isExplaining(), "closing the menu ends the explanation");
+    check(player.guide.setName == "overview", "the overview follows the helper explanation");
     sendResponse(player, level.guideMenu, "begin");
     sendResponse(player, level.guideMenu, "close");
     check(!player openCJ\guide::isBusy(), "the steps end after the overview");

@@ -51,6 +51,7 @@ main(isOnGround, time, origin)
     self openCJ\measurements::onOnGround(isOnGround);
     self openCJ\huds\hudFpsWheel::onOnGround(isOnGround);
     self openCJ\huds\hudStrafeTrainer::onOnGround(isOnGround);
+    self openCJ\tutorialTasks::onOnGround(isOnGround);
 }
 
 getLastGroundEnterTime()

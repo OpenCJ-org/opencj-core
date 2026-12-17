@@ -230,6 +230,8 @@ _collectReport()
     {
         return;
     }
+    // Every jump's report, also those the panel does not show, checks tutorial tasks.
+    self openCJ\tutorialTasks::onJumpReport(report);
     self.jumpStatsPendingReport = report;
     self.jumpStatsPendingRPG = self.jumpStatsRPG;
     self.jumpStatsRPG = undefined;

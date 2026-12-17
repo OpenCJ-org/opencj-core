@@ -394,7 +394,6 @@
         // Tutorial and Assists form their own group in the right column, level with
         // Clips and Voting: green for new players, red because assisted runs are TAS.
         IG_NAV_BUTTON(btn_tutorial, "Tutorial", ACTION_COMMON;
-        setdvar opencj_tutorial_view 0;
         open opencj_tutorialmenu, IG_TUTORIAL_COLOR,
             BTN_FORECOLOR, BTN_FONT, BTN_FONTSIZE, BTN_LEAVE_ORG_X, BTN_CLIPS_ORG_Y, BTN_SIZE_X, BTN_SIZE_Y)
         IG_NAV_BUTTON(btn_assists, "Assists", ACTION_COMMON;

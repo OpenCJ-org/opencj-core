@@ -109,5 +109,6 @@ main(backwardsCount)
     self openCJ\oldSchool::onLoadPosition(save);
     self openCJ\demoRecording::onLoaded(save.saveNum);
     self openCJ\clips::onLoaded();
+    self openCJ\tutorialTasks::onLoadPosition(backwardsCount, save.saveNum);
     return save.saveNum;
 }

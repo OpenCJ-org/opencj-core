@@ -1,16 +1,19 @@
 #include openCJ\util;
 
-// The tour of the screen: one page per visual helper, after the tutorial lessons in
-// tutorial mode and from the tutorial menu. It is the second view of the tutorial
-// menu (opencj_tutorialmenu, see its file for why), which stays open for the whole
-// tour, and an open menu hides every HUD element that hides in menus, so
-// each page shows only its own helper again, with sample values where the helper
-// would otherwise be empty, the way the scoreboard shows the bottom HUDs. The
-// explanation sits at the top centre, where no helper is drawn.
+// "Your helpers": explains the visual helpers on the screen one at a time, after the
+// tutorial lessons in tutorial mode and from the tutorial menu. Its menu
+// (opencj_helpers) stays open the whole time, and an open menu hides every HUD
+// element that hides in menus, so each page shows only its own helper again, with
+// sample values where the helper would otherwise be empty, the way the scoreboard
+// shows the bottom HUDs. The explanation sits at the top centre, where no helper is
+// drawn.
 
 onInit()
 {
-    level.tourPages = [];
+    level.helpersMenu = "opencj_helpers";
+    precacheMenu(level.helpersMenu);
+
+    level.helperPages = [];
     _addPage("speedometer", "Speedometer",
         "The number at the bottom is your speed. It is green while you gain speed and red " +
         "while you keep or lose it. Strafe so it stays green.");
@@ -27,6 +30,9 @@ onInit()
     _addPage("bouncehints", "Bounce hints",
         "Where the next jump of your route should bounce, a marker floats over the bounce " +
         "in your route's colour. Aim your jump at it.");
+    _addPage("tasks", "Task tracker",
+        "Bottom left, in place of your run's statistics, is your current tutorial task. The " +
+        "Tutorial button in the Escape menu lists every task.");
 }
 
 _addPage(helper, title, text)
@@ -35,39 +41,42 @@ _addPage(helper, title, text)
     page.helper = helper;
     page.title = title;
     page.text = text;
-    level.tourPages[level.tourPages.size] = page;
+    level.helperPages[level.helperPages.size] = page;
 }
 
 onPlayerConnect()
 {
-    self.tour = spawnStruct();
-    self.tour.isOpen = false;
-    self.tour.pageIndex = 0;
+    self.helpers = spawnStruct();
+    self.helpers.isOpen = false;
+    self.helpers.pageIndex = 0;
     // Counted so that run() cannot miss a quick open and close.
-    self.tour.openedCount = 0;
-    self.tour.closedCount = 0;
-    self.tour.shownHuds = [];
+    self.helpers.openedCount = 0;
+    self.helpers.closedCount = 0;
+    self.helpers.shownHuds = [];
 }
 
-// True while the tour menu is open; the speedometer and run badges then leave the
-// samples the tour shows alone.
-isTouring()
+onPlayerConnected()
 {
-    return isDefined(self.tour) && self.tour.isOpen;
+    self thread _menuResponses();
 }
 
-// Opens the tour and waits until it closes. Goes on without it when the menu does
+// True while the menu is open; the speedometer and run badges then leave the samples
+// it shows alone.
+isExplaining()
+{
+    return isDefined(self.helpers) && self.helpers.isOpen;
+}
+
+// Opens the menu and waits until it closes. Goes on without it when the menu does
 // not report that it opened within the guide's timeout.
 run()
 {
     self endon("disconnect");
-    openedBefore = self.tour.openedCount;
-    closedBefore = self.tour.closedCount;
-    // The menu sends "tour:begin" on open in this view.
-    self setClientCvar("opencj_tutorial_view", 1);
-    self openMenu(level.tutorialMenu);
+    openedBefore = self.helpers.openedCount;
+    closedBefore = self.helpers.closedCount;
+    self openMenu(level.helpersMenu);
     waitedSeconds = 0;
-    while (self.tour.openedCount == openedBefore)
+    while (self.helpers.openedCount == openedBefore)
     {
         if (waitedSeconds >= level.guideMenuOpenTimeoutSeconds)
         {
@@ -76,9 +85,9 @@ run()
         wait 0.05;
         waitedSeconds += 0.05;
     }
-    while (self.tour.closedCount == closedBefore)
+    while (self.helpers.closedCount == closedBefore)
     {
-        self waittill("tour_closed");
+        self waittill("helpers_closed");
     }
 }
 
@@ -88,23 +97,35 @@ onMapEnded()
     players = getEntArray("player", "classname");
     for (i = 0; i < players.size; i++)
     {
-        if (players[i] isTouring())
+        if (players[i] isExplaining())
         {
             players[i] closeMenu();
         }
     }
 }
 
-// Responses of the tutorial menu's tour view, passed on by tutorial.gsc without
-// their "tour:" prefix: "begin" when it opens, "next" and "back" from its buttons,
-// and the menu's "close" when it closes for any reason.
+// Responses: "begin" when the menu opens, "next" and "back" from its buttons,
+// "close" when it closes for any reason. Anything else is ignored.
+_menuResponses()
+{
+    self endon("disconnect");
+    while (true)
+    {
+        self waittill("menuresponse", menu, response);
+        if (toLower(menu) == level.helpersMenu)
+        {
+            self onMenuResponse(response);
+        }
+    }
+}
+
 onMenuResponse(response)
 {
     if (response == "begin")
     {
-        self.tour.isOpen = true;
-        self.tour.openedCount++;
-        self.tour.pageIndex = 0;
+        self.helpers.isOpen = true;
+        self.helpers.openedCount++;
+        self.helpers.pageIndex = 0;
         self _showPage();
         if (openCJ\events\onMapEnded::hasMapEnded())
         {
@@ -112,33 +133,33 @@ onMenuResponse(response)
         }
         return;
     }
-    if (!self.tour.isOpen)
+    if (!self.helpers.isOpen)
     {
         return;
     }
     if (response == "close")
     {
         self _hideHelper();
-        self.tour.isOpen = false;
-        self.tour.closedCount++;
-        self notify("tour_closed");
+        self.helpers.isOpen = false;
+        self.helpers.closedCount++;
+        self notify("helpers_closed");
         return;
     }
     if (response == "next")
     {
-        if (self.tour.pageIndex + 1 >= level.tourPages.size)
+        if (self.helpers.pageIndex + 1 >= level.helperPages.size)
         {
-            // Closing sends "close", which ends the tour.
+            // Closing sends "close", which ends the explanation.
             self closeMenu();
             return;
         }
-        self.tour.pageIndex++;
+        self.helpers.pageIndex++;
         self _showPage();
         return;
     }
-    if (response == "back" && self.tour.pageIndex > 0)
+    if (response == "back" && self.helpers.pageIndex > 0)
     {
-        self.tour.pageIndex--;
+        self.helpers.pageIndex--;
         self _showPage();
     }
 }
@@ -146,26 +167,26 @@ onMenuResponse(response)
 _showPage()
 {
     self _hideHelper();
-    page = level.tourPages[self.tour.pageIndex];
-    isLastPage = self.tour.pageIndex + 1 == level.tourPages.size;
+    page = level.helperPages[self.helpers.pageIndex];
+    isLastPage = self.helpers.pageIndex + 1 == level.helperPages.size;
     nextText = "Next";
     if (isLastPage)
     {
         nextText = "Done";
     }
     self setClientCvars(
-        "opencj_tour_title", page.title,
-        "opencj_tour_text", page.text,
-        "opencj_tour_step", (self.tour.pageIndex + 1) + " of " + level.tourPages.size,
-        "opencj_tour_back", int(self.tour.pageIndex > 0),
-        "opencj_tour_next", nextText,
-        "opencj_tour_show", page.helper,
-        "opencj_tour_ready", 1);
+        "opencj_helpers_title", page.title,
+        "opencj_helpers_text", page.text,
+        "opencj_helpers_step", (self.helpers.pageIndex + 1) + " of " + level.helperPages.size,
+        "opencj_helpers_back", int(self.helpers.pageIndex > 0),
+        "opencj_helpers_next", nextText,
+        "opencj_helpers_show", page.helper,
+        "opencj_helpers_ready", 1);
     self _showHelper(page.helper);
 }
 
-// Shows one helper while the tour menu is open. HUD elements made visible in menus
-// here are remembered, so _hideHelper can hide them in menus again.
+// Shows one helper while the menu is open. HUD elements made visible in menus here
+// are remembered, so _hideHelper can hide them in menus again.
 _showHelper(helper)
 {
     if (helper == "speedometer")
@@ -186,7 +207,7 @@ _showHelper(helper)
     }
     if (helper == "badges")
     {
-        self openCJ\huds\hudRunInfo::showIconsForTour();
+        self openCJ\huds\hudRunInfo::showIconsForExplanation();
         icons = getArrayKeys(self.hudRunInfo);
         for (i = 0; i < icons.size; i++)
         {
@@ -196,8 +217,8 @@ _showHelper(helper)
             }
         }
     }
-    // The FPS wheel and jump stats are menu HUDs that check opencj_tour_show
-    // themselves; bounce hints stay visible in menus anyway.
+    // The FPS wheel, jump stats and the task tracker are menu HUDs that check
+    // opencj_helpers_show themselves; bounce hints stay visible in menus anyway.
 }
 
 _showHudInMenu(hud)
@@ -207,31 +228,33 @@ _showHudInMenu(hud)
         return;
     }
     hud.hideWhenInMenu = false;
-    self.tour.shownHuds[self.tour.shownHuds.size] = hud;
+    self.helpers.shownHuds[self.helpers.shownHuds.size] = hud;
 }
 
 _hideHelper()
 {
-    for (i = 0; i < self.tour.shownHuds.size; i++)
+    for (i = 0; i < self.helpers.shownHuds.size; i++)
     {
-        if (isDefined(self.tour.shownHuds[i]))
+        if (isDefined(self.helpers.shownHuds[i]))
         {
-            self.tour.shownHuds[i].hideWhenInMenu = true;
+            self.helpers.shownHuds[i].hideWhenInMenu = true;
         }
     }
-    self.tour.shownHuds = [];
+    self.helpers.shownHuds = [];
     if (isDefined(self.hudSpeed) && isDefined(self.hudSpeed["curr"]))
     {
         self.hudSpeed["curr"].alpha = 0;
     }
     self setClientCvars(
-        "opencj_tour_show", "",
+        "opencj_helpers_show", "",
         "opencj_js_visible", 0);
 }
 
-// A jump with three strafes and a bounce, as the panel shows a real one.
+// A jump with three strafes and a bounce, as the panel shows a real one: -2 marks an
+// empty strafe slot (jumpstats.gsc report fields).
 _showSampleJumpStats()
 {
+    emptySlot = -2;
     self setClientCvars(
         "opencj_js_count", 3,
         "opencj_js_strafes", "3 (avg ",
@@ -240,9 +263,9 @@ _showSampleJumpStats()
         "opencj_js_s0", 91,
         "opencj_js_s1", 82,
         "opencj_js_s2", 78,
-        "opencj_js_s3", -1,
-        "opencj_js_s4", -1,
-        "opencj_js_s5", -1,
+        "opencj_js_s3", emptySlot,
+        "opencj_js_s4", emptySlot,
+        "opencj_js_s5", emptySlot,
         "opencj_js_more", "",
         "opencj_js_bounce", 1,
         "opencj_js_bspeed", 312,

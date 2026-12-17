@@ -26,6 +26,11 @@ unverified third-party material. A submodule does not supply a missing license.
 | Ele, Any% and TAS geometry, optional rabbit badge | [Lucide 0.468.0](https://github.com/lucide-icons/lucide/tree/0.468.0), ISC with upstream attribution | [Version-matched notice](../../client-mod/cod4/licenses/lucide.txt); adapted geometry, color, stroke and composition |
 | Country lookup data | [DB-IP Lite](https://db-ip.com/db/lite.php), CC BY 4.0 | [Data notice](../../server-db/tools/geoip/LICENSE-DATA.txt); download separately and retain attribution for converted/indexed data |
 
+The five tutorial sounds (`sound/opencj/tutorial_*.wav`) are synthesized by
+[build_tutorial_sounds.py](../../client-mod/source/build_tutorial_sounds.py) from sine
+tones; they are OpenCJ's own work under the core license and contain no
+third-party audio.
+
 The two [route-finish sounds](../../client-mod/audio-source/README.md) are
 included as assets of that feature under the Pixabay Content License.
 Their [notice](../../client-mod/licenses/pixabay-audio.txt) and

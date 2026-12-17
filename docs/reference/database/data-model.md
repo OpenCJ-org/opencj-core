@@ -12,6 +12,10 @@ checkpoints.oldschool allows old school in the section before a checkpoint.
 Assisted runs are TAS runs (`hardTAS`); playerRuns.tutorial and its runs were removed
 by migration 043.
 
+playerTutorialTasks holds the [tutorial tasks](../gameplay/tutorial-mode.md#tasks) a
+player has done (player and task number); tutorialTasks maps each task number to its
+key. Rows are written only by completeTutorialTask (migration 044).
+
 ## Relationships
 
 - Challenges bind `mapID` and `routeID`, with permanent `challengeKey` ownership.

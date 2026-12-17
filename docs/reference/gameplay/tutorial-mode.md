@@ -1,9 +1,9 @@
 # Tutorial mode
 
 The tutorial teaches new players the basics of CodJumper: a question on their
-first spawn, tutorial mode, the [player guide](../ui/guide.md)'s lessons and a tour
-of the screen. Tutorial mode only guides: runs stay normal runs and count like any
-other.
+first spawn, tutorial mode, the [player guide](../ui/guide.md)'s lessons, "Your
+helpers" and tasks to practise each lesson. Tutorial mode only guides: runs stay
+normal runs and count like any other.
 
 Status: CoD4.
 
@@ -11,8 +11,8 @@ Status: CoD4.
 
 A new account is asked "Are you familiar with the gameplay mechanics of CoD4
 CodJumper?" on its first spawn (`opencj_tutorial_intro` menu). "No" switches
-tutorial mode on and shows the lessons, then the tour. "Yes" goes on without them.
-After either answer the guide shows its overview of OpenCJ to a new account.
+tutorial mode on and shows the lessons, then "Your helpers". "Yes" goes on without
+them. After either answer the guide shows its overview of OpenCJ to a new account.
 Pending state is the saved `tutorialintro` setting: new accounts get it on,
 answering switches it off, and closing the popup with Escape asks again on the
 next connection (the overview waits until then). `!tutorialintro` shows the
@@ -27,23 +27,27 @@ tutorial menu). While it is on:
 - The speedometer, the FPS wheel, jump stats and bounce hints are shown, whatever
   their own settings say. Their own settings are never changed: switching tutorial
   mode off shows them as the player set them.
+- The task tracker takes the place of the run statistics (bottom left), see
+  [Tasks](#tasks).
 - The player wears the green graduation-cap tutorial badge after the run badges in
   the run HUD and on the scoreboard, so other players see a learner. It marks the
   player, not the run.
-- The lessons end with the tour.
+- The lessons end with "Your helpers".
 
 ## Tutorial menu
 
 The green Tutorial button in the right column of the Escape menu opens
-`opencj_tutorialmenu`: the tutorial mode switch, the lessons and the tour. The red
-Assists button under it opens the [assists](assists.md), which make runs TAS runs
-and are not part of the tutorial.
+`opencj_tutorialmenu`. Left: the tutorial mode switch, the lessons and "Your
+helpers". Right: the tasks (count, the current task with Show lesson, Show me and
+Skip task, and every task, done ones in green and the current one in yellow). The
+red Assists button under it opens the [assists](assists.md), which make runs TAS
+runs and are not part of the tutorial.
 
 ## Lessons
 
 `!tutorial` and the tutorial menu show the [player guide](../ui/guide.md)'s lessons.
 Their last pages set up FPS keys, point to other players and demos, and say what
-tutorial mode does.
+comes next.
 
 The FPS keys page offers two ways to have every FPS one key press away without
 passing through another FPS on the way:
@@ -60,20 +64,71 @@ message: "'toggle' with no arguments makes no sense for dvar"); CoD4x's own serv
 and from 125 or 250 either key returns to 333 or goes straight to its own FPS.
 Not yet checked in game.
 
-## Tour of the screen
+## Your helpers
 
-`server-gsc/opencj/tutorialtour.gsc`, the second view of the tutorial menu (one
-precached menu name instead of two, see the
-[client resource budgets](../client-resource-budgets.md)). One page per helper:
-speedometer, FPS wheel, jump stats, run badges and bounce hints, with Back, Next and
-Escape to skip. While the menu is open every HUD element that hides in menus is
-hidden; each page shows only its own helper again, the way the scoreboard keeps the
-bottom HUDs: the speedometer with a sample speed, jump stats with a sample jump, the
-run badges also without a started run, and the FPS wheel and jump stats through
-`opencj_tour_show`, which `hud.menu` checks. Bounce hints stay visible in menus
-anyway. The explanation sits at the top centre, where no helper is drawn. The
-end-of-map vote closes the tour. The tour needs tutorial mode, which shows every
-helper it explains.
+`server-gsc/opencj/tutorialhelpers.gsc` and its own menu, `opencj_helpers`. One page
+per helper: speedometer, FPS wheel, jump stats, run badges, bounce hints and the task
+tracker, with Back, Next and Escape to close. While the menu is open every HUD
+element that hides in menus is hidden; each page shows only its own helper again,
+the way the scoreboard keeps the bottom HUDs: the speedometer with a sample speed,
+jump stats with a sample jump, the run badges also without a started run, and the
+FPS wheel, jump stats and task tracker through `opencj_helpers_show`, which
+`hud.menu` checks. Bounce hints stay visible in menus anyway. The explanation sits
+at the top centre, where no helper is drawn. The end-of-map vote closes it. It needs
+tutorial mode, which shows every helper it explains.
+
+The strafe meter (on its own branch) and the FPS wheel cannot be on together, since
+both scroll with the compass. Once both are merged, tutorial mode shows whichever of
+them the player chose and "Your helpers" explains that one.
+
+## Tasks
+
+`server-gsc/opencj/tutorialtasks.gsc`. Practice for the lessons, checked from what
+the player does on any map. The current task is the first in the list not done; a
+task done early (any order) counts too. Doing a level of a family counts for its
+lower levels (strafe 75% counts for 60% and 40%).
+
+| Task | Done when |
+| --- | --- |
+| Save and load | Three loads after a save |
+| Load an earlier save | Use + Fire loads an earlier save, after two saves |
+| Sprint into a jump | A takeoff at 240 u/s or more (running tops out at 190, sprinting at about 285) |
+| Reach a checkpoint, 3 checkpoints | Checkpoints passed in the run |
+| Strafe jump (40%), better (60%), strong (75%) | Jump stats efficiency of a jump |
+| Bounce | A real bounce (not a weak hop or slide) |
+| Switch strafes | Two or more strafes in one jump at 40% or more |
+| Use 333 and 250 | The run's FPS mode becomes standard (or hax) |
+| Switch FPS in the air | An FPS change between takeoff and landing |
+| A quarter, half, three quarters of the route | Share of the route's checkpoints passed |
+| RPG jump | An RPG from 500 ms before to 300 ms after the takeoff, and a peak at least 12 units above a plain jump at the takeoff FPS (46.4 at 333, 41.6 at 250, 41.3 at 125) |
+| RPG bounce, quick RPG bounce | An RPG at most 200 ms (quick: 32 ms) after the bounce |
+| High bounce | Jump stats show 80% or more of the possible bounce height |
+| Finish the route | A finish |
+
+Tips, at most one of a kind per minute, each with the hint sound: an RPG before the
+bounce ("the bounce took its push away"), a late RPG bounce ("firing even sooner
+pushes you higher"), an RPG jump not at 333 ("If you use 333 FPS, your RPG jumps
+reach higher") and the 20th load of one save ("Stuck on this jump? Type !demo ...").
+
+Progress is stored per account (`playerTutorialTasks`, migration 044) by task key;
+the order lives only in the game, so a new task can go anywhere in the list.
+Skipping a task stores it like a done one.
+
+The task tracker shows "Task n of N", the title, the task's text and the best
+attempt so far for measured tasks. With every task done the run statistics return.
+
+### Sounds
+
+Synthesized by `client-mod/source/build_tutorial_sounds.py` (OpenCJ's own work, no
+third-party audio), aliases in `client-mod/cod4/soundaliases/opencj_tutorial.csv`:
+
+| Alias | When |
+| --- | --- |
+| `opencj_tutorial_hint` | A tip |
+| `opencj_tutorial_task_new` | The next task, after one was done |
+| `opencj_tutorial_task_done` | A task done (not when skipped) |
+| `opencj_tutorial_best` | A new best attempt at the current task |
+| `opencj_tutorial_complete` | Every task done |
 
 ## Tutorial runs (removed)
 
@@ -85,6 +140,9 @@ Save flag 512 is free again.
 ## Tests
 
 The `player-guide` group covers the introduction, tutorial mode showing the helpers
-without changing their settings, the tutorial menu switch, the lessons and the
-tour's page flow; it does not draw the menus or the HUD, so the tour's layout and
-the FPS keys need a check in game.
+without changing their settings, the tutorial menu switch, the lessons and "Your
+helpers" page flow (`guide.gsc`), and the tasks (`tutorial-tasks.gsc`): unique keys,
+the family rule, the current task, each check through its event handler, the stuck
+tip, the tracker and skipping. Neither draws the menus or the HUD, plays sounds or
+drives real movement, so the layout, the FPS keys, the sounds and the takeoff and
+RPG jump checks need a check in game.

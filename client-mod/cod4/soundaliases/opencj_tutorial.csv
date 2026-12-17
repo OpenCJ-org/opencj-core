@@ -1,0 +1,6 @@
+name,sequence,file,vol_min,vol_max,vol_mod,pitch_min,pitch_max,dist_min,dist_max,channel,type,probability,loop,masterslave,loadspec,subtitle,compression,secondaryaliasname,volumefalloffcurve,startdelay,speakermap,reverb,lfe percentage,center percentage,platform,envelop_min,envelop_max,envelop percentage,conversion
+opencj_tutorial_hint,,opencj/tutorial_hint.wav,0.5,0.5,interface,1,1,,,auto2d,loaded,,,,all_mp,,,,,,,nowetlevel fulldrylevel,,,,,,,
+opencj_tutorial_task_new,,opencj/tutorial_task_new.wav,0.5,0.5,interface,1,1,,,auto2d,loaded,,,,all_mp,,,,,,,nowetlevel fulldrylevel,,,,,,,
+opencj_tutorial_task_done,,opencj/tutorial_task_done.wav,0.5,0.5,interface,1,1,,,auto2d,loaded,,,,all_mp,,,,,,,nowetlevel fulldrylevel,,,,,,,
+opencj_tutorial_best,,opencj/tutorial_best.wav,0.5,0.5,interface,1,1,,,auto2d,loaded,,,,all_mp,,,,,,,nowetlevel fulldrylevel,,,,,,,
+opencj_tutorial_complete,,opencj/tutorial_complete.wav,0.5,0.5,interface,1,1,,,auto2d,loaded,,,,all_mp,,,,,,,nowetlevel fulldrylevel,,,,,,,

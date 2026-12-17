@@ -1,30 +1,15 @@
 #include "ui/menudef.h"
 #include "ui_mp/scriptmenus/opencj_common.inc"
 
-// Tutorial menu, and the tour of the screen as its second view. Precached script
-// menu names are a scarce client resource (docs/reference/client-resource-budgets.md),
-// so the tour shares this menu instead of having its own. opencj_tutorial_view picks
-// the view: 0 the tutorial menu (the Tutorial button of opencj_ingame sets it), 1 the
-// tour (server-gsc/opencj/tutorialtour.gsc sets it before opening).
-//
-// Tutorial menu: on open it sends "begin"; the server (server-gsc/opencj/tutorial.gsc)
-// publishes opencj_tutorial_mode (0 or 1) and opencj_tutorial_ready. The tutorial mode
-// row sends "mode:0" or "mode:1"; the buttons send "lessons" and "tour".
-//
-// Tour: on open it sends "tour:begin"; Back and Next send "tour:back" and "tour:next".
-// The server publishes the page (opencj_tour_*). While it is open every HUD element
-// that hides in menus is hidden; the server shows one helper per page again, and
-// hud.menu checks opencj_tour_show for the FPS wheel and jump stats. The explanation
-// sits at the top centre, where no helper is drawn, and no blur is used, so the helper
-// stays sharp.
-//
-// Every close sends "close".
+// Tutorial menu, opened by the green Tutorial button of opencj_ingame. Left: the
+// tutorial mode switch, the lessons and "Your helpers". Right: the tutorial tasks.
+// On open it sends "begin"; the server (server-gsc/opencj/tutorial.gsc and
+// tutorialtasks.gsc) publishes opencj_tutorial_mode (0 or 1), the task dvars
+// (opencj_task_*) and opencj_tutorial_ready. The switch sends "mode:0" or "mode:1";
+// the buttons send "lessons", "helpers", "task:lesson", "task:demo" and "task:skip".
 
-#define TM_MENU_VIEW          (dvarInt("opencj_tutorial_view") != 1)
-#define TM_TOUR_VIEW          (dvarInt("opencj_tutorial_view") == 1)
-
-#define TM_PANEL_W            420
-#define TM_PANEL_H            244
+#define TM_PANEL_W            620
+#define TM_PANEL_H            372
 #define TM_PANEL_X            ((FULLSCREEN_X - TM_PANEL_W) / 2)
 #define TM_PANEL_Y            ((FULLSCREEN_Y - TM_PANEL_H) / 2)
 #define TM_INSET              14
@@ -37,70 +22,63 @@
 #define TM_SUBTITLE_Y         (TM_TITLE_Y + TM_TITLE_H + 4)
 #define TM_TOP_DIVIDER_Y      (TM_SUBTITLE_Y + 22)
 
-// Rows: a name, one line below it, a control on the right.
-#define TM_ROWS_Y             (TM_TOP_DIVIDER_Y + 8)
-#define TM_ROW_PITCH          44
+// Left column: rows with a name, one line below it and a control under them.
+#define TM_LEFT_W             270
+#define TM_ROWS_Y             (TM_TOP_DIVIDER_Y + 10)
+#define TM_ROW_PITCH          64
 #define TM_ROW_Y(_index)      (TM_ROWS_Y + ((_index) * TM_ROW_PITCH))
-#define TM_ROW_COUNT          3
-#define TM_LABEL_H            20
+#define TM_LABEL_H            18
 #define TM_HINT_H             16
-#define TM_CONTROL_W          110
+#define TM_CONTROL_W          130
 #define TM_CONTROL_H          22
-#define TM_CONTROL_X          (TM_CONTENT_RIGHT - TM_CONTROL_W)
-#define TM_TEXT_W             (TM_CONTENT_W - TM_CONTROL_W - 10)
+#define TM_CONTROL_Y(_index)  (TM_ROW_Y(_index) + TM_LABEL_H + TM_HINT_H + 2)
 
-#define TM_BOTTOM_DIVIDER_Y   (TM_ROW_Y(TM_ROW_COUNT) + 2)
-#define TM_FOOTER_Y           (TM_BOTTOM_DIVIDER_Y + 8)
+// Right column: the tasks.
+#define TM_RIGHT_X            (TM_CONTENT_X + TM_LEFT_W + 20)
+#define TM_RIGHT_W            (TM_CONTENT_RIGHT - TM_RIGHT_X)
+#define TM_DIVIDER_X          (TM_RIGHT_X - 10)
+#define TM_TASK_TITLE_Y       (TM_ROWS_Y + 20)
+#define TM_TASK_TEXT_Y        (TM_TASK_TITLE_Y + 20)
+#define TM_TASK_BUTTONS_Y     (TM_TASK_TEXT_Y + 34)
+#define TM_TASK_BUTTON_W      ((TM_RIGHT_W - 16) / 3)
+#define TM_LIST_Y             (TM_TASK_BUTTONS_Y + 30)
+#define TM_LIST_PITCH         10
+#define TM_LIST_ROWS          10
+#define TM_LIST_COLUMN_W      (TM_RIGHT_W / 2)
+#define TM_LIST_LINE(_index)  ((TM_LIST_Y + 4) + ((_index) * TM_LIST_PITCH))
+
+#define TM_FOOTER_DIVIDER_Y   (TM_PANEL_Y + TM_PANEL_H - 34)
+#define TM_FOOTER_Y           (TM_FOOTER_DIVIDER_Y + 6)
 
 #define TM_BUTTON_COLOR       .10 .19 .22 .95
 #define TM_HOVER_COLOR        .08 .38 .44 1
 #define TM_DIVIDER_COLOR      .10 .23 .26 .65
 #define TM_PANEL_COLOR        .025 .045 .052 1
-#define TM_TEXT_COLOR         .90 .94 .95 1
 #define TM_MUTED_COLOR        .50 .59 .62 1
-#define TM_CLOSE_COLOR        .5 .04 .04 .9
-#define TM_READY              (TM_MENU_VIEW && dvarInt("opencj_tutorial_ready") == 1)
-
-// The tour's explanation box.
-#define TOUR_PANEL_W          340
-#define TOUR_PANEL_H          124
-#define TOUR_PANEL_X          ((FULLSCREEN_X - TOUR_PANEL_W) / 2)
-#define TOUR_PANEL_Y          56
-#define TOUR_INSET            12
-#define TOUR_CONTENT_X        (TOUR_PANEL_X + TOUR_INSET)
-#define TOUR_CONTENT_W        (TOUR_PANEL_W - (2 * TOUR_INSET))
-#define TOUR_CONTENT_RIGHT    (TOUR_PANEL_X + TOUR_PANEL_W - TOUR_INSET)
-#define TOUR_TITLE_Y          (TOUR_PANEL_Y + 8)
-#define TOUR_TITLE_H          22
-#define TOUR_TEXT_Y           (TOUR_TITLE_Y + TOUR_TITLE_H + 4)
-#define TOUR_BUTTON_H         20
-#define TOUR_BUTTON_W         80
-#define TOUR_BUTTON_Y         (TOUR_PANEL_Y + TOUR_PANEL_H - TOUR_BUTTON_H - 8)
-#define TOUR_NEXT_X           (TOUR_CONTENT_RIGHT - TOUR_BUTTON_W)
-#define TOUR_BACK_X           (TOUR_NEXT_X - 8 - TOUR_BUTTON_W)
-#define TOUR_READY            (TM_TOUR_VIEW && dvarInt("opencj_tour_ready") == 1)
+#define TM_READY              (dvarInt("opencj_tutorial_ready") == 1)
+#define TM_TASK_OPEN          (TM_READY && dvarInt("opencj_task_open") == 1)
 
 #define TM_ROW_TEXT(_index, _label, _hint) \
-    FIXED_RECT_TXT(when (TM_MENU_VIEW), _label, UI_FONT_NORMAL, ITEM_TEXTSTYLE_NORMAL, 0.24, \
+    FIXED_RECT_TXT(1, _label, UI_FONT_NORMAL, ITEM_TEXTSTYLE_NORMAL, 0.24, \
         ITEM_ALIGN_MIDDLE_LEFT, 0, 0, NO_COLOR, WHITE_COLOR, \
-        TM_CONTENT_X, TM_ROW_Y(_index), TM_TEXT_W, TM_LABEL_H) \
-    FIXED_RECT_TXT(when (TM_MENU_VIEW), _hint, UI_FONT_NORMAL, ITEM_TEXTSTYLE_NORMAL, 0.20, \
+        TM_CONTENT_X, TM_ROW_Y(_index), TM_LEFT_W, TM_LABEL_H) \
+    FIXED_RECT_TXT(1, _hint, UI_FONT_NORMAL, ITEM_TEXTSTYLE_NORMAL, 0.20, \
         ITEM_ALIGN_MIDDLE_LEFT, 0, 0, NO_COLOR, LIGHTGREY_COLOR, \
-        TM_CONTENT_X, (TM_ROW_Y(_index) + TM_LABEL_H), TM_TEXT_W, TM_HINT_H)
+        TM_CONTENT_X, (TM_ROW_Y(_index) + TM_LABEL_H), TM_LEFT_W, TM_HINT_H)
 
 // A button that sends _response, shown when _visibility holds.
-#define TM_BUTTON(_name, _text, _x, _y, _w, _h, _visibility, _response) \
+#define TM_BUTTON(_name, _text, _x, _y, _w, _visibility, _response) \
     itemDef \
     { \
         name _name \
         type ITEM_TYPE_BUTTON \
-        rect DEFAULT_RECT(_x _y _w _h) \
+        rect DEFAULT_RECT(_x _y _w TM_CONTROL_H) \
         style WINDOW_STYLE_FILLED \
         backcolor TM_BUTTON_COLOR \
         forecolor WHITE_COLOR \
         text _text \
         textfont UI_FONT_NORMAL \
-        textscale 0.23 \
+        textscale 0.22 \
         textalign ITEM_ALIGN_MIDDLE_CENTER \
         visible when (_visibility) \
         mouseEnter \
@@ -119,34 +97,20 @@
         } \
     }
 
-// The red X that closes the menu, like OPENCJ_CLOSE_BUTTON but for one view.
-#define TM_CLOSE_BUTTON(_name, _x, _y, _visibility) \
+// One line of the task list (opencj_task_line<_index>): done tasks in green, the
+// current one in yellow, the others muted.
+#define TM_TASK_LINE(_index, _x, _row) \
     itemDef \
     { \
-        name _name \
-        rect DEFAULT_RECT(_x _y 26 22) \
-        type ITEM_TYPE_BUTTON \
-        style WINDOW_STYLE_FILLED \
-        backcolor TM_CLOSE_COLOR \
-        forecolor .92 .96 .97 1 \
-        text "X" \
+        type ITEM_TYPE_TEXT \
+        rect DEFAULT_RECT(_x TM_LIST_LINE(_row) TM_LIST_COLUMN_W TM_LIST_PITCH) \
+        dvar "opencj_task_line"#_index \
         textfont UI_FONT_NORMAL \
-        textscale .21 \
-        textalign ITEM_ALIGN_MIDDLE_CENTER \
-        visible when (_visibility) \
-        mouseEnter \
-        { \
-            setitemcolor _name backcolor TM_HOVER_COLOR; \
-        } \
-        mouseExit \
-        { \
-            setitemcolor _name backcolor TM_CLOSE_COLOR; \
-        } \
-        action \
-        { \
-            play "mouse_click"; \
-            close self; \
-        } \
+        textscale 0.18 \
+        textalign ITEM_ALIGN_MIDDLE_LEFT \
+        forecolor TM_MUTED_COLOR \
+        visible when (TM_READY) \
+        decoration \
     }
 
 {
@@ -156,52 +120,50 @@
         rect DEFAULT_RECT(0 0 FULLSCREEN_X FULLSCREEN_Y)
         style WINDOW_STYLE_EMPTY
         focuscolor WHITE_COLOR
+        blurWorld 2
         onOpen
         {
             setdvar opencj_tutorial_ready 0;
-            setdvar opencj_tour_ready 0;
             // A close while hovered would keep the hover colour for the next open.
             setitemcolor tutorial_mode backcolor TM_BUTTON_COLOR;
             setitemcolor tutorial_lessons backcolor TM_BUTTON_COLOR;
-            setitemcolor tutorial_tour backcolor TM_BUTTON_COLOR;
+            setitemcolor tutorial_helpers backcolor TM_BUTTON_COLOR;
+            setitemcolor task_lesson backcolor TM_BUTTON_COLOR;
+            setitemcolor task_demo backcolor TM_BUTTON_COLOR;
+            setitemcolor task_skip backcolor TM_BUTTON_COLOR;
             setitemcolor tutorial_done backcolor TM_BUTTON_COLOR;
-            setitemcolor tour_back backcolor TM_BUTTON_COLOR;
-            setitemcolor tour_next backcolor TM_BUTTON_COLOR;
-            scriptMenuRespondOnDvarIntValue "opencj_tutorial_view" 0 "begin";
-            scriptMenuRespondOnDvarIntValue "opencj_tutorial_view" 1 "tour:begin";
-        }
-        onClose
-        {
-            scriptMenuResponse "close";
+            scriptMenuResponse "begin";
         }
         onEsc
         {
             close self;
         }
 
-        // ---- Tutorial menu view -------------------------------------------------------
-        FIXED_RECT_WHEN(TM_MENU_VIEW, TM_PANEL_COLOR, TM_PANEL_X, TM_PANEL_Y, TM_PANEL_W, TM_PANEL_H)
-        FIXED_RECT_WHEN(TM_MENU_VIEW, HIGHLIGHT_COLOR, TM_PANEL_X, TM_PANEL_Y, TM_PANEL_W, 2)
-        FIXED_RECT_TXT(when (TM_MENU_VIEW), "Tutorial",
+        FIXED_RECT(TM_PANEL_COLOR, TM_PANEL_X, TM_PANEL_Y, TM_PANEL_W, TM_PANEL_H)
+        FIXED_RECT(HIGHLIGHT_COLOR, TM_PANEL_X, TM_PANEL_Y, TM_PANEL_W, 2)
+        FIXED_RECT_TXT(1, "Tutorial",
             UI_FONT_NORMAL, ITEM_TEXTSTYLE_NORMAL,
             0.32, ITEM_ALIGN_MIDDLE_LEFT, 0, 0, NO_COLOR, HIGHLIGHT_COLOR,
             TM_CONTENT_X, TM_TITLE_Y, TM_CONTENT_W, TM_TITLE_H)
-        TM_CLOSE_BUTTON(tutorial_close, (TM_CONTENT_RIGHT - 26),
-            (TM_TITLE_Y + ((TM_TITLE_H - 22) / 2)), TM_MENU_VIEW)
-        FIXED_RECT_TXT(when (TM_MENU_VIEW), "Learn CodJumper step by step. Your runs count as normal.",
+        OPENCJ_CLOSE_BUTTON(tutorial_close, close self, (TM_CONTENT_RIGHT - 26),
+            (TM_TITLE_Y + ((TM_TITLE_H - 22) / 2)))
+        FIXED_RECT_TXT(1, "Learn CodJumper step by step. Your runs count as normal.",
             UI_FONT_NORMAL, ITEM_TEXTSTYLE_NORMAL,
             0.20, ITEM_ALIGN_MIDDLE_LEFT, 0, 0, NO_COLOR, LIGHTGREY_COLOR,
             TM_CONTENT_X, TM_SUBTITLE_Y, TM_CONTENT_W, 18)
-        FIXED_RECT_WHEN(TM_MENU_VIEW, TM_DIVIDER_COLOR, TM_CONTENT_X, TM_TOP_DIVIDER_Y, TM_CONTENT_W, 1)
+        FIXED_RECT(TM_DIVIDER_COLOR, TM_CONTENT_X, TM_TOP_DIVIDER_Y, TM_CONTENT_W, 1)
+        FIXED_RECT(TM_DIVIDER_COLOR, TM_DIVIDER_X, (TM_TOP_DIVIDER_Y + 8), 1,
+            (TM_FOOTER_DIVIDER_Y - TM_TOP_DIVIDER_Y - 16))
 
-        TM_ROW_TEXT(0, "Tutorial mode", "Shows the helpers on your screen and the tutorial badge.")
+        // ---- Left column ------------------------------------------------------------
+        TM_ROW_TEXT(0, "Tutorial mode", "Shows the helpers, your tasks and the tutorial badge.")
         itemDef
         {
             name tutorial_mode
             type ITEM_TYPE_MULTI
             style WINDOW_STYLE_FILLED
             rect DEFAULT_RECT(0 0 TM_CONTROL_W TM_CONTROL_H)
-            origin TM_CONTROL_X (TM_ROW_Y(0) + 8)
+            origin TM_CONTENT_X TM_CONTROL_Y(0)
             dvar "opencj_tutorial_mode"
             dvarFloatList
             {
@@ -229,130 +191,100 @@
                 scriptMenuRespondOnDvarIntValue "opencj_tutorial_mode" 1 "mode:1";
             }
         }
-
         TM_ROW_TEXT(1, "Lessons", "The basics of CodJumper, one short page at a time.")
-        TM_BUTTON(tutorial_lessons, "Show lessons", TM_CONTROL_X, (TM_ROW_Y(1) + 8),
-            TM_CONTROL_W, TM_CONTROL_H, TM_READY, "lessons")
-        TM_ROW_TEXT(2, "Tour of your screen", "What each helper on your screen shows.")
-        TM_BUTTON(tutorial_tour, "Start tour", TM_CONTROL_X, (TM_ROW_Y(2) + 8),
-            TM_CONTROL_W, TM_CONTROL_H, TM_READY, "tour")
+        TM_BUTTON(tutorial_lessons, "Show lessons", TM_CONTENT_X, TM_CONTROL_Y(1), TM_CONTROL_W,
+            TM_READY, "lessons")
+        TM_ROW_TEXT(2, "Your helpers", "What each helper on your screen shows.")
+        TM_BUTTON(tutorial_helpers, "Explain my helpers", TM_CONTENT_X, TM_CONTROL_Y(2), TM_CONTROL_W,
+            TM_READY, "helpers")
+
+        // ---- Right column: tasks ----------------------------------------------------
+        FIXED_RECT_TXT(when (TM_READY), "Tasks",
+            UI_FONT_NORMAL, ITEM_TEXTSTYLE_NORMAL,
+            0.24, ITEM_ALIGN_MIDDLE_LEFT, 0, 0, NO_COLOR, HIGHLIGHT_COLOR,
+            TM_RIGHT_X, (TM_TASK_TITLE_Y - 20), 100, 18)
+        itemDef
+        {
+            type ITEM_TYPE_TEXT
+            rect DEFAULT_RECT((TM_RIGHT_X + TM_RIGHT_W - 140) (TM_TASK_TITLE_Y - 20) 140 18)
+            dvar "opencj_task_count"
+            textfont UI_FONT_NORMAL
+            textscale 0.20
+            textalign ITEM_ALIGN_MIDDLE_RIGHT
+            forecolor LIGHTGREY_COLOR
+            visible when (TM_READY)
+            decoration
+        }
+        itemDef
+        {
+            type ITEM_TYPE_TEXT
+            rect DEFAULT_RECT(TM_RIGHT_X TM_TASK_TITLE_Y TM_RIGHT_W 18)
+            dvar "opencj_task_title"
+            textfont UI_FONT_NORMAL
+            textscale 0.24
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor WHITE_COLOR
+            visible when (TM_READY)
+            decoration
+        }
+        itemDef
+        {
+            FIXED_RECT_TEXT_BASE(UI_FONT_NORMAL,
+                ITEM_TEXTSTYLE_NORMAL, 0.19,
+                ITEM_ALIGN_LEFT, 0, 9, NO_COLOR,
+                LIGHTGREY_COLOR, TM_RIGHT_X, TM_TASK_TEXT_Y, TM_RIGHT_W, 30)
+            dvar "opencj_task_text"
+            autowrapped
+            visible when (TM_READY)
+        }
+        TM_BUTTON(task_lesson, "Show lesson", TM_RIGHT_X, TM_TASK_BUTTONS_Y, TM_TASK_BUTTON_W,
+            TM_TASK_OPEN, "task:lesson")
+        TM_BUTTON(task_demo, "Show me", (TM_RIGHT_X + TM_TASK_BUTTON_W + 8), TM_TASK_BUTTONS_Y,
+            TM_TASK_BUTTON_W, TM_TASK_OPEN, "task:demo")
+        TM_BUTTON(task_skip, "Skip task", (TM_RIGHT_X + 2 * (TM_TASK_BUTTON_W + 8)), TM_TASK_BUTTONS_Y,
+            TM_TASK_BUTTON_W, TM_TASK_OPEN, "task:skip")
+        FIXED_RECT(TM_DIVIDER_COLOR, TM_RIGHT_X, TM_LIST_Y, TM_RIGHT_W, 1)
+        TM_TASK_LINE(0, TM_RIGHT_X, 0)
+        TM_TASK_LINE(1, TM_RIGHT_X, 1)
+        TM_TASK_LINE(2, TM_RIGHT_X, 2)
+        TM_TASK_LINE(3, TM_RIGHT_X, 3)
+        TM_TASK_LINE(4, TM_RIGHT_X, 4)
+        TM_TASK_LINE(5, TM_RIGHT_X, 5)
+        TM_TASK_LINE(6, TM_RIGHT_X, 6)
+        TM_TASK_LINE(7, TM_RIGHT_X, 7)
+        TM_TASK_LINE(8, TM_RIGHT_X, 8)
+        TM_TASK_LINE(9, TM_RIGHT_X, 9)
+        TM_TASK_LINE(10, (TM_RIGHT_X + TM_LIST_COLUMN_W), 0)
+        TM_TASK_LINE(11, (TM_RIGHT_X + TM_LIST_COLUMN_W), 1)
+        TM_TASK_LINE(12, (TM_RIGHT_X + TM_LIST_COLUMN_W), 2)
+        TM_TASK_LINE(13, (TM_RIGHT_X + TM_LIST_COLUMN_W), 3)
+        TM_TASK_LINE(14, (TM_RIGHT_X + TM_LIST_COLUMN_W), 4)
+        TM_TASK_LINE(15, (TM_RIGHT_X + TM_LIST_COLUMN_W), 5)
+        TM_TASK_LINE(16, (TM_RIGHT_X + TM_LIST_COLUMN_W), 6)
+        TM_TASK_LINE(17, (TM_RIGHT_X + TM_LIST_COLUMN_W), 7)
+        TM_TASK_LINE(18, (TM_RIGHT_X + TM_LIST_COLUMN_W), 8)
+        TM_TASK_LINE(19, (TM_RIGHT_X + TM_LIST_COLUMN_W), 9)
 
         itemDef
         {
             name tutorial_loading
             type ITEM_TYPE_TEXT
             decoration
-            rect DEFAULT_RECT(TM_CONTROL_X TM_ROWS_Y TM_CONTROL_W 22)
+            rect DEFAULT_RECT(TM_CONTENT_X TM_CONTROL_Y(0) TM_CONTROL_W 22)
             text "Loading..."
             textfont UI_FONT_NORMAL
             textscale 0.23
             textalign ITEM_ALIGN_MIDDLE_CENTER
             forecolor LIGHTGREY_COLOR
-            visible when (TM_MENU_VIEW && !TM_READY)
+            visible when (!TM_READY)
         }
 
-        FIXED_RECT_WHEN(TM_MENU_VIEW, TM_DIVIDER_COLOR, TM_CONTENT_X, TM_BOTTOM_DIVIDER_Y, TM_CONTENT_W, 1)
-        itemDef
-        {
-            name tutorial_done
-            type ITEM_TYPE_BUTTON
-            rect DEFAULT_RECT(TM_CONTROL_X TM_FOOTER_Y TM_CONTROL_W 22)
-            style WINDOW_STYLE_FILLED
-            backcolor TM_BUTTON_COLOR
-            forecolor WHITE_COLOR
-            text "Done"
-            textfont UI_FONT_NORMAL
-            textscale .24
-            textalign ITEM_ALIGN_MIDDLE_CENTER
-            visible when (TM_MENU_VIEW)
-            mouseEnter
-            {
-                setitemcolor tutorial_done backcolor TM_HOVER_COLOR;
-                play "mouse_over";
-            }
-            mouseExit
-            {
-                setitemcolor tutorial_done backcolor TM_BUTTON_COLOR;
-            }
-            action
-            {
-                play "mouse_click";
-                close self;
-            }
-        }
-
-        // ---- Tour view ----------------------------------------------------------------
-        FIXED_RECT_WHEN(TM_TOUR_VIEW, .015 .025 .03 .96, TOUR_PANEL_X, TOUR_PANEL_Y, TOUR_PANEL_W, TOUR_PANEL_H)
-        FIXED_RECT_WHEN(TM_TOUR_VIEW, HIGHLIGHT_COLOR, TOUR_PANEL_X, TOUR_PANEL_Y, TOUR_PANEL_W, 2)
-        itemDef
-        {
-            type ITEM_TYPE_TEXT
-            rect DEFAULT_RECT(TOUR_CONTENT_X TOUR_TITLE_Y 200 TOUR_TITLE_H)
-            dvar "opencj_tour_title"
-            textfont UI_FONT_NORMAL
-            textscale .30
-            textalign ITEM_ALIGN_MIDDLE_LEFT
-            forecolor HIGHLIGHT_COLOR
-            visible when (TOUR_READY)
-            decoration
-        }
-        itemDef
-        {
-            type ITEM_TYPE_TEXT
-            rect DEFAULT_RECT((TOUR_CONTENT_RIGHT - 110) TOUR_TITLE_Y 80 TOUR_TITLE_H)
-            dvar "opencj_tour_step"
-            textfont UI_FONT_NORMAL
-            textscale .21
-            textalign ITEM_ALIGN_MIDDLE_RIGHT
-            forecolor TM_TEXT_COLOR
-            visible when (TOUR_READY)
-            decoration
-        }
-        TM_CLOSE_BUTTON(tour_close, (TOUR_CONTENT_RIGHT - 22),
-            (TOUR_TITLE_Y + ((TOUR_TITLE_H - 22) / 2)), TM_TOUR_VIEW)
-        itemDef
-        {
-            FIXED_RECT_TEXT_BASE(UI_FONT_NORMAL,
-                ITEM_TEXTSTYLE_NORMAL, 0.21,
-                ITEM_ALIGN_LEFT, 0, 10, NO_COLOR,
-                TM_TEXT_COLOR, TOUR_CONTENT_X, TOUR_TEXT_Y, TOUR_CONTENT_W, 56)
-            dvar "opencj_tour_text"
-            autowrapped
-            visible when (TOUR_READY)
-        }
-        FIXED_RECT_TXT(when (TOUR_READY), "Escape skips the tour.",
-            UI_FONT_NORMAL, ITEM_TEXTSTYLE_NORMAL,
-            0.19, ITEM_ALIGN_MIDDLE_LEFT, 0, 0, NO_COLOR, TM_MUTED_COLOR,
-            TOUR_CONTENT_X, TOUR_BUTTON_Y, 120, TOUR_BUTTON_H)
-        TM_BUTTON(tour_back, "Back", TOUR_BACK_X, TOUR_BUTTON_Y, TOUR_BUTTON_W, TOUR_BUTTON_H,
-            TOUR_READY && dvarInt("opencj_tour_back") == 1, "tour:back")
-        itemDef
-        {
-            name tour_next
-            type ITEM_TYPE_BUTTON
-            rect DEFAULT_RECT(TOUR_NEXT_X TOUR_BUTTON_Y TOUR_BUTTON_W TOUR_BUTTON_H)
-            style WINDOW_STYLE_FILLED
-            backcolor TM_BUTTON_COLOR
-            forecolor WHITE_COLOR
-            exp text (dvarString("opencj_tour_next"))
-            textfont UI_FONT_NORMAL
-            textscale 0.23
-            textalign ITEM_ALIGN_MIDDLE_CENTER
-            visible when (TOUR_READY)
-            mouseEnter
-            {
-                setitemcolor tour_next backcolor TM_HOVER_COLOR;
-                play "mouse_over";
-            }
-            mouseExit
-            {
-                setitemcolor tour_next backcolor TM_BUTTON_COLOR;
-            }
-            action
-            {
-                play "mouse_click";
-                scriptMenuResponse "tour:next";
-            }
-        }
+        FIXED_RECT(TM_DIVIDER_COLOR, TM_CONTENT_X, TM_FOOTER_DIVIDER_Y, TM_CONTENT_W, 1)
+        BUTTON_RECT_TXT_ACTION_BG(tutorial_done, "Done",
+            play "mouse_click";
+            close self,
+            TM_BUTTON_COLOR, WHITE_COLOR,
+            UI_FONT_NORMAL, .24,
+            (TM_CONTENT_RIGHT - 110), TM_FOOTER_Y, 110, 22)
     }
 }

@@ -6,7 +6,7 @@ appear.
 
 | Pages | Shown | Also opened by |
 | --- | --- | --- |
-| Lessons: the basics of CodJumper, the [tutorial](../gameplay/tutorial-mode.md) | To a new player who does not know CodJumper, before the tour of the screen | `!tutorial`, the tutorial menu |
+| Lessons: the basics of CodJumper, the [tutorial](../gameplay/tutorial-mode.md) | To a new player who does not know CodJumper, before "Your helpers" | `!tutorial`, the tutorial menu |
 | Overview: what OpenCJ offers and where to find it | Once, to a new account | `!overview` (`!welcome`) |
 | Release note of the release the server runs | Once per release, to accounts that existed before it | `!changes` (`!changelog`) |
 
@@ -19,15 +19,15 @@ waiting until its menu is closed:
 
 0. Lessons or an overview that the end-of-map vote or a disconnect cut short
    (below): they open again on the page where they stopped, the lessons before
-   anything else and followed by the tour in tutorial mode.
+   anything else and followed by "Your helpers" in tutorial mode.
 1. The "Are you familiar with CodJumper?" question
    ([tutorial mode](../gameplay/tutorial-mode.md#first-connect-introduction)).
    Closing the popup with Escape asks again on the next connection, and the
    steps below wait until then, so a new player gets the lessons first.
-2. For a player who answered "No": tutorial mode, the lessons, then the
-   [tour of the screen](../gameplay/tutorial-mode.md#tour-of-the-screen). However
-   the lessons end (their last page, Skip the rest, X or Escape), the tour follows
-   in tutorial mode.
+2. For a player who answered "No": tutorial mode, the lessons, then
+   ["Your helpers"](../gameplay/tutorial-mode.md#your-helpers). However the lessons
+   end (their last page, Skip the rest, X or Escape), "Your helpers" follows in
+   tutorial mode.
 3. The overview, while the `showoverview` setting is on. New accounts get it on;
    closing the overview switches it off.
 4. The release note, while the `seenrelease` setting differs from the server's
@@ -52,16 +52,17 @@ closing them with X or Escape clears it. Later spawns of the same connection sta
 after `!tutorialintro on`. While the steps run, `!tutorial`, `!overview` and
 `!changes` ask the player to finish the open guide first.
 
-The tutorial menu (Tutorial button of the Escape menu) shows the lessons and the
-tour again; `!tutorial` shows the lessons.
+The tutorial menu (Tutorial button of the Escape menu) shows the lessons and "Your
+helpers" again, and each task's lesson opens the lessons on that page; `!tutorial`
+shows the lessons.
 
 ## Menu
 
 The menu sends `begin` when it opens, `back`, `next` and `skip` from its buttons
 and `close` whenever it closes. The server ignores any other response, buttons
 before `begin` and after `close`, and `skip` outside the lessons. After `next` on
-the last page the server closes the menu. The last page's button reads "Start
-the tour" for the lessons in tutorial mode and "Done" otherwise, "Start playing" for
+the last page the server closes the menu. The last page's button reads "Explain
+my helpers" for the lessons in tutorial mode and "Done" otherwise, "Start playing" for
 the overview and "Close" for a release note.
 
 The server publishes the page as client dvars: the title, "Lesson 2 of 16" or
@@ -71,7 +72,7 @@ the name of the page's picture, whether Back and Skip the rest show, and the
 Next button's text. Skip the rest sits at the left of the footer, apart from
 Back and Next at the right.
 
-Pages are short, a few sentences each; the lessons have seventeen, the basics first (saving, bounces, the RPG, sprint, strafing), then FPS switching and strafe switching, and last FPS keys, learning from others and tutorial mode. Names of features
+Pages are short, a few sentences each; the lessons have seventeen, the basics first (saving, bounces, the RPG, sprint, strafing), then FPS switching and strafe switching, and last FPS keys, learning from others and what comes next in tutorial mode. Names of features
 and modes are coloured cyan, word by word, so a name that wraps keeps its colour.
 Only changed values are sent. Page text therefore changes without a client build;
 pictures, labels and animations need one.

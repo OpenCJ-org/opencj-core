@@ -6,8 +6,9 @@
 //
 // Tutorial mode (the "tutorialmode" setting) only guides: runs stay normal runs and
 // count like any other. While it is on, the visual helpers (speedometer, FPS wheel,
-// jump stats and bounce hints) are shown whatever their own settings say, and the
-// player wears the tutorial badge in the run HUD and on the scoreboard. Switching it
+// jump stats and bounce hints) are shown whatever their own settings say, the task
+// tracker (tutorialtasks.gsc) replaces the run statistics, and the player wears the
+// tutorial badge in the run HUD and on the scoreboard. Switching it
 // off shows the player's own helper settings again; they are never changed.
 
 onInit()
@@ -44,9 +45,9 @@ onPlayerConnected()
 }
 
 // The tutorial menu (Tutorial button of the Escape menu). Responses: "begin" when it
-// opens, "mode:0" and "mode:1" from its switch, "lessons" and "tour" from its
-// buttons, "close" when it closes. Its tour view sends "tour:..." responses, which
-// tutorialtour.gsc handles, and its "close" too. Anything else is ignored.
+// opens, "mode:0" and "mode:1" from its switch, "lessons" and "helpers" from its
+// buttons, and "task:lesson", "task:demo" and "task:skip" for the current task
+// (tutorialtasks.gsc). Anything else is ignored.
 _tutorialMenuResponses()
 {
     self endon("disconnect");
@@ -62,19 +63,14 @@ _tutorialMenuResponses()
 
 _onTutorialMenuResponse(response)
 {
-    tourPrefix = "tour:";
-    if (response.size > tourPrefix.size && getSubStr(response, 0, tourPrefix.size) == tourPrefix)
-    {
-        self openCJ\tutorialTour::onMenuResponse(getSubStr(response, tourPrefix.size));
-        return;
-    }
-    if (response == "close")
-    {
-        self openCJ\tutorialTour::onMenuResponse(response);
-        return;
-    }
     if (!self openCJ\settings::areSettingsLoaded())
     {
+        return;
+    }
+    taskPrefix = "task:";
+    if (response.size > taskPrefix.size && getSubStr(response, 0, taskPrefix.size) == taskPrefix)
+    {
+        self openCJ\tutorialTasks::onMenuResponse(getSubStr(response, taskPrefix.size));
         return;
     }
     if (response == "mode:0" || response == "mode:1")
@@ -87,10 +83,10 @@ _onTutorialMenuResponse(response)
         self openCJ\guide::startTutorialLessons();
         return;
     }
-    else if (response == "tour")
+    else if (response == "helpers")
     {
         self closeMenu();
-        self openCJ\guide::startTour();
+        self openCJ\guide::startHelpers();
         return;
     }
     else if (response != "begin")
@@ -98,6 +94,7 @@ _onTutorialMenuResponse(response)
         return;
     }
     self setClientCvar("opencj_tutorial_mode", self isTutorialMode());
+    self openCJ\tutorialTasks::publishMenu();
     self setClientCvar("opencj_tutorial_ready", 1);
 }
 
@@ -133,6 +130,14 @@ _onSettingTutorialMode(enabled)
 {
     self.tutorialModeChanging = enabled;
     self _applyHelpers();
+    if (enabled)
+    {
+        self openCJ\tutorialTasks::onTutorialModeOn();
+    }
+    else
+    {
+        self openCJ\tutorialTasks::onTutorialModeOff();
+    }
     self.tutorialModeChanging = undefined;
 }
 

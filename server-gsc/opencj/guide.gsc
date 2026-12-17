@@ -2,8 +2,8 @@
 
 // The player guide: one menu (opencj_guide) that pages through a set of pages.
 // - "lessons": the basics of CodJumper, the tutorial. Shown to a new player who
-//   does not know CodJumper, and by !tutorial; in tutorial mode the tour of the
-//   screen (tutorialtour.gsc) follows them.
+//   does not know CodJumper, and by !tutorial; in tutorial mode "Your helpers"
+//   (tutorialhelpers.gsc) follows them.
 // - "overview": what OpenCJ offers and where to find it. Shown once to new
 //   accounts and by !overview.
 // - "release": the note of the release this server runs (docs/releases). Shown
@@ -11,7 +11,7 @@
 //
 // On a connection's first spawn the steps that are still pending run one after
 // another: the "familiar with CodJumper?" question (tutorial.gsc), then the
-// lessons and the tour for a player who does not know it, then the
+// lessons and "Your helpers" for a player who does not know it, then the
 // overview, then the release note. Each step waits until its menu is closed.
 //
 // The end-of-map vote closes an open guide, and the lessons and overview remember
@@ -156,7 +156,7 @@ _runPendingSteps()
     if (resumeSetName == "lessons")
     {
         // Lessons that the map vote or a disconnect cut short go on first.
-        self _runLessonsAndTour(true);
+        self _runLessonsAndHelpers(true);
     }
     else if (self openCJ\tutorial::isIntroductionPending())
     {
@@ -168,7 +168,7 @@ _runPendingSteps()
         }
         if (answer == "lessons")
         {
-            self _runLessonsAndTour(false);
+            self _runLessonsAndHelpers(false);
         }
     }
 
@@ -243,13 +243,43 @@ _runTutorialLessons()
     self.guide.stepsRunning = true;
     // The tutorial menu closes itself in the same frame; an openMenu then could be lost.
     wait 0.05;
-    self _runLessonsAndTour(false);
+    self _runLessonsAndHelpers(false);
     self.guide.stepsRunning = false;
 }
 
-// The tour of the screen from the tutorial menu. Only tutorial mode shows every
-// helper the tour explains.
-startTour()
+// The lessons from the page with this title (a tutorial task's lesson), without the
+// helper explanation after them.
+startTutorialLessonAt(pageTitle)
+{
+    if (self.guide.stepsRunning)
+    {
+        self sendLocalChatMessage("Finish the open guide first.", true);
+        return;
+    }
+    self thread _runLessonAt(pageTitle);
+}
+
+_runLessonAt(pageTitle)
+{
+    self endon("disconnect");
+    self.guide.stepsRunning = true;
+    wait 0.05;
+    pages = level.guidePageSets["lessons"];
+    for (i = 0; i < pages.size; i++)
+    {
+        if (pages[i].title == pageTitle)
+        {
+            self.guide.startPageIndex = i;
+            break;
+        }
+    }
+    self _showPageSet("lessons", false);
+    self.guide.stepsRunning = false;
+}
+
+// "Your helpers" from the tutorial menu. Only tutorial mode shows every helper it
+// explains.
+startHelpers()
 {
     if (self.guide.stepsRunning)
     {
@@ -258,29 +288,30 @@ startTour()
     }
     if (!self openCJ\tutorial::isTutorialMode())
     {
-        self sendLocalChatMessage("Switch tutorial mode on first: the tour shows its helpers.", true);
+        self sendLocalChatMessage("Switch tutorial mode on first: it shows the helpers.", true);
         return;
     }
-    self thread _runTour();
+    self thread _runHelpers();
 }
 
-_runTour()
+_runHelpers()
 {
     self endon("disconnect");
     self.guide.stepsRunning = true;
     wait 0.05;
-    self openCJ\tutorialTour::run();
+    self openCJ\tutorialHelpers::run();
     self.guide.stepsRunning = false;
 }
 
-// However the lessons end (their last page, Skip, X or Escape), the tour follows in
-// tutorial mode. resume opens the lessons on the page where they were cut short.
-_runLessonsAndTour(resume)
+// However the lessons end (their last page, Skip, X or Escape), "Your helpers"
+// follows in tutorial mode. resume opens the lessons on the page where they were cut
+// short.
+_runLessonsAndHelpers(resume)
 {
     self _showPageSet("lessons", resume);
     if (self _canShowNextStep() && self openCJ\tutorial::isTutorialMode())
     {
-        self openCJ\tutorialTour::run();
+        self openCJ\tutorialHelpers::run();
     }
 }
 
@@ -323,6 +354,12 @@ _showPageSet(setName, resume)
     {
         self.guide.pageIndex = self _resumePageIndex(setName);
     }
+    else if (isDefined(self.guide.startPageIndex))
+    {
+        // A task's lesson (startTutorialLessonAt).
+        self.guide.pageIndex = self.guide.startPageIndex;
+    }
+    self.guide.startPageIndex = undefined;
     self.guide.isOpen = false;
     self.guide.interrupted = false;
     openedBefore = self.guide.openedCount;
@@ -538,7 +575,7 @@ _nextButtonText(isLastPage)
     {
         if (self openCJ\tutorial::isTutorialMode())
         {
-            return "Start the tour";
+            return "Explain my helpers";
         }
         return "Done";
     }
@@ -688,10 +725,9 @@ _addLessons()
         _highlight("Tutorial mode") + " turns on the speedometer, FPS wheel, jump stats and " +
         "bounce hints, and shows other players your tutorial badge. Your runs count like " +
         "everyone else's.\n\n" +
-        "In tutorial mode a short tour follows these lessons and shows what each helper on " +
-        "your screen means.\n\n" +
-        "The Tutorial button in the Escape menu switches tutorial mode and has these lessons " +
-        "and the tour.");
+        "Next, \"Your helpers\" explains each helper on your screen. Then your tasks begin: " +
+        "practice for each lesson, shown bottom left, one at a time.\n\n" +
+        "The Tutorial button in the Escape menu switches tutorial mode and lists your tasks.");
 }
 
 _addOverview()
@@ -751,8 +787,8 @@ _addOverview()
     _addPage("overview", "", "Settings and help",
         "Your HUD and graphics are set under HUD settings and GFX settings in the Escape " +
         "menu.\n\n" +
-        "Type !help to search every command. The Tutorial button has the lessons and the " +
-        "tour of your screen, !overview this page set and !changes what is new in this " +
+        "Type !help to search every command. The Tutorial button has the lessons, your " +
+        "helpers and your tasks, !overview this page set and !changes what is new in this " +
         "release.");
 }
 

@@ -67,8 +67,8 @@ whileAlive()
     spectators = getSpectatorList(true); // true -> also consider yourself a spectator
     for(i = 0; i < spectators.size; i++)
     {
-        // The tour of the screen shows the badges itself meanwhile.
-        if(spectators[i] openCJ\tutorialTour::isTouring())
+        // "Your helpers" shows the badges itself meanwhile.
+        if(spectators[i] openCJ\tutorialHelpers::isExplaining())
         {
             continue;
         }
@@ -173,8 +173,8 @@ _setRunStatusText(text)
     self.hudRunInfo["status"] setText(text);
 }
 
-// The tour of the screen shows the player's badges, also without a started run.
-showIconsForTour()
+// "Your helpers" shows the player's badges, also without a started run.
+showIconsForExplanation()
 {
     self _showRunIcons(self);
 }
