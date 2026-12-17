@@ -122,8 +122,20 @@ activate()
     {
         return false;
     }
+    self announceRouteUpdate();
     self openCJ\challenges::onRoutesPublished();
     return true;
+}
+
+// Everyone sees that a route changed: someone running it may meet new or moved
+// checkpoints right away.
+announceRouteUpdate()
+{
+    if (!isDefined(self.cpc) || !isDefined(self.cpc.route))
+    {
+        return;
+    }
+    iprintln("^3Checkpoints for route ^7" + self.cpc.route + "^3 were updated");
 }
 
 // Refresh gameplay after a COMMIT whose editor disconnected before its reply. Challenge
@@ -153,20 +165,20 @@ refreshGameplayRoutes()
         {
             continue;
         }
-        currentCheckpoint = openCJ\checkpoints::getCheckpointByID(player.checkpoints_checkpoint.id);
+        // A retired checkpoint continues from the one that replaced it, as a save does.
+        currentCheckpoint = openCJ\checkpoints::liveCheckpointForID(player.checkpoints_checkpoint.id);
         if (!isDefined(currentCheckpoint))
         {
             currentCheckpoint = level.checkpoints_startCheckpoint;
         }
         player.checkpoints_checkpoint = currentCheckpoint;
         player.route = openCJ\checkpoints::getRouteNameForCheckpoint(currentCheckpoint);
+        player.checkpointContact = undefined;
         player openCJ\elevate::_updateAllowEle();
         player openCJ\oldSchool::refresh();
-        for (j = 0; j < player.checkpoints_passed.size; j++)
-        {
-            player.checkpoints_passed[j] =
-                openCJ\checkpoints::getCheckpointByID(player.checkpoints_passed[j].id);
-        }
+        // Everything before the current checkpoint counts as passed, as after a load,
+        // so checkpoints inserted behind the player do not hold up their run.
+        player.checkpoints_passed = openCJ\checkpoints::checkpointAndAncestors(currentCheckpoint);
         if (!player openCJ\checkpointCreation::isEditing())
         {
             player openCJ\checkpointPointers::onCheckpointsChanged();
@@ -247,8 +259,82 @@ _writeSequentialRoute()
         return false;
     }
     statements[statements.size] = colorStatement;
+    replacementsRowsetIndex = -1;
+    if (isDefined(migration) && migration.retiredTargets.size > 0)
+    {
+        statements = addRetiredProgressStatements(statements, migration.retiredTargets, layout);
+        replacementsRowsetIndex = statements.size - 1;
+    }
     // All writes of the route go together: one database round trip, not one per statement.
-    return isDefined(self openCJ\checkpointOperation::batch(statements));
+    rowsets = self openCJ\checkpointOperation::batch(statements);
+    if (!isDefined(rowsets))
+    {
+        return false;
+    }
+    if (replacementsRowsetIndex >= 0)
+    {
+        rememberRetiredReplacements(rowsets[replacementsRowsetIndex]);
+    }
+    return true;
+}
+
+// Unfinished runs continue after a layout change. Saves on a retired area move to the
+// checkpoint that stands for that progress (see checkpointMigration::retiredAreaTargets);
+// finished runs keep theirs as history. Returns the statements and, as its last one, a
+// read of each retired ID's replacement, so that players online now and saves taken
+// while this commits move the same way.
+addRetiredProgressStatements(statements, retiredTargets, layout)
+{
+    caseSql = "";
+    retiredIdsSql = "";
+    replacementsSql = "";
+    for (i = 0; i < retiredTargets.size; i++)
+    {
+        target = retiredTargets[i];
+        targetIdSql = "NULL";
+        if (target.newGroup >= 0)
+        {
+            targetIdSql = layout.groups[target.newGroup][0];
+        }
+        caseSql += " WHEN " + target.oldId + " THEN " + targetIdSql;
+        if (i > 0)
+        {
+            retiredIdsSql += ",";
+            replacementsSql += " UNION ALL ";
+        }
+        retiredIdsSql += target.oldId;
+        replacementsSql += "SELECT " + target.oldId + "," + targetIdSql;
+    }
+    // Saves have no checkpoint index; this map's unfinished runs narrow the scan by run.
+    statements[statements.size] = openCJ\checkpointOperation::statement(
+        "UPDATE playerSaves s JOIN playerRuns r ON r.runID=s.runID " +
+        "SET s.checkpointID=CASE s.checkpointID" + caseSql + " END " +
+        "WHERE r.mapID=" + openCJ\mapID::getMapID() + " AND r.finishcpID IS NULL " +
+        "AND s.checkpointID IN (" + retiredIdsSql + ")",
+        "Failed to move saves off retired checkpoints");
+    statements[statements.size] = openCJ\checkpointOperation::statement(
+        replacementsSql, "Cannot read checkpoint replacements");
+    return statements;
+}
+
+// Remember, for this map, which live checkpoint replaced each retired one. The rows come
+// from inside the transaction; a rollback leaves the old IDs live, and live IDs are never
+// looked up here, so an entry from a failed publication is never used.
+rememberRetiredReplacements(rows)
+{
+    if (!isDefined(level.checkpointRetiredReplacements))
+    {
+        level.checkpointRetiredReplacements = [];
+    }
+    for (i = 0; i < rows.size; i++)
+    {
+        replacementId = 0;
+        if (isDefined(rows[i][1]))
+        {
+            replacementId = int(rows[i][1]);
+        }
+        level.checkpointRetiredReplacements["" + int(rows[i][0])] = replacementId;
+    }
 }
 
 // IDs and optional brother/finish references are decoded at the SQL boundary.
@@ -397,7 +483,7 @@ areaStatement(entry, areaIdSql, ordinal, mapID)
     checkpoint = entry.cp;
     verticesSql = openCJ\util::dbStr(openCJ\checkpointArea::encode(entry.points));
     platformRefSql = "NULL";
-    if (openCJ\checkpointMoving::isMoving(checkpoint))
+    if (openCJ\checkpointMoving::hasEntityLink(checkpoint))
     {
         platformRefSql = openCJ\util::dbStr(checkpoint.platformRef);
     }
@@ -735,7 +821,7 @@ unchangedPublished(entries, existingAreas)
         {
             return false;
         }
-        if(isDefined(storedPlatformRef) != openCJ\checkpointMoving::isMoving(checkpoint))
+        if(isDefined(storedPlatformRef) != openCJ\checkpointMoving::hasEntityLink(checkpoint))
         {
             return false;
         }

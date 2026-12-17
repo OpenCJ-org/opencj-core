@@ -155,7 +155,7 @@ checkPanelStates(checkpoint)
     editor.cpc.testNext = 0;
     preview = editor openCJ\checkpointCreation::previewSelection();
     panelText = editor openCJ\checkpointCreation::actionPanelText(preview);
-    check(isSubStr(panelText, "Follow the outline") && isSubStr(panelText, "Exit test: !cpc test"),
+    check(isSubStr(panelText, "Follow the outline") && isSubStr(panelText, "Exit dry run: !cpc dryrun"),
           "testing explains how to return to editing");
 
     editor.cpc.testing = false;

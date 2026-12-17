@@ -414,7 +414,7 @@ checkCommandBoundaries(editor)
     editor rejectWithoutEdit("!cpc open", "!cpc open");
     editor rejectWithoutEdit("!cpc open hard #ffffff extra", "!cpc open");
     editor.cpc.testing = true;
-    editor rejectWithoutEdit("!cp select next", "!cpc test");
+    editor rejectWithoutEdit("!cp select next", "!cpc dryrun");
     editor.cpc.testing = false;
     editor.cpc.insertAfter = 0;
     editor rejectWithoutEdit("!cp select prev", "Confirm or discard");
@@ -442,10 +442,20 @@ checkLifecycle(editor)
     editor execute("!cpc open reset");
     check(editor.openRequests.size == 2 && editor.openRequests[1][0] == "reset",
           "route names no longer conflict with action names after open");
+    editor execute("!cpc dryrun");
+    check(editor.cpc.testing, "draft dryrun command enters the dry run");
+    editor execute("!cpc dryrun");
+    check(!editor.cpc.testing, "draft dryrun command returns to editing");
+    messageCount = editor.messages.size;
+    editor execute("!cpc check");
+    check(!editor.cpc.testing && editor.messages.size > messageCount &&
+          isSubStr(editor.messages[editor.messages.size - 1], "draft"),
+          "draft check command reports on the draft without entering a mode");
+    messageCount = editor.messages.size;
     editor execute("!cpc test");
-    check(editor.cpc.testing, "draft test command enters testing");
-    editor execute("!cpc test");
-    check(!editor.cpc.testing, "draft test command returns to editing");
+    check(!editor.cpc.testing && editor.messages.size > messageCount &&
+          isSubStr(editor.messages[editor.messages.size - 1], "!cpc check"),
+          "the old test command points to check and dryrun");
     revision = editor.cpc.revision;
     editor execute("!cpc save");
     check(editor.cpc.revision == revision + 1, "draft save writes through the existing writer");

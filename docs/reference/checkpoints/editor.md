@@ -107,8 +107,9 @@ Checkpoint connections run from center to center.
    mode. Overlapping areas require explicit selection. Crosshair selection never opens
    another route; existing overlap warnings remain available.
 4. At the last landing, use `!cp finish` **before** confirming it.
-5. Use `!cpc test` to follow the confirmed route. It reports each landing and
-   out-of-order areas. `!cpc test` again returns to editing.
+5. Use `!cpc check` to list problems by checkpoint number with their fixes, and
+   `!cpc dryrun` to play the confirmed route unscored and see each landing count
+   (see [checking and dry runs](#checking-and-dry-runs)).
 6. `!cpc finalize` stores the route in the database and activates it immediately. It exits CPC,
    confirms completion in chat, and returns you to spawn with a fresh run. Marking Finish alone only saves a draft.
 7. Continue with `!cpc open hard`. Switching directly from another route saves that draft and warns that it still needs `!cpc finalize` to become playable. `!cpc close` saves and closes the editor without publishing.
@@ -118,7 +119,7 @@ checkpoints, and guides detection, review, and confirmation. Gameplay
 save/load binds retain their normal meaning during CPC, including Use + Fire.
 Single Use selects the aimed landing at once; single Frag adds the aimed landing as
 an alternative after its 300 ms double-tap window. Double Use does not load while
-editing, only in test mode. Double Frag teleports, double Melee saves, and Use + Fire
+editing, only in a dry run. Double Frag teleports, double Melee saves, and Use + Fire
 loads the secondary position (Use has selected first); these deliberate
 travel/save gestures cancel pending selections. Holding a key does not
 repeat selection. These inputs never confirm a checkpoint, and all property
@@ -128,7 +129,7 @@ speed. Crouch takes priority when both are held. Releasing the modifier restores
 normal speed; Aim/right-click has no speed effect. These use the existing game
 inputs without rebinding keys. A toggle-crouch binding remains toggled; use the
 game's hold-crouch action for hold-to-slow behavior.
-Double Frag and double Melee remain available. Crosshair selection is disabled while testing,
+Double Frag and double Melee remain available. Crosshair selection is disabled during a dry run,
 spectating, suspended, publishing or lacking editor access. Its temporary travel saves carry no run IDs
 or scoring, and travel requests use the regular scheduled update rather than
 teleporting inside the client-command callback.
@@ -152,6 +153,8 @@ Additional commands:
 | `!cp bounce` | Add a [bounce spot](../gameplay/bounce-hints.md) **for the jump to this checkpoint**: the bounce face under the crosshair (at most four per checkpoint); Confirm applies it |
 | `!cp bounce last` | Add the bounce face of your own latest real bounce, at the middle of that face; bounce on another face and repeat to add more |
 | `!cp bounce clear` | Remove this checkpoint's bounce spots |
+| `!cp link [name]` | Link the selected checkpoint to the touch or use trigger that covers its area, preferring teleports, or to the named trigger or platform ([checkpoints in map triggers](#checkpoints-in-map-triggers)); Confirm applies it |
+| `!cp unlink` | Remove the checkpoint's trigger link and keep its area, or turn a whole moving platform into a plain area where the platform is now |
 | `!cp teleport <number>` | Go to the middle of a confirmed checkpoint to inspect it, and select it unless an edit is pending, you are inserting or testing |
 | `!cp ground` | Toggle required ground contact |
 | `!cp allowsave` | Toggle saving permission at the checkpoint |
@@ -266,21 +269,27 @@ Checkpoints keep their IDs when they stay in the route, so statistics, saves and
 records stay attached. Changing a checkpoint's height, onGround, save, RPG,
 elevator or old school setting keeps its ID, and so does moving or reshaping it in
 place, for any number of checkpoints at once. Inserted checkpoints get new IDs. On
-a route with recorded runs the first checkpoint and the finish must keep their IDs,
-because the route's start and completed runs refer to them: edit them in place
-rather than removing them or inserting a checkpoint before the first one or after
-the finish. Removed IDs and historical statistics remain
+a route with recorded runs the finish must keep its ID, because completed runs
+refer to it: edit it in place rather than removing it or inserting a checkpoint
+after it. The start may change like any other checkpoint, including insertions
+before it and its removal; the route's stored start moves to the new first
+checkpoint. Removed IDs and historical statistics remain
 stored with the checkpoint marked retired. Before migration the old geometry is
 saved beside the draft as `.before-migration-<time>.b`. The layout replacement and
 history changes share the publication transaction, so failures roll everything back.
-Unfinished old-layout runs are archived; their saves remain stored but cannot resume.
-When a migration retires a checkpoint, the route's old demos and winner references
-remain stored (`ready=2`) but are excluded from playback and future winner
-comparison; in-place edits and insertions keep them playable. A new recording can become the demo winner
-without beating the retained historical result. Other players must reset an open
-run on this route before it can be migrated. In-flight demo saves briefly block
-migration; retry finalizing after they finish. Both checks are repeated right
-before COMMIT, because the database work takes several server frames. Routes
+Finalizing works while people play the route, so checkpoints can be fixed live.
+Every player sees `Checkpoints for route <name> were updated`. Runs, saves and
+demos stay: finished runs stay ranked and their demos playable, and unfinished runs
+continue on the new layout. A player online, or a save, on a retired checkpoint
+continues from the checkpoint that stands for that progress: the same checkpoint
+when only an alternative area went away, otherwise the last new checkpoint before
+the next published checkpoint that stays, or the start when there is none.
+Checkpoints before the player's position count as passed, as after a load, so a
+checkpoint inserted behind them does not hold up their run. Saves move in the
+publication transaction; a save taken while it commits finds the replacement
+when loaded on this map. In-flight demo saves briefly block migration; retry
+finalizing after they finish. That check is repeated right before COMMIT, because
+the database work takes several server frames. Routes
 with more than about 300 areas are refused for automatic migration, because one
 migration statement lists every checkpoint ID of the route.
 
@@ -294,6 +303,89 @@ loading a run while the editor is active does not re-enable checkpoint scoring.
 Entering the editor stops the run and suppresses normal run statistics and HUD updates.
 The progress bar is cyan. On leaving the editor, reset your run to start normal play.
 
+## Checkpoints in map triggers
+
+A map teleport moves a player in the same frame that they enter its trigger, before
+the checkpoint check can see them on a landing inside it. Such a checkpoint is
+linked to the trigger: it counts when the map's trigger fires for the player, in
+the air or not, without the ground contact and settling rules. Its landing area
+stays for the outline, the marker, the no-save rule and overlap checks. The link
+is stored in the same field as a moving platform's reference (`platformRef`); the
+entity's class decides what counts: a script brush or model when you stand on or
+touch it, a trigger when it fires.
+
+Only touch and use triggers can be linked (`trigger_multiple`, `trigger_radius`,
+`trigger_disk`, `trigger_use` and `trigger_use_touch`). Damage and look-at triggers
+fire from a distance and are never linked. A trigger-linked checkpoint has no
+alternative areas.
+
+- Detecting an area, or completing three corners, links it automatically to a
+  trigger that covers it and moves players. A trigger moves players when it
+  targets a bare destination entity, as teleports do, or when the server has seen
+  it move a player on this map since an editor was first opened. The status line
+  names the trigger.
+- The property panel shows `Linked trigger: <name> [!cp unlink]`, or
+  `Linked platform:` for a whole moving platform, under the bounce spots. The name
+  is the map's targetname, or else the entity's class.
+- `!cp unlink` removes the link and keeps the area; automatic linking then leaves
+  that area alone. `!cp link` links the selected checkpoint again, or links a
+  trigger that the editor did not recognize, such as a `trigger_multiple` whose
+  script moves players without a target. Confirm applies either change.
+- `!cp link <name>` links the trigger or platform with that targetname, or else of
+  that class, when the covering one is not the right one. It must exist and be a
+  touch or use trigger, a script brush or a script model. When several share the
+  name, the one covering the area wins; when none covers it, a single match is
+  still linked with a warning, and several are refused. A platform becomes a whole
+  moving platform checkpoint, as with Detect.
+- A `!cp corner` on a script brush or model selects the whole platform, as Detect
+  does.
+
+`!cpc check` reports checkpoints inside teleports that are not linked; see
+[checking and dry runs](#checking-and-dry-runs).
+
+OpenCJ listens to a linked trigger with one script thread per trigger, shared by
+all players; an open editor makes it listen to every touch and use trigger on the
+map, once per map. Each player keeps when each trigger last fired for them, at most
+one entry per trigger. A position load or a spawn forgets those times, so a fire
+before a load never counts after it.
+
+## Checking and dry runs
+
+`!cpc check` finds problems and reports them in chat with the commands that fix them;
+it changes nothing. In an open draft it checks the checkpoints as the editor shows
+them, numbered as in the editor, including an unconfirmed selection, which it marks
+`(not confirmed)`. Without one it checks every published route on the map,
+numbering checkpoints by their step from the route's start, and says which draft to
+open. Each route gets "no problems found" or its problems, up to eight, then a count.
+A checkpoint linked to a trigger or platform is checked only for that entity. Otherwise
+it reports:
+
+- a checkpoint inside a teleport trigger it is not linked to (fix: `!cp select <n>`,
+  `!cp link`);
+- a link to a trigger or platform the map no longer has (fix: `!cp unlink`, or
+  `!cp link <name>`);
+- an area drawn on a script brush or model without a link, so it does not move with the
+  platform (fix: `!cp link <platform>`);
+- an area inside a damage trigger (`trigger_hurt`), where lethal damage loads the
+  player's last save; there is no editor fix;
+- for checkpoints that need ground contact: no floor within the area's contact height,
+  which runs from 2 units below its plane to 4 units plus the slope allowance and the
+  added height above it. The report gives how far the area floats above a floor (fix:
+  `!cp edit <n>`, then Detect), or how far a floor lies above it with the
+  `!cp height` value that reaches it.
+
+Floor checks trace the map at the area's centre and near its corners, sixteen
+checkpoints per server frame, so a large map takes a few frames. One check runs per
+player at a time.
+
+`!cpc dryrun` plays the open draft's route without scoring, to prove that every area
+registers a landing before you finalize. The panel shows the next confirmed checkpoint;
+landing in it reports `DRY RUN: passed 3 / 12`, and `DRY RUN: FINISH` at the end, while
+an area out of order is named. Map teleports move you as they move a running player:
+when one moves you out of a trigger that covers the next checkpoint and that checkpoint
+is not linked, the status names the trigger and the fix. Editing is refused until
+`!cpc dryrun` again returns to editing. `!cpc test`, the old name, points to both.
+
 ## HUD and geometry visuals
 
 The CoD4x server copies at most 31 current and 31 archived HUD elements per
@@ -304,7 +396,7 @@ client HUD formatter silently rejects strings longer than 255 characters even
 though the server accepts them. World outlines and corner labels use CoD4x debug
 drawing commands sent only to the editor. The previous checkpoint is gray and
 the connection is yellow; the selected area is green while unconfirmed, light gray
-while it matches its confirmed version, route-colored in test mode, and orange when
+while it matches its confirmed version, route-colored in a dry run, and orange when
 invalid. Alternative areas and the links joining their centers are magenta: either landing counts as the same checkpoint.
 CPC sets client `developer` to `1` when it starts and to `0` when it stops,
 because the client renderer requires it for debug shapes.

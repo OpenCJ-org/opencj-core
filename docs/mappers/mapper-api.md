@@ -1047,7 +1047,11 @@ map's gameplay depends on them:
 - `level` and player fields your scripts set are your own.
 - `setDvar` stores a value for your map only; see [Settings (dvars)](#settings-dvars).
 - OpenCJ moves players only when its rules allow it: never while they spectate, are in
-  noclip, edit checkpoints or watch a demo.
+  noclip, edit checkpoints (a checkpoint dry run excepted) or watch a demo.
+- A checkpoint inside one of your teleport triggers counts when the trigger fires,
+  because the teleport moves the player before they land. Give each teleport trigger
+  a `target` naming its destination, as `ocj_teleport` does, so the checkpoint editor
+  recognizes it and links the checkpoint by itself.
 - Players choose whether they hear your map's music and sounds (the `mapmusic` and
   `mapsounds` settings, both on by default; `!mapaudio` switches both).
 

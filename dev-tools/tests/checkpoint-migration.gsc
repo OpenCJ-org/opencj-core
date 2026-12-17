@@ -90,8 +90,17 @@ main()
     {
         changedRows[i + 1] = originalRows[i];
     }
-    check(!isDefined(openCJ\checkpointMigration::plan(originalRows, changedRows)),
-          "a new checkpoint before the first one is refused");
+    migrationPlan = openCJ\checkpointMigration::plan(originalRows, changedRows);
+    check(isDefined(migrationPlan) && mappingIs(migrationPlan, "-1 0 1 2 3 4"),
+          "a new checkpoint before the first one keeps every published ID");
+    changedRows = [];
+    for(i = 1; i < originalRows.size; i++)
+    {
+        changedRows[i - 1] = originalRows[i];
+    }
+    migrationPlan = openCJ\checkpointMigration::plan(originalRows, changedRows);
+    check(isDefined(migrationPlan) && mappingIs(migrationPlan, "1 2 3 4"),
+          "removing the first checkpoint keeps every other ID");
     changedRows = [];
     for(i = 0; i < 4; i++)
     {

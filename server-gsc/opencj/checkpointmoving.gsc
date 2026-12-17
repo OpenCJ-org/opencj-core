@@ -1,12 +1,14 @@
-// Whole entity checkpoints. Store a stable map reference, never an entity slot.
-// Brush model numbers belong to the map; script models require a unique targetname.
+// Whole entity checkpoints: a moving platform or a map trigger. Store a stable map
+// reference, never an entity slot. Brush model numbers belong to the map; script
+// models and triggers without a brush require a unique targetname.
 reference(platform)
 {
     if (!isDefined(platform) || getCodVersion() != 4)
     {
         return undefined;
     }
-    if (platform.classname != "script_brushmodel" && platform.classname != "script_model")
+    if (platform.classname != "script_brushmodel" && platform.classname != "script_model" &&
+        !openCJ\checkpointTrigger::isLinkableTrigger(platform))
     {
         return undefined;
     }
@@ -85,7 +87,8 @@ resolve(key)
     if (key[0] == "n")
     {
         platforms = getEntArray(getSubStr(key, 1), "targetname");
-        if (platforms.size == 1 && platforms[0].classname == "script_model")
+        if (platforms.size == 1 && (platforms[0].classname == "script_model" ||
+            openCJ\checkpointTrigger::isLinkableTrigger(platforms[0])))
         {
             cached.platform = platforms[0];
         }
@@ -97,7 +100,7 @@ resolve(key)
         {
             return undefined;
         }
-        platforms = getEntArray("script_brushmodel", "classname");
+        platforms = brushEntities();
         for (i = 0; i < platforms.size; i++)
         {
             entityInfo = platformEntityInfo(platforms[i] getEntityNumber());
@@ -122,6 +125,22 @@ resolve(key)
     return cached.platform;
 }
 
+// Script brush models and linkable triggers: the entities a brush model number can name.
+brushEntities()
+{
+    entities = getEntArray("script_brushmodel", "classname");
+    triggerClasses = openCJ\checkpointTrigger::linkableTriggerClasses();
+    for (classIndex = 0; classIndex < triggerClasses.size; classIndex++)
+    {
+        triggers = getEntArray(triggerClasses[classIndex], "classname");
+        for (triggerIndex = 0; triggerIndex < triggers.size; triggerIndex++)
+        {
+            entities[entities.size] = triggers[triggerIndex];
+        }
+    }
+    return entities;
+}
+
 // The engine has 1024 entity slots. Extra stale draft keys must not grow this
 // per-map cache without limit. Eviction only forgets a lookup: it never changes
 // a saved checkpoint, and the next use resolves the reference again.
@@ -142,9 +161,35 @@ rememberReference(key, cached)
     level.checkpointMovingCache[key] = cached;
 }
 
-isMoving(checkpoint)
+// Whether the checkpoint is a whole map entity: a moving platform or a trigger.
+hasEntityLink(checkpoint)
 {
     return isDefined(checkpoint.platformRef) && checkpoint.platformRef != "";
+}
+
+// A trigger-linked checkpoint keeps its landing area for display, saving rules and
+// overlap checks; only its contact comes from the trigger.
+isTriggerLink(checkpoint)
+{
+    return isDefined(openCJ\checkpointTrigger::linkedTrigger(checkpoint));
+}
+
+// A whole moving platform. A reference that the map cannot resolve still counts as
+// one, as before triggers could be linked, so it keeps refusing alternatives.
+isMoving(checkpoint)
+{
+    return hasEntityLink(checkpoint) && !isTriggerLink(checkpoint);
+}
+
+// A readable name for a linked entity, as the map names it.
+entityName(reference)
+{
+    entity = resolve(reference);
+    if (!isDefined(entity))
+    {
+        return "missing";
+    }
+    return openCJ\checkpointTrigger::nameOf(entity);
 }
 
 // The outline denotes the whole object's bounds; it is not used for collision.
@@ -213,6 +258,14 @@ touches(checkpoint, grounded, groundEntity)
 
 valid(checkpoint)
 {
+    if (isTriggerLink(checkpoint))
+    {
+        if (checkpoint.alternatives.size)
+        {
+            return "A checkpoint linked to a trigger cannot have alternative areas";
+        }
+        return openCJ\checkpointArea::validate(checkpoint.points);
+    }
     if (!isMoving(checkpoint))
     {
         return openCJ\checkpointArea::validate(checkpoint.points);
@@ -223,7 +276,7 @@ valid(checkpoint)
     }
     if (!isDefined(resolve(checkpoint.platformRef)))
     {
-        return "Moving platform cannot be found uniquely in this map";
+        return "Linked platform or trigger cannot be found uniquely in this map";
     }
     return "";
 }

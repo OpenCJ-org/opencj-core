@@ -130,6 +130,7 @@ onInit()
             return false;
         }
         linkContactAreas(checkpoints);
+        openCJ\checkpointTrigger::listenToLinkedCheckpoints(checkpoints);
         annotateRouteEndpoints();
         annotateDistanceFromStart();
         _parseRoutesAndFixUnnamedRoutes();
@@ -736,19 +737,46 @@ getCheckpointID(cp)
 
 // Rebuild the passed-checkpoint cache after loading a save. The save already carries
 // any% state, so all ancestors count as passed even when the original run skipped one.
+// A save taken while a layout change committed may name a retired checkpoint; it
+// continues from the checkpoint that replaced it.
 updateCheckpointsForPlayer(newCheckpointID)
 {
     self.checkpoints_passed = [];
-    self _setCurrentCheckpoint(getCheckpointByID(newCheckpointID));
-    currentCheckpoint = self.checkpoints_checkpoint;
+    self _setCurrentCheckpoint(liveCheckpointForID(newCheckpointID));
+    self.checkpoints_passed = checkpointAndAncestors(self.checkpoints_checkpoint);
+}
+
+// The live checkpoint for an ID that a player or save may still hold after a layout
+// change: the checkpoint itself while it is live, else the one that replaced it, or
+// undefined for the start. Replacements can chain over several publications on one map.
+liveCheckpointForID(id)
+{
+    maximumReplacementSteps = 16;
+    for (step = 0; step < maximumReplacementSteps; step++)
+    {
+        checkpoint = getCheckpointByID(id);
+        if (isDefined(checkpoint) || !isDefined(id) || !isDefined(level.checkpointRetiredReplacements))
+        {
+            return checkpoint;
+        }
+        id = level.checkpointRetiredReplacements["" + id];
+    }
+    return undefined;
+}
+
+// The checkpoint and every checkpoint group before it on its routes, each group once;
+// empty at the start.
+checkpointAndAncestors(currentCheckpoint)
+{
+    passed = [];
     if (!isDefined(currentCheckpoint) || currentCheckpoint == level.checkpoints_startCheckpoint)
     {
-        return;
+        return passed;
     }
 
     pendingCheckpoints = [];
     pendingCheckpoints[0] = currentCheckpoint;
-    self.checkpoints_passed[0] = currentCheckpoint;
+    passed[0] = currentCheckpoint;
     currentGroup = currentCheckpoint;
     if (isDefined(currentGroup.bigBrother))
     {
@@ -778,9 +806,10 @@ updateCheckpointsForPlayer(newCheckpointID)
             }
             visitedGroups[groupKey] = true;
             pendingCheckpoints[pendingCheckpoints.size] = parent;
-            self.checkpoints_passed[self.checkpoints_passed.size] = parent;
+            passed[passed.size] = parent;
         }
     }
+    return passed;
 }
 
 getCurrentCheckpointID()
@@ -1172,6 +1201,7 @@ resetPlayerCheckpointsToStart()
 onLoadPosition()
 {
     self.checkpointContact = undefined;
+    self openCJ\checkpointTrigger::forgetFires();
     self.previousOrigin = self.origin;
     self.previousOnground = true;
 }
@@ -1179,6 +1209,7 @@ onLoadPosition()
 onSpawnPlayer()
 {
     self.checkpointContact = undefined;
+    self openCJ\checkpointTrigger::forgetFires();
     self.previousOrigin = self.origin;
     self.previousOnground = true;
 }
@@ -1305,6 +1336,8 @@ onLanding()
 // Prefer the expected landing, reserve it while contact settles, then score it once.
 scoreCheckpointContact()
 {
+    // Advance the trigger window even when nothing is scored, so an old fire never counts.
+    self openCJ\checkpointTrigger::beginContactCheck("run");
     if (!self openCJ\playerRuns::modeDetectionActive() ||
         (isDefined(self.playerRuns_runFinishing) && self.playerRuns_runFinishing))
     {
@@ -1345,15 +1378,22 @@ scoreCheckpointContact()
         {
             continue;
         }
-        if (!self touchesArea(checkpoint, grounded, groundEntity) ||
-            (checkpoint.onGround && !grounded))
+        if (!self touchesArea(checkpoint, grounded, groundEntity))
+        {
+            continue;
+        }
+        // A linked trigger counts when it fires: the map may move the player before
+        // they land, so neither ground contact nor settling applies.
+        triggerLinked = openCJ\checkpointMoving::isTriggerLink(checkpoint);
+        if (!triggerLinked && checkpoint.onGround && !grounded)
         {
             continue;
         }
 
         foundContact = true;
         // Keep this landing reserved while it settles instead of trying another route's area.
-        if (!self contactReady(checkpoint, grounded, getTime(), self getVelocity()))
+        if (!triggerLinked &&
+            !self contactReady(checkpoint, grounded, getTime(), self getVelocity()))
         {
             break;
         }
@@ -1553,6 +1593,10 @@ touchesArea(checkpoint, grounded, groundEntity)
     if (!isDefined(checkpoint))
     {
         return false;
+    }
+    if (openCJ\checkpointMoving::isTriggerLink(checkpoint))
+    {
+        return self openCJ\checkpointTrigger::firedForCheckpoint(checkpoint);
     }
     if (openCJ\checkpointMoving::isMoving(checkpoint))
     {
