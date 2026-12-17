@@ -7,11 +7,13 @@ Each is switched on or off by the player:
 | --- | --- | --- |
 | Auto FPS | `autofps` | The server sets `com_maxfps` during jumps ([FPS rule](#fps-rule)). |
 | Auto strafe | `autostrafe` | W+A and W+D in the air strafe and turn the view ([Autostrafe](#autostrafe)). |
+| Auto RPG | `autorpg` | 1 assisted: the RPG fires straight down, or level when facing away from the motion, and the view follows; 2 full: it also clicks fire for the player, timed to each predicted bounce ([Auto RPG](#auto-rpg)). |
 
 The server playing inputs is what [TAS](tas.md) means, so runs with an assist on
 are TAS runs: they show the TAS badge, have their own records and never reach
 Discord. The assists change no physics: movement, jumps, bounces and the RPG
-push stay stock.
+push stay stock. Auto RPG chooses where the player's shot is aimed and can click
+fire for them; the push it gives is the stock one.
 
 Status: CoD4.
 
@@ -19,10 +21,11 @@ Status: CoD4.
 
 `!assists` opens the assists menu (`opencj_assists`), as does the Assists
 button below Game options in the Escape menu, and it follows the
-[tutorial lessons](tutorial-mode.md). It lists both assists with a one-line
-explanation and an Off/On control each, and a line about the current run.
-`!assists on` and `!assists off` switch both; each assist is also its own saved
-setting (`!autofps [on/off]`, `!autostrafe [on/off]`).
+[tutorial lessons](tutorial-mode.md). It lists the assists with a one-line
+explanation and an Off/On control each (Off/Assisted/Full for Auto RPG), and a
+line about the current run. `!assists on` and `!assists off` switch all of them
+(on gives Auto RPG assisted); each assist is also its own saved setting
+(`!autofps [on/off]`, `!autostrafe [on/off]`, `!autorpg <0/1/2>`).
 
 - **Any assist on marks runs TAS**, like [TAS auto](tas.md#tas-auto): switching
   one on marks the current run at once (a finished run keeps its category), and
@@ -382,6 +385,100 @@ snapshot steps (under 10 degrees per snapshot in the tests); its client
 prediction matched the server for 100% of 333 FPS commands and 91-98% at 250
 and 125 in the engine test.
 
+## Auto RPG
+
+A number setting where the other assists are on/off: `!autorpg 0` off,
+`1` assisted, `2` full; the menu row offers Off, Assisted and Full, and
+`!assists on` gives assisted. The shot is in the engine (`Ext_AimRPGShot`
+in `cod4x-server/src/opencj_main.cpp`, called from `FireWeapon` just before
+`Weapon_RocketLauncher_Fire`); the view is `server-gsc/opencj/rpgaim.gsc`.
+Native methods: `setRPGAim(enabled)`, `isRPGAim()`, `getRPGAimPitch()`,
+`setAutoRPG(enabled)` and `isAutoRPG()`; off when a player connects to the
+slot, and `assists.gsc` sets them with the other assists, so an unmarked run
+never aims or fires.
+
+Assisted and full:
+
+- The rocket and its push leave at pitch 85 (straight down as far as the game
+  allows) along the view's yaw, whatever the view's pitch. While the view faces
+  more than 90 degrees away from a horizontal velocity of at least 100 units/s
+  (the player turned around), they leave level instead: the push then speeds
+  the player up along the motion. The weapon's spread still applies around the
+  aim. Only the server knows the aim, like the push itself; the client's view
+  does not decide where the shot goes.
+- The RPG fires only once the player is fully aimed down the sight, up to
+  0.5 s after the click (`adsTransInTime`), also after a click let go at once.
+  From the click (the sight rising with the RPG in hand, the aim key not held)
+  the client turns its
+  own view towards the aim's pitch at a rate that arrives as the sight does
+  (recomputed every server frame from `playerADS()`, at most 720 degrees per
+  second), then back to the pitch from before the click: the remaining
+  difference shrinks with a 150 ms time constant, at least 20 degrees per
+  second, so it starts quickly and slows down. A sight that goes back down
+  before the shot turns back as well. A click while already aimed down the sight
+  fires at once: the shot is aimed, the view does not move.
+- The client holds `+lookdown` for as long as the assist works (sent once
+  through the client command menu, with the player's `cl_pitchspeed` saved in
+  an archived dvar and given back when it stops); the server only changes
+  `cl_pitchspeed`, negative to turn up. Nothing goes through the client
+  command menu around a shot. The mouse keeps working.
+
+Full also presses the fire key for the player: a click, exactly as if they had
+clicked, so the sight, the shot, its animation and the movement are their own.
+A held aim key (`+speed_throw`, the version before 2026-12-17) froze air
+acceleration for the whole sight where a click's sight does not (demo
+`rpg_ads_diff`). Every server frame while the RPG is in hand and the player in
+the air, `rpgaim.gsc` asks for the shot 45 ms after the predicted bounce;
+within 150 ms of the bounce the plan stands.
+
+`predictBounceMs()` traces the player's hull every 10 ms up to 1.5 s ahead, to
+the first face with a normal z from 0.1 to 0.7. The fall keeps the speed gain
+of the last 150 ms of the flight, the acceleration along the velocity (none in
+its first 50 ms, or when the acceleration is above 1200 units/s per second,
+which only a wall, a bounce or a load gives): the player keeps strafing into
+the bounce. Not the turn, which a strafe switch before the bounce reverses
+(demo `weirdflick`: the old side's turn missed the face until too late);
+within 400 ms after a strafe switch, though, the whole acceleration measured
+since the switch (at least 40 ms of it), turn included, since the new side's
+turn is then known (demos `misses` and `attempts`: a switch about 600 ms
+before the bounce sent the speed gain alone past the face's end). When that
+finds no bounce, the fall is tried again carrying the curve since the last
+strafe switch (at most 800 ms, at least 40 ms of it): the turn of the
+velocity and the speed gain. Measured over 150 ms at 333 the turn reads about
+nothing, because rounding holds one velocity component still for stretches.
+A player curving one way the whole fall into a 16-unit ramp beside a block
+(demo `no_rpg_fired`) was predicted 30 units off the ramp, into the block's
+side, until 15 ms before the bounce; the curve finds it, and 29 of 33
+recorded bounces are found in time (28 before), with one more click on a
+landing just short of a face (9 of 11 recorded misses, 8 before). The curve
+first, or whenever one strafe was held so far, found only 19-20 of 33: most
+players switch after the shot is planned. A
+landing on walkable ground within 15 units in front of a bounce face counts as
+reaching that face, since a bounce at the foot of a face is decided by a few
+units. A landing a few units short of the face still looks like a bounce half
+a second ahead, so Full clicks for it and the RPG fires after the landing
+(all 6 recorded, whatever the allowance). On 21 recorded approaches to three bounces, 540-640 ms before them (when the
+click is planned), this found 20 within -45 to +18 ms (5th to 95th
+percentile); half the whole acceleration found 18, the free fall without
+acceleration 6 of the first 13. The 45 ms delay keeps nearly all shots at or
+after the bounce.
+
+`setAutoRPGShot(ms)` (-1 cancels) plans the
+click the sight's remaining time (`adsTransInTime`) and the measured click
+delay earlier: from the click's send to the first command with the fire key
+down, 80 ms until measured, later measurements followed with weight 0.3. When
+that moment passed more than 100 ms ago, there is no click (it returns -1): a
+bounce found far too late would get a shot long after it; one found a little
+late still gets its shot, at most about 145 ms after the bounce. Otherwise the
+engine sends it with the command that reaches that moment, in a snapshot of its
+own, through `onAutoRPGClick` (`+attack` through the client command menu), and
+the script lets go of the key as soon as the server has seen it down (the
+sight keeps rising to the shot after a short click). One click per second at
+most; a click of the player's own cancels the plan. A shot in the bounce
+command meets the face again in the next one, which turns part of the push
+into speed along it (a frame later gives 3-9 units more height on a capped
+bounce); later shots lose about 0.064 units per millisecond.
+
 ## Route
 
 Assisted runs may skip checkpoints and change route like any other run: that
@@ -394,7 +491,8 @@ changes, and waits while 32 or more reliable commands are unacknowledged.
 
 ## Storage
 
-Assisted runs are stored like any TAS run ([run category](tas.md#run-category)):
+Migration 043 adds the `autorpg` setting (0 off, 1 assisted, 2 full). Assisted
+runs are stored like any TAS run ([run category](tas.md#run-category)):
 `playerRuns.hardTAS` and `checkpointStatistics.hardTAS`, save flag 256, and demo
 and challenge mode bit 8.
 
@@ -423,9 +521,11 @@ The GSC fixture (`run-assists-tas.py`) checks that switching an assist on marks
 the current run TAS before it steers, that new, loaded and restored runs are
 marked while one is on and not once all are off, that a finished run keeps its
 category, that an unmarked, unstarted or noclip run never strafes whatever the
-settings, play without a run, that Auto FPS keeps the run's FPS mode, old
+settings, that Auto RPG aims at 1 and also fires at 2 only in a marked run and
+is off for a player connecting to the slot, play without a run, that Auto FPS keeps the run's FPS mode, old
 tutorial saves, the assists menu ignoring malformed and removed-assist
 responses, client turning with an open chat, and that a test client firing the
-real RPG with every assist on is pushed the stock 64 units/s. Test clients keep
+real RPG with every other assist on is pushed the stock 64 units/s, and with
+Auto RPG assisted gets that stock push along its aim (64 times cos 85 across). Test clients keep
 a level view, so this covers the horizontal push. Neither fixture observes a
 real client applying `com_maxfps`.

@@ -3,12 +3,13 @@
 
 // Assists. Opened by !assists, after the tutorial lessons and by the Assists
 // button of opencj_ingame. On open it sends "begin"; the server
-// (server-gsc/opencj/assists.gsc) then publishes opencj_assists_<assist> (0 or 1),
-// opencj_assists_status and opencj_assists_ready. Each row sends "<assist>:0" or
-// "<assist>:1"; the server checks and stores it. Escape, X and Done send "close".
+// (server-gsc/opencj/assists.gsc) then publishes opencj_assists_<assist> (0 or 1;
+// Auto RPG 0-2), opencj_assists_status and opencj_assists_ready. Each row sends
+// "<assist>:0" or "<assist>:1" (Auto RPG also "autorpg:2"); the server checks and
+// stores it. Escape, X and Done send "close".
 
 #define AST_PANEL_W            420
-#define AST_PANEL_H            206
+#define AST_PANEL_H            250
 #define AST_PANEL_X            ((FULLSCREEN_X - AST_PANEL_W) / 2)
 #define AST_PANEL_Y            ((FULLSCREEN_Y - AST_PANEL_H) / 2)
 #define AST_INSET              14
@@ -25,7 +26,7 @@
 #define AST_ROWS_Y             (AST_TOP_DIVIDER_Y + 8)
 #define AST_ROW_PITCH          44
 #define AST_ROW_Y(_index)      (AST_ROWS_Y + ((_index) * AST_ROW_PITCH))
-#define AST_ROW_COUNT          2
+#define AST_ROW_COUNT          3
 #define AST_LABEL_H            20
 #define AST_HINT_H             16
 #define AST_TEXT_W             (AST_CONTENT_W - AST_CONTROL_W - 10)
@@ -84,6 +85,50 @@
         } \
     }
 
+// A row with three choices (Auto RPG: Off, Assisted, Full).
+#define AST_ROW3(_key, _index, _label, _hint, _one, _two) \
+    FIXED_RECT_TXT(1, _label, UI_FONT_NORMAL, ITEM_TEXTSTYLE_NORMAL, 0.24, \
+        ITEM_ALIGN_MIDDLE_LEFT, 0, 0, NO_COLOR, WHITE_COLOR, \
+        AST_CONTENT_X, AST_ROW_Y(_index), AST_TEXT_W, AST_LABEL_H) \
+    FIXED_RECT_TXT(1, _hint, UI_FONT_NORMAL, ITEM_TEXTSTYLE_NORMAL, 0.20, \
+        ITEM_ALIGN_MIDDLE_LEFT, 0, 0, NO_COLOR, LIGHTGREY_COLOR, \
+        AST_CONTENT_X, (AST_ROW_Y(_index) + AST_LABEL_H), AST_TEXT_W, AST_HINT_H) \
+    itemDef \
+    { \
+        name _key \
+        type ITEM_TYPE_MULTI \
+        style WINDOW_STYLE_FILLED \
+        rect DEFAULT_RECT(0 0 AST_CONTROL_W AST_CONTROL_H) \
+        origin AST_CONTROL_X (AST_ROW_Y(_index) + 8) \
+        dvar "opencj_assists_"#_key \
+        dvarFloatList \
+        { \
+            "Off" 0 _one 1 _two 2 \
+        } \
+        textfont UI_FONT_NORMAL \
+        textscale 0.23 \
+        textalign ITEM_ALIGN_MIDDLE_CENTER \
+        forecolor WHITE_COLOR \
+        backcolor AST_BUTTON_COLOR \
+        visible when (dvarInt("opencj_assists_ready") == 1) \
+        mouseEnter \
+        { \
+            setitemcolor _key backcolor AST_HOVER_COLOR; \
+            play "mouse_over"; \
+        } \
+        mouseExit \
+        { \
+            setitemcolor _key backcolor AST_BUTTON_COLOR; \
+        } \
+        action \
+        { \
+            play "mouse_click"; \
+            scriptMenuRespondOnDvarIntValue "opencj_assists_"#_key 0 #_key":0"; \
+            scriptMenuRespondOnDvarIntValue "opencj_assists_"#_key 1 #_key":1"; \
+            scriptMenuRespondOnDvarIntValue "opencj_assists_"#_key 2 #_key":2"; \
+        } \
+    }
+
 {
     menuDef
     {
@@ -122,6 +167,8 @@
 
         AST_ROW(autofps, 0, "Auto FPS", "The server sets your FPS while you jump.")
         AST_ROW(autostrafe, 1, "Auto strafe", "Hold W+A or W+D in the air to strafe and turn.")
+        AST_ROW3(autorpg, 2, "Auto RPG", "Assisted aims your RPG; Full also fires it on bounces.",
+            "Assisted", "Full")
 
         itemDef
         {
