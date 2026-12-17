@@ -121,7 +121,12 @@ ocjTeleportPlayer(player, destination, options)
     target = destination;
     if (!isDefined(target) && isDefined(self.target))
     {
-        target = getEnt(self.target, "targetname");
+        // getEnt stops the script when several entities share the name; use the first.
+        targets = getEntArray(self.target, "targetname");
+        if (targets.size > 0)
+        {
+            target = targets[0];
+        }
     }
     if (!isDefined(target))
     {
@@ -651,6 +656,11 @@ teleportOptionsFromKeys(trigger)
     for (i = 0; i < words.size; i++)
     {
         parts = strTok(words[i], "=");
+        // A word that is only "=", as in "cooldown = 0.1", has no key.
+        if (parts.size == 0)
+        {
+            continue;
+        }
         key = toLower(parts[0]);
         switch (key)
         {

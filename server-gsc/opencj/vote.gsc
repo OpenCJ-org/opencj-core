@@ -112,6 +112,12 @@ vote(args) // args[0] = map, extend, yes/no
         return;
     }
 
+    // The cooldown is set when this player's login finishes.
+    if(!isDefined(self.canVoteAt))
+    {
+        self iprintln("You can vote once you are logged in");
+        return;
+    }
     cooldownSecondsLeft = int(self.canVoteAt - (getTime() / 1000) + 0.5);
     if(cooldownSecondsLeft > 0 && !self _skipsVoteCooldown())
     {
@@ -782,8 +788,16 @@ _voteSuccess()
     }
     else if(isDefined(level.vote.extend))
     {
-        iprintln("Vote ^2passed^7: " + "extend time");
-        thread _extendTime(30);
+        // A vote can still pass during the end-of-map vote, when the map is over.
+        if (openCJ\menus\endMapVote::isIdle())
+        {
+            iprintln("Vote ^2passed^7: " + "extend time");
+            thread _extendTime(30);
+        }
+        else
+        {
+            iprintln("Vote ^1failed^7: the map vote has already started");
+        }
     }
     else if(isDefined(level.vote.endMap))
     {

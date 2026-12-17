@@ -253,10 +253,14 @@ strToBool(str)
     return false;
 }
 
+// Run func on this player in the next server frame. Client commands and menu
+// responses run between frames, where moving, spawning or teleporting a player
+// crashes the server (coding guideline R15); waittillframeend is not known to
+// leave that context, a frame's wait does.
 doNextFrame(func)
 {
     self endon("disconnect");
-    waittillframeend;
+    wait 0.05;
 
     if(isDefined(self))
     {
@@ -383,6 +387,11 @@ findPlayerByArg(string)
     players = getEntArray("player", "classname");
     for(i = 0; i < players.size; i++)
     {
+        // Commands that name a player act on their account; one still logging in has none.
+        if(!players[i] openCJ\login::isLoggedIn())
+        {
+            continue;
+        }
         score = 0;
         previous_correct_char = -1;
         name = stripcolors(tolower(players[i].name));

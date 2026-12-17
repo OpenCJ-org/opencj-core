@@ -21,7 +21,6 @@ onPlayerKilled(inflictor, attacker, damage, meansOfDeath, weapon, vDir, hitLoc, 
 
 onSuicideRequest()
 {
-    self openCJ\mapBoost::cancel();
     self.eventQueue["suicide"] = true;
 }
 
@@ -41,7 +40,6 @@ onSavePositionRequest()
 
 onLoadPositionRequest(backwardsAmount)
 {
-    self openCJ\mapBoost::cancel();
     if (self openCJ\demos::isPlayingDemo())
     {
         self.eventQueue = [];
@@ -91,6 +89,9 @@ whileAlive()
 
     if(isDefined(self.eventQueue["suicide"]))
     {
+        // Ends a map ride here, in the game frame: the map's handlers can move the
+        // player, which crashes the server in the request's command callback (R15).
+        self openCJ\mapBoost::cancel();
         // The player asked for it; any other death comes from the map.
         self.suicideRequested = true;
         self suicide();
@@ -111,6 +112,8 @@ whileAlive()
         }
         if(isDefined(self.eventQueue["load"]))
         {
+            // In the game frame, as for a suicide above.
+            self openCJ\mapBoost::cancel();
             error = self openCJ\savePosition::canLoadError(self openCJ\savePosition::getBackwardsCount());
             if(error == 1) // No saves
             {

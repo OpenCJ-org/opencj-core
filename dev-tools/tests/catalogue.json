@@ -665,6 +665,19 @@
       ]
     },
     {
+      "id": "crash-guards",
+      "category": "integration",
+      "description": "Script errors found before the beta: unknown search keys, ignore lists, AFK state, older saves and named players before login, a restored run's history after the run stopped, escaping without a database connection, a lone = in teleport options, platforms sharing a name, and doNextFrame waiting a real frame.",
+      "requires": "Initialized Compose, matching engine/compiled mod and mp_killhouse.",
+      "effects": "Isolated fixture server and two synthetic clients; gameplay database callbacks disabled. Production functions are called directly; demo, clip and movement-key deferrals, the vote fixes and real clients are not exercised.",
+      "files": [
+        "dev-tools/tests/crash-guards.gsc"
+      ],
+      "commands": [
+        "python3 -B dev-tools/tests/gsc_fixture.py mp_killhouse --fixture dev-tools/tests/crash-guards.gsc --completion-marker \"CRASH GUARDS COMPLETE\""
+      ]
+    },
+    {
       "id": "usercmd-time-limit",
       "category": "integration",
       "description": "Movement commands dated more than five seconds ahead of server time are refused, and many refusals from one client write one log line.",

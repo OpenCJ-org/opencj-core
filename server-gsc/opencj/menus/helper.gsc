@@ -98,7 +98,8 @@ onInputKey(keyName) // Called by playerCommand 'inputkey'
             self.searchText = getSubStr(self.searchText, 0, (self.searchText.size - 1));
         }
     }
-    else if (self.searchText.size < 50)
+    // Other keys add nothing, also names a client sends itself (/inputkey f1).
+    else if (isDefined(text) && self.searchText.size < 50)
     {
         self.searchText += text;
     }

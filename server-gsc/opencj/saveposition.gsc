@@ -491,6 +491,11 @@ incrementBackwardsCount(amount)
     }
     else
     {
+        // Set when the first run is created or spawned; a key can come before that.
+        if(!isDefined(self.savePosition_backwardsCount))
+        {
+            self.savePosition_backwardsCount = 0;
+        }
         self.savePosition_backwardsCount += amount;
         historyInfo = self savePosition_historyInfo();
         historyCapacity = historyInfo[3];
@@ -514,6 +519,10 @@ resetBackwardsCount()
 
 getBackwardsCount()
 {
+    if(!isDefined(self.savePosition_backwardsCount))
+    {
+        return 0;
+    }
     return self.savePosition_backwardsCount;
 }
 

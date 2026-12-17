@@ -40,7 +40,12 @@ _removePickups()
     {
         if(isdefined(pickups[i].target))
         {
-            getent(pickups[i].target, "targetname") delete();
+            // The target can be missing or shared by several pickups.
+            pickupTargets = getentarray(pickups[i].target, "targetname");
+            for(j = 0; j < pickupTargets.size; j++)
+            {
+                pickupTargets[j] delete();
+            }
         }
 
         pickups[i] delete();

@@ -281,6 +281,13 @@ switchDemoKind(kind)
     }
     self cancelRequest();
     self endon("demo_request");
+    // The kind buttons answer between game frames, where stopDemo's teleport
+    // crashes the server (R15): switch in the next frame.
+    wait 0.05;
+    if(!self isPlayingDemo())
+    {
+        return;
+    }
     isSwitchingDemo = true;
     if(isDefined(self.demoSwitchContext))
     {

@@ -7,16 +7,17 @@
 // - a paused run
 // - blocking a moving plat
 
+// Protects every entity with this name: getEnt stops the script when several share it.
 addProtectedMovingPlatform(name)
 {
-    ent = getEnt(name, "targetname");
-    if (isDefined(ent))
+    platforms = getEntArray(name, "targetname");
+    for (i = 0; i < platforms.size; i++)
     {
         if (!isDefined(level.movingPlats))
         {
             level.movingPlats = [];
         }
-        level.movingPlats[level.movingPlats.size] = ent;
+        level.movingPlats[level.movingPlats.size] = platforms[i];
     }
 }
 
