@@ -27,6 +27,11 @@ to uber-admins. Add aliases with `addAlias(cmd, alias)`. Existing setting helper
 register their command automatically. Include description and usage in the
 existing `help` argument.
 
+`addSettingBool` and `addSettingInt` take an optional last argument
+`withOwnCommand`; with false the setting gets no command and is set only by
+script, as the assist settings are through `!assists <assist> [value]`
+([assists](../gameplay/assists.md#player-behavior)).
+
 **There is no menu catalogue to update.** The browser reads `level.commands`
 when opened and on search/navigation. Newly registered commands and aliases
 appear on the next refresh, subject to the viewer's current permissions.

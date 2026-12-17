@@ -23,9 +23,23 @@ Status: CoD4.
 button below Game options in the Escape menu, and it follows the
 [tutorial lessons](tutorial-mode.md). It lists the assists with a one-line
 explanation and an Off/On control each (Off/Assisted/Full for Auto RPG), and a
-line about the current run. `!assists on` and `!assists off` switch all of them
-(on gives Auto RPG assisted); each assist is also its own saved setting
-(`!autofps [on/off]`, `!autostrafe [on/off]`, `!autorpg <0/1/2>`).
+line about the current run. Every assist command is a form of `!assists`:
+
+| Command | Effect |
+| --- | --- |
+| `!assists` | Opens the assists menu. |
+| `!assists on`, `!assists off` | Switches every assist; on gives Auto RPG assisted. |
+| `!assists <assist>` | Says whether that assist is on, what it does and how to change it. |
+| `!assists <assist> <value>` | Sets that assist. |
+
+An assist is named by its setting (`autofps`, `autostrafe`, `autorpg`) or its
+short name (`fps`, `strafe`, `rpg`), in any case. Auto FPS and Auto strafe take
+on or off (also true/false, yes/no, 1/0); Auto RPG takes `off` or `0`,
+`assisted`, `assist`, `on` or `1`, and `full` or `2`, so `!assists rpg full`
+switches it to full. A word that names no assist or no value for it changes
+nothing and gets the usage. Each assist stays its own saved setting under its
+setting name, so a player's choices are kept, but the settings have no commands
+of their own: until 2026-12-17 `!autofps`, `!autostrafe` and `!autorpg` set them.
 
 - **Any assist on marks runs TAS**, like [TAS auto](tas.md#tas-auto): switching
   one on marks the current run at once (a finished run keeps its category), and
@@ -378,9 +392,9 @@ and 125 in the engine test.
 
 ## Auto RPG
 
-A number setting where the other assists are on/off: `!autorpg 0` off,
-`1` assisted, `2` full; the menu row offers Off, Assisted and Full, and
-`!assists on` gives assisted. The shot is in the engine (`Ext_AimRPGShot`
+A number setting where the other assists are on/off: 0 off, 1 assisted,
+2 full (`!assists rpg off`, `assisted` or `full`); the menu row offers Off,
+Assisted and Full, and `!assists on` gives assisted. The shot is in the engine (`Ext_AimRPGShot`
 in `cod4x-server/src/opencj_main.cpp`, called from `FireWeapon` just before
 `Weapon_RocketLauncher_Fire`); the view is `server-gsc/opencj/rpgaim.gsc`.
 Native methods: `setRPGAim(enabled)`, `isRPGAim()`, `getRPGAimPitch()`,
@@ -515,7 +529,10 @@ category, that an unmarked, unstarted or noclip run never strafes whatever the
 settings, that Auto RPG aims at 1 and also fires at 2 only in a marked run and
 is off for a player connecting to the slot, play without a run, that Auto FPS keeps the run's FPS mode, old
 tutorial saves, the assists menu ignoring malformed and removed-assist
-responses, client turning with an open chat, and that a test client firing the
+responses, the `!assists` command forms through the command dispatcher (setting
+and short names, every value word, reports, every assist at once, no standalone
+assist commands, a run marked TAS by the command, and malformed words that change
+nothing), client turning with an open chat, and that a test client firing the
 real RPG with every other assist on is pushed the stock 64 units/s, and with
 Auto RPG assisted gets that stock push along its aim (64 times cos 85 across). Test clients keep
 a level view, so this covers the horizontal push. Neither fixture observes a

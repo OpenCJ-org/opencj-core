@@ -426,6 +426,7 @@ def install_observation_hooks(mod, fixture_name):
             ),
         ),
         # Count client turning's console commands; each opens the command menu.
+        # Record the !assists replies.
         "assists-tas.gsc": (
             "opencj/assists.gsc",
             (
@@ -433,6 +434,7 @@ def install_observation_hooks(mod, fixture_name):
                     r"\bself\s+execClientCmd\s*\(",
                     r"self openCJ\platformTest::recordClientTurnCommand(",
                 ),
+                (r"\bsendLocalChatMessage\s*\(", r"openCJ\platformTest::recordCommandMessage("),
             ),
         ),
     }
@@ -455,6 +457,14 @@ def install_observation_hooks(mod, fixture_name):
         targets.append(
             (
                 "opencj/checkpointroutecheck.gsc",
+                ((r"\bsendLocalChatMessage\s*\(", r"openCJ\platformTest::recordCommandMessage("),),
+            )
+        )
+    if fixture_name == "assists-tas.gsc":
+        # The dispatcher's usage and unknown-command replies.
+        targets.append(
+            (
+                "opencj/commands_base.gsc",
                 ((r"\bsendLocalChatMessage\s*\(", r"openCJ\platformTest::recordCommandMessage("),),
             )
         )
