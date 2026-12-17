@@ -56,7 +56,8 @@ isCommandAllowed(command, permissionMask)
 // The command name a chat line addresses, in lower case and without its prefix, or
 // undefined for ordinary chat. The chat verb (say or say_team, both seen by other
 // players) precedes the command word, for example: say !help. A command word is a
-// prefix followed by a letter, so lines such as "...", "!!!" or "$5" stay chat.
+// prefix followed by a letter, or by a registered command name that starts otherwise
+// (the camera's !3p), so lines such as "...", "!!!" or "$5" stay chat.
 // "$" and "/" count as prefixes too: players type them for the engine's own admin
 // and console commands, which must not be shown as chat either.
 commandNameFromChat(chatArguments)
@@ -80,7 +81,8 @@ commandNameFromChat(chatArguments)
     }
 
     commandName = getsubstr(tolower(commandToken), 1);
-    if(!isSubStr("abcdefghijklmnopqrstuvwxyz", commandName[0]))
+    startsWithLetter = isSubStr("abcdefghijklmnopqrstuvwxyz", commandName[0]);
+    if(!startsWithLetter && !isDefined(level.commands[commandName]))
     {
         return undefined;
     }

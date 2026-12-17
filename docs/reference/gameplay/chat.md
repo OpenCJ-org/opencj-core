@@ -36,7 +36,8 @@ engine's in-game admin commands.
   shown to anyone, not relayed to other servers and not sent to Discord. An unknown
   or misspelled command is answered privately with "Command not found"; a known
   command with an unknown action or too many words is answered with its usage.
-  Lines such as `...`, `!!!` or `$5` stay ordinary chat.
+  A first word that starts otherwise is a command only when it names one, such as
+  the camera's `!3p`. Lines such as `...`, `!!!` or `$5` stay ordinary chat.
 - Chat commands (`!help`) run only while the player is ready: logged in, settings
   loaded, and playing or spectating. Typed at another moment, a command, known or
   not, is answered with "Commands are not available right now" and is not shown as

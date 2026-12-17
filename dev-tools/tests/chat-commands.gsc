@@ -17,6 +17,10 @@ main()
     openCJ\mySQL::_initConstants();
     openCJ\AFK::onInit();
     openCJ\commands_base::onInit();
+    // A command whose name starts with a digit, like the camera's !3p alias.
+    openCJ\commands_base::registerCommand("3fixture", "Fixture command. Usage: !3fixture",
+                                          ::recordDigitCommand, 0, 0);
+    level.digitCommandRuns = 0;
     // Far from the automatic extend vote that the vote module starts on low time.
     level.remainingTimeSeconds = 60 * 60;
     openCJ\vote::onInit();
@@ -46,6 +50,7 @@ main()
         verifyOrdinaryChat(sender, receiver, chatVerbs[i]);
         verifyUnknownCommands(sender, receiver, chatVerbs[i]);
         verifyUnknownSubcommands(sender, receiver, chatVerbs[i]);
+        verifyCommandStartingWithDigit(sender, chatVerbs[i]);
         verifyNotReadyPlayer(sender, receiver, chatVerbs[i]);
     }
     finish();
@@ -110,6 +115,19 @@ verifyUnknownSubcommands(sender, receiver, chatVerb)
     verifyHidden(chatVerb + " \"!help vote extra\"");
     check(sender privateReplyContains("Usage: !help"),
           chatVerb + " \"!help vote extra\" with too many words shows the usage of !help");
+}
+
+// A registered command whose name starts with a digit runs and is shown to no one;
+// other words after a prefix that start with a digit stay chat (see "$5" above).
+verifyCommandStartingWithDigit(sender, chatVerb)
+{
+    level.digitCommandRuns = 0;
+    sender typeChat(chatVerb, "!3fixture");
+    description = chatVerb + " \"!3fixture\"";
+    verifyHidden(description);
+    check(level.digitCommandRuns == 1, description + " runs the command");
+    check(!sender privateReplyContains("Command not found"),
+          description + " is not answered as an unknown command");
 }
 
 // A player who cannot run commands right now, here while dead, is told so privately.
@@ -237,6 +255,12 @@ recordRelayWrite(query)
 recordDiscordLine(playerName, message)
 {
     level.discordLines[level.discordLines.size] = message;
+}
+
+// The fixture's !3fixture command.
+recordDigitCommand(commandArguments)
+{
+    level.digitCommandRuns++;
 }
 
 recordEngineCommand()

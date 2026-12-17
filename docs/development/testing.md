@@ -709,7 +709,9 @@ unknown, misspelled and `!`, `$`, `.` or `/` prefixed command words, an unknown
 `!vote` action and too many words reach no player, are not stored for other
 servers and are not passed to Discord, and the sender gets "Command not found" or
 the usage privately; a dead player is told that commands are not available.
-Ordinary chat, including `...`, `!!!` and `$5`, still reaches the other player.
+A registered command whose name starts with a digit, like the camera's `!3p`,
+runs and is hidden too. Ordinary chat, including `...`, `!!!` and `$5`, still
+reaches the other player.
 What players receive is recorded in the fixture's script copy; no database is
 used, so the relay and Discord are checked at the calls that would send to them.
 It does not send network packets or show what a real client displays.
