@@ -335,7 +335,7 @@
             style WINDOW_STYLE_DVAR_SHADER
             dvar "opencj_sb_r0_rank"
             forecolor 1 1 1 1
-            visible when (dvarInt("opencj_sb_r0_exists"))
+            visible when (dvarInt("opencj_sb_r0_exists") && dvarString("opencj_sb_r0_rank") != "")
             decoration
         }
 
@@ -774,7 +774,7 @@
             style WINDOW_STYLE_DVAR_SHADER
             dvar "opencj_sb_r1_rank"
             forecolor 1 1 1 1
-            visible when (dvarInt("opencj_sb_r1_exists"))
+            visible when (dvarInt("opencj_sb_r1_exists") && dvarString("opencj_sb_r1_rank") != "")
             decoration
         }
 
@@ -1213,7 +1213,7 @@
             style WINDOW_STYLE_DVAR_SHADER
             dvar "opencj_sb_r2_rank"
             forecolor 1 1 1 1
-            visible when (dvarInt("opencj_sb_r2_exists"))
+            visible when (dvarInt("opencj_sb_r2_exists") && dvarString("opencj_sb_r2_rank") != "")
             decoration
         }
 
@@ -1652,7 +1652,7 @@
             style WINDOW_STYLE_DVAR_SHADER
             dvar "opencj_sb_r3_rank"
             forecolor 1 1 1 1
-            visible when (dvarInt("opencj_sb_r3_exists"))
+            visible when (dvarInt("opencj_sb_r3_exists") && dvarString("opencj_sb_r3_rank") != "")
             decoration
         }
 
@@ -2091,7 +2091,7 @@
             style WINDOW_STYLE_DVAR_SHADER
             dvar "opencj_sb_r4_rank"
             forecolor 1 1 1 1
-            visible when (dvarInt("opencj_sb_r4_exists"))
+            visible when (dvarInt("opencj_sb_r4_exists") && dvarString("opencj_sb_r4_rank") != "")
             decoration
         }
 
@@ -2530,7 +2530,7 @@
             style WINDOW_STYLE_DVAR_SHADER
             dvar "opencj_sb_r5_rank"
             forecolor 1 1 1 1
-            visible when (dvarInt("opencj_sb_r5_exists"))
+            visible when (dvarInt("opencj_sb_r5_exists") && dvarString("opencj_sb_r5_rank") != "")
             decoration
         }
 
@@ -2969,7 +2969,7 @@
             style WINDOW_STYLE_DVAR_SHADER
             dvar "opencj_sb_r6_rank"
             forecolor 1 1 1 1
-            visible when (dvarInt("opencj_sb_r6_exists"))
+            visible when (dvarInt("opencj_sb_r6_exists") && dvarString("opencj_sb_r6_rank") != "")
             decoration
         }
 
@@ -3408,7 +3408,7 @@
             style WINDOW_STYLE_DVAR_SHADER
             dvar "opencj_sb_r7_rank"
             forecolor 1 1 1 1
-            visible when (dvarInt("opencj_sb_r7_exists"))
+            visible when (dvarInt("opencj_sb_r7_exists") && dvarString("opencj_sb_r7_rank") != "")
             decoration
         }
 
@@ -3855,7 +3855,7 @@
             style WINDOW_STYLE_DVAR_SHADER
             dvar "opencj_sb_r8_rank"
             forecolor 1 1 1 1
-            visible when (dvarInt("opencj_sb_r8_exists"))
+            visible when (dvarInt("opencj_sb_r8_exists") && dvarString("opencj_sb_r8_rank") != "")
             decoration
         }
 
@@ -4294,7 +4294,7 @@
             style WINDOW_STYLE_DVAR_SHADER
             dvar "opencj_sb_r9_rank"
             forecolor 1 1 1 1
-            visible when (dvarInt("opencj_sb_r9_exists"))
+            visible when (dvarInt("opencj_sb_r9_exists") && dvarString("opencj_sb_r9_rank") != "")
             decoration
         }
 
@@ -4733,7 +4733,7 @@
             style WINDOW_STYLE_DVAR_SHADER
             dvar "opencj_sb_r10_rank"
             forecolor 1 1 1 1
-            visible when (dvarInt("opencj_sb_r10_exists"))
+            visible when (dvarInt("opencj_sb_r10_exists") && dvarString("opencj_sb_r10_rank") != "")
             decoration
         }
 
@@ -5172,7 +5172,7 @@
             style WINDOW_STYLE_DVAR_SHADER
             dvar "opencj_sb_r11_rank"
             forecolor 1 1 1 1
-            visible when (dvarInt("opencj_sb_r11_exists"))
+            visible when (dvarInt("opencj_sb_r11_exists") && dvarString("opencj_sb_r11_rank") != "")
             decoration
         }
 
@@ -5611,7 +5611,7 @@
             style WINDOW_STYLE_DVAR_SHADER
             dvar "opencj_sb_r12_rank"
             forecolor 1 1 1 1
-            visible when (dvarInt("opencj_sb_r12_exists"))
+            visible when (dvarInt("opencj_sb_r12_exists") && dvarString("opencj_sb_r12_rank") != "")
             decoration
         }
 
@@ -6050,7 +6050,7 @@
             style WINDOW_STYLE_DVAR_SHADER
             dvar "opencj_sb_r13_rank"
             forecolor 1 1 1 1
-            visible when (dvarInt("opencj_sb_r13_exists"))
+            visible when (dvarInt("opencj_sb_r13_exists") && dvarString("opencj_sb_r13_rank") != "")
             decoration
         }
 
@@ -6489,7 +6489,7 @@
             style WINDOW_STYLE_DVAR_SHADER
             dvar "opencj_sb_r14_rank"
             forecolor 1 1 1 1
-            visible when (dvarInt("opencj_sb_r14_exists"))
+            visible when (dvarInt("opencj_sb_r14_exists") && dvarString("opencj_sb_r14_rank") != "")
             decoration
         }
 

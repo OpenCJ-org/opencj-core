@@ -135,6 +135,18 @@ logFailure()
            self openCJ\login::getPlayerID() + " fallback=" + self.country_reason + "\n");
 }
 
+// True until this connection's lookup has a result or a fallback reason: the player
+// has not logged in yet or the GeoIP query is still running. Callers should show
+// nothing yet rather than the unknown-country flag.
+isCountryPending()
+{
+    if(!isDefined(self.country_reason))
+    {
+        return false;
+    }
+    return self.country_reason == "not_logged_in" || self.country_reason == "lookup_pending";
+}
+
 getCountry()
 {
     if(!isDefined(self.country))

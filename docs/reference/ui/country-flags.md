@@ -10,8 +10,11 @@ same connection do not repeat it. A new connection resets this state.
 server-gsc/opencj/country.gsc calls the indexed geoIPLookupCode SQL function.
 The scoreboard resolves country codes through generated flagatlas.gsc, sending
 one of eight atlas materials plus a cell selector. Unknown/unmapped countries
-use the existing default material (the question-mark artwork), including
-connecting rows. There is no invented GB/UK fallback.
+use the existing default material (the question-mark artwork). Connecting rows,
+and players whose login or lookup has not finished yet, show no flag (a negative
+selector); a failed lookup then shows the question mark. The rank icon likewise
+stays hidden until the player's challenge rank has loaded, and shows the question
+mark if that load fails. There is no invented GB/UK fallback.
 
 Failures produce one OpenCJ GeoIP log entry containing entity slot, player ID
 and a reason, without raw IP or SQL. Reasons include missing_address,

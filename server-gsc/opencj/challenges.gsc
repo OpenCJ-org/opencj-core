@@ -287,6 +287,8 @@ onPlayerConnected()
     }
     self.challengeRank = 1;
     self.challengePoints = 0;
+    // "loading" until the first rank query answers, then "loaded" or "unavailable".
+    self.challengeRankState = "loading";
     self setClientCvar("ocj_ch_rank", self.challengeRank);
     self setClientCvar("ocj_ch_height", 388);
     self setClientCvar("ocj_ch_progress_ready", 0);
@@ -302,7 +304,12 @@ connected()
     {
         wait 0.25;
     }
-    self refresh();
+    if(!isDefined(self refresh()))
+    {
+        // Show the unknown rank instead of hiding the icon for the whole connection.
+        self.challengeRankState = "unavailable";
+        level.scoreboardNextUpdate = 0;
+    }
 }
 
 refresh(menu)
@@ -332,6 +339,8 @@ refresh(menu)
     }
     self.challengePoints = int(rows[0][0]);
     self.challengeRank = rankForPoints(self.challengePoints);
+    self.challengeRankState = "loaded";
+    level.scoreboardNextUpdate = 0;
     self setClientCvar("ocj_ch_rank", self.challengeRank);
     self publishProgress();
     return true;
