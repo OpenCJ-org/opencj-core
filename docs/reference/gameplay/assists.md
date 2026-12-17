@@ -91,11 +91,58 @@ Implemented in `server-ext/opencj_autofps.cpp`:
   phase, so a legitimate new strafe may use 333 immediately. Small opposite mouse
   samples preserve qualified steering history. A command-time gap, landing or
   control reset discards stale steering prediction.
-- During a rise started by an RPG push, 333 protects height until shortly before
-  the peak. The peak lead uses ping up to 300 ms. A push is an airborne upward
+- During a rise started by an RPG push, 333 is kept while the player still
+  rises faster than 300 units/s; then the speed choice takes over, well before
+  the peak. Below 260 units/s of horizontal speed at the push (a height jump)
+  333 is kept to the peak instead: the lower caps have little speed to gain
+  there and cost height. The speed is judged at the push and kept: on the way
+  up the strafe takes it faster, and judged anew every command a bounce, wall
+  and RPG jump on mp_blue2 went to 250 before its peak and reached the
+  platform's side 4 units below the top (demo `meh`, replayed through the
+  engine). Recorded pushes were at 118-231 units/s in height jumps and 326-393
+  in a bounce and RPG distance jump; with the line at 350 that jump was held
+  at 333, where at some headings nothing gains after rounding, and stopped
+  strafing for up to half a second (demo `attempts`). 333's lower gravity buys the most air time while the rise is fast,
+  and a lower cap's speed gain is worth more near the peak: on a recorded bounce
+  and RPG jump, replayed through the engine, holding 333 to the peak (the rule
+  until 2026-12-16) fell short where ending it at 250-350 units/s landed. A
+  push is an airborne upward
   gain of at least 50 units/s over one command with an RPG fired within 500 ms
   before or after it. An ordinary bounce without an RPG does not create this
-  hold.
+  hold; it gets its own:
+- The rise after a bounce (any other upward gain after a command in the air)
+  keeps 333 by its upward speed on its first command: to its peak up to 955
+  units/s, for its first 500 ms up to 1340, not at all above that. This
+  follows a player's own FPS on recorded bounces without assists (demos
+  `mp_blue2` and `250throughbounce`, 2026-12-17): bounces up to 925 kept 333
+  to about their peak (five height jumps, among them a wall turn), bounces of
+  985-1208 kept 333 for 460-520 ms and then 250, a bounce of 1474 kept 250
+  throughout. While 333 gains no speed at all where the speed choice does, the
+  speed choice decides, also in the RPG rise above: from (nearly) a standstill
+  a diagonal wish adds under half a unit per 333 frame to each axis and the
+  rounding takes it away (demo `weird`: a bounce and RPG stopped dead by a wall
+  did not move until its peak at 333).
+  Without a hold the speed choice took 250 or 125 within 300 ms
+  on four of those height jumps; on an autostrafe attempt of the wall jump
+  (demo `tooslow`) it took 250, then 125, and the rise peaked 37 units lower
+  and missed the landing. While falling, AutoFPS looks ahead the client's
+  switch lead (its ping, at most 300 ms) for a bounce face, tracing the fall
+  in 50 ms steps at most every 20 ms of command time; a bounce whose rise
+  keeps 333 (its upward speed taken as 1.03 times the falling speed, as on
+  recorded full bounces) gets 333 that lead before it, so 333 takes effect at
+  the bounce instead of a ping after it. The expectation ends with the
+  rise, the landing or 100 ms after the predicted bounce.
+- While autostrafe turns away from a wall ([Autostrafe](#autostrafe)), and
+  after such a turn for as long as the player still rises, 333 is kept:
+  turning around off a wall means a landing close by, where height counts. The
+  wall jump behind a bounce on mp_blue2 peaked 12 units above its landing at
+  333, and each 100 ms of 250 early in that rise costs about 8 units. Height
+  jumps without a wall rely on the RPG and bounce rise holds above.
+- When Auto RPG full sends its click, it reports the planned shot time and
+  333 is kept from the client's switch lead before it, so 333 takes effect at
+  the shot instead of a ping after the push was seen; the push then starts
+  the RPG rise hold. The expectation ends with the push, the landing or 300 ms
+  after the planned shot.
 
 The choice uses no checkpoint or landing position. Until 2026-12-09 it also
 compared speed toward the next checkpoint and the ground covered before falling

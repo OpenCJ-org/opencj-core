@@ -78,32 +78,66 @@ static void checkMovementChoices()
     usercmd_t noKeys = makeMovementCommand(0, 0);
 
     // Standing: 333, and standing ends any RPG push rise.
-    bool inPushRise = true;
+    AutoFpsPushRise pushRise = {true, false, false};
     playerState_t standing = makePlayerState(GROUND_ENTITY_WORLD, 0);
-    int chosenFrameRate = opencj_autoFpsChooseFrameRate(&inPushRise, &standing, &strafe, 0);
+    int chosenFrameRate = opencj_autoFpsChooseFrameRate(&pushRise, &standing, &strafe);
     check(chosenFrameRate == 333, "standing gets 333", chosenFrameRate);
-    check(!inPushRise, "standing ends a push rise", inPushRise);
+    check(!pushRise.active, "standing ends a push rise", pushRise.active);
 
     // A normal jump is not a push rise: the air choice is the fastest of all three.
     playerState_t rising = makePlayerState(GROUND_ENTITY_NONE, JUMP_TAKEOFF_SPEED);
-    chosenFrameRate = opencj_autoFpsChooseFrameRate(&inPushRise, &rising, &strafe, 50);
+    chosenFrameRate = opencj_autoFpsChooseFrameRate(&pushRise, &rising, &strafe);
     check(isSupportedFrameRate(chosenFrameRate), "a normal jump chooses a supported frame rate",
           chosenFrameRate);
-    check(!inPushRise, "a normal jump does not start a push rise", inPushRise);
+    check(!pushRise.active, "a normal jump does not start a push rise", pushRise.active);
 
-    // RPG push rise: 333 while the peak is beyond the lead, then it ends.
-    inPushRise = true;
-    chosenFrameRate = opencj_autoFpsChooseFrameRate(&inPushRise, &rising, &strafe, 50);
-    check(chosenFrameRate == 333, "push rise with peak beyond lead keeps 333", chosenFrameRate);
-    check(inPushRise, "push rise continues", inPushRise);
-    chosenFrameRate = opencj_autoFpsChooseFrameRate(&inPushRise, &rising, &strafe, 400);
-    check(isSupportedFrameRate(chosenFrameRate), "lead past the peak ends the push rise",
+    // RPG push rise at speed: 333 while it climbs faster than 300 units/s.
+    pushRise = AutoFpsPushRise{true, false, false};
+    playerState_t fastRise = makePlayerState(GROUND_ENTITY_NONE, 301);
+    fastRise.velocity[0] = 400;
+    chosenFrameRate = opencj_autoFpsChooseFrameRate(&pushRise, &fastRise, &strafe);
+    check(chosenFrameRate == 333, "push rise above 300 units/s keeps 333", chosenFrameRate);
+    check(pushRise.active, "push rise continues", pushRise.active);
+    playerState_t slowRise = makePlayerState(GROUND_ENTITY_NONE, 300);
+    slowRise.velocity[0] = 400;
+    chosenFrameRate = opencj_autoFpsChooseFrameRate(&pushRise, &slowRise, &strafe);
+    check(isSupportedFrameRate(chosenFrameRate), "300 units/s ends the push rise",
           chosenFrameRate);
-    check(!inPushRise, "push rise ended", inPushRise);
+    check(!pushRise.active, "push rise ended", pushRise.active);
+
+    // A slow push rise (a height jump) keeps 333 to its peak.
+    pushRise = AutoFpsPushRise{true, false, false};
+    playerState_t slowHeightRise = makePlayerState(GROUND_ENTITY_NONE, 100);
+    slowHeightRise.velocity[0] = 259;
+    slowHeightRise.velocity[1] = 0;
+    chosenFrameRate = opencj_autoFpsChooseFrameRate(&pushRise, &slowHeightRise, &strafe);
+    check(chosenFrameRate == 333 && pushRise.active, "a slow push rise keeps 333 below 300 units/s",
+          chosenFrameRate);
+    slowHeightRise.velocity[2] = 0;
+    chosenFrameRate = opencj_autoFpsChooseFrameRate(&pushRise, &slowHeightRise, &strafe);
+    check(!pushRise.active, "a slow push rise ends at its peak", pushRise.active);
+    pushRise = AutoFpsPushRise{true, false, false};
+    slowHeightRise.velocity[0] = 261;
+    slowHeightRise.velocity[2] = 100;
+    chosenFrameRate = opencj_autoFpsChooseFrameRate(&pushRise, &slowHeightRise, &strafe);
+    check(!pushRise.active, "from 260 units/s across, a push rise ends at 300 units/s up",
+          pushRise.active);
+    // Judged on its first command: a slow push rise keeps 333 to its peak even
+    // once the strafe has taken it past 260 units/s (demo meh, 2026-12-17).
+    pushRise = AutoFpsPushRise{true, false, false};
+    playerState_t speedingHeightRise = makePlayerState(GROUND_ENTITY_NONE, 600);
+    speedingHeightRise.velocity[0] = 200;
+    chosenFrameRate = opencj_autoFpsChooseFrameRate(&pushRise, &speedingHeightRise, &strafe);
+    speedingHeightRise.velocity[0] = 380;
+    speedingHeightRise.velocity[2] = 150;
+    chosenFrameRate = opencj_autoFpsChooseFrameRate(&pushRise, &speedingHeightRise, &strafe);
+    check(chosenFrameRate == 333 && pushRise.active,
+          "a push rise that started slow keeps 333 to its peak after passing 260 units/s across",
+          chosenFrameRate);
 
     // Falling without movement keys: nothing to compare, keep 250.
     playerState_t falling = makePlayerState(GROUND_ENTITY_NONE, -300);
-    chosenFrameRate = opencj_autoFpsChooseFrameRate(&inPushRise, &falling, &noKeys, 0);
+    chosenFrameRate = opencj_autoFpsChooseFrameRate(&pushRise, &falling, &noKeys);
     check(chosenFrameRate == 250, "falling without keys gets 250", chosenFrameRate);
 
     // A strafe switch from a recorded mp_futile_fixed attempt (2026-11-22): W+A
@@ -118,17 +152,17 @@ static void checkMovementChoices()
     strafeSwitch.oldVelocity[1] = -373.8143f;
     strafeSwitch.viewangles[1] = -28.3228f;
     usercmd_t forwardLeft = makeMovementCommand(127, -127);
-    chosenFrameRate = opencj_autoFpsChooseFrameRate(&inPushRise, &strafeSwitch, &forwardLeft, 0);
+    chosenFrameRate = opencj_autoFpsChooseFrameRate(&pushRise, &strafeSwitch, &forwardLeft);
     check(chosenFrameRate == 333, "recorded strafe switch gets 333", chosenFrameRate);
 
     // Landing returns to 333.
-    chosenFrameRate = opencj_autoFpsChooseFrameRate(&inPushRise, &standing, &strafe, 0);
+    chosenFrameRate = opencj_autoFpsChooseFrameRate(&pushRise, &standing, &strafe);
     check(chosenFrameRate == 333, "landing returns to 333", chosenFrameRate);
 
     // After a push the rule treats the climb as a new rise: 333 for height.
-    inPushRise = true;
+    pushRise = AutoFpsPushRise{true, false, false};
     playerState_t pushed = makePlayerState(GROUND_ENTITY_NONE, BOUNCE_CLIMB_SPEED);
-    chosenFrameRate = opencj_autoFpsChooseFrameRate(&inPushRise, &pushed, &strafe, 50);
+    chosenFrameRate = opencj_autoFpsChooseFrameRate(&pushRise, &pushed, &strafe);
     check(chosenFrameRate == 333, "climb after a push gets 333", chosenFrameRate);
 }
 
@@ -236,28 +270,127 @@ static void checkImmediateTakeoffExit()
     state.jumpTime = 1003;
     chosen = updateController(controller, state, command, 1003, 50);
     check(chosen == 250, "first near-axis air command releases ground 333 immediately", chosen);
-    check(!controller.inPushRise, "ordinary takeoff creates no RPG hold", controller.inPushRise);
+    check(!controller.pushRise.active, "ordinary takeoff creates no RPG hold", controller.pushRise.active);
 }
 
 // The rise after an RPG push keeps 333 through the full controller and ends
-// when the peak is within the delivery lead.
+// once it climbs at 300 units/s or less, well before the peak.
 static void checkPushRiseThroughController()
 {
     AutoFpsController controller = {};
     usercmd_t noKeys = makeMovementCommand(0, 0);
-    playerState_t state = makePlayerState(GROUND_ENTITY_NONE, 300);
+    playerState_t state = makePlayerState(GROUND_ENTITY_NONE, 400);
+    // Fast across, so the rise ends by its vertical speed (not a height jump).
+    state.velocity[0] = 400;
+    state.oldVelocity[0] = 400;
     state.origin[2] = 1000;
     int chosen = updateController(controller, state, noKeys, 1000, 0);
     check(chosen == 250, "a rise without an RPG push adds no 333 hold", chosen);
 
     opencj_autoFpsResetController(&controller);
-    controller.inPushRise = true;
+    controller.pushRise = AutoFpsPushRise{true, false, false};
     chosen = updateController(controller, state, noKeys, 1000, 50);
-    check(chosen == 333 && controller.inPushRise, "an RPG rise keeps 333 before its peak", chosen);
-    state.velocity[2] = 20;
+    check(chosen == 333 && controller.pushRise.active, "a fast RPG rise keeps 333", chosen);
+    state.velocity[2] = 300;
     chosen = updateController(controller, state, noKeys, 1004, 50);
-    check(chosen == 250 && !controller.inPushRise,
-          "an RPG rise ends when its peak is within the delivery lead", chosen);
+    check(chosen == 250 && !controller.pushRise.active,
+          "an RPG rise ends at 300 units/s, before its peak", chosen);
+}
+
+// A strafe turning away from a wall keeps 333 (the caller sets
+// wallTurnHolds333 from opencj_autoStrafeHoldsHeight for every command), also
+// on the first command of a flight, whose history reset clears the controller.
+static void checkWallTurnHolds333()
+{
+    // 320 u/s at a 62 degree heading, W+A: the speed choice alone takes 250.
+    usercmd_t command = makeMovementCommand(127, -127);
+    AutoFpsController controller = {};
+    playerState_t rising = makeStrafeState(320, 62, 55);
+    rising.velocity[2] = BOUNCE_CLIMB_SPEED;
+    int chosen = updateController(controller, rising, command, 1000, 0);
+    check(chosen == 250, "this rise takes 250 without a wall turn", chosen);
+
+    opencj_autoFpsResetController(&controller);
+    controller.wallTurnHolds333 = true;
+    chosen = updateController(controller, rising, command, 1000, 0);
+    check(chosen == 333, "a wall turn keeps 333 where the speed choice takes 250", chosen);
+
+    // An expected Auto RPG push keeps 333 the same way (opencj_autoFpsExpectPush).
+    opencj_autoFpsResetController(&controller);
+    controller.pushExpected = true;
+    chosen = updateController(controller, rising, command, 1000, 0);
+    check(chosen == 333, "an expected RPG push keeps 333 where the speed choice takes 250", chosen);
+}
+
+// The rise after a bounce (an upward gain in the air without an RPG push) keeps
+// 333 by its upward speed: to its peak up to 955 units/s, for 500 ms up to
+// 1340, not at all above (a player's own FPS on recorded bounces, 2026-12-17).
+static int runBounce(AutoFpsController &controller, float verticalSpeed, int *commandTime)
+{
+    usercmd_t command = makeMovementCommand(127, -127);
+    playerState_t falling = makeStrafeState(320, 62, 55);
+    falling.velocity[2] = -verticalSpeed;
+    *commandTime = 1000;
+    updateController(controller, falling, command, *commandTime, 0);
+    playerState_t rising = makeStrafeState(320, 62, 55);
+    rising.velocity[2] = verticalSpeed;
+    *commandTime += 4;
+    return updateController(controller, rising, command, *commandTime, 0);
+}
+
+// Continues a bounce's rise in 48 ms commands until elapsedMs after the bounce
+// command, ending at verticalSpeed.
+static int continueRise(AutoFpsController &controller, int bounceTime, int elapsedMs, float verticalSpeed)
+{
+    usercmd_t command = makeMovementCommand(127, -127);
+    playerState_t rising = makeStrafeState(320, 62, 55);
+    int chosen = 0;
+    for (int commandTime = bounceTime + 48; commandTime <= bounceTime + elapsedMs; commandTime += 48)
+    {
+        rising.velocity[2] = verticalSpeed;
+        chosen = updateController(controller, rising, command, commandTime, 0);
+    }
+    rising.velocity[2] = verticalSpeed;
+    return updateController(controller, rising, command, bounceTime + elapsedMs, 0);
+}
+
+static void checkBounceRise()
+{
+    // 320 u/s at a 62 degree heading, W+A: the speed choice alone takes 250.
+    AutoFpsController controller = {};
+    int bounceTime = 0;
+    int chosen = runBounce(controller, 900, &bounceTime);
+    check(chosen == 333 && controller.bounceRise.active, "a bounce up at 900 units/s takes 333", chosen);
+    chosen = continueRise(controller, bounceTime, 1100, 20);
+    check(chosen == 333, "a bounce up at 900 units/s keeps 333 to its peak", chosen);
+    chosen = continueRise(controller, bounceTime + 1104, 4, -2);
+    check(chosen == 250 && !controller.bounceRise.active, "past its peak the speed choice decides", chosen);
+
+    controller = {};
+    chosen = runBounce(controller, 1100, &bounceTime);
+    check(chosen == 333, "a bounce up at 1100 units/s takes 333", chosen);
+    chosen = continueRise(controller, bounceTime, 496, 770);
+    check(chosen == 333, "a bounce up at 1100 units/s keeps 333 for 500 ms", chosen);
+    chosen = continueRise(controller, bounceTime + 496, 8, 765);
+    check(chosen == 250 && !controller.bounceRise.active,
+          "after 500 ms the speed choice decides a bounce up at 1100 units/s", chosen);
+
+    controller = {};
+    chosen = runBounce(controller, 1450, &bounceTime);
+    check(chosen == 250 && !controller.bounceRise.active,
+          "a bounce up at 1450 units/s keeps the speed choice", chosen);
+
+    // A bounce due within the switch lead (the caller's look-ahead) holds 333
+    // before it, so 333 is in effect at the bounce.
+    controller = {};
+    usercmd_t command = makeMovementCommand(127, -127);
+    playerState_t falling = makeStrafeState(320, 62, 55);
+    falling.velocity[2] = -900;
+    chosen = updateController(controller, falling, command, 1000, 0);
+    check(chosen == 250, "this fall takes 250 by speed", chosen);
+    controller.bounceExpected = true;
+    chosen = updateController(controller, falling, command, 1004, 0);
+    check(chosen == 333, "an expected bounce takes 333 before it", chosen);
 }
 
 static void checkWeak333Return()
@@ -300,14 +433,14 @@ static void checkNewStrafeAndReset()
     check(chosen == 333, "a genuine opposite strafe can use 333 immediately", chosen);
     check(!controller.pending333, "new strafe discards old 333 confirmation", controller.pending333);
 
-    controller.inPushRise = true;
+    controller.pushRise = AutoFpsPushRise{true, false, false};
     state.groundEntityNum = GROUND_ENTITY_WORLD;
     chosen = updateController(controller, state, command, 1008, 50);
     check(chosen == 333, "landing restores ground FPS", chosen);
-    check(!controller.inPushRise, "landing clears a pending RPG rise", controller.inPushRise);
+    check(!controller.pushRise.active, "landing clears a pending RPG rise", controller.pushRise.active);
 
     opencj_autoFpsResetController(&controller);
-    check(!controller.hasMovementHistory && !controller.pending333 && !controller.inPushRise,
+    check(!controller.hasMovementHistory && !controller.pending333 && !controller.pushRise.active,
           "disabling or re-enabling control starts without old jump state", controller.lastChoice);
     check(controller.lastChoice == 0, "reset forgets the previous request", controller.lastChoice);
 }
@@ -920,9 +1053,9 @@ static void recordOracleCase(OracleSummary &summary, const playerState_t &state,
         bestSpeed = fmaxf(bestSpeed, oracle.speed);
         collisionFree = collisionFree && oracle.collisionFree && isfinite(oracle.speed);
     }
-    bool inPushRise = false;
+    AutoFpsPushRise pushRise = {};
     usercmd_t command = makeMovementCommand(127, -127);
-    int legacyChoice = opencj_autoFpsChooseFrameRate(&inPushRise, &state, &command, 0);
+    int legacyChoice = opencj_autoFpsChooseFrameRate(&pushRise, &state, &command);
     int chosen = legacyChoice;
     if (!keepStrafeAngle)
     {
@@ -1193,6 +1326,8 @@ static void runTests()
     checkRisingSpeedChoice();
     checkImmediateTakeoffExit();
     checkPushRiseThroughController();
+    checkWallTurnHolds333();
+    checkBounceRise();
     checkWeak333Return();
     checkNewStrafeAndReset();
     checkCommandClockAndObservedCap();
