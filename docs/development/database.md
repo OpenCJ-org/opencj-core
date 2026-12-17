@@ -94,9 +94,33 @@ upgrade from an arbitrary older database. Then use the normal apply/status path.
 For an empty development database, use the [bootstrap procedure](../setup/development.md).
 
 Applied migrations are not rerun. Changed checksums, missing versions, concurrent
-runners and interrupted migrations are refused. MySQL DDL commits implicitly;
+runners and interrupted migrations are refused by `apply`; `status` lists every
+such problem and exits with status 1 instead. MySQL DDL commits implicitly;
 failures remain marked applying. Inspect and restore/reconcile partial state
 intentionally instead of bypassing that marker. Future changes use new migrations.
+
+### Migrations from unmerged branches
+
+A development database often applies a branch's new migration before the
+branch is merged, so the branch can be tested. From then on that database has
+the file's exact bytes recorded. Until the branch is merged, change such a
+migration only in its comments or layout; any change to the SQL itself needs a
+new migration, for every database that already applied the old one. Merge a
+branch with migrations onto current main first, so its number stays unique.
+
+When only comments or layout changed after a database applied a migration,
+`apply` refuses that database until its record is reconciled:
+
+```sh
+python3 tools/migrate.py reconcile --version 41 --container "$DB_CONTAINER" --confirm-database openCJ_cod4
+```
+
+`reconcile` finds the applied revision in this checkout's Git history by its
+recorded checksum (or reads it from `--applied-file`), compares its SQL with the
+current file's with comments and whitespace outside quotes removed, and only then
+records the current file's name and checksum for that version. A changed
+statement is refused. Run it from a checkout whose migrations are the ones the
+database should follow.
 
 ## Gameplay permissions and storage
 

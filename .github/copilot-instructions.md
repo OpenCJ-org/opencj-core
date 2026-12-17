@@ -42,6 +42,11 @@ engine submodules recursively.
 
 Before changing native interfaces called by GSC, read the
 [native/script deployment procedure](../docs/development/native-scripts.md).
+Deploy to the development server only with `dev-tools/scripts/dev_deploy.py`,
+from an integration rebased on current core main and engine opencj; it refuses
+to drop what another deployment runs. A migration a development database has
+applied from an unmerged branch may change only in comments afterwards
+([database](../docs/development/database.md#migrations-from-unmerged-branches)).
 Use private local operator instructions, if present, before environment,
 deployment or game-control work. Their location is returned by
 `git rev-parse --git-path info/opencj-local.md`.

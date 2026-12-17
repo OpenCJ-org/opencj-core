@@ -7,7 +7,7 @@ python3 -B dev-tools/scripts/test.py portable
 ```
 
 This validates the test catalogue, then runs the explicitly reviewed setup,
-discovery, SQL-client, SQL-extraction, name-policy, client-build, console transport, GeoIP and Discord unit tests plus source/asset checks. It requires
+discovery, SQL-client, SQL-extraction, migration, name-policy, client-build, development-deploy, console transport, GeoIP and Discord unit tests plus source/asset checks. It requires
 Python 3, Git and Bash on Linux, but no Docker, initialized installation, database credentials,
 game assets or network access. SQL-client and backup-stream tests use short-lived Python child processes;
 Discord uses a temporary Unix socket. Failures,
@@ -71,6 +71,8 @@ to their listed harnesses, not standalone commands.
 | GeoIP parsing and import | `geoip-unit`, `geoip-database`, `geoip-engine` |
 | Private name-policy maintenance | `name-policy-unit` |
 | Persistent SQL-client transport and cleanup | `database-client-unit` |
+| Migration history, status or reconcile | `migrations-unit` |
+| Development server deployment tool | `dev-deploy-unit` |
 | Fresh schema, permissions or backup | `database-bootstrap`, `database-volume` |
 | Player permissions, kicks and bans | `permissions-unit`, `permissions-sql`, `focused-gsc` |
 | Admin unlock and admin codes | `permissions-unit`, `admin-codes-sql`, `focused-gsc` |
