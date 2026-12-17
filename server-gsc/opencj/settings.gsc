@@ -355,57 +355,66 @@ onSetting(name, args, changedByScript)
     }
 }
 
+// The addSetting functions return the setting's !<name> command (for addAlias),
+// or undefined when the name is already registered or the setting has no
+// command of its own.
+
 addSettingString(name, minLen, maxLen, defaultVal, help, updateFunc)
 {
-    underlyingCmd = _createSetting(name, defaultVal, help, updateFunc, "string");
-    if (isDefined(underlyingCmd))
+    setting = _createSetting(name, defaultVal, help, updateFunc, "string");
+    if (!isDefined(setting))
     {
-        level.settings[name].minLen = minLen;
-        level.settings[name].maxLen = maxLen;
-        return underlyingCmd;
+        return undefined;
     }
-
-    return undefined;
+    setting.minLen = minLen;
+    setting.maxLen = maxLen;
+    return setting.command;
 }
 
-addSettingInt(name, minVal, maxVal, defaultVal, help, updateFunc)
+// withOwnCommand false registers the setting without a !<name> command (see
+// _createSetting).
+addSettingInt(name, minVal, maxVal, defaultVal, help, updateFunc, withOwnCommand)
 {
-    underlyingCmd = _createSetting(name, defaultVal, help, updateFunc, "int");
-    if (isDefined(underlyingCmd))
+    setting = _createSetting(name, defaultVal, help, updateFunc, "int", withOwnCommand);
+    if (!isDefined(setting))
     {
-        level.settings[name].minVal = minVal;
-        level.settings[name].maxVal = maxVal;
-        return underlyingCmd;
+        return undefined;
     }
-
-    return undefined;
+    setting.minVal = minVal;
+    setting.maxVal = maxVal;
+    return setting.command;
 }
 
-addSettingBool(name, defaultVal, help, updateFunc)
+// withOwnCommand false registers the setting without a !<name> command (see
+// _createSetting).
+addSettingBool(name, defaultVal, help, updateFunc, withOwnCommand)
 {
-    underlyingCmd = _createSetting(name, defaultVal, help, updateFunc, "bool");
-    if (isDefined(underlyingCmd))
+    setting = _createSetting(name, defaultVal, help, updateFunc, "bool", withOwnCommand);
+    if (!isDefined(setting))
     {
-        return underlyingCmd;
+        return undefined;
     }
-
-    return undefined;
+    return setting.command;
 }
 
 addSettingFloat(name, minVal, maxVal, defaultVal, help, updateFunc)
 {
-    underlyingCmd = _createSetting(name, defaultVal, help, updateFunc, "float");
-    if (isDefined(underlyingCmd))
+    setting = _createSetting(name, defaultVal, help, updateFunc, "float");
+    if (!isDefined(setting))
     {
-        level.settings[name].minVal = minVal;
-        level.settings[name].maxVal = maxVal;
-        return underlyingCmd;
+        return undefined;
     }
-
-    return undefined;
+    setting.minVal = minVal;
+    setting.maxVal = maxVal;
+    return setting.command;
 }
 
-_createSetting(name, defaultVal, help, updateFunc, typeStr)
+// Registers a setting and, unless withOwnCommand is false, the !<name> command
+// that sets it. A setting without its own command is still loaded, stored and
+// applied like any other, but only script sets it, for example a command that
+// sets several settings (!assists). Returns the setting, or undefined when the
+// name is already registered.
+_createSetting(name, defaultVal, help, updateFunc, typeStr, withOwnCommand)
 {
     if(isDefined(level.settings[name]))
     {
@@ -413,28 +422,30 @@ _createSetting(name, defaultVal, help, updateFunc, typeStr)
         return undefined;
     }
 
-    level.settings[name] = spawnStruct();
-    level.settings[name].type = typeStr;
-    level.settings[name].defaultVal = defaultVal;
+    setting = spawnStruct();
+    setting.type = typeStr;
+    setting.defaultVal = defaultVal;
     if(isDefined(updateFunc))
     {
-        level.settings[name].updateFunc = updateFunc;
+        setting.updateFunc = updateFunc;
     }
+    level.settings[name] = setting;
+    if(isDefined(withOwnCommand) && !withOwnCommand)
+    {
+        return setting;
+    }
+
     // For now these values are hardcoded; settings need no permission.
     // If we want to change this, just change the addSettingXXXX functions to accept the new parameters
     maxArgs = 1;
     minArgs = 1;
-    if(level.settings[name].type == "bool")
+    if(setting.type == "bool")
     {
         minArgs = 0;
     }
-    cmd = openCJ\commands_base::registerCommand(name, help, undefined, minArgs, maxArgs, undefined, name);
-    if(!isDefined(cmd))
-    {
-        level.settings[name] = undefined;
-    }
-    
-    return cmd; // Return underlying command which contains the setting
+    setting.command = openCJ\commands_base::registerCommand(name, help, undefined, minArgs, maxArgs,
+                                                            undefined, name);
+    return setting;
 }
 
 writePlayerSettingToDb(setting, value)

@@ -605,8 +605,9 @@ server.
 
 ### Command browser
 
-The command-menu runner exercises registration, alias ranking, live permissions,
-list/detail pages and real menu/search notifications with a synthetic client.
+The command-menu runner exercises registration, settings without a command,
+alias ranking, live permissions, list/detail pages and real menu/search
+notifications with a synthetic client.
 It initializes SQL cancellation constants without connecting to a database.
 Its empty-chat check covers dispatch before command-token indexing. Debug teleport
 cases exercise real handlers: malformed and overflowing coordinates and invalid

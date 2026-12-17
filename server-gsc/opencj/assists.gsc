@@ -23,26 +23,40 @@
 onInit()
 {
     level.assistNames = [];
-    _addAssist("autofps", "the server sets your FPS while you jump.", ::_onSettingAutoFPS);
-    _addAssist("autostrafe", "holding W+A or W+D in the air strafes and turns your view for you.",
-               ::_onSettingAutoStrafe);
+    level.assistShortNames = [];
+    level.assistTitles = [];
+    level.assistDescriptions = [];
+    _addAssist("autofps", "fps", "Auto FPS", "The server sets your FPS while you jump.");
+    _addAssist("autostrafe", "strafe", "Auto strafe",
+               "Holding W+A or W+D in the air strafes and turns your view for you.");
+    _addAssist("autorpg", "rpg", "Auto RPG",
+               "Assisted fires your RPG straight down (level when you face away from where " +
+               "you are going) and turns your view with it; full also fires it for you on " +
+               "every bounce.");
+
+    // The assists are set only through !assists and the assists menu, so their
+    // settings have no commands of their own. The stored names stay, so players
+    // keep their choices.
+    withOwnCommand = false;
+    openCJ\settings::addSettingBool("autofps", false, undefined, ::_onSettingAutoFPS,
+                                    withOwnCommand);
+    openCJ\settings::addSettingBool("autostrafe", false, undefined, ::_onSettingAutoStrafe,
+                                    withOwnCommand);
     // Auto RPG has three levels, so it is a number where the other assists are on/off.
     level.assistAutoRPGOff = 0;
     level.assistAutoRPGAssisted = 1;
     level.assistAutoRPGFull = 2;
-    level.assistNames[level.assistNames.size] = "autorpg";
     openCJ\settings::addSettingInt("autorpg", level.assistAutoRPGOff, level.assistAutoRPGFull,
-        level.assistAutoRPGOff,
-        "Assist: 1 (assisted) fires your RPG straight down (level when you face away from " +
-        "where you are going) and turns your view with it; 2 (full) also fires it for you on " +
-        "every bounce. While an assist is on, your runs are TAS runs. " +
-        "Usage: !autorpg <0 off/1 assisted/2 full>",
-        ::_onSettingAutoRPG);
+                                   level.assistAutoRPGOff, undefined, ::_onSettingAutoRPG,
+                                   withOwnCommand);
 
+    level.assistsUsage = "Usage: !assists [on/off], or !assists <fps/strafe/rpg> [value]";
     openCJ\commands_base::registerCommand("assists",
         "Opens the assists menu, where you switch each assist. !assists on or off switches " +
-        "every assist. Runs with an assist on are TAS runs. Usage: !assists [on/off]",
-        ::_onCommandAssists, 0, 1);
+        "every assist; !assists fps, strafe or rpg shows that assist, and with a value sets " +
+        "it (on or off; for rpg off, assisted or full). Runs with an assist on are TAS runs. " +
+        level.assistsUsage,
+        ::_onCommandAssists, 0, 2);
 
     level.assistsMenu = "opencj_assists";
     precacheMenu(level.assistsMenu);
@@ -53,14 +67,15 @@ onInit()
     openCJ\rpgAim::onInit();
 }
 
-// Registers one assist setting; its description is completed with what every
-// assist has in common.
-_addAssist(name, description, updateFunc)
+// Names an assist. !assists <assist> accepts its setting name (autofps, also the
+// stored name of the player's choice) or its short name (fps); replies call it
+// by its title, and !assists <assist> also gives its description.
+_addAssist(name, shortName, title, description)
 {
     level.assistNames[level.assistNames.size] = name;
-    openCJ\settings::addSettingBool(name, false,
-        "Assist: " + description + " While an assist is on, your runs are TAS runs. " +
-        "Usage: !" + name + " [on/off]", updateFunc);
+    level.assistShortNames[name] = shortName;
+    level.assistTitles[name] = title;
+    level.assistDescriptions[name] = description;
 }
 
 onPlayerConnect()
@@ -257,7 +272,10 @@ _applyAssists()
     self setAutoRPG(self.assisting && autoRPG == level.assistAutoRPGFull);
 }
 
-// !assists without arguments opens the menu; !assists on/off switches every assist.
+// !assists without arguments opens the menu; !assists on/off switches every
+// assist; !assists <assist> describes one assist and !assists <assist> <value>
+// sets it. The words come from the player's chat: anything else is answered with the
+// usage and changes nothing.
 _onCommandAssists(arguments)
 {
     if (arguments.size == 0)
@@ -265,12 +283,34 @@ _onCommandAssists(arguments)
         self thread showAssistsMenu();
         return;
     }
-    if (!isValidBool(arguments[0]))
+    if (arguments.size == 1 && isValidBool(arguments[0]))
     {
-        self sendLocalChatMessage("Usage: !assists [on/off]", true);
+        self _switchEveryAssist(strToBool(arguments[0]));
         return;
     }
-    enabled = strToBool(arguments[0]);
+    name = _assistNamed(arguments[0]);
+    if (!isDefined(name))
+    {
+        self sendLocalChatMessage("There is no such assist. " + level.assistsUsage, true);
+        return;
+    }
+    if (arguments.size == 1)
+    {
+        self sendLocalChatMessage(self _assistStateText(name) + " " +
+                                  level.assistDescriptions[name] + " " + _assistUsage(name));
+        return;
+    }
+    value = _assistValueFromWord(name, arguments[1]);
+    if (!isDefined(value))
+    {
+        self sendLocalChatMessage(_assistUsage(name), true);
+        return;
+    }
+    self _setAssistFromCommand(name, value);
+}
+
+_switchEveryAssist(enabled)
+{
     self _setAllAssists(enabled);
     if (enabled)
     {
@@ -279,6 +319,108 @@ _onCommandAssists(arguments)
         return;
     }
     self _sendAllOffNotice();
+}
+
+// The setting name of the assist that a word names, by its setting name or
+// short name in any case, or undefined.
+_assistNamed(word)
+{
+    word = toLower(word);
+    for (i = 0; i < level.assistNames.size; i++)
+    {
+        name = level.assistNames[i];
+        if (word == name || word == level.assistShortNames[name])
+        {
+            return name;
+        }
+    }
+    return undefined;
+}
+
+// The value that a word sets for this assist, or undefined when the word means
+// nothing for it. Auto RPG takes its levels by name or number, and on gives
+// assisted as !assists on does; the other assists take the usual on/off words.
+_assistValueFromWord(name, word)
+{
+    word = toLower(word);
+    if (name != "autorpg")
+    {
+        if (!isValidBool(word))
+        {
+            return undefined;
+        }
+        return strToBool(word);
+    }
+    if (word == "off" || word == "0")
+    {
+        return level.assistAutoRPGOff;
+    }
+    if (word == "assisted" || word == "assist" || word == "1" || word == "on")
+    {
+        return level.assistAutoRPGAssisted;
+    }
+    if (word == "full" || word == "2")
+    {
+        return level.assistAutoRPGFull;
+    }
+    return undefined;
+}
+
+_assistUsage(name)
+{
+    values = "[on/off]";
+    if (name == "autorpg")
+    {
+        values = "[off/assisted/full]";
+    }
+    return "Usage: !assists " + level.assistShortNames[name] + " " + values;
+}
+
+// The assist's current setting in words, for example "Auto RPG is on (full)."
+_assistStateText(name)
+{
+    title = level.assistTitles[name];
+    if (name == "autorpg")
+    {
+        autoRPG = self _autoRPGLevel();
+        if (autoRPG == level.assistAutoRPGFull)
+        {
+            return title + " is on (full).";
+        }
+        if (autoRPG == level.assistAutoRPGAssisted)
+        {
+            return title + " is on (assisted).";
+        }
+        return title + " is off.";
+    }
+    if (self _isAssistOn(name))
+    {
+        return title + " is on.";
+    }
+    return title + " is off.";
+}
+
+// Sets one assist through its setting, as the menu does (an unchanged value
+// stores nothing), and tells the player the result and what it means for runs.
+_setAssistFromCommand(name, value)
+{
+    if (self _isAssistOn(name) != value)
+    {
+        self openCJ\settings::setSettingByScript(name, value);
+    }
+    stateText = self _assistStateText(name);
+    if (value)
+    {
+        self sendLocalChatMessage(stateText + " Your runs are TAS runs.");
+        return;
+    }
+    if (!self isAnyAssistOn() && self openCJ\tas::isTASRun())
+    {
+        self sendLocalChatMessage(stateText + " Your current run stays TAS; !reset starts a " +
+                                  "normal run.");
+        return;
+    }
+    self sendLocalChatMessage(stateText);
 }
 
 _setAllAssists(enabled)

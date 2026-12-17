@@ -140,6 +140,14 @@ checkRegistryDescriptions()
     openCJ\settings::addSettingBool("fixture", false, "Fixture setting.", ::noop);
     check(openCJ\commands_base::availableCommands(0, "fixture").size == 1,
           "command-backed settings automatically listed");
+    withOwnCommand = false;
+    scriptOnlyCommand = openCJ\settings::addSettingInt("scriptonly", 0, 2, 0, undefined, ::noop,
+                                                       withOwnCommand);
+    check(!isDefined(scriptOnlyCommand) && !isDefined(level.commands["scriptonly"]) &&
+          isDefined(level.settings["scriptonly"]) && level.settings["scriptonly"].maxVal == 2,
+          "a setting without its own command is registered with its limits but no command");
+    check(openCJ\commands_base::availableCommands(0, "").size == 5,
+          "a setting without its own command is not listed");
 }
 
 checkCommandPages(player)

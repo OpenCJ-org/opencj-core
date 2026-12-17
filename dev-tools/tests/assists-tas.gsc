@@ -4,9 +4,10 @@
 // steer a run that is not marked, play without a run, the native auto-FPS and
 // autostrafe script API, the assists menu's response checks, client turning
 // with an open chat, old tutorial saves and the stock RPG push with every assist
-// on. Needs an engine built with server-ext/opencj_autofps.cpp and
-// server-ext/opencj_autostrafe.cpp. Test clients have no account, so settings
-// are set in memory here and nothing that stores a setting is called; a run is
+// on, and the !assists command forms. Needs an engine built with
+// server-ext/opencj_autofps.cpp and server-ext/opencj_autostrafe.cpp. Test
+// clients have no account, so settings are set in memory here and the command
+// checks make the assist settings session-only, so nothing is stored; a run is
 // the playerRuns fields that hasRunID and hasRunStarted read, not a stored run.
 // Test clients never send movement commands through the engine hook, so this
 // cannot observe a chosen FPS or strafe; tutorial-autofps-engine.cpp and
@@ -14,7 +15,8 @@
 // a real game client applies com_maxfps.
 // run-assists-tas.py loads test-client-chat.cpp, which gives the test client
 // setTestClientChatOpen(), and gsc_fixture.py routes assists.gsc's client
-// commands through recordClientTurnCommand below.
+// commands through recordClientTurnCommand below, and the private replies of
+// assists.gsc and commands_base.gsc through recordCommandMessage.
 main()
 {
     if (getCvarInt("opencj_isolated_demo_test") != 1)
@@ -32,13 +34,12 @@ main()
     }
     level.menu["clientcmd"] = "openCJ_clientcmd";
     precacheMenu(level.menu["clientcmd"]);
-    // assists::onInit and tas::onInit also register settings and commands, which
-    // this isolated fixture does not load; the names are all it needs.
-    level.assistNames = strTok("autofps autostrafe autorpg", " ");
-    level.assistAutoRPGOff = 0;
-    level.assistAutoRPGAssisted = 1;
-    level.assistAutoRPGFull = 2;
-    openCJ\rpgAim::onInit();
+    // The real registration of the assist settings and !assists, which the
+    // command checks use. tas::onInit is not loaded; its setting name is all
+    // this fixture needs.
+    openCJ\settings::onInit();
+    openCJ\commands_base::onInit();
+    openCJ\assists::onInit();
     level.tasAutoSettingName = "tasauto";
 
     checkSaveFlags();
@@ -97,6 +98,7 @@ checkAssistsOnTestClient()
     checkAutoFPSKeepsRunMode(player);
     checkOldTutorialSaves(player);
     checkAssistsMenuResponses(player);
+    checkAssistsCommands(player);
     checkClientTurnRequests(player);
     checkClientTurnWaitsForChat(player);
 }
@@ -339,6 +341,214 @@ checkAssistsMenuResponses(player)
     player.settingValues["autostrafe"] = false;
     check(!player openCJ\assists::isAnyAssistOn(), "every assist off counts as off");
     player.settingsLoaded = false;
+}
+
+// !assists typed in chat, through the command dispatcher: one assist by its
+// setting name or short name with its value words, the state of one assist,
+// every assist at once, no commands of the assists' own, a run marked TAS by the
+// command, and malformed words, which must change nothing and get the usage.
+// These commands change no movement state, so calling the dispatcher from this
+// level thread stands in for the engine's client command path; chat-commands.gsc
+// tests that path. The fake player ID only lets the dispatcher see a logged-in
+// player; with the settings session-only nothing is stored for it.
+checkAssistsCommands(player)
+{
+    for (i = 0; i < level.assistNames.size; i++)
+    {
+        level.settings[level.assistNames[i]].sessionOnly = true;
+    }
+    fixturePlayerID = -1;
+    player.login_playerID = fixturePlayerID;
+    player.settingsLoaded = true;
+    clearRun(player);
+    player openCJ\tas::setTASRun(false);
+    setAllAssists(player, false);
+    player.settingValues["autorpg"] = level.assistAutoRPGOff;
+
+    checkAssistValueWords(player);
+    checkMalformedAssistCommands(player);
+    checkAssistQueries(player);
+    checkEveryAssistCommand(player);
+    checkNoOwnAssistCommands(player);
+    checkAssistCommandMarksRun(player);
+
+    clearRun(player);
+    player openCJ\tas::setTASRun(false);
+    setAllAssists(player, false);
+    player openCJ\assists::_applyAssists();
+    player.login_playerID = undefined;
+    player.settingsLoaded = false;
+}
+
+// Each case is <assist word>:<value word>:<setting>:<expected stored value>.
+checkAssistValueWords(player)
+{
+    cases = strTok("rpg:full:autorpg:2 RPG:Assist:autorpg:1 autorpg:0:autorpg:0 " +
+                   "rpg:2:autorpg:2 rpg:on:autorpg:1 rpg:off:autorpg:0 autoRPG:1:autorpg:1 " +
+                   "rpg:FULL:autorpg:2 rpg:assisted:autorpg:1 rpg:0:autorpg:0 " +
+                   "fps:on:autofps:1 strafe:yes:autostrafe:1 autofps:off:autofps:0 " +
+                   "autostrafe:false:autostrafe:0 FPS:TRUE:autofps:1 strafe:0:autostrafe:0 " +
+                   "fps:no:autofps:0 autoStrafe:1:autostrafe:1 strafe:off:autostrafe:0", " ");
+    for (i = 0; i < cases.size; i++)
+    {
+        caseParts = strTok(cases[i], ":");
+        line = "!assists " + caseParts[0] + " " + caseParts[1];
+        settingName = caseParts[2];
+        expected = int(caseParts[3]);
+        typeCommand(player, line);
+        stored = int(player.settingValues[settingName]);
+        check(stored == expected && player.fixtureReplies.size == 1,
+              line + " sets " + settingName + " to " + expected + " (stored " + stored +
+              ", replies " + player.fixtureReplies.size + ")");
+    }
+    typeCommand(player, "!assists rpg full");
+    check(repliesContain(player, "Auto RPG is on (full). Your runs are TAS runs."),
+          "!assists rpg full says that Auto RPG is full" + replyText(player));
+    typeCommand(player, "!assists rpg off");
+    check(repliesContain(player, "Auto RPG is off."),
+          "!assists rpg off says that Auto RPG is off" + replyText(player));
+}
+
+// Words that name no assist or no value for it, and extra words: each is answered
+// with a usage and changes no assist.
+checkMalformedAssistCommands(player)
+{
+    typeCommand(player, "!assists fps on");
+    typeCommand(player, "!assists strafe off");
+    typeCommand(player, "!assists rpg full");
+    lines = strTok("!assists rpg 3|!assists rpg -1|!assists rpg 1.5|!assists rpg true|" +
+                   "!assists rpg fulll|!assists fps 2|!assists fps assisted|" +
+                   "!assists strafe full|!assists bogus on|!assists bogus|!assists on fps|" +
+                   "!assists rpg:2|!assists rpgx 1|!assists fps on extra|!assists 2|" +
+                   "!assists autorpgs full", "|");
+    for (i = 0; i < lines.size; i++)
+    {
+        typeCommand(player, lines[i]);
+        unchanged = player.settingValues["autofps"] && !player.settingValues["autostrafe"] &&
+            player.settingValues["autorpg"] == level.assistAutoRPGFull;
+        check(unchanged && repliesContain(player, "Usage: !assists"),
+              lines[i] + " changes no assist and shows the usage" + replyText(player));
+    }
+}
+
+// One word reports that assist, what it does and how to change it, and changes
+// nothing.
+checkAssistQueries(player)
+{
+    typeCommand(player, "!assists fps");
+    check(repliesContain(player, "Auto FPS is on. The server sets your FPS") &&
+          repliesContain(player, "Usage: !assists fps [on/off]") &&
+          player.settingValues["autofps"],
+          "!assists fps reports and describes Auto FPS on" + replyText(player));
+    typeCommand(player, "!assists Strafe");
+    check(repliesContain(player, "Auto strafe is off.") && !player.settingValues["autostrafe"],
+          "!assists Strafe reports Auto strafe off" + replyText(player));
+    typeCommand(player, "!assists autorpg");
+    check(repliesContain(player, "Auto RPG is on (full).") &&
+          repliesContain(player, "Usage: !assists rpg [off/assisted/full]") &&
+          player.settingValues["autorpg"] == level.assistAutoRPGFull,
+          "!assists autorpg reports Auto RPG full" + replyText(player));
+}
+
+checkEveryAssistCommand(player)
+{
+    typeCommand(player, "!assists off");
+    check(!player.settingValues["autofps"] && !player.settingValues["autostrafe"] &&
+          player.settingValues["autorpg"] == level.assistAutoRPGOff,
+          "!assists off switches every assist off");
+    typeCommand(player, "!assists on");
+    check(player.settingValues["autofps"] && player.settingValues["autostrafe"] &&
+          player.settingValues["autorpg"] == level.assistAutoRPGAssisted,
+          "!assists on switches every assist on, Auto RPG assisted");
+    typeCommand(player, "!assists off");
+}
+
+// The assists have no commands of their own: !autofps and the others are
+// unknown commands that change nothing, and the browser lists only !assists.
+checkNoOwnAssistCommands(player)
+{
+    typeCommand(player, "!assists off");
+    oldLines = strTok("!autofps on|!autostrafe|!autostrafe on|!autorpg 2|!autorpg full", "|");
+    for (i = 0; i < oldLines.size; i++)
+    {
+        typeCommand(player, oldLines[i]);
+        everyAssistOff = !player.settingValues["autofps"] && !player.settingValues["autostrafe"] &&
+            player.settingValues["autorpg"] == level.assistAutoRPGOff;
+        check(everyAssistOff && repliesContain(player, "Command not found"),
+              oldLines[i] + " is not a command and changes nothing" + replyText(player));
+    }
+
+    listed = openCJ\commands_base::availableCommands(0, "");
+    listedNames = [];
+    for (i = 0; i < listed.size; i++)
+    {
+        listedNames[listedNames.size] = listed[i].name;
+    }
+    check(isInArray("assists", listedNames), "the command browser lists !assists");
+    check(!isInArray("autofps", listedNames) && !isInArray("autostrafe", listedNames) &&
+          !isInArray("autorpg", listedNames),
+          "the command browser leaves out the old assist commands");
+    check(openCJ\commands_base::availableCommands(0, "autorpg").size == 0,
+          "searching the browser for autorpg finds nothing");
+}
+
+// Switching an assist on with the command marks the current run TAS like the
+// menu does (R14: an assisted run never counts as a normal run), and switching
+// the last one off keeps the mark and says so.
+checkAssistCommandMarksRun(player)
+{
+    setStartedRun(player);
+    player openCJ\tas::setTASRun(false);
+    typeCommand(player, "!assists strafe on");
+    check(player openCJ\tas::isTASRun() && repliesContain(player, "Your runs are TAS runs."),
+          "!assists strafe on marks the current run TAS" + replyText(player));
+    typeCommand(player, "!assists strafe off");
+    check(player openCJ\tas::isTASRun() && repliesContain(player, "Your current run stays TAS"),
+          "!assists strafe off keeps the run's mark and says so" + replyText(player));
+    player openCJ\tas::setTASRun(false);
+    clearRun(player);
+}
+
+// Hands a typed chat line to the command dispatcher as the chat callback does
+// and collects the private replies.
+typeCommand(player, line)
+{
+    player.fixtureReplies = [];
+    player openCJ\commands_base::onPlayerCommand(strTok("say " + line, " "));
+}
+
+repliesContain(player, text)
+{
+    for (i = 0; i < player.fixtureReplies.size; i++)
+    {
+        if (isSubStr(player.fixtureReplies[i], text))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+// The replies, for failure messages.
+replyText(player)
+{
+    text = " (replies:";
+    for (i = 0; i < player.fixtureReplies.size; i++)
+    {
+        text += " \"" + player.fixtureReplies[i] + "\"";
+    }
+    return text + ")";
+}
+
+// gsc_fixture.py routes the private replies of assists.gsc and commands_base.gsc
+// here.
+recordCommandMessage(message, isError)
+{
+    if (!isDefined(self.fixtureReplies))
+    {
+        self.fixtureReplies = [];
+    }
+    self.fixtureReplies[self.fixtureReplies.size] = message;
 }
 
 // A marked, started run with autostrafe on, as client turning needs it.
