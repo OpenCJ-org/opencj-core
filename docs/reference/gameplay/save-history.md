@@ -29,6 +29,9 @@ released before the next queued reader gets its slot.
 
 The SQL cursor uses the real saveNumber, preserving gaps and chronology.
 Queries check run ownership, map, current instance and archived status.
+Changing a route's checkpoints keeps unfinished runs and their saves: a save keeps
+its position, and its checkpoint progress moves to the checkpoint that replaces a
+removed one (see [live finalize](../checkpoints/editor.md#runtime-and-publication)).
 Replies are rejected after native history reset, run/instance/layout change,
 account/map change, demo/CPC entry or replacement by a newer request.
 Disconnected players cannot strand an occupied page slot. Eviction and reset

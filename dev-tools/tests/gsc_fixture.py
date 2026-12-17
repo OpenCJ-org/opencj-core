@@ -452,6 +452,12 @@ def install_observation_hooks(mod, fixture_name):
                 ((r"\bsendLocalChatMessage\s*\(", r"openCJ\platformTest::recordCommandMessage("),),
             )
         )
+        targets.append(
+            (
+                "opencj/checkpointroutecheck.gsc",
+                ((r"\bsendLocalChatMessage\s*\(", r"openCJ\platformTest::recordCommandMessage("),),
+            )
+        )
     if fixture_name == "boards.gsc":
         targets.append(
             (

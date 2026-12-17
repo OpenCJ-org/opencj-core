@@ -17,3 +17,7 @@ An airborne overlap never satisfies a grounded checkpoint. A contact entirely
 between polls can still be missed; native movement callbacks are unchanged.
 Air checkpoints, checkpoint order, route/Any% handling, no-save areas, and the
 editor's geometric selection rules retain their existing behavior.
+
+A checkpoint linked to a map trigger counts when the trigger fires for the player,
+so neither the speed cap nor the 150 ms rule applies to it; see
+[checkpoints in map triggers](editor.md#checkpoints-in-map-triggers).

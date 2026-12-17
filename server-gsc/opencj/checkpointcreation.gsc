@@ -32,23 +32,27 @@ commandHelp(commandName)
     if (commandName == "cpc")
     {
         return "Manage checkpoint drafts. Usage: !cpc open <route> [#RRGGBB] | list | " +
-               "save | close | test | finalize | reset <route> | discard <route> | " +
+               "save | close | check | dryrun | finalize | reset <route> | discard <route> | " +
                "rename <old> <new> | split <routes> | merge <routes>. " +
+               "check lists problems and changes nothing: the open draft, or without one " +
+               "every published route. dryrun plays the draft route unscored. " +
                "Checkpoint actions use !cp.";
     }
     return "Edit checkpoints. Usage: !cp select <number|next|prev|previous|last> | detect | " +
            "confirm | new | edit [number|last] | alternative | area [next|prev|previous] | " +
            "replace | delete [area|areas] | undo | discard | corner | height [units] | " +
-           "finish | allow <ele|os|rpg> | bounce [last|clear] | ground | allowsave | " +
-           "teleport <number> | insert | postsert | presert. Drafts: !cpc open <route>.";
+           "finish | allow <ele|os|rpg> | bounce [last|clear] | link [name] | unlink | " +
+           "ground | allowsave | teleport <number> | insert | postsert | presert. " +
+           "Drafts: !cpc open <route>.";
 }
 
 // Command names are explicit: an unknown action can never become a route name.
 commandNamespace(action)
 {
-    creationActions = strTok("open list reset rename split merge save close test finalize publish", " ");
+    creationActions = strTok(
+        "open list reset rename split merge save close test check dryrun finalize publish", " ");
     checkpointActions = strTok(
-        "detect corner confirm alternative area undo finish allow bounce ground " +
+        "detect corner confirm alternative area undo finish allow bounce link unlink ground " +
         "allowsave height select edit new discard postsert presert insert replace delete teleport " +
         "deletearea previous prev next", " ");
     if (isInArray(action, creationActions))
@@ -95,6 +99,8 @@ commandSyntax(action, commandName)
         return "!cp bounce [last|clear]";
     case "teleport":
         return "!cp teleport <number>";
+    case "link":
+        return "!cp link [name]";
     }
     return "!" + commandNamespace(action) + " " + action;
 }
@@ -171,7 +177,7 @@ editorCommandAction(commandArguments, commandName)
         maximumArguments = 17; // One action and up to 16 network route names.
     }
     else if (action == "edit" || action == "delete" || action == "height" || action == "area" ||
-             action == "bounce")
+             action == "bounce" || action == "link")
     {
         maximumArguments = 2;
     }
@@ -211,6 +217,18 @@ creationCommand(commandArguments)
     if (action == "discard")
     {
         self openCJ\checkpointDiscard::discard(toLower(commandArguments[1]));
+        return;
+    }
+    // The old !cpc test meant the walk-through; it now has two clearer names.
+    if (action == "test")
+    {
+        self sendLocalChatMessage("Use !cpc check to find problems, or !cpc dryrun to try " +
+                                 "the draft route.");
+        return;
+    }
+    if (action == "check" && !self isEditing())
+    {
+        self thread openCJ\checkpointRouteCheck::reportRoutes();
         return;
     }
     if (!self isEditing())
@@ -331,11 +349,21 @@ command(commandArguments)
         self teleportCommand(commandArguments[1]);
         return;
     }
+    if (action == "link" && commandArguments.size == 2)
+    {
+        // Read by linkTrigger and cleared after this action, so a refused action
+        // never leaves the name behind for a later bare !cp link.
+        self.cpc.linkRequestName = commandArguments[1];
+    }
     if (action == "prev")
     {
         action = "previous";
     }
     self _action(action, areaDirection);
+    if (isDefined(self.cpc))
+    {
+        self.cpc.linkRequestName = undefined;
+    }
 }
 
 // The editor action for !cp bounce [last|clear]; undefined for an unknown word.
@@ -425,7 +453,7 @@ selectCommand(commandArguments, action)
 {
     if (self.cpc.testing)
     {
-        self sendLocalChatMessage("Exit checkpoint testing with !cpc test before editing.");
+        self sendLocalChatMessage("Leave the dry run with !cpc dryrun before editing.");
         return;
     }
     if (action == "edit" && commandArguments.size == 1)
@@ -641,7 +669,7 @@ _encode(checkpoint)
     if (checkpoint.heightAbove > 0 || checkpoint.allowOldSchool)
     {
         platformReference = "-";
-        if (openCJ\checkpointMoving::isMoving(checkpoint))
+        if (openCJ\checkpointMoving::hasEntityLink(checkpoint))
         {
             platformReference = checkpoint.platformRef;
         }
@@ -654,7 +682,7 @@ _encode(checkpoint)
         }
         return encodedCheckpoint;
     }
-    if (openCJ\checkpointMoving::isMoving(checkpoint))
+    if (openCJ\checkpointMoving::hasEntityLink(checkpoint))
     {
         encodedCheckpoint += ":" + int(checkpoint.onGround) + ":" + int(checkpoint.allowSave) +
                              ":" + int(checkpoint.allowEle) + ":" + checkpoint.platformRef;
@@ -771,7 +799,7 @@ _decode(row)
     {
         return undefined;
     }
-    if (openCJ\checkpointMoving::isMoving(checkpoint) && encodedAreas.size != 1)
+    if (openCJ\checkpointMoving::hasEntityLink(checkpoint) && encodedAreas.size != 1)
     {
         return undefined;
     }
@@ -838,6 +866,11 @@ _addAlternative()
         self.cpc.status = "This checkpoint already covers the whole moving platform";
         return false;
     }
+    if (openCJ\checkpointMoving::isTriggerLink(checkpoint))
+    {
+        self.cpc.status = "This checkpoint is linked to a trigger; !cp unlink before adding areas";
+        return false;
+    }
     // Validate before reopening a confirmed area. A rejected add must never
     // turn the following Detect into an edit of the previous platform.
     maxAreasPerCheckpoint = 8;
@@ -877,6 +910,8 @@ _start(routeName, routeHex)
     }
     self openCJ\historySave::cancelPendingPage();
     self notify("cpc_started");
+    // Drafts may link triggers, and a dry run learns which triggers move players.
+    openCJ\checkpointTrigger::listenToAllTriggers();
     self.cpc = spawnStruct();
     // Spectators following this editor; refreshed before every redraw.
     self.cpc.viewers = [];
@@ -1262,7 +1297,7 @@ _action(action, areaDirection)
     if ((action == "finish" || action == "double" || action == "ele" || action == "oldschool" ||
         action == "ground" || action == "allowsave" || action == "height" ||
         action == "heightset" || action == "bounce" || action == "bouncelast" ||
-        action == "bounceclear") &&
+        action == "bounceclear" || action == "link" || action == "unlink") &&
        !isDefined(self.cpc.insertAfter) && self.cpc.selected == self.cpc.rows.size &&
        self.cpc.rows.size > 0 && self.cpc.draft.points.size == 0 &&
        self.cpc.draft.alternatives.size == 0)
@@ -1335,6 +1370,12 @@ _action(action, areaDirection)
         break;
     case "bounceclear":
         self openCJ\checkpointBounce::clearSpots();
+        break;
+    case "link":
+        self linkTrigger();
+        break;
+    case "unlink":
+        self unlinkEntity();
         break;
     case "allowsave":
         self.cpc.draft.allowSave = !self.cpc.draft.allowSave;
@@ -1519,7 +1560,8 @@ handleEditorAction(action)
 {
     if (isDefined(self.cpc.insertAfter) &&
        (action == "new" || action == "previous" || action == "next" || action == "delete" ||
-        action == "alternative" || action == "finalize" || action == "publish" || action == "test"))
+        action == "alternative" || action == "finalize" || action == "publish" ||
+        action == "dryrun"))
     {
         self.cpc.status = "Confirm or discard the insertion first";
         return true;
@@ -1545,16 +1587,21 @@ handleEditorAction(action)
         self thread doNextFrame(::finalize);
         return true;
     }
-    if (action == "test")
+    if (action == "check")
+    {
+        self thread openCJ\checkpointRouteCheck::reportDraft();
+        return true;
+    }
+    if (action == "dryrun")
     {
         self.cpc.testing = !self.cpc.testing;
         self.cpc.testNext = 0;
-        self.cpc.status = "Test uses confirmed checkpoints; !cpc test returns to editing";
+        self.cpc.status = "Dry run follows the confirmed checkpoints; !cpc dryrun returns to editing";
         return true;
     }
     if (self.cpc.testing)
     {
-        self.cpc.status = "Use !cpc test to leave test mode before editing";
+        self.cpc.status = "Use !cpc dryrun to leave the dry run before editing";
         return true;
     }
     return false;
@@ -1677,7 +1724,7 @@ queueSelectionInput(action, doubleTapWindowMs)
     self.cpc.selectionInputs[self.cpc.selectionInputs.size] = request;
 }
 
-// Use selects immediately while editing; test mode behaves like normal play.
+// Use selects immediately while editing; a dry run behaves like normal play.
 selectsOnUse()
 {
     return self isEditing() && !self.cpc.testing;
@@ -1846,9 +1893,11 @@ selectExistingAimedCheckpoint(detected)
 // Static areas keep their contact-plane tolerance; moving areas use stable IDs.
 aimedAreaMatches(checkpoint, detected)
 {
-    if (isDefined(checkpoint.platformRef) || isDefined(detected.platformRef))
+    // A trigger-linked checkpoint is found by its landing area, like a plain one.
+    checkpointMoving = openCJ\checkpointMoving::isMoving(checkpoint);
+    if (checkpointMoving || isDefined(detected.platformRef))
     {
-        return isDefined(checkpoint.platformRef) && isDefined(detected.platformRef) &&
+        return checkpointMoving && isDefined(detected.platformRef) &&
                checkpoint.platformRef == detected.platformRef;
     }
     return openCJ\checkpointArea::contains(checkpoint.points, detected.hitPosition, true);
@@ -1903,6 +1952,10 @@ selectDetectedGeometry(points, platformReference)
         self.cpc.status = "Moving platform selected: the whole platform counts";
         self.cpc.overlap = undefined;
     }
+    else
+    {
+        self autoLinkTrigger();
+    }
     self openCJ\checkpointNetwork::selectDetectedShared();
     self openCJ\checkpointNetwork::checkOverlap();
     if (!isDefined(self.cpc.overlap))
@@ -1934,10 +1987,36 @@ addDetectedCorner()
     traceEnd =
         eyePosition + vectorScale(anglesToForward(self getPlayerAngles()), maxCornerTraceUnits);
     trace = bulletTrace(eyePosition, traceEnd, false, self);
-    if (trace["fraction"] < 1)
+    if (trace["fraction"] == 1)
     {
-        self addCorner(trace["position"]);
+        return;
     }
+    // A corner on a script brush or model selects the whole platform, as Detect does
+    // when you aim at or stand on one, because its area moves with the platform.
+    if (isDefined(trace["entity"]) && !isPlayer(trace["entity"]))
+    {
+        self selectCornerPlatform(trace["entity"]);
+        return;
+    }
+    self addCorner(trace["position"]);
+}
+
+selectCornerPlatform(platform)
+{
+    platformReference = openCJ\checkpointMoving::reference(platform);
+    if (!isDefined(platformReference))
+    {
+        self.cpc.status = "Cannot identify this platform persistently; selection unchanged";
+        return;
+    }
+    if (!self detectionStartsNewCheckpoint() && self.cpc.draft.alternatives.size > 0)
+    {
+        self.cpc.status = "Create a separate checkpoint for a whole moving platform";
+        return;
+    }
+    detected = _empty();
+    detected.platformRef = platformReference;
+    self selectDetectedGeometry(openCJ\checkpointMoving::points(detected), platformReference);
 }
 
 // Add one corner to the pending area. Selecting a confirmed checkpoint is browsing.
@@ -1961,6 +2040,190 @@ addCorner(position)
     self.cpc.draft.points[self.cpc.draft.points.size] = position;
     self.cpc.draft.points = openCJ\checkpointArea::orderCorners(self.cpc.draft.points);
     self.cpc.status = "Corner added (" + self.cpc.draft.points.size + "/8)";
+    if (openCJ\checkpointArea::validate(self.cpc.draft.points) == "")
+    {
+        self autoLinkTrigger();
+    }
+}
+
+// Link a new landing area to a trigger that moves players and covers it: the map
+// moves players out of such a trigger before they can land on the area. An area
+// unlinked with !cp unlink stays unlinked while it is edited.
+autoLinkTrigger()
+{
+    draft = self.cpc.draft;
+    if (openCJ\checkpointMoving::hasEntityLink(draft) || draft.alternatives.size > 0 ||
+        isDefined(draft.linkDeclined))
+    {
+        return;
+    }
+    trigger = openCJ\checkpointTrigger::findTriggerOver(draft.points, draft.heightAbove, true);
+    if (!isDefined(trigger) || !self applyTriggerLink(trigger))
+    {
+        return;
+    }
+    self.cpc.status = "Area is in trigger " + openCJ\checkpointTrigger::nameOf(trigger) +
+                      ": linked, !cp unlink undoes it";
+}
+
+// !cp link [name]: link the selected checkpoint to the trigger that covers its area,
+// preferring triggers that move players, or to the named trigger or platform.
+linkTrigger()
+{
+    requestedName = self.cpc.linkRequestName;
+    self.cpc.linkRequestName = undefined;
+    draft = self.cpc.draft;
+    if (draft.alternatives.size > 0)
+    {
+        self.cpc.status = "Delete the alternative areas before linking";
+        return;
+    }
+    if (isDefined(requestedName))
+    {
+        self linkNamedEntity(requestedName);
+        return;
+    }
+    if (openCJ\checkpointMoving::isMoving(draft))
+    {
+        self.cpc.status = "A whole moving platform cannot also be linked to a trigger";
+        return;
+    }
+    if (openCJ\checkpointArea::validate(draft.points) != "")
+    {
+        self.cpc.status = "Detect a landing area first, then !cp link";
+        return;
+    }
+    trigger = openCJ\checkpointTrigger::findTriggerOver(draft.points, draft.heightAbove, false);
+    if (!isDefined(trigger))
+    {
+        self.cpc.status = "No touch or use trigger covers this area";
+        return;
+    }
+    if (!self applyTriggerLink(trigger))
+    {
+        self.cpc.status = "Cannot identify this trigger persistently";
+        return;
+    }
+    draft.linkDeclined = undefined;
+    self.cpc.status = "Linked to trigger " + openCJ\checkpointTrigger::nameOf(trigger) +
+                      "; Confirm applies it";
+}
+
+// Link to the entity the mapper names: its targetname, or else its class. Several
+// entities with that name are told apart by which one covers the selected area.
+linkNamedEntity(entityName)
+{
+    draft = self.cpc.draft;
+    candidates = namedLinkCandidates(entityName);
+    if (candidates.size == 0)
+    {
+        self.cpc.status = "No trigger or platform is named " + entityName;
+        return;
+    }
+    hasArea = openCJ\checkpointArea::validate(draft.points) == "";
+    entity = undefined;
+    if (hasArea)
+    {
+        entity = openCJ\checkpointTrigger::nearestCovering(candidates, draft.points,
+                                                          draft.heightAbove);
+    }
+    coversArea = isDefined(entity);
+    if (!isDefined(entity) && candidates.size == 1)
+    {
+        entity = candidates[0];
+    }
+    if (!isDefined(entity))
+    {
+        self.cpc.status = candidates.size + " entities are named " + entityName +
+                          " and none covers this area";
+        return;
+    }
+    reference = openCJ\checkpointMoving::reference(entity);
+    if (!isDefined(reference))
+    {
+        self.cpc.status = entityName + " cannot be identified persistently; a model needs " +
+                          "a unique targetname";
+        return;
+    }
+    if (!openCJ\checkpointTrigger::isLinkableTrigger(entity))
+    {
+        // A platform link makes the whole platform the checkpoint, as Detect does.
+        draft.platformRef = reference;
+        draft.points = openCJ\checkpointMoving::points(draft);
+        draft.linkDeclined = undefined;
+        self.cpc.status = "Linked to platform " + entityName +
+                          ": the whole platform counts; Confirm applies it";
+        return;
+    }
+    if (!hasArea || openCJ\checkpointMoving::isMoving(draft))
+    {
+        self.cpc.status = "Select a landing area first; a trigger link keeps it";
+        return;
+    }
+    draft.platformRef = reference;
+    draft.linkDeclined = undefined;
+    openCJ\checkpointTrigger::ensureListener(entity);
+    self.cpc.status = "Linked to trigger " + entityName + "; Confirm applies it";
+    if (!coversArea)
+    {
+        self.cpc.status = "Linked to trigger " + entityName +
+                          ", which does not cover this area; Confirm applies it";
+    }
+}
+
+// Triggers and script brushes or models that !cp link <name> can mean: those with
+// that targetname, or else of that class.
+namedLinkCandidates(entityName)
+{
+    entities = getEntArray(entityName, "targetname");
+    if (entities.size == 0)
+    {
+        entities = getEntArray(entityName, "classname");
+    }
+    candidates = [];
+    for (i = 0; i < entities.size; i++)
+    {
+        entity = entities[i];
+        isPlatform = entity.classname == "script_brushmodel" || entity.classname == "script_model";
+        if (isPlatform || openCJ\checkpointTrigger::isLinkableTrigger(entity))
+        {
+            candidates[candidates.size] = entity;
+        }
+    }
+    return candidates;
+}
+
+// Returns false when the trigger has no stable reference to store.
+applyTriggerLink(trigger)
+{
+    reference = openCJ\checkpointMoving::reference(trigger);
+    if (!isDefined(reference))
+    {
+        return false;
+    }
+    self.cpc.draft.platformRef = reference;
+    openCJ\checkpointTrigger::ensureListener(trigger);
+    return true;
+}
+
+// !cp unlink: keep the area and drop its trigger, or turn a whole moving platform
+// into a plain area where the platform is now.
+unlinkEntity()
+{
+    draft = self.cpc.draft;
+    if (!openCJ\checkpointMoving::hasEntityLink(draft))
+    {
+        self.cpc.status = "This checkpoint is not linked to a trigger or platform";
+        return;
+    }
+    wasTriggerLink = openCJ\checkpointMoving::isTriggerLink(draft);
+    draft.platformRef = undefined;
+    draft.linkDeclined = true;
+    self.cpc.status = "Unlinked: the platform's outline is now a plain area; Confirm applies it";
+    if (wasTriggerLink)
+    {
+        self.cpc.status = "Unlinked: the area counts when you touch it; Confirm applies it";
+    }
 }
 
 // Validate the selection before replacing a confirmed row or completing an insertion.
@@ -2721,9 +2984,65 @@ _setPanelCvar(name, value)
     }
 }
 
+isTesting()
+{
+    return self isEditing() && self.cpc.testing;
+}
+
+// A dry run counts checkpoints as a run does: a linked trigger when it fires.
+testReaches(checkpoint)
+{
+    if (openCJ\checkpointMoving::isTriggerLink(checkpoint))
+    {
+        return self openCJ\checkpointTrigger::firedForCheckpoint(checkpoint);
+    }
+    return self contains(checkpoint, self.origin, self isOnGround());
+}
+
+// Dry run: the map moved the player out of the given triggers. A trigger that
+// covers the next checkpoint's area skips it in a real run unless it is linked.
+onTestMapMove(movers)
+{
+    nextCheckpointIndex = self.cpc.testNext;
+    if (nextCheckpointIndex >= self.cpc.rows.size)
+    {
+        return;
+    }
+    checkpoint = _decode(self.cpc.rows[nextCheckpointIndex]);
+    if (!isDefined(checkpoint) || openCJ\checkpointMoving::hasEntityLink(checkpoint))
+    {
+        return;
+    }
+    areas = [];
+    areas[0] = checkpoint.points;
+    for (i = 0; i < checkpoint.alternatives.size; i++)
+    {
+        areas[areas.size] = checkpoint.alternatives[i];
+    }
+    for (moverIndex = 0; moverIndex < movers.size; moverIndex++)
+    {
+        for (areaIndex = 0; areaIndex < areas.size; areaIndex++)
+        {
+            if (!openCJ\checkpointTrigger::coversArea(movers[moverIndex], areas[areaIndex],
+                                                     checkpoint.heightAbove))
+            {
+                continue;
+            }
+            checkpointNumber = nextCheckpointIndex + 1;
+            self.cpc.status = "DRY RUN: trigger " +
+                              openCJ\checkpointTrigger::nameOf(movers[moverIndex]) +
+                              " moves you off #" + checkpointNumber + ". Fix: !cpc dryrun, !cp select " +
+                              checkpointNumber + ", !cp link";
+            self iprintln(self.cpc.status);
+            return;
+        }
+    }
+}
+
 // Check confirmed checkpoints in order while allowing any remaining finish area.
 _testStep()
 {
+    self openCJ\checkpointTrigger::beginContactCheck("test");
     nextCheckpointIndex = self.cpc.testNext;
     if (nextCheckpointIndex >= self.cpc.rows.size)
     {
@@ -2736,20 +3055,20 @@ _testStep()
         {
             finishCheckpoint = _decode(self.cpc.rows[i]);
             if (finishCheckpoint.finish &&
-               self contains(finishCheckpoint, self.origin, self isOnGround()))
+               self testReaches(finishCheckpoint))
             {
                 self.cpc.testNext = self.cpc.rows.size;
-                self.cpc.status = "TEST: FINISH " + (i + 1);
+                self.cpc.status = "DRY RUN: FINISH " + (i + 1);
                 self iprintln(self.cpc.status);
                 return;
             }
         }
         return;
     }
-    if (self contains(checkpoint, self.origin, self isOnGround()))
+    if (self testReaches(checkpoint))
     {
         self.cpc.testNext++;
-        self.cpc.status = "TEST: passed " + (nextCheckpointIndex + 1) + " / " + self.cpc.rows.size;
+        self.cpc.status = "DRY RUN: passed " + (nextCheckpointIndex + 1) + " / " + self.cpc.rows.size;
         if (checkpoint.finish)
         {
             self.cpc.status += " - FINISH";
@@ -2763,7 +3082,7 @@ _testStep()
             laterCheckpoint = _decode(self.cpc.rows[i]);
             if (self contains(laterCheckpoint, self.origin, self isOnGround()))
             {
-                self.cpc.status = "TEST: out of order - expected " + (nextCheckpointIndex + 1) +
+                self.cpc.status = "DRY RUN: out of order - expected " + (nextCheckpointIndex + 1) +
                                   ", entered " + (i + 1);
                 break;
             }
@@ -2867,6 +3186,7 @@ drawCheckpointProperties(preview)
     }
     self.cpc.huds["checkpoint"] _setPanelText(heading);
     panelText = self propertyPanelText(propertyCheckpoint);
+    self.cpc.propertyLineCount = textLineCount(panelText);
     if (!isDefined(self.cpc.propertiesText) || self.cpc.propertiesText != panelText)
     {
         self _setPanelCvar("opencj_cpc_properties", panelText);
@@ -2920,12 +3240,54 @@ propertyPanelText(propertyCheckpoint)
         bounceSpotCount = propertyCheckpoint.bounceSpots.size;
     }
     panelText += "\nBounce spots to here: " + bounceSpotCount + " [!cp bounce]";
+    linkText = linkedEntityPanelText(propertyCheckpoint);
+    if (linkText != "")
+    {
+        panelText += "\n" + linkText;
+    }
     if (isDefined(self.cpc.heightTarget))
     {
         panelText = "Extra height: +" + openCJ\checkpointHeight::above(propertyCheckpoint) +
                     " units\nStep: 4 units\nBottom: fixed\nOn ground: " + ground;
     }
     return panelText;
+}
+
+// The linked trigger or platform, as the map names it. The panel's frame fits the
+// longest allowance line, 44 characters, so a long name is cut to stay inside it.
+linkedEntityPanelText(checkpoint)
+{
+    if (!openCJ\checkpointMoving::hasEntityLink(checkpoint))
+    {
+        return "";
+    }
+    label = "Linked platform: ";
+    if (openCJ\checkpointMoving::isTriggerLink(checkpoint))
+    {
+        label = "Linked trigger: ";
+    }
+    suffix = " [!cp unlink]";
+    maximumLineCharacters = 44;
+    maximumNameCharacters = maximumLineCharacters - label.size - suffix.size;
+    name = openCJ\checkpointMoving::entityName(checkpoint.platformRef);
+    if (name.size > maximumNameCharacters)
+    {
+        name = getSubStr(name, 0, maximumNameCharacters);
+    }
+    return label + name + suffix;
+}
+
+textLineCount(text)
+{
+    lineCount = 1;
+    for (characterIndex = 0; characterIndex < text.size; characterIndex++)
+    {
+        if (text[characterIndex] == "\n")
+        {
+            lineCount++;
+        }
+    }
+    return lineCount;
 }
 
 // Choose commands for the current insertion, replacement, shared-route or testing state.
@@ -2942,7 +3304,7 @@ actionPanelText(preview)
     }
     if (self.cpc.testing)
     {
-        panelText = "Follow the outline\nExit test: !cpc test";
+        panelText = "Follow the outline\nExit dry run: !cpc dryrun";
     }
     else if (preview.inserting)
     {
@@ -3045,16 +3407,16 @@ drawCheckpointActions(preview)
     panelText = self actionPanelText(preview);
     self.cpc.huds["actions"] _setPanelText(panelText);
     // Fit the current action list; do not reserve empty rows in shorter states.
-    lineCount = 1;
-    for (lineIndex = 0; lineIndex < panelText.size; lineIndex++)
-    {
-        if (panelText[lineIndex] == "\n")
-        {
-            lineCount++;
-        }
-    }
-    // Five rows keep all seven property lines inside the panel background.
+    lineCount = textLineCount(panelText);
+    // Five rows keep all seven property lines inside the panel background. A property
+    // line is a little shorter than a row, so each further line takes one more row.
+    standardPropertyLineCount = 7;
     minimumLineCount = 5;
+    if (isDefined(self.cpc.propertyLineCount) &&
+        self.cpc.propertyLineCount > standardPropertyLineCount)
+    {
+        minimumLineCount += self.cpc.propertyLineCount - standardPropertyLineCount;
+    }
     if (lineCount < minimumLineCount)
     {
         lineCount = minimumLineCount;
@@ -3076,7 +3438,7 @@ drawCheckpointActions(preview)
 // Confirm keeps the checkpoint selected. Draw it gray while it matches its
 // confirmed version, so it is not mistaken for unconfirmed geometry, which is
 // green: a new area, an insertion or an unapplied edit. Invalid areas are orange.
-// Test mode shows the route as players will see it, in the route color.
+// A dry run shows the route as players will see it, in the route color.
 selectionOutlineColor(preview)
 {
     if (preview.validationError != "")

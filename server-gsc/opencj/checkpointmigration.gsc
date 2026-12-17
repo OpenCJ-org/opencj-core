@@ -1,13 +1,14 @@
 // Pure matching only. Returns which published checkpoint each new row continues,
-// or undefined when the route's first checkpoint or finish would lose its ID.
+// or undefined when the route's finish would lose its ID.
 //
 // Statistics, saves and records refer to checkpoint IDs, so every checkpoint that
 // stays in the route keeps its ID. Rows are matched by place (geometry and
 // alternatives, not height or requirements), so changing a checkpoint's height or
 // flags keeps it. Between two matched places, an equal number of rows on both sides
 // are the same checkpoints edited in place and keep their IDs; otherwise the old
-// rows are retired and the new rows get new IDs. The first checkpoint and the
-// finish must keep theirs: the route's start and every completed run refer to them.
+// rows are retired and the new rows get new IDs. The finish must keep its ID:
+// every completed run refers to it. The start may change like any other
+// checkpoint; publication stores the new first checkpoint as the route's start.
 plan(oldRows, newRows)
 {
     // Drafts may predate precise float serialization. Compare canonical values,
@@ -20,7 +21,7 @@ plan(oldRows, newRows)
     }
     mapping = matchPlaces(placeKeys(oldRows), placeKeys(newRows));
     mapping = keepEditedPlaces(mapping, oldRows.size);
-    if(mapping[0] != 0 || mapping[newRows.size - 1] != oldRows.size - 1)
+    if(mapping[newRows.size - 1] != oldRows.size - 1)
     {
         return undefined;
     }
@@ -152,7 +153,7 @@ prepare(entries, existing)
 {
     mapId = openCJ\mapID::getMapID();
     routeName = self.cpc.route;
-    blocker = replacementBlocker(routeName, self);
+    blocker = replacementBlocker();
     if(blocker != "")
     {
         return self fail(blocker);
@@ -178,31 +179,23 @@ prepare(entries, existing)
         return undefined;
     }
     retainedIdsSql = matchExistingAreas(entries, existing, published.groups, migrationPlan);
-    if(!self replaceLayout(published.checkpointIdsSql, retainedIdsSql, mapId, routeName))
+    migrationPlan.retiredTargets =
+        retiredAreaTargets(migrationPlan.mapping, published.groups, existing, entries);
+    if(!self replaceLayout(published.checkpointIdsSql, retainedIdsSql))
     {
         return undefined;
     }
     return migrationPlan;
 }
 
-// Return why a route's layout may not be replaced now, or "" when nothing blocks it.
-// A demo being saved or another player's run on the route would keep references to
-// the replaced checkpoints. editor is the publishing player, whose own run is allowed.
-replacementBlocker(routeName, editor)
+// Return why a layout may not be replaced now, or "" when nothing blocks it. A demo
+// being saved still writes its run's checkpoints. Players running the route do not
+// block it: checkpointPublish::refreshGameplayRoutes moves them onto the new layout.
+replacementBlocker()
 {
     if(isDefined(level.demoPersisting) && level.demoPersisting > 0)
     {
         return "A demo is still saving; retry finalizing shortly";
-    }
-    players = getEntArray("player", "classname");
-    for(i = 0; i < players.size; i++)
-    {
-        player = players[i];
-        if(player != editor && player openCJ\playerRuns::hasRunID() && isDefined(player.route) &&
-           player.route == routeName)
-        {
-            return "Another player has this route open; ask them to reset before finalizing";
-        }
     }
     return "";
 }
@@ -212,16 +205,11 @@ replacementBlocker(routeName, editor)
 // The remaining window is the COMMIT round trip itself.
 replacementsBlocker()
 {
-    replacedRoutes = self openCJ\checkpointOperation::replacedRoutes();
-    for(i = 0; i < replacedRoutes.size; i++)
+    if(self openCJ\checkpointOperation::replacedRoutes().size == 0)
     {
-        blocker = replacementBlocker(replacedRoutes[i], self);
-        if(blocker != "")
-        {
-            return blocker;
-        }
+        return "";
     }
-    return "";
+    return replacementBlocker();
 }
 
 // Decode SQL columns once, then combine contiguous alternative areas into logical rows.
@@ -305,7 +293,7 @@ readPublishedDraft(mapId, routeName)
     return published;
 }
 
-// Routes with history keep the IDs of their first checkpoint and finish. Unused routes may be rebuilt.
+// Routes with history keep the ID of their finish. Unused routes may be rebuilt.
 choosePlan(published, mapId, routeName)
 {
     migrationPlan = plan(published.rows, self.cpc.rows);
@@ -328,14 +316,13 @@ choosePlan(published, mapId, routeName)
     referenceCount = int(historyRows[0][0]);
     if(referenceCount != 0)
     {
-        return self fail("This route has recorded runs, so its first checkpoint and its finish " +
-                         "must stay: edit them in place instead of removing or replacing them. " +
-                         "Draft kept.");
+        return self fail("This route has recorded runs, so its finish must stay: edit it in " +
+                         "place instead of removing or replacing it. Draft kept.");
     }
     return unusedPlan(published.rows, self.cpc.rows);
 }
 
-// Do not detach shared graphs. Other players' runs are checked by replacementBlocker.
+// Do not detach shared graphs.
 canReplaceRoute(checkpointIdsSql)
 {
     outsideConnections = self openCJ\checkpointOperation::query(
@@ -414,8 +401,73 @@ matchExistingAreas(entries, existing, groups, migrationPlan)
     return retainedIdsSql;
 }
 
-// Replace layout inside the owner's transaction, preserving all historical records.
-replaceLayout(checkpointIdsSql, retainedIdsSql, mapId, routeName)
+// For every area that the new layout retires: the new logical checkpoint whose progress
+// it stands for, so that unfinished runs continue. A retired alternative area stands for
+// its own checkpoint when that stays. A retired checkpoint stands for the last new
+// checkpoint before the next published checkpoint that stays: the player had passed it,
+// so whatever replaced it in that stretch counts as passed too. -1 means the start.
+retiredAreaTargets(mapping, groups, existing, entries)
+{
+    newIndexOfOld = [];
+    for(newIndex = 0; newIndex < mapping.size; newIndex++)
+    {
+        if(mapping[newIndex] >= 0)
+        {
+            newIndexOfOld[mapping[newIndex]] = newIndex;
+        }
+    }
+    newAreaCounts = [];
+    for(i = 0; i < entries.size; i++)
+    {
+        groupIndex = entries[i].group;
+        if(!isDefined(newAreaCounts[groupIndex]))
+        {
+            newAreaCounts[groupIndex] = 0;
+        }
+        newAreaCounts[groupIndex]++;
+    }
+    targets = [];
+    for(oldIndex = 0; oldIndex < groups.size; oldIndex++)
+    {
+        keptAreaCount = 0;
+        newGroup = newIndexOfOld[oldIndex];
+        if(isDefined(newGroup))
+        {
+            keptAreaCount = newAreaCounts[newGroup];
+        }
+        else
+        {
+            newGroup = newGroupBeforeNextKept(newIndexOfOld, oldIndex, groups.size);
+        }
+        for(areaIndex = keptAreaCount; areaIndex < groups[oldIndex].size; areaIndex++)
+        {
+            target = spawnStruct();
+            target.oldId = existing[groups[oldIndex][areaIndex]].id;
+            target.newGroup = newGroup;
+            targets[targets.size] = target;
+        }
+    }
+    return targets;
+}
+
+newGroupBeforeNextKept(newIndexOfOld, oldIndex, oldGroupCount)
+{
+    for(laterIndex = oldIndex + 1; laterIndex < oldGroupCount; laterIndex++)
+    {
+        if(isDefined(newIndexOfOld[laterIndex]))
+        {
+            return newIndexOfOld[laterIndex] - 1;
+        }
+    }
+    // Without a kept later checkpoint (an unused route rebuilt from scratch) the progress
+    // has no place in the new layout; the start never grants unearned progress.
+    return -1;
+}
+
+// Replace the layout inside the owner's transaction, keeping every historical record.
+// Runs, saves and demos stay: finished runs stay ranked with their demos, and
+// unfinished runs continue on the new layout (see retiredAreaTargets).
+replaceLayout(checkpointIdsSql, retainedIdsSql)
 {
     queries = [];
     queries[queries.size] = "UPDATE checkpoints SET retired=1 " +
@@ -426,24 +478,6 @@ replaceLayout(checkpointIdsSql, retainedIdsSql, mapId, routeName)
                             checkpointIdsSql + " AND childcpID IN " + checkpointIdsSql;
     queries[queries.size] = "DELETE FROM checkpointBrothers WHERE cpID IN " + checkpointIdsSql;
     queries[queries.size] = "DELETE FROM checkpointAreas WHERE cpID IN " + checkpointIdsSql;
-    queries[queries.size] =
-        "UPDATE playerRuns r SET archived=1 " +
-        "WHERE r.finishcpID IS NULL " +
-        "AND (EXISTS(SELECT 1 FROM checkpointStatistics s WHERE s.runID=r.runID AND s.cpID IN " +
-        checkpointIdsSql + ")" +
-        " OR EXISTS(SELECT 1 FROM playerSaves s WHERE s.runID=r.runID AND s.checkpointID IN " +
-        checkpointIdsSql + "))";
-    // Keep old footage, but exclude it from playback and winner comparison once a
-    // checkpoint it may have passed is retired. In-place edits and insertions keep
-    // every recorded checkpoint ID, and the route's finishes stay ranked, so their
-    // demos stay playable.
-    archivedDemoState = 2;
-    queries[queries.size] = "UPDATE demoRuns SET ready=" + archivedDemoState +
-                            " WHERE mapID=" + mapId +
-                            " AND routeID IN (SELECT routeID FROM routes WHERE mapID=" + mapId +
-                            " AND routeName=" + openCJ\util::dbStr(routeName) + ")" +
-                            " AND EXISTS(SELECT 1 FROM checkpoints WHERE cpID IN " +
-                            checkpointIdsSql + " AND cpID NOT IN " + retainedIdsSql + ")";
     statements = [];
     for(i = 0; i < queries.size; i++)
     {

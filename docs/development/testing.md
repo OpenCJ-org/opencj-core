@@ -153,9 +153,32 @@ command registry, checkpoint selection, forward/backward alternative cycling,
 Undo, confirmation and isolated draft save/reload. It checks explicit `!cpc open`
 routing, `!cpc discard <route>` removal with its backup and shared-draft refusal,
 help, wrong-prefix and unknown-action rejection, argument counts,
-permission/workshop/operation locks, test mode and insertion restrictions.
+permission/workshop/operation locks, dry run and insertion restrictions, and
+`!cpc check`, `!cpc dryrun` and the reply to the old `!cpc test`.
 Fixture-only boundaries observe chat replies and the route-opening handoff;
 actual player startup, database publication and physical key binds are not exercised.
+
+### Trigger-linked checkpoints
+
+The `checkpoint-trigger.gsc` fixture in `checkpoint-engine` uses `mp_dark`'s real
+`enter` teleport triggers and transporter script with a bot. It first shows the
+reported failure: the map moves the bot away before a plain area inside the trigger
+sees it. It then checks that the linked checkpoint counts the fire once and not after
+a load, which triggers can be linked (damage triggers cannot), teleport recognition
+by target and by an observed move, automatic linking, `!cp link` and `!cp unlink`,
+the draft encoding, the panel line width, map moves allowed only in a dry run, the
+dry-run report and `!cpc check`: teleports, missing links, and floors found by a
+trace near the teleport destination, with the area raised (floating) and lowered
+(under the floor, with the suggested added height). On `mp_qube` it checks that an
+unlinked area on a script brush is reported with its link command. It calls the
+contact and check functions directly; a scored run, chat output, damage triggers
+and a human client are not exercised.
+
+The publication fixture also changes a route with a finished run, an unfinished
+run with a save and a spawned test client running it: inserting before the first
+checkpoint, removing it and retiring a middle one keep the runs active and the
+demo playable, move the saves and the online player to the replacing checkpoint,
+and still refuse dropping the finish.
 
 ### Engine protocol and upstream regressions
 

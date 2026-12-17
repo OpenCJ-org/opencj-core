@@ -24,6 +24,7 @@ main()
     checkPublicationLock(editor);
     checkFinalizationRun(editor);
     checkConfirmedSelectionPublishes(editor);
+    checkStartChangesWithHistory(editor);
     // Last: the simulated disconnect ends the test client's waiting threads.
     checkDisconnectDuringPublication(editor);
     printf("PUBLICATION SELFTEST COMPLETE failures=" + level.publicationFailures +
@@ -140,7 +141,8 @@ checkRouteMigration(editor)
                 "geometry replacement retains checkpoint identity");
     checkScalar("SELECT COUNT(*) FROM checkpointStatistics", 2, "migration preserves statistics");
     checkScalar("SELECT archived+0 FROM playerRuns WHERE runID=1", 0, "completed result stays active");
-    checkScalar("SELECT archived+0 FROM playerRuns WHERE runID=2", 1, "interrupted run is archived");
+    checkScalar("SELECT archived+0 FROM playerRuns WHERE runID=2", 0,
+                "an interrupted run stays active after a layout change");
 
     changedCheckpoint = openCJ\checkpointCreation::_decode(editor.cpc.rows[1]);
     changedCheckpoint.allowEle = true;
@@ -151,20 +153,11 @@ checkRouteMigration(editor)
     checkScalar("SELECT elevate FROM checkpoints WHERE cpID=" + middleId, 1,
                 "requirement change updates the same checkpoint");
 
-    // With history, the route's first checkpoint must keep its ID.
-    publishedRows = editor.cpc.rows;
-    withoutStart = [];
-    withoutStart[0] = publishedRows[1];
-    withoutStart[1] = publishedRows[2];
-    editor.cpc.rows = withoutStart;
-    editor.cpc.selected = withoutStart.size;
-    check(!publishDraft(editor) && isSubStr(editor.cpc.status, "first checkpoint and its finish"),
-          "removing the first checkpoint of a route with history is refused");
-    checkScalar("SELECT COUNT(*) FROM checkpointConnections", 4,
-                "refused edit leaves published graph intact");
-    editor.cpc.rows = publishedRows;
-    editor.cpc.selected = publishedRows.size;
-
+    check(isDefined(openCJ\mySQL::mysqlSyncQuery(
+              "INSERT INTO playerSaves" +
+              "(runID,saveNumber,alpha,beta,gamma,explosiveJumps,doubleExplosives,checkpointID,flags,FPSMode)" +
+              " VALUES(2,0,0,0,0,0,0," + middleId + ",0,'mix')")),
+          "seed the interrupted run's save at the middle checkpoint");
     reducedRows = [];
     reducedRows[0] = editor.cpc.rows[0];
     reducedRows[1] = editor.cpc.rows[2];
@@ -180,8 +173,12 @@ checkRouteMigration(editor)
     checkScalar("SELECT cpID FROM checkpointAreas WHERE ordinal=1", finishId, "finish ID survives deletion");
     checkScalar("SELECT retired FROM checkpoints WHERE cpID=" + alternativeId, 1,
                 "alternative retires with its group");
-    checkScalar("SELECT ready FROM demoRuns WHERE runID=1", 2,
-                "retiring a checkpoint archives the route's demo");
+    checkScalar("SELECT ready FROM demoRuns WHERE runID=1", 1,
+                "retiring a checkpoint keeps the route's demo playable");
+    checkScalar("SELECT checkpointID FROM playerSaves WHERE runID=2", startId,
+                "a save on a retired checkpoint moves to the checkpoint before it");
+    checkScalar("SELECT archived+0 FROM playerRuns WHERE runID=2", 0,
+                "the interrupted run stays active after a checkpoint is retired");
 }
 
 // Fail after earlier inserts, then verify the owner rolls back the complete transaction.
@@ -482,6 +479,116 @@ publishDraft(editor)
     published = editor openCJ\checkpointPublish::publish();
     editor openCJ\checkpointOperation::end();
     return published;
+}
+
+// With history only the finish is fixed: checkpoints may be inserted before the first
+// one, and the first one may be removed, keeping completed runs and statistics.
+checkStartChangesWithHistory(editor)
+{
+    editor.cpc = routeDraft("start_route");
+    check(publishDraft(editor), "start route publishes");
+    startId = areaCheckpointId("start_route", 0);
+    finishId = areaCheckpointId("start_route", 3);
+    check(isDefined(openCJ\mySQL::mysqlSyncQuery(
+              "INSERT INTO playerRuns(runID,playerID,mapID,finishcpID,finishTimeStamp) VALUES" +
+              "(11,1,1," + finishId + ",CURRENT_TIMESTAMP)")),
+          "seed a completed run on the start route");
+    check(isDefined(openCJ\mySQL::mysqlSyncQuery(
+              "INSERT INTO checkpointStatistics" +
+              "(runID,cpID,timePlayed,saveCount,loadCount,explosiveJumps,explosiveLaunches,doubleExplosives)" +
+              " VALUES(11," + startId + ",500,0,0,0,0,0)")),
+          "seed a statistic at the start route's first checkpoint");
+    check(isDefined(openCJ\mySQL::mysqlSyncQuery(
+              "INSERT INTO playerRuns(runID,playerID,mapID,finishcpID,finishTimeStamp) VALUES" +
+              "(12,1,1,NULL,NULL)")),
+          "seed an unfinished run on the start route");
+    check(isDefined(openCJ\mySQL::mysqlSyncQuery(
+              "INSERT INTO playerSaves" +
+              "(runID,saveNumber,alpha,beta,gamma,explosiveJumps,doubleExplosives,checkpointID,flags,FPSMode)" +
+              " VALUES(12,0,0,0,0,0,0," + startId + ",0,'mix')")),
+          "seed the unfinished run's save at the first checkpoint");
+
+    insertedRows = [];
+    insertedRows[0] = row(-400, false, false);
+    for (i = 0; i < editor.cpc.rows.size; i++)
+    {
+        insertedRows[i + 1] = editor.cpc.rows[i];
+    }
+    editor.cpc.rows = insertedRows;
+    editor.cpc.selected = insertedRows.size;
+    check(publishDraft(editor), "a checkpoint inserted before the first publishes with history");
+    newStartId = areaCheckpointId("start_route", 0);
+    checkScalar("SELECT cpID FROM checkpointAreas WHERE draftName='start_route' AND ordinal=1",
+                startId, "the old first checkpoint keeps its ID after an insertion before it");
+    checkScalar("SELECT cpID FROM routes WHERE routeName='start_route'", newStartId,
+                "the route's start moves to the inserted checkpoint");
+    checkScalar("SELECT finishcpID FROM playerRuns WHERE runID=11", finishId,
+                "the completed run keeps its finish");
+
+    withoutOldStart = [];
+    withoutOldStart[0] = editor.cpc.rows[0];
+    for (i = 2; i < editor.cpc.rows.size; i++)
+    {
+        withoutOldStart[i - 1] = editor.cpc.rows[i];
+    }
+    editor.cpc.rows = withoutOldStart;
+    editor.cpc.selected = withoutOldStart.size;
+    // A player online at the old first checkpoint while it is removed. Only spawned
+    // clients are listed as players, as everyone running a route is.
+    runner = addTestClient();
+    wait 0.2;
+    if (!check(isDefined(runner), "a second test client is available"))
+    {
+        return;
+    }
+    runner.sessionTeam = "allies";
+    runner.sessionState = "playing";
+    runner spawn((0, 0, 1000), (0, 0, 0));
+    // Gameplay connect callbacks are off in this fixture. A connected client has a
+    // pointer list, which the refresh clears; nothing is drawn here, so it is empty.
+    runner.checkpointPointers_huds = [];
+    onlineCheckpoint = spawnStruct();
+    onlineCheckpoint.id = startId;
+    runner.checkpoints_checkpoint = onlineCheckpoint;
+    runner.checkpoints_passed = [];
+    check(publishDraft(editor), "the old first checkpoint can be removed with history");
+    check(openCJ\checkpointPublish::refreshGameplayRoutes(), "the graph reloads after the removal");
+    check(isDefined(runner.checkpoints_checkpoint.id) && runner.checkpoints_checkpoint.id == newStartId,
+          "a player online at the removed checkpoint continues from its replacement");
+    kick(runner getEntityNumber());
+    checkScalar("SELECT checkpointID FROM playerSaves WHERE runID=12", newStartId,
+                "the unfinished run's save moves to the new first checkpoint");
+    checkScalar("SELECT archived+0 FROM playerRuns WHERE runID=12", 0,
+                "the unfinished run on the start route stays active");
+    check(openCJ\checkpoints::liveCheckpointForID(startId) ==
+              openCJ\checkpoints::getCheckpointByID(newStartId),
+          "a save taken during the change still finds the replacement");
+    checkScalar("SELECT retired FROM checkpoints WHERE cpID=" + startId, 1,
+                "the removed first checkpoint is retired");
+    checkScalar("SELECT COUNT(*) FROM checkpointStatistics WHERE cpID=" + startId, 1,
+                "the removed first checkpoint keeps its statistics");
+    checkScalar("SELECT cpID FROM routes WHERE routeName='start_route'", newStartId,
+                "the route's start stays on the new first checkpoint");
+
+    // The middle checkpoint becomes the finish, so the published finish leaves the route.
+    withoutFinish = [];
+    withoutFinish[0] = editor.cpc.rows[0];
+    withoutFinish[1] = row(200, true, true);
+    editor.cpc.rows = withoutFinish;
+    editor.cpc.selected = withoutFinish.size;
+    check(!publishDraft(editor) && isSubStr(editor.cpc.status, "its finish must stay"),
+          "removing the finish of a route with history is still refused");
+}
+
+areaCheckpointId(routeName, ordinal)
+{
+    rows = openCJ\mySQL::mysqlSyncQuery("SELECT cpID FROM checkpointAreas WHERE draftName='" +
+                                        routeName + "' AND ordinal=" + ordinal);
+    if (!isDefined(rows) || rows.size != 1)
+    {
+        return -1;
+    }
+    return int(rows[0][0]);
 }
 
 // Confirm keeps the confirmed finish selected, so its geometry stays in the draft.

@@ -34,15 +34,17 @@ canActivate(player)
     return !(player openCJ\demos::isPlayingDemo());
 }
 
-// Whether a map may move this player now. Checkpoint editing and the end of the map
-// also forbid it, unlike using a map mechanism such as a door.
+// Whether a map may move this player now. Checkpoint editing (outside a dry run)
+// and the end of the map also forbid it, unlike using a map mechanism such as a door.
 canMapMovePlayer(player)
 {
     if (!canActivate(player))
     {
         return false;
     }
-    if (player openCJ\checkpointCreation::isEditing())
+    // A dry run follows the route as a run does, so map teleports move the player.
+    if (player openCJ\checkpointCreation::isEditing() &&
+        !player openCJ\checkpointCreation::isTesting())
     {
         return false;
     }
@@ -64,6 +66,7 @@ teleportPlayer(player, origin, angles, velocity)
     player openCJ\jumpStats::onLoadPosition();
     // Native placement unlinks and clears jump, sprint and carried velocity.
     player setOriginAndAngles(origin, angles);
+    player openCJ\checkpointTrigger::noteMapMove();
     if (isDefined(velocity))
     {
         player setVelocity(velocity);
@@ -273,11 +276,13 @@ whileAlive()
     {
         self applyMapGravity();
     }
-    if (self takeMapMovedFlag())
+    movedByMap = self takeMapMovedFlag();
+    if (movedByMap)
     {
         self openCJ\mapBoost::cancelBoost();
         self openCJ\jumpStats::onLoadPosition();
     }
+    self openCJ\checkpointTrigger::afterMapMoveCheck(movedByMap);
 }
 
 // Every frame for a spectator: map scripts may not move spectators.

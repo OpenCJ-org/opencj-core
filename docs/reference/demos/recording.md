@@ -24,8 +24,9 @@ Finishing captures the run's metadata and uploads chunks before the
 [publication transaction](../database/demo-publication.md) makes the recording
 playable. A failed upload does not remove the leaderboard finish. Unreferenced
 superseded payloads are removed transactionally; unfinished uploads older than
-seven days are cleaned up at map initialization. Retiring a route layout keeps
-old recordings stored with `ready=2` but excludes them from selection.
+seven days are cleaned up at map initialization. Changing a route's checkpoints
+keeps its recordings playable. Recordings that earlier versions set to `ready=2`
+when a checkpoint was retired stay stored but are excluded from selection.
 
 Recordings, playback caches and fixed history copies share a 128 MiB native
 allocation budget. The native demo table has 128 slots. Cache references

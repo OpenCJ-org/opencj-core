@@ -1282,6 +1282,13 @@ sameCheckpoint(firstCheckpoint, secondCheckpoint)
     {
         return false;
     }
+    // A trigger link changes contact, so linking or unlinking one is a real change.
+    firstLinked = openCJ\checkpointMoving::hasEntityLink(firstCheckpoint);
+    if(firstLinked != openCJ\checkpointMoving::hasEntityLink(secondCheckpoint) ||
+       (firstLinked && firstCheckpoint.platformRef != secondCheckpoint.platformRef))
+    {
+        return false;
+    }
     if(firstCheckpoint.allowEle != secondCheckpoint.allowEle ||
        firstCheckpoint.allowOldSchool != secondCheckpoint.allowOldSchool ||
        firstCheckpoint.allowSave != secondCheckpoint.allowSave ||
