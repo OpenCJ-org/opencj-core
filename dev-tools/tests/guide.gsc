@@ -80,7 +80,6 @@ prepareTestClient(player)
     player openCJ\tutorialHelpers::onPlayerConnect();
     player thread openCJ\tutorialHelpers::_menuResponses();
     player openCJ\tutorialTasks::onPlayerConnect();
-    player openCJ\huds\hudStatistics::onPlayerConnected();
     player thread openCJ\tutorial::_tutorialMenuResponses();
     player openCJ\huds\hudSpeedometer::onPlayerConnect();
     player openCJ\huds\hudFpsWheel::onPlayerConnect();

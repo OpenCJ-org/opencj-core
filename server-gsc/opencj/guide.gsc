@@ -726,7 +726,7 @@ _addLessons()
         "bounce hints, and shows other players your tutorial badge. Your runs count like " +
         "everyone else's.\n\n" +
         "Next, \"Your helpers\" explains each helper on your screen. Then your tasks begin: " +
-        "practice for each lesson, shown bottom left, one at a time.\n\n" +
+        "practice for each lesson, shown top right, one at a time.\n\n" +
         "The Tutorial button in the Escape menu switches tutorial mode and lists your tasks.");
 }
 

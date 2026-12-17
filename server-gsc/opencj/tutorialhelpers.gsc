@@ -31,7 +31,7 @@ onInit()
         "Where the next jump of your route should bounce, a marker floats over the bounce " +
         "in your route's colour. Aim your jump at it.");
     _addPage("tasks", "Task tracker",
-        "Bottom left, in place of your run's statistics, is your current tutorial task. The " +
+        "Top right, in place of the checkpoint records, is your current tutorial task. The " +
         "Tutorial button in the Escape menu lists every task.");
 }
 

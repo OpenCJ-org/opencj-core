@@ -199,7 +199,9 @@
 	{
 		name "Onscreen Records"
 		fullScreen MENU_FALSE
-		visible	when ( !inkillcam() && !flashbanged() && !ui_active() && !scoped() && (dvarString( createfx ) != "on") );
+		// In tutorial mode the task tracker (below) takes this place.
+		visible	when ( !inkillcam() && !flashbanged() && !ui_active() && !scoped() && (dvarString( createfx ) != "on")
+			&& dvarString("opencj_task_tracker") == "" );
 		rect 0 0 0 0 HORIZONTAL_ALIGN_RIGHT VERTICAL_ALIGN_TOP
 		itemDef
 		{
@@ -232,12 +234,36 @@
 		}
 	}
 
+	// Tutorial task tracker (tutorialtasks.gsc): in tutorial mode the current task takes
+	// the checkpoint records' place at the top right. "Your helpers" shows it too.
+	menuDef
+	{
+		name "OpenCJ task tracker"
+		fullScreen MENU_FALSE
+		visible	when ((dvarString("opencj_task_tracker") != "" && !inkillcam() && !flashbanged() && !ui_active()
+			&& !scoped()) || HELPERS_SHOWS("tasks"));
+		rect 0 0 0 0 HORIZONTAL_ALIGN_RIGHT VERTICAL_ALIGN_TOP
+		itemDef
+		{
+			name "taskTracker"
+			visible MENU_TRUE
+			rect 0 0 0 0
+			origin -200 50
+			forecolor 1.0 1.0 1.0 1.0
+			dvar "opencj_task_tracker"
+			textfont UI_FONT_NORMAL
+			textscale 0.25
+			textstyle ITEM_TEXTSTYLE_SHADOWED
+			textaligny 0
+			decoration
+		}
+	}
+
     menuDef
     {
 		name "Statistics"
 		fullScreen MENU_FALSE
-		// In tutorial mode this shows the task tracker (tutorialtasks.gsc).
-		visible	when (( !inkillcam() && !flashbanged() && NO_MENU_EXCEPT_SCOREBOARD && !scoped() && (dvarString( createfx ) != "on") ) || HELPERS_SHOWS("tasks"));
+		visible	when ( !inkillcam() && !flashbanged() && NO_MENU_EXCEPT_SCOREBOARD && !scoped() && (dvarString( createfx ) != "on") );
 		rect 0 0 0 0 HORIZONTAL_ALIGN_LEFT VERTICAL_ALIGN_BOTTOM
         itemDef
 		{

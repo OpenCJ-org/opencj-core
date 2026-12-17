@@ -13,8 +13,9 @@
 // Family rule: tasks of one family check the same skill at rising levels (strafe
 // efficiency 40, 60, 75). Doing a level counts for every lower level of its family.
 //
-// The task tracker replaces the checkpoint statistics in the statistics HUD while
-// tutorial mode is on (huds/hudstatistics.gsc). The tutorial menu lists the tasks.
+// The task tracker takes the checkpoint records' place at the top right while
+// tutorial mode is on (hud.menu "OpenCJ task tracker"). The tutorial menu lists the
+// tasks.
 
 onInit()
 {
@@ -66,7 +67,9 @@ onInit()
 
     // Measures (agreed with the maintainer, 2026-12-17; raise them as players improve).
     level.tutorialSaveLoadCount = 3;
-    level.tutorialSprintTakeoffSpeed = 240; // Running tops out at 190, sprinting at about 285.
+    // Jumping ends a sprint, so a takeoff this soon after the last sprinting frame
+    // was a sprint into the jump.
+    level.tutorialSprintBeforeTakeoffMs = 200;
     level.tutorialStrafeSwitchCount = 2;
     level.tutorialStrafeSwitchEfficiency = 40;
     level.tutorialBounceHeightPercent = 80;
@@ -120,6 +123,22 @@ onPlayerConnect()
     self.tutorialTakeoffFPS = undefined;
     self.tutorialFPSChangedInAir = false;
     self.tutorialAirPeakZ = undefined;
+    self.tutorialLastSprintMs = undefined;
+    self.tutorialTrackerText = "";
+}
+
+// Every server frame while alive: remembers when the player last sprinted, for the
+// sprint task.
+whileAlive()
+{
+    if (!self _isActive() || isDefined(self.tutorialTasksDone["sprint"]))
+    {
+        return;
+    }
+    if (self isSprinting())
+    {
+        self.tutorialLastSprintMs = getTime();
+    }
 }
 
 // Tasks are checked while tutorial mode is on and the player's progress is loaded.
@@ -268,7 +287,9 @@ _announceNext(task)
     self endon("disconnect");
     pauseSeconds = 1.5;
     wait pauseSeconds;
-    if (!self _isActive() || self currentTask() != task)
+    // Meanwhile the task may be done too, or every task (no current task at all).
+    current = self currentTask();
+    if (!self _isActive() || !isDefined(current) || current != task)
     {
         return;
     }
@@ -396,9 +417,8 @@ _onTakeoff()
     self.tutorialTakeoffFPS = self openCJ\fps::getCurrentFPS();
     self.tutorialFPSChangedInAir = false;
     self.tutorialAirPeakZ = self.origin[2];
-    velocity = self getVelocity();
-    horizontalSpeed = length((velocity[0], velocity[1], 0));
-    if (horizontalSpeed >= level.tutorialSprintTakeoffSpeed)
+    if (isDefined(self.tutorialLastSprintMs) &&
+        getTime() - self.tutorialLastSprintMs <= level.tutorialSprintBeforeTakeoffMs)
     {
         self _complete("sprint");
     }
@@ -604,8 +624,8 @@ onRunFinished()
 
 // ---- Tracker and menu ---------------------------------------------------------------
 
-// The task tracker's text for the statistics HUD, or undefined to show the
-// statistics: tutorial mode off, progress not loaded, or every task done.
+// The task tracker's text, or undefined to show the checkpoint records: tutorial
+// mode off, progress not loaded, or every task done.
 trackerText()
 {
     if (!self _isActive())
@@ -632,14 +652,21 @@ trackerText()
     return text;
 }
 
-// Only needed once progress is loaded: before that the tracker never showed.
+// Sends the tracker's text when it changed; empty hides it and shows the checkpoint
+// records again.
 _refreshTracker()
 {
-    if (!self.tutorialTasksLoaded)
+    text = self trackerText();
+    if (!isDefined(text))
+    {
+        text = "";
+    }
+    if (text == self.tutorialTrackerText)
     {
         return;
     }
-    self openCJ\huds\hudStatistics::refreshForSpectators();
+    self.tutorialTrackerText = text;
+    self setClientCvar("opencj_task_tracker", text);
 }
 
 // Sends the tutorial menu its task list: the current task, how many are done and one

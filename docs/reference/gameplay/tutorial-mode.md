@@ -27,7 +27,7 @@ tutorial menu). While it is on:
 - The speedometer, the FPS wheel, jump stats and bounce hints are shown, whatever
   their own settings say. Their own settings are never changed: switching tutorial
   mode off shows them as the player set them.
-- The task tracker takes the place of the run statistics (bottom left), see
+- The task tracker takes the place of the checkpoint records (top right), see
   [Tasks](#tasks).
 - The player wears the green graduation-cap tutorial badge after the run badges in
   the run HUD and on the scoreboard, so other players see a learner. It marks the
@@ -92,7 +92,7 @@ lower levels (strafe 75% counts for 60% and 40%).
 | --- | --- |
 | Save and load | Three loads after a save |
 | Load an earlier save | Use + Fire loads an earlier save, after two saves |
-| Sprint into a jump | A takeoff at 240 u/s or more (running tops out at 190, sprinting at about 285) |
+| Sprint into a jump | A takeoff within 200 ms of the last frame the engine reported sprinting (`isSprinting()`); jumping ends a sprint |
 | Reach a checkpoint, 3 checkpoints | Checkpoints passed in the run |
 | Strafe jump (40%), better (60%), strong (75%) | Jump stats efficiency of a jump |
 | Bounce | A real bounce (not a weak hop or slide) |
@@ -114,8 +114,10 @@ Progress is stored per account (`playerTutorialTasks`, migration 044) by task ke
 the order lives only in the game, so a new task can go anywhere in the list.
 Skipping a task stores it like a done one.
 
-The task tracker shows "Task n of N", the title, the task's text and the best
-attempt so far for measured tasks. With every task done the run statistics return.
+The task tracker (`hud.menu` "OpenCJ task tracker", client dvar
+`opencj_task_tracker`) shows "Task n of N", the title, the task's text and the best
+attempt so far for measured tasks, where the checkpoint records are; the records
+give way while it shows. With every task done the records return.
 
 ### Sounds
 

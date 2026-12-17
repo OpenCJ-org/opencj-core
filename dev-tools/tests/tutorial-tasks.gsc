@@ -40,7 +40,6 @@ prepare(player)
     player.sessionState = "playing";
     player.pers["team"] = "allies";
     player openCJ\tutorialTasks::onPlayerConnect();
-    player openCJ\huds\hudStatistics::onPlayerConnected();
     player.settingValues = [];
     player.settingValues[level.tutorialModeSettingName] = true;
     // As after loading the player's (empty) progress.
