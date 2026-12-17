@@ -377,8 +377,7 @@ The source-only demo-menu check verifies asset registration, response actions an
 toolbar geometry. Menu startup, initial overlay output and closing/restoring the
 normal menu are exercised by the demo engine fixture through forwarding native
 IO observers in its private script copy. Neither check establishes that a human
-client renders the fastfile correctly. The recording trace tool accepts an explicit export or a synthetic
-database run/clip; it is a diagnostic, not a standard regression suite.
+client renders the fastfile correctly.
 
 ## Maintaining the test set
 
