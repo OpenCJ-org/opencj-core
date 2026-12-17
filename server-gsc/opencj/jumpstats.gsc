@@ -127,14 +127,13 @@ _isOn()
 }
 
 // Runs when the stored setting loads and whenever it changes (menu or command).
-// Tutorial mode shows jump stats whatever the setting says.
 _onSetting(enabled)
 {
     if (getCodVersion() != 4)
     {
         return;
     }
-    if (self openCJ\tutorial::showsHelper(enabled))
+    if (enabled)
     {
         self _turnOn();
     }
@@ -142,22 +141,6 @@ _onSetting(enabled)
     {
         self _turnOff();
     }
-}
-
-// Applies the stored setting again, after tutorial mode changed. Leaves a panel that
-// is already on alone, so a jump report in progress is kept.
-applySetting()
-{
-    if (getCodVersion() != 4)
-    {
-        return;
-    }
-    shown = self openCJ\tutorial::showsHelper(self openCJ\settings::getSetting("jumpstats"));
-    if (shown == self _isOn())
-    {
-        return;
-    }
-    self _onSetting(shown);
 }
 
 _turnOn()

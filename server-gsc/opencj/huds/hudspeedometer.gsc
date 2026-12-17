@@ -28,10 +28,9 @@ _speedometerColor(role)
 }
 
 // showSpeedometer is the current speed number; the setting kept its old name.
-// Tutorial mode shows it whatever the setting says.
 _onCommandSpeedometer(newVal)
 {
-    if (self openCJ\tutorial::showsHelper(newVal))
+    if (newVal)
     {
         self.showSpeedometer = true;
     }
@@ -40,12 +39,6 @@ _onCommandSpeedometer(newVal)
         self.showSpeedometer = false;
         self _hideSpeedHudForViewers("curr");
     }
-}
-
-// Applies the stored setting again, after tutorial mode changed.
-applySetting()
-{
-    self _onCommandSpeedometer(self openCJ\settings::getSetting("speedometer"));
 }
 
 _onCommandMaxSpeed(newVal)

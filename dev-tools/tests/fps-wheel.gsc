@@ -376,10 +376,10 @@ verifyStrafeTrainerExclusive()
           "the FPS wheel keeps its strip width when the strafe trainer turns off");
 }
 
-// Both saved as on (a login applies every stored value): each callback turns the other off. With
-// a callback that applies the other setting again (tutorial mode does), reading the other's
-// stored value looped until the script stack overflowed and the server shut down (dev,
-// 2026-12-17).
+// Both saved as on (a login applies every stored value): each callback turns the other off. While
+// the strafe trainer's callback also applied the FPS wheel again (tutorial mode, since removed),
+// reading the other's stored value looped until the script stack overflowed and the server shut
+// down (dev, 2026-12-17).
 verifyBothStoredOn()
 {
     // Login applies settings in no fixed order (settings.gsc applySettingValues).

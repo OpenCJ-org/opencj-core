@@ -20,6 +20,13 @@ onInit()
     _addPage("fpswheel", "FPS wheel",
         "In the air this strip shows which FPS gains the most speed for each way you could " +
         "look. The line in the middle is where you look now: use the FPS of its colour.");
+    // In the FPS wheel's place when the wheel is off (_pageAt).
+    level.strafeTrainerHelperPage = spawnStruct();
+    level.strafeTrainerHelperPage.helper = "strafetrainer";
+    level.strafeTrainerHelperPage.title = "Strafe trainer";
+    level.strafeTrainerHelperPage.text =
+        "In the air a strip under your crosshair shows whether you turn your mouse too slowly " +
+        "(orange), right (green) or too fast (red). The word above it says the same.";
     _addPage("jumpstats", "Jump stats",
         "After a jump with a bounce, this panel rates it: how much speed each strafe gained " +
         "(100 is perfect), how you hit the bounce, and the timing of your RPG.");
@@ -179,7 +186,7 @@ onMenuResponse(response)
 _showPage()
 {
     self _hideHelper();
-    page = level.helperPages[self.helpers.pageIndex];
+    page = self _pageAt(self.helpers.pageIndex);
     isLastPage = self.helpers.pageIndex + 1 == level.helperPages.size;
     nextText = "Next";
     if (isLastPage)
@@ -199,6 +206,18 @@ _showPage()
 
 // Shows one helper while the menu is open. HUD elements made visible in menus here
 // are remembered, so _hideHelper can hide them in menus again.
+// The FPS wheel and the strafe trainer share one strip, and tutorial mode starts with
+// the trainer: the wheel's page explains the trainer unless the wheel is on.
+_pageAt(pageIndex)
+{
+    page = level.helperPages[pageIndex];
+    if (page.helper == "fpswheel" && !self.fpsWheelEnabled)
+    {
+        return level.strafeTrainerHelperPage;
+    }
+    return page;
+}
+
 _showHelper(helper)
 {
     if (helper == "speedometer")

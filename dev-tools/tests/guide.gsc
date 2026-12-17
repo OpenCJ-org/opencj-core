@@ -32,8 +32,15 @@ main()
     level.allowHaxStr = "allowhax";
     openCJ\huds\hudSpeedometer::onInit();
     openCJ\huds\hudFpsWheel::onInit();
+    openCJ\huds\hudStrafeTrainer::onInit();
     openCJ\jumpStats::onInit();
     openCJ\bounceHints::onInit();
+    // Starting tutorial mode sets these; nothing here is saved.
+    helperSettings = strTok("speedometer fpswheel strafetrainer jumpstats bouncehints", " ");
+    for (i = 0; i < helperSettings.size; i++)
+    {
+        level.settings[helperSettings[i]].sessionOnly = true;
+    }
     openCJ\tutorialHelpers::onInit();
     openCJ\tutorialTasks::onInit();
     // Menus can only be precached before the first wait; guide::onInit precaches its own.
@@ -397,8 +404,8 @@ checkPostponedIntroduction(player)
 }
 
 // A player who does not know CodJumper gets tutorial mode, the lessons, the tour of
-// the screen, then the overview. Tutorial mode shows the helpers without changing
-// their own settings.
+// the screen, then the overview. Starting tutorial mode turns the helpers' own
+// settings on; one the player turns off stays off until tutorial mode starts again.
 checkNewPlayerGetsLessons(player)
 {
     player.settingValues[level.tutorialIntroSettingName] = true;
@@ -411,12 +418,14 @@ checkNewPlayerGetsLessons(player)
     check(!player openCJ\settings::getSetting(level.tutorialIntroSettingName),
           "a new player's answer is not asked again");
     check(player openCJ\tutorial::isTutorialMode(), "a new player gets tutorial mode");
-    check(player.showSpeedometer && player.fpsWheelEnabled && player.jumpStatsOn,
-          "tutorial mode shows the speedometer, FPS wheel and jump stats");
-    check(!player openCJ\settings::getSetting("speedometer") &&
-          !player openCJ\settings::getSetting("fpswheel") &&
-          !player openCJ\settings::getSetting("jumpstats"),
-          "tutorial mode leaves the helpers' own settings off");
+    check(player.showSpeedometer && player.strafeTrainerEnabled && player.jumpStatsOn &&
+          !player.fpsWheelEnabled,
+          "tutorial mode shows the speedometer, strafe trainer and jump stats, not the FPS wheel");
+    check(player openCJ\settings::getSetting("speedometer") &&
+          player openCJ\settings::getSetting("strafetrainer") &&
+          player openCJ\settings::getSetting("jumpstats") &&
+          !player openCJ\settings::getSetting("fpswheel"),
+          "starting tutorial mode turns the helpers' own settings on");
     check(player.guide.setName == "lessons", "a new player gets the lessons");
     sendResponse(player, level.guideMenu, "begin");
     lastPage = level.guidePageSets["lessons"].size - 1;
@@ -446,12 +455,26 @@ checkNewPlayerGetsLessons(player)
     sendResponse(player, level.guideMenu, "close");
     check(!player openCJ\guide::isBusy(), "the steps end after the overview");
 
+    player openCJ\settings::setSettingByScript("speedometer", "0");
+    check(!player.showSpeedometer, "in tutorial mode a helper the player turns off stays off");
+    // A login applies every stored value before the settings count as loaded.
+    player.settingsLoaded = false;
+    loginSettings = strTok("tutorialmode speedometer strafetrainer jumpstats", " ");
+    for (i = 0; i < loginSettings.size; i++)
+    {
+        name = loginSettings[i];
+        player [[level.settings[name].updateFunc]](player.settingValues[name]);
+    }
+    player.settingsLoaded = true;
+    check(!player.showSpeedometer && player.strafeTrainerEnabled,
+          "applying the stored settings again (a login) keeps it off and the others on");
     player openCJ\tutorial::setTutorialMode(false);
-    check(!player openCJ\tutorial::isTutorialMode() && !player.showSpeedometer &&
-          !player.fpsWheelEnabled && !player.jumpStatsOn,
-          "switching tutorial mode off shows the player's own helper settings again");
+    check(!player openCJ\tutorial::isTutorialMode() && player.strafeTrainerEnabled &&
+          player.jumpStatsOn && !player.showSpeedometer,
+          "switching tutorial mode off leaves the helpers as they are");
     sendResponse(player, level.tutorialMenu, "mode:1");
     check(player openCJ\tutorial::isTutorialMode(), "the tutorial menu switches tutorial mode on");
+    check(player.showSpeedometer, "starting tutorial mode again turns a helper back on");
     sendResponse(player, level.tutorialMenu, "mode:0");
     check(!player openCJ\tutorial::isTutorialMode(), "the tutorial menu switches tutorial mode off");
 }

@@ -75,10 +75,8 @@ onPlayerConnect()
 }
 
 // Setting callback, also run when settings load and after a vid_restart with the same value.
-// Tutorial mode shows the wheel whatever the setting says.
 onSetting(enabled)
 {
-    enabled = self openCJ\tutorial::showsHelper(enabled);
     // The strafe trainer scrolls the same ticker tape by its own north (hudStrafeTrainer), so it
     // goes off first, before this setting's own state is set. Settings store a value only after
     // their callback returns, so this reads the trainer's live state: a callback that applies this
@@ -123,12 +121,6 @@ resetTickerTapeWidth()
 {
     self.fpsWheelTickerStretch = undefined;
     self setClientCvar("compassTickertapeStretch", level.fpsWheelDefaultTickerStretch);
-}
-
-// Applies the stored setting again, after tutorial mode changed.
-applySetting()
-{
-    self onSetting(self openCJ\settings::getSetting("fpswheel"));
 }
 
 // Called by graphics.gsc when the field of view setting changes, before the setting stores it.

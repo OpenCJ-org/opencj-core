@@ -24,9 +24,12 @@ widescreen displays.
 The saved `tutorialmode` setting (`!tutorialmode [on/off]`, or the switch in the
 tutorial menu). While it is on:
 
-- The speedometer, the FPS wheel, jump stats and bounce hints are shown, whatever
-  their own settings say. Their own settings are never changed: switching tutorial
-  mode off shows them as the player set them.
+- Starting it (the introduction, the tutorial menu's switch or
+  `!tutorialmode on`) turns the speedometer, the strafe trainer, jump stats and
+  bounce hints on, as the player's own settings. The strafe trainer takes the FPS
+  wheel's place, since they share the screen strip. A helper the player then turns
+  off stays off, also after a reconnect, until tutorial mode is started again.
+  Switching tutorial mode off leaves the helpers as they are.
 - The task tracker takes the place of the checkpoint records (top right), see
   [Tasks](#tasks).
 - The player wears the green graduation-cap tutorial badge after the run badges in
@@ -70,19 +73,18 @@ Not yet checked in game.
 ## Your helpers
 
 `server-gsc/opencj/tutorialhelpers.gsc` and its own menu, `opencj_helpers`. One page
-per helper: speedometer, FPS wheel, jump stats, run badges, bounce hints and the task
-tracker, with Back, Next and Escape to close. While the menu is open every HUD
+per helper: speedometer, strafe trainer or FPS wheel, jump stats, run badges, bounce
+hints and the task tracker, with Back, Next and Escape to close. The strafe trainer
+and the FPS wheel share the strip under the crosshair; the page explains the FPS
+wheel when it is on and the strafe trainer otherwise, without showing the trainer's
+strip, which appears only in the air. While the menu is open every HUD
 element that hides in menus is hidden; each page shows only its own helper again,
 the way the scoreboard keeps the bottom HUDs: the speedometer with a sample speed,
 jump stats with a sample jump, the run badges also without a started run, and the
 FPS wheel, jump stats and task tracker through `opencj_helpers_show`, which
 `hud.menu` checks. Bounce hints stay visible in menus anyway. The explanation sits
 at the top centre, where no helper is drawn. The end-of-map vote closes it. It needs
-tutorial mode, which shows every helper it explains.
-
-The strafe meter (on its own branch) and the FPS wheel cannot be on together, since
-both scroll with the compass. Once both are merged, tutorial mode shows whichever of
-them the player chose and "Your helpers" explains that one.
+tutorial mode.
 
 ## Tasks
 

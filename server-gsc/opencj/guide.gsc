@@ -227,7 +227,8 @@ _isReleaseNoteNew()
     return self openCJ\settings::getSetting(level.guideReleaseSettingName) != level.guideRelease.version;
 }
 
-// !tutorial without arguments: the lessons, then the assists menu.
+// !tutorial without arguments and the tutorial menu's Lessons: the lessons, then in
+// tutorial mode the explanation of the player's helpers.
 startTutorialLessons()
 {
     self _replaceRunningSteps();
@@ -736,9 +737,10 @@ _addLessons()
         "Type !demo to watch a recorded run of the route you are on. A walkthrough shows " +
         "every jump, and its controls pause, rewind and jump between checkpoints.");
     _addPage("lessons", "", "Tutorial mode",
-        _highlight("Tutorial mode") + " turns on the speedometer, FPS wheel, jump stats and " +
-        "bounce hints, and shows other players your tutorial badge. Your runs count like " +
-        "everyone else's.\n\n" +
+        _highlight("Tutorial mode") + " turns on the speedometer, strafe trainer, jump stats " +
+        "and bounce hints, and shows other players your tutorial badge. Turn off a helper you " +
+        "do not want in the HUD settings, or bounce hints with !bouncehints off. Your runs " +
+        "count like everyone else's.\n\n" +
         "Next, \"Your helpers\" explains each helper on your screen. Then your tasks begin: " +
         "practice for each lesson, shown top right, one at a time.\n\n" +
         "The Tutorial button in the Escape menu switches tutorial mode and lists your tasks.");

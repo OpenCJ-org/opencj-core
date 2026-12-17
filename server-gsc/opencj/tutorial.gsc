@@ -5,11 +5,10 @@
 // lessons (guide.gsc). !tutorial shows the lessons again.
 //
 // Tutorial mode (the "tutorialmode" setting) only guides: runs stay normal runs and
-// count like any other. While it is on, the visual helpers (speedometer, FPS wheel,
-// jump stats and bounce hints) are shown whatever their own settings say, the task
-// tracker (tutorialtasks.gsc) replaces the run statistics, and the player wears the
-// tutorial badge in the run HUD and on the scoreboard. Switching it
-// off shows the player's own helper settings again; they are never changed.
+// count like any other. Starting it turns the visual helpers (speedometer, strafe
+// trainer, jump stats and bounce hints) on as the player's own settings. While it is
+// on, the task tracker (tutorialtasks.gsc) takes the checkpoint records' place and
+// the player wears the tutorial badge in the run HUD and on the scoreboard.
 
 onInit()
 {
@@ -19,8 +18,9 @@ onInit()
 
     level.tutorialModeSettingName = "tutorialmode";
     openCJ\settings::addSettingBool(level.tutorialModeSettingName, false,
-        "Tutorial mode for new players: shows the speedometer, FPS wheel, jump stats and bounce " +
-        "hints, and the tutorial badge. Your runs count as normal. Usage: !tutorialmode [on/off]",
+        "Tutorial mode for new players: turns on the speedometer, strafe trainer, jump stats and " +
+        "bounce hints, and shows your tasks and the tutorial badge. Your runs count as normal. " +
+        "Usage: !tutorialmode [on/off]",
         ::_onSettingTutorialMode);
 
     // New accounts get this switched on; answering the introduction switches it off.
@@ -121,22 +121,18 @@ isTutorialMode()
     return isDefined(enabled) && enabled;
 }
 
-// Whether a visual helper is shown: its own setting, or tutorial mode. Undefined
-// settings (still loading) count as off.
-showsHelper(ownSetting)
-{
-    if (isDefined(ownSetting) && ownSetting)
-    {
-        return true;
-    }
-    return self isTutorialMode();
-}
-
 // Also runs when the stored settings are applied after login.
 _onSettingTutorialMode(enabled)
 {
     self.tutorialModeChanging = enabled;
-    self _applyHelpers();
+    // Starting tutorial mode turns its helpers on once, as the player's own settings, so a
+    // helper they turn off stays off until tutorial mode starts again (user decision,
+    // 2026-12-17). Not when the stored settings are applied after login: they already say
+    // which helpers the player kept.
+    if (enabled && self.settingsLoaded)
+    {
+        self _turnHelpersOn();
+    }
     if (enabled)
     {
         self openCJ\tutorialTasks::onTutorialModeOn();
@@ -148,13 +144,22 @@ _onSettingTutorialMode(enabled)
     self.tutorialModeChanging = undefined;
 }
 
-// Each helper applies its own setting again, which now includes tutorial mode.
-_applyHelpers()
+// The helpers tutorial mode starts with. The strafe trainer rather than the FPS wheel
+// (they share the screen strip): it teaches the turning a new player needs first.
+_turnHelpersOn()
 {
-    self openCJ\huds\hudSpeedometer::applySetting();
-    self openCJ\huds\hudFpsWheel::applySetting();
-    self openCJ\jumpStats::applySetting();
-    self openCJ\bounceHints::applySetting();
+    helperSettings = [];
+    helperSettings[helperSettings.size] = "speedometer";
+    helperSettings[helperSettings.size] = "strafetrainer";
+    helperSettings[helperSettings.size] = "jumpstats";
+    helperSettings[helperSettings.size] = "bouncehints";
+    for (i = 0; i < helperSettings.size; i++)
+    {
+        if (isDefined(level.settings[helperSettings[i]]))
+        {
+            self openCJ\settings::setSettingByScript(helperSettings[i], "1");
+        }
+    }
 }
 
 // Switches tutorial mode by script (the introduction and the tutorial menu).
