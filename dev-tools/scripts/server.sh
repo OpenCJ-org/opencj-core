@@ -63,6 +63,13 @@ cd "$runtime"
 if [[ -f /game/steamclient.so ]]; then
     ln -sfn /game/steamclient.so "$runtime/steamclient.so"
 fi
+# SERVER_NOAUTH=1 (in dev-tools/.env) starts without CoD4x client authentication,
+# so clients without a CD key or Steam can join, such as unofficial client builds
+# or test clients. It must be a start argument: sv_noauth is an init-only setting.
+authorization=(+set sv_authorizemode 1)
+if [[ "${SERVER_NOAUTH:-0}" == 1 ]]; then
+    authorization=(+set sv_noauth 1 +set sv_authorizemode 0)
+fi
 exec /workspace/cod4x-server/bin/cod4x18_dedrun \
     +set fs_basepath /game \
     +set fs_homepath "$runtime" \
@@ -72,7 +79,7 @@ exec /workspace/cod4x-server/bin/cod4x18_dedrun \
     +set net_port 28960 \
     +set sv_maxclients 4 \
     +set com_hunkMegs 1024 \
-    +set sv_authorizemode 1 \
+    "${authorization[@]}" \
     +set developer 1 \
     +set g_gametype cj \
     +exec opencj-dev.cfg \

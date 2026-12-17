@@ -196,6 +196,17 @@ require their normal code. Keep this list private and out of shared configuratio
 See [permissions](../reference/permissions.md#development-auto-unlock) for removal
 and map-change behavior.
 
+## Clients without authentication
+
+The development server normally accepts only authenticated CoD4x clients
+(a valid CD key and Steam). To let clients without either join, such as
+unofficial client builds or test clients, add `SERVER_NOAUTH=1`
+to the ignored `dev-tools/.env` and run `python dev.py restart`. The server then
+starts with `sv_noauth 1` and `sv_authorizemode 0`: any client can join and
+players have no GUID or Steam ID. OpenCJ accounts do not depend on either.
+Remove the line and restart to require authentication again. Never use this on
+a public gameplay server.
+
 ## Daily commands
 
 Run from `dev-tools`, using `python3` on Linux or `python` on Windows:

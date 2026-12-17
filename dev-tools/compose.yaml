@@ -52,6 +52,7 @@ services:
     environment:
       HOME: /tmp
       START_MAP: ${START_MAP}
+      SERVER_NOAUTH: ${SERVER_NOAUTH:-0}
       LD_LIBRARY_PATH: /game
       OPENCJ_DISCORD_SOCKET: /run/opencj-discord/events.sock
     depends_on:
