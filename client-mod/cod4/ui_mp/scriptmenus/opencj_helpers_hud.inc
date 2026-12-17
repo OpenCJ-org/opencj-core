@@ -7,7 +7,8 @@
 // cg_drawfps is a list dvar (Off, Simple, SimpleRanges, Verbose; setting 0 to 3 picks one):
 // neither setfromdvar nor an int test reads it (both gave Off for Simple and SimpleRanges,
 // headless client tests 2026-12-17), so it is saved by its name and restored by its
-// number, one line per value. The lagometer is a plain 0 or 1. A menu script cannot test two dvars in one
+// number, one line per value. The names stay unquoted: the menu compiler joins two quoted
+// strings in a row into one. The lagometer is a plain 0 or 1. A menu script cannot test two dvars in one
 // line, so a restore first copies the kept values into opencj_helpers_restore_* only when
 // opencj_helpers_saved is 1, and sets the settings from those.
 
@@ -29,9 +30,9 @@
 #define HELPERS_HUD_SAVE \
             HELPERS_HUD_RESTORE \
             execnow "seta opencj_helpers_drawfps 0"; \
-            execnowondvarstringvalue cg_drawfps "Simple" "seta opencj_helpers_drawfps 1"; \
-            execnowondvarstringvalue cg_drawfps "SimpleRanges" "seta opencj_helpers_drawfps 2"; \
-            execnowondvarstringvalue cg_drawfps "Verbose" "seta opencj_helpers_drawfps 3"; \
+            execnowondvarstringvalue cg_drawfps Simple "seta opencj_helpers_drawfps 1"; \
+            execnowondvarstringvalue cg_drawfps SimpleRanges "seta opencj_helpers_drawfps 2"; \
+            execnowondvarstringvalue cg_drawfps Verbose "seta opencj_helpers_drawfps 3"; \
             execnowondvarintvalue cg_drawLagometer 0 "seta opencj_helpers_lagometer 0"; \
             execnowondvarintvalue cg_drawLagometer 1 "seta opencj_helpers_lagometer 1"; \
             execnow "seta opencj_helpers_saved 1"; \
