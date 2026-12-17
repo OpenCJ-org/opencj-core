@@ -81,6 +81,27 @@ watchAcknowledgement()
     }
 }
 
+// Wait until this client has acknowledged all but a few of the reliable commands
+// sent to it. The engine drops a client with more than 128 unacknowledged ones
+// ("Server command overflow"), and a client acknowledges them only with its next
+// packet: without this, a player with a high ping, or whose first frames after
+// loading take long, is sent all of the connection's commands before answering.
+// For a playing client the wait ends within a round trip. It has no deadline of
+// its own: a client that stops sending packets is dropped by the engine's timeout.
+// Test clients never have reliable commands queued. Callers own disconnect/map
+// cancellation.
+waitForReliableCommandRoom()
+{
+    // One connection step sends about 20 commands; 16 pending leaves room for the
+    // next step and for replies that arrive meanwhile, such as saved settings.
+    maximumPendingCommands = 16;
+    pollSeconds = 0.05;
+    while(self getQueuedReliableMessages() > maximumPendingCommands)
+    {
+        wait pollSeconds;
+    }
+}
+
 // The coordinator clears pending after bounded retries. Callers own disconnect/map cancellation.
 waitUntilFinished()
 {

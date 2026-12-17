@@ -500,6 +500,19 @@ again, at most once per second and not after the vote. Opening a menu and freezi
 controls are observed in the fixture's script copy. The compiled menu's own report
 that it was closed, and the vote's phases and timing, are not exercised.
 
+### Joining players' menu data
+
+The focused `join-menu-data.gsc` fixture (`join-menu-data` group) uses one real
+engine client. It checks that a player who joins before the end-of-map vote is
+sent neither the map list page nor the vote's slots, only the vote's phase and
+the empty search field, and that the page is sent when the map list opens and the
+slots, votes and winning slot when the vote is shown, also to a player who joins
+during the vote. The two menus' client cvar writes are observed in the
+fixture's script copy. A test client gets no reliable commands, so the
+engine's queue, the waits between connection steps and the compiled menus are
+not exercised; a real client's first join is checked with the private headless
+client.
+
 ### Strafe trainer
 
 `run-strafe-trainer.py` builds `strafe-trainer-engine.cpp` as a plugin and loads it into

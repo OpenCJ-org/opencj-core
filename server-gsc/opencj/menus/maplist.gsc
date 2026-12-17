@@ -19,7 +19,9 @@ onPlayerConnected()
     eligibleMaps = openCJ\maps::voteMaps(self.permissions);
     self.mapList["maxEntries"] = eligibleMaps.size;
     self.mapList["maxPage"] = max(1, ceil(eligibleMaps.size / level.mapListMaxEntriesPerPage));
-    self thread _updateMapList(false);
+    // The page is not sent here: onOpen sends it whenever the menu opens. Sent
+    // at connection as well, its 50-odd client cvars made the joining player's
+    // reliable commands overflow (see clientInit::waitForReliableCommandRoom).
 
     self thread onMenuResponse();
     self thread onSearchText();

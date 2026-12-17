@@ -637,6 +637,19 @@
       ]
     },
     {
+      "id": "join-menu-data",
+      "category": "integration",
+      "description": "Joining players: the map list page and the end-of-map vote's slots are not sent while those menus are closed, and are sent when the map list opens or the vote is shown, also to a player who joins during the vote.",
+      "requires": "Initialized Compose, matching engine/compiled mod and mp_killhouse.",
+      "effects": "Isolated fixture server and a synthetic client; gameplay database callbacks disabled. The two menus' client cvar writes are observed in the fixture's script copy; the engine's reliable-command queue, the rest of the connection and the compiled menus are not exercised.",
+      "files": [
+        "dev-tools/tests/join-menu-data.gsc"
+      ],
+      "commands": [
+        "python3 -B dev-tools/tests/gsc_fixture.py mp_killhouse --fixture dev-tools/tests/join-menu-data.gsc --completion-marker \"JOIN MENU DATA COMPLETE\""
+      ]
+    },
+    {
       "id": "usercmd-time-limit",
       "category": "integration",
       "description": "Movement commands dated more than five seconds ahead of server time are refused, and many refusals from one client write one log line.",

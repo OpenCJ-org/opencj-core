@@ -11,6 +11,9 @@ main()
     }
     level.voteChecks = 0;
     level.voteFailures = 0;
+    // Showing the vote sends its slots' previews. Set by maps::onInit, which also
+    // starts the database catalogue query.
+    level.genericPreviewSelector = 255;
     openCJ\menus\endMapVote::onInit();
     wait 1;
 

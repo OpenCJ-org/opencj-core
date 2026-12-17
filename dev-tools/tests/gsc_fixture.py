@@ -265,6 +265,10 @@ def install_observation_hooks(mod, fixture_name):
                 (r"\bfreezeControls\s*\(", r"openCJ\platformTest::recordFreeze("),
             ),
         ),
+        "join-menu-data.gsc": (
+            "opencj/menus/maplist.gsc",
+            ((r"\bsetClientCvar\s*\(", r"openCJ\platformTest::recordClientCvar("),),
+        ),
         "chat-limits.gsc": (
             "opencj/chat.gsc",
             (
@@ -514,6 +518,19 @@ def install_observation_hooks(mod, fixture_name):
                     ),
                 )
             )
+    if fixture_name == "join-menu-data.gsc":
+        # The end-of-map vote also sends its menu's client cvars.
+        targets.append(
+            (
+                "opencj/menus/endmapvote.gsc",
+                (
+                    (
+                        r"\bsetClientCvar\s*\(",
+                        r"openCJ\platformTest::recordClientCvar(",
+                    ),
+                ),
+            )
+        )
     if fixture_name == "admin-unlock.gsc":
         # The unlock fixture also watches what chat would send.
         targets.append(hooks["chat-limits.gsc"])
