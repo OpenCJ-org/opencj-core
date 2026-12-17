@@ -509,7 +509,7 @@ the empty search field, and that the page is sent when the map list opens and th
 slots, votes and winning slot when the vote is shown, also to a player who joins
 during the vote. The two menus' client cvar writes are observed in the
 fixture's script copy. A test client gets no reliable commands, so the
-engine's queue, the waits between connection steps and the compiled menus are
+engine's queue, the wait before the connection steps and the compiled menus are
 not exercised; a real client's first join is checked with the private headless
 client.
 

@@ -92,8 +92,8 @@ watchAcknowledgement()
 // cancellation.
 waitForReliableCommandRoom()
 {
-    // One connection step sends about 20 commands; 16 pending leaves room for the
-    // next step and for replies that arrive meanwhile, such as saved settings.
+    // The connection's remaining steps send about 45 commands and the saved
+    // settings about 30 more; 16 pending leaves room for both below 128.
     maximumPendingCommands = 16;
     pollSeconds = 0.05;
     while(self getQueuedReliableMessages() > maximumPendingCommands)

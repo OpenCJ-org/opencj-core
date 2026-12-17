@@ -174,7 +174,7 @@ loops, includes and active game branches; counting textual calls is insufficient
 | Loaded UI menu entries | 640 | Distinct from the 1,280 menu-asset pool; live peak unknown |
 | UI open-menu stack | 16 | Peak unknown |
 | UI local variables | 256 | Peak unknown |
-| Reliable command ring | 128 commands | Joining real client with slow first frames: 22 in the first 0.3 s, later connection steps wait until at most 16 are unacknowledged; other peaks unknown |
+| Reliable command ring | 128 commands | Joining real client with slow first frames: 22 in the first 0.3 s, the connection steps wait until at most 16 are unacknowledged; other peaks unknown |
 
 Sources: [server HUD allocation/replication](../../cod4x-server/src/g_hud.c),
 [entity identifiers](../../cod4x-server/src/entity.h),
