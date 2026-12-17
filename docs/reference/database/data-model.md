@@ -14,7 +14,8 @@ by migration 044.
 
 playerTutorialTasks holds the [tutorial tasks](../gameplay/tutorial-mode.md#tasks) a
 player has done (player and task number); tutorialTasks maps each task number to its
-key. Rows are written only by completeTutorialTask (migration 045).
+key. Rows are written only by completeTutorialTask (migration 045) and deleted
+for one player by resetTutorialTasks (migration 046).
 
 ## Relationships
 

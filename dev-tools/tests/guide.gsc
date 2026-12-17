@@ -456,21 +456,43 @@ checkNewPlayerGetsLessons(player)
     check(!player openCJ\tutorial::isTutorialMode(), "the tutorial menu switches tutorial mode off");
 }
 
+// A step the player asks for replaces one that still runs: its menu may still be
+// opening, or may have closed without reporting it.
 checkCommandsWhileBusy(player)
 {
     player.guide.stepsRunning = true;
     player.guide.setName = "";
-    player openCJ\guide::_onCommandOverview([]);
     player openCJ\guide::_onCommandChanges([]);
+    wait 0.1;
+    check(player.guide.setName == "release", "!changes replaces a guide step that still runs");
+    check(player openCJ\guide::isBusy(), "the release note runs as a step");
+
+    // The release note opened, then its menu went away without a close.
+    sendResponse(player, level.guideMenu, "begin");
     player openCJ\guide::startTutorialLessons();
     wait 0.1;
-    check(player.guide.setName == "", "guide commands wait while the first-spawn steps run");
-    player.guide.stepsRunning = false;
-    player openCJ\guide::_onCommandChanges([]);
-    wait 0.1;
-    check(player.guide.setName == "release", "!changes opens the release note");
+    check(player.guide.setName == "lessons" && !player.guide.isOpen,
+          "the lessons replace a guide whose close never came");
     sendResponse(player, level.guideMenu, "begin");
     sendResponse(player, level.guideMenu, "close");
+    wait 0.1;
+    check(!player openCJ\guide::isBusy(), "the steps end when the lessons close");
+
+    // "Your helpers" whose menu went away, replaced by a task's lesson.
+    player openCJ\tutorial::setTutorialMode(true);
+    player openCJ\guide::startHelpers();
+    wait 0.1;
+    sendResponse(player, level.helpersMenu, "begin");
+    check(player openCJ\tutorialHelpers::isExplaining(), "Your helpers opens from the tutorial menu");
+    player openCJ\guide::startTutorialLessonAt("Sprint");
+    wait 0.1;
+    check(!player openCJ\tutorialHelpers::isExplaining(), "a task's lesson replaces Your helpers");
+    sendResponse(player, level.guideMenu, "begin");
+    check(player.guide.pages[player.guide.pageIndex].title == "Sprint", "a task's lesson opens on its page");
+    sendResponse(player, level.guideMenu, "close");
+    wait 0.1;
+    check(!player openCJ\guide::isBusy(), "the steps end when the task's lesson closes");
+    player openCJ\tutorial::setTutorialMode(false);
 }
 
 // The end-of-map vote closes an open guide and keeps its page; the next spawn opens

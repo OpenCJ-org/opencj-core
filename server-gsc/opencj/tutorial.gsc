@@ -46,7 +46,7 @@ onPlayerConnected()
 
 // The tutorial menu (Tutorial button of the Escape menu). Responses: "begin" when it
 // opens, "mode:0" and "mode:1" from its switch, "lessons" and "helpers" from its
-// buttons, and "task:lesson", "task:demo" and "task:skip" for the current task
+// buttons, and "task:lesson", "task:skip" and "task:reset" for the tasks
 // (tutorialtasks.gsc). Anything else is ignored.
 _tutorialMenuResponses()
 {
@@ -79,13 +79,13 @@ _onTutorialMenuResponse(response)
     }
     else if (response == "lessons")
     {
-        self closeMenu();
+        self closeMenus();
         self openCJ\guide::startTutorialLessons();
         return;
     }
     else if (response == "helpers")
     {
-        self closeMenu();
+        self closeMenus();
         self openCJ\guide::startHelpers();
         return;
     }
@@ -96,6 +96,13 @@ _onTutorialMenuResponse(response)
     self setClientCvar("opencj_tutorial_mode", self isTutorialMode());
     self openCJ\tutorialTasks::publishMenu();
     self setClientCvar("opencj_tutorial_ready", 1);
+}
+
+// Closes the tutorial menu and the Escape menu under it, before the guide opens.
+closeMenus()
+{
+    self closeInGameMenu();
+    self closeMenu();
 }
 
 // Whether tutorial mode is on. While the setting changes, its update function runs

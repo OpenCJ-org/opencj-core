@@ -685,7 +685,8 @@ publishMenu()
         "opencj_task_title", title,
         "opencj_task_text", text,
         "opencj_task_count", self doneCount() + " of " + level.tutorialTasks.size + " done",
-        "opencj_task_open", int(isDefined(task)));
+        "opencj_task_open", int(isDefined(task)),
+        "opencj_task_any_done", int(self doneCount() > 0));
     for (i = 0; i < level.tutorialMenuTaskLines; i++)
     {
         line = "";
@@ -707,8 +708,15 @@ publishMenu()
 }
 
 // The tutorial menu's task buttons: skip the current task, show its lesson or a demo.
+// Tutorial menu: "skip" and "lesson" (How to do it) for the current task, "reset"
+// (Start over, after its confirmation) for every task.
 onMenuResponse(response)
 {
+    if (response == "reset")
+    {
+        self _resetProgress();
+        return;
+    }
     task = self currentTask();
     if (!isDefined(task))
     {
@@ -722,13 +730,31 @@ onMenuResponse(response)
     }
     if (response == "lesson")
     {
-        self closeMenu();
+        self openCJ\tutorial::closeMenus();
         self openCJ\guide::startTutorialLessonAt(task.lessonTitle);
+    }
+}
+
+// Forgets every done and skipped task, so the tasks start again from the first.
+_resetProgress()
+{
+    // A load still on its way would bring the old progress back.
+    self.tutorialTasksLoadRequest++;
+    self.tutorialTasksLoaded = true;
+    self.tutorialTasksDone = [];
+    self.tutorialTaskBest = [];
+    self _storeReset();
+    self iprintlnbold("Your tasks start again from the first one.");
+    self _refreshTracker();
+    self publishMenu();
+}
+
+_storeReset()
+{
+    if (!self openCJ\login::isLoggedIn())
+    {
         return;
     }
-    if (response == "demo")
-    {
-        self closeMenu();
-        self thread openCJ\demos::request("walkthrough");
-    }
+    query = "CALL resetTutorialTasks(" + self openCJ\login::getPlayerID() + ")";
+    self thread openCJ\mySQL::mysqlAsyncQueryNosave(query);
 }

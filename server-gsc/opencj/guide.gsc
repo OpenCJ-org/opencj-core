@@ -148,6 +148,7 @@ onSpawnPlayer()
 _runPendingSteps()
 {
     self endon("disconnect");
+    self endon("guide_steps_replaced");
     self.guide.stepsRunning = true;
     // Let the spawn finish first, so a popup is not closed by spawn menu handling.
     wait 1;
@@ -229,17 +230,14 @@ _isReleaseNoteNew()
 // !tutorial without arguments: the lessons, then the assists menu.
 startTutorialLessons()
 {
-    if (self.guide.stepsRunning)
-    {
-        self sendLocalChatMessage("Finish the open guide first.", true);
-        return;
-    }
+    self _replaceRunningSteps();
     self thread _runTutorialLessons();
 }
 
 _runTutorialLessons()
 {
     self endon("disconnect");
+    self endon("guide_steps_replaced");
     self.guide.stepsRunning = true;
     // The tutorial menu closes itself in the same frame; an openMenu then could be lost.
     wait 0.05;
@@ -251,17 +249,14 @@ _runTutorialLessons()
 // helper explanation after them.
 startTutorialLessonAt(pageTitle)
 {
-    if (self.guide.stepsRunning)
-    {
-        self sendLocalChatMessage("Finish the open guide first.", true);
-        return;
-    }
+    self _replaceRunningSteps();
     self thread _runLessonAt(pageTitle);
 }
 
 _runLessonAt(pageTitle)
 {
     self endon("disconnect");
+    self endon("guide_steps_replaced");
     self.guide.stepsRunning = true;
     wait 0.05;
     pages = level.guidePageSets["lessons"];
@@ -281,22 +276,19 @@ _runLessonAt(pageTitle)
 // explains.
 startHelpers()
 {
-    if (self.guide.stepsRunning)
-    {
-        self sendLocalChatMessage("Finish the open guide first.", true);
-        return;
-    }
     if (!self openCJ\tutorial::isTutorialMode())
     {
         self sendLocalChatMessage("Switch tutorial mode on first: it shows the helpers.", true);
         return;
     }
+    self _replaceRunningSteps();
     self thread _runHelpers();
 }
 
 _runHelpers()
 {
     self endon("disconnect");
+    self endon("guide_steps_replaced");
     self.guide.stepsRunning = true;
     wait 0.05;
     self openCJ\tutorialHelpers::run();
@@ -317,12 +309,8 @@ _runLessonsAndHelpers(resume)
 
 _onCommandOverview(arguments)
 {
-    if (self.guide.stepsRunning)
-    {
-        self sendLocalChatMessage("Finish the open guide first.", true);
-        return;
-    }
-    self thread _showPageSet("overview", false);
+    self _replaceRunningSteps();
+    self thread _runPageSet("overview");
 }
 
 _onCommandChanges(arguments)
@@ -332,12 +320,38 @@ _onCommandChanges(arguments)
         self sendLocalChatMessage("This server has no release notes.", true);
         return;
     }
-    if (self.guide.stepsRunning)
+    self _replaceRunningSteps();
+    self thread _runPageSet("release");
+}
+
+// !overview and !changes.
+_runPageSet(setName)
+{
+    self endon("disconnect");
+    self endon("guide_steps_replaced");
+    self.guide.stepsRunning = true;
+    self _showPageSet(setName, false);
+    self.guide.stepsRunning = false;
+}
+
+// A guide step the player asks for (a command or a tutorial menu button) replaces
+// one that still runs. The player asks from the chat or another menu, so the running
+// step's menu is not on screen: it may still be opening, or it closed without
+// reporting it, and the step would otherwise wait for it until the player leaves.
+_replaceRunningSteps()
+{
+    if (!self.guide.stepsRunning)
     {
-        self sendLocalChatMessage("Finish the open guide first.", true);
         return;
     }
-    self thread _showPageSet("release", false);
+    self notify("guide_steps_replaced");
+    self.guide.stepsRunning = false;
+    if (self.guide.isOpen)
+    {
+        self.guide.isOpen = false;
+        self.guide.closedCount++;
+    }
+    self openCJ\tutorialHelpers::onReplaced();
 }
 
 // Opens the guide on the first page of a page set, or with resume on the page where

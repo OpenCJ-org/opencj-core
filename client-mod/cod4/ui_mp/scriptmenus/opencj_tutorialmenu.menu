@@ -6,7 +6,8 @@
 // On open it sends "begin"; the server (server-gsc/opencj/tutorial.gsc and
 // tutorialtasks.gsc) publishes opencj_tutorial_mode (0 or 1), the task dvars
 // (opencj_task_*) and opencj_tutorial_ready. The switch sends "mode:0" or "mode:1";
-// the buttons send "lessons", "helpers", "task:lesson", "task:demo" and "task:skip".
+// the buttons send "lessons", "helpers", "task:lesson" (How to do it), "task:skip"
+// and, after its confirmation, "task:reset" (Start over).
 
 #define TM_PANEL_W            620
 #define TM_PANEL_H            372
@@ -40,7 +41,7 @@
 #define TM_TASK_TITLE_Y       (TM_ROWS_Y + 20)
 #define TM_TASK_TEXT_Y        (TM_TASK_TITLE_Y + 20)
 #define TM_TASK_BUTTONS_Y     (TM_TASK_TEXT_Y + 34)
-#define TM_TASK_BUTTON_W      ((TM_RIGHT_W - 16) / 3)
+#define TM_TASK_BUTTON_W      ((TM_RIGHT_W - 8) / 2)
 #define TM_LIST_Y             (TM_TASK_BUTTONS_Y + 30)
 #define TM_LIST_PITCH         10
 #define TM_LIST_ROWS          10
@@ -57,6 +58,9 @@
 #define TM_MUTED_COLOR        .50 .59 .62 1
 #define TM_READY              (dvarInt("opencj_tutorial_ready") == 1)
 #define TM_TASK_OPEN          (TM_READY && dvarInt("opencj_task_open") == 1)
+// Start over asks first: its button arms this dvar, the confirmation sends the reset.
+#define TM_RESET_ARMED        (dvarInt("opencj_task_reset_armed") == 1)
+#define TM_RESET_SHOWN        (TM_READY && dvarInt("opencj_task_any_done") == 1)
 
 #define TM_ROW_TEXT(_index, _label, _hint) \
     FIXED_RECT_TXT(1, _label, UI_FONT_NORMAL, ITEM_TEXTSTYLE_NORMAL, 0.24, \
@@ -129,8 +133,10 @@
             setitemcolor tutorial_lessons backcolor TM_BUTTON_COLOR;
             setitemcolor tutorial_helpers backcolor TM_BUTTON_COLOR;
             setitemcolor task_lesson backcolor TM_BUTTON_COLOR;
-            setitemcolor task_demo backcolor TM_BUTTON_COLOR;
             setitemcolor task_skip backcolor TM_BUTTON_COLOR;
+            setitemcolor task_reset backcolor TM_BUTTON_COLOR;
+            setitemcolor task_reset_confirm backcolor TM_BUTTON_COLOR;
+            setdvar opencj_task_reset_armed 0;
             setitemcolor tutorial_done backcolor TM_BUTTON_COLOR;
             scriptMenuResponse "begin";
         }
@@ -237,11 +243,9 @@
             autowrapped
             visible when (TM_READY)
         }
-        TM_BUTTON(task_lesson, "Show lesson", TM_RIGHT_X, TM_TASK_BUTTONS_Y, TM_TASK_BUTTON_W,
+        TM_BUTTON(task_lesson, "How to do it", TM_RIGHT_X, TM_TASK_BUTTONS_Y, TM_TASK_BUTTON_W,
             TM_TASK_OPEN, "task:lesson")
-        TM_BUTTON(task_demo, "Show me", (TM_RIGHT_X + TM_TASK_BUTTON_W + 8), TM_TASK_BUTTONS_Y,
-            TM_TASK_BUTTON_W, TM_TASK_OPEN, "task:demo")
-        TM_BUTTON(task_skip, "Skip task", (TM_RIGHT_X + 2 * (TM_TASK_BUTTON_W + 8)), TM_TASK_BUTTONS_Y,
+        TM_BUTTON(task_skip, "Skip task", (TM_RIGHT_X + TM_TASK_BUTTON_W + 8), TM_TASK_BUTTONS_Y,
             TM_TASK_BUTTON_W, TM_TASK_OPEN, "task:skip")
         FIXED_RECT(TM_DIVIDER_COLOR, TM_RIGHT_X, TM_LIST_Y, TM_RIGHT_W, 1)
         TM_TASK_LINE(0, TM_RIGHT_X, 0)
@@ -278,6 +282,38 @@
             forecolor LIGHTGREY_COLOR
             visible when (!TM_READY)
         }
+
+        // Start over: forgets done and skipped tasks, after a second click.
+        itemDef
+        {
+            name task_reset
+            type ITEM_TYPE_BUTTON
+            rect DEFAULT_RECT(TM_RIGHT_X TM_FOOTER_Y 130 TM_CONTROL_H)
+            style WINDOW_STYLE_FILLED
+            backcolor TM_BUTTON_COLOR
+            forecolor WHITE_COLOR
+            text "Start tasks over"
+            textfont UI_FONT_NORMAL
+            textscale 0.22
+            textalign ITEM_ALIGN_MIDDLE_CENTER
+            visible when (TM_RESET_SHOWN && !TM_RESET_ARMED)
+            mouseEnter
+            {
+                setitemcolor task_reset backcolor TM_HOVER_COLOR;
+                play "mouse_over";
+            }
+            mouseExit
+            {
+                setitemcolor task_reset backcolor TM_BUTTON_COLOR;
+            }
+            action
+            {
+                play "mouse_click";
+                setdvar opencj_task_reset_armed 1;
+            }
+        }
+        TM_BUTTON(task_reset_confirm, "Yes, forget my tasks", TM_RIGHT_X, TM_FOOTER_Y, 130,
+            (TM_RESET_SHOWN && TM_RESET_ARMED), "task:reset")
 
         FIXED_RECT(TM_DIVIDER_COLOR, TM_CONTENT_X, TM_FOOTER_DIVIDER_Y, TM_CONTENT_W, 1)
         BUTTON_RECT_TXT_ACTION_BG(tutorial_done, "Done",

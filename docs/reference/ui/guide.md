@@ -49,8 +49,10 @@ The lessons and the overview store their page in the `guideresume` setting
 (`lessons:4`, `overview:2`) on every page turn, because a disconnect sends no
 close; the next spawn, also on the next map, opens them on that page. Finishing or
 closing them with X or Escape clears it. Later spawns of the same connection start nothing, except
-after `!tutorialintro on`. While the steps run, `!tutorial`, `!overview` and
-`!changes` ask the player to finish the open guide first.
+after `!tutorialintro on`. `!tutorial`, `!overview`, `!changes` and the tutorial
+menu's buttons replace a step that still runs: the player asks from the chat or
+another menu, so its menu is not on screen (still opening, or closed without
+reporting it), and the step would otherwise wait for it until the player leaves.
 
 The tutorial menu (Tutorial button of the Escape menu) shows the lessons and "Your
 helpers" again, and each task's lesson opens the lessons on that page; `!tutorial`

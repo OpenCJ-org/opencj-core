@@ -38,8 +38,11 @@ tutorial menu). While it is on:
 
 The green Tutorial button in the right column of the Escape menu opens
 `opencj_tutorialmenu`. Left: the tutorial mode switch, the lessons and "Your
-helpers". Right: the tasks (count, the current task with Show lesson, Show me and
-Skip task, and every task, done ones in green and the current one in yellow). The
+helpers". Right: the tasks (count, the current task with How to do it, which opens
+the lessons on its page, and Skip task, and every task, done ones in green and the
+current one in yellow), and Start tasks over, which asks once more before it forgets
+every done and skipped task. The buttons that open the guide close the Escape menu
+too. The
 red Assists button under it opens the [assists](assists.md), which make runs TAS
 runs and are not part of the tutorial.
 
@@ -112,7 +115,8 @@ reach higher") and the 20th load of one save ("Stuck on this jump? Type !demo ..
 
 Progress is stored per account (`playerTutorialTasks`, migration 045) by task key;
 the order lives only in the game, so a new task can go anywhere in the list.
-Skipping a task stores it like a done one.
+Skipping a task stores it like a done one. Start tasks over deletes the player's
+rows (`resetTutorialTasks`, migration 046).
 
 The task tracker (`hud.menu` "OpenCJ task tracker", client dvar
 `opencj_task_tracker`) shows "Task n of N", the title, the task's text and the best

@@ -190,6 +190,11 @@ checkTrackerAndSkip(player)
     check(!isDefined(player openCJ\tutorialTasks::currentTask()), "with every task done there is none current");
     check(!isDefined(player openCJ\tutorialTasks::trackerText()), "with every task done the statistics return");
     check(player openCJ\tutorialTasks::doneCount() == level.tutorialTasks.size, "every task counts as done");
+
+    player openCJ\tutorialTasks::onMenuResponse("reset");
+    check(player openCJ\tutorialTasks::doneCount() == 0, "starting over forgets every task");
+    first = player openCJ\tutorialTasks::currentTask();
+    check(isDefined(first) && first == level.tutorialTasks[0], "after starting over the first task is current");
 }
 
 check(passed, label)

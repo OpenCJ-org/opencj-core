@@ -91,6 +91,18 @@ run()
     }
 }
 
+// Another guide step replaced this one (guide.gsc): its menu is not on screen.
+onReplaced()
+{
+    if (!self isExplaining())
+    {
+        return;
+    }
+    self _hideHelper();
+    self.helpers.isOpen = false;
+    self.helpers.closedCount++;
+}
+
 // The end-of-map vote takes over the screen.
 onMapEnded()
 {
