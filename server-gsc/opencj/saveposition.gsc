@@ -362,8 +362,14 @@ platformForSave(saveNumber, slotEntity)
     result = spawnStruct();
     result.entity = slotEntity;
     result.isMissing = false;
+    // Unscored saves share the number -1 and have no remembered platform
+    // (rememberPlatform); an array index of -1 would be a script error.
+    if(!isDefined(saveNumber) || saveNumber < 0)
+    {
+        return result;
+    }
     savePlatforms = self _currentSavePlatforms();
-    if(!isDefined(saveNumber) || !isDefined(savePlatforms[saveNumber]))
+    if(!isDefined(savePlatforms[saveNumber]))
     {
         return result;
     }
