@@ -327,7 +327,7 @@ emptyRow(name)
     values["country"] = "";
     countryFlag = openCJ\flagAtlas::resolve("??");
     values["flag"] = countryFlag.material;
-    values["flagSelector"] = countryFlag.selector;
+    values["flagSelector"] = pendingFlagSelector();
     values["ping"] = unavailablePing;
     values["pingText"] = "-";
     values["fpsStability"] = unavailableFPSStability;
@@ -345,6 +345,33 @@ emptyRow(name)
     return values;
 }
 
+// The menu shows a flag for selectors above zero and the unknown flag for zero.
+// A negative selector hides both while the country is not known yet.
+pendingFlagSelector()
+{
+    return -1;
+}
+
+// Rank icon material. An empty name hides the icon while the rank is still loading;
+// "default" (the question mark) marks a rank that could not be loaded.
+rankMaterial(player)
+{
+    if(isDefined(player.challengeRankState) && player.challengeRankState == "loading")
+    {
+        return "";
+    }
+    if(isDefined(player.challengeRankState) && player.challengeRankState == "unavailable")
+    {
+        return "default";
+    }
+    challengeRank = 1;
+    if(isDefined(player.challengeRank))
+    {
+        challengeRank = player.challengeRank;
+    }
+    return "opencj_rank_" + challengeRank;
+}
+
 // Build one player's row without reading gameplay state before connection setup finishes.
 row(player)
 {
@@ -354,16 +381,15 @@ row(player)
     }
     values = emptyRow(player.name);
     values["points"] = points(player);
-    challengeRank = 1;
-    if(isDefined(player.challengeRank))
-    {
-        challengeRank = player.challengeRank;
-    }
-    values["rank"] = "opencj_rank_" + challengeRank;
+    values["rank"] = rankMaterial(player);
     values["country"] = clean(player openCJ\country::getCountry(), 2);
     countryFlag = openCJ\flagAtlas::resolve(values["country"]);
     values["flag"] = countryFlag.material;
     values["flagSelector"] = countryFlag.selector;
+    if(player openCJ\country::isCountryPending())
+    {
+        values["flagSelector"] = pendingFlagSelector();
+    }
     values["ping"] = "" + player getPing();
     values["pingText"] = values["ping"];
     // Share of the last ten seconds that ran at the player's FPS cap; -1 is unknown.

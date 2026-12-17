@@ -7,6 +7,8 @@ main()
     authenticatedConnectionChecks();
     lookupFallbackChecks();
     connectingRowChecks();
+    pendingCountryChecks();
+    rankIconChecks();
     printf("GEOIP SELFTEST COMPLETE failures=" + level.geoFailures + " checks=" + level.geoChecks +
            "\n");
 }
@@ -75,11 +77,36 @@ lookupFallbackChecks()
 
 connectingRowChecks()
 {
-    unknownFlag = openCJ\flagAtlas::resolve("??");
     connectingRow = openCJ\scoreboard::connectingRow("Downloading");
-    check(connectingRow["flag"] == unknownFlag.material &&
-              connectingRow["flagSelector"] == unknownFlag.selector && connectingRow["rank"] == "",
-          "connecting row has neutral flag and no invented rank");
+    check(connectingRow["flagSelector"] < 0 && connectingRow["rank"] == "",
+          "connecting row hides flag and rank icons");
+}
+
+// The flag stays hidden until the lookup ends; a failed lookup shows the unknown flag.
+pendingCountryChecks()
+{
+    player = spawnStruct();
+    player openCJ\country::onPlayerConnect();
+    check(player openCJ\country::isCountryPending(), "country pending before login");
+    player.country_reason = "lookup_pending";
+    check(player openCJ\country::isCountryPending(), "country pending during lookup");
+    player openCJ\country::applyLookup("range_not_found");
+    check(!player openCJ\country::isCountryPending(), "failed lookup no longer pending");
+    player openCJ\country::applyLookup("ZA");
+    check(!player openCJ\country::isCountryPending(), "resolved country no longer pending");
+}
+
+// The rank icon stays hidden while loading and shows the question mark when unavailable.
+rankIconChecks()
+{
+    player = spawnStruct();
+    player.challengeRank = 3;
+    player.challengeRankState = "loading";
+    check(openCJ\scoreboard::rankMaterial(player) == "", "loading rank hidden");
+    player.challengeRankState = "unavailable";
+    check(openCJ\scoreboard::rankMaterial(player) == "default", "unavailable rank unknown");
+    player.challengeRankState = "loaded";
+    check(openCJ\scoreboard::rankMaterial(player) == "opencj_rank_3", "loaded rank shown");
 }
 
 check(passed, label)

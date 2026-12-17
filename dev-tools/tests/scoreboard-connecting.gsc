@@ -20,7 +20,7 @@ uninitializedPlayerChecks()
     values = openCJ\scoreboard::row(player);
     check(values["name"] == player.name && values["route"] == "^3Connecting...",
           "loading name and status available without initialization");
-    check(values["rank"] == "" && values["flag"] == "default" && values["flagSelector"] == 0 &&
+    check(values["rank"] == "" && values["flagSelector"] < 0 &&
               values["pingText"] == "-" && values["progress"] == -1,
           "no invented rank country ping or progress");
     check(values["fpsStability"] == -1, "no invented FPS stability");
