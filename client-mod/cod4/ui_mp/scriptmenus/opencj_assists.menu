@@ -1,0 +1,159 @@
+#include "ui/menudef.h"
+#include "ui_mp/scriptmenus/opencj_common.inc"
+
+// Assists. Opened by !assists, after the tutorial lessons and by the Assists
+// button of opencj_ingame. On open it sends "begin"; the server
+// (server-gsc/opencj/assists.gsc) then publishes opencj_assists_<assist> (0 or 1),
+// opencj_assists_status and opencj_assists_ready. Each row sends "<assist>:0" or
+// "<assist>:1"; the server checks and stores it. Escape, X and Done send "close".
+
+#define AST_PANEL_W            420
+#define AST_PANEL_H            206
+#define AST_PANEL_X            ((FULLSCREEN_X - AST_PANEL_W) / 2)
+#define AST_PANEL_Y            ((FULLSCREEN_Y - AST_PANEL_H) / 2)
+#define AST_INSET              14
+#define AST_CONTENT_X          (AST_PANEL_X + AST_INSET)
+#define AST_CONTENT_W          (AST_PANEL_W - (2 * AST_INSET))
+#define AST_CONTENT_RIGHT      (AST_PANEL_X + AST_PANEL_W - AST_INSET)
+
+#define AST_TITLE_Y            (AST_PANEL_Y + 10)
+#define AST_TITLE_H            24
+#define AST_SUBTITLE_Y         (AST_TITLE_Y + AST_TITLE_H + 4)
+#define AST_TOP_DIVIDER_Y      (AST_SUBTITLE_Y + 22)
+
+// One row per assist: name, one-line explanation below it, Off/On on the right.
+#define AST_ROWS_Y             (AST_TOP_DIVIDER_Y + 8)
+#define AST_ROW_PITCH          44
+#define AST_ROW_Y(_index)      (AST_ROWS_Y + ((_index) * AST_ROW_PITCH))
+#define AST_ROW_COUNT          2
+#define AST_LABEL_H            20
+#define AST_HINT_H             16
+#define AST_TEXT_W             (AST_CONTENT_W - AST_CONTROL_W - 10)
+#define AST_CONTROL_W          90
+#define AST_CONTROL_H          22
+#define AST_CONTROL_X          (AST_CONTENT_RIGHT - AST_CONTROL_W)
+
+#define AST_BOTTOM_DIVIDER_Y   (AST_ROW_Y(AST_ROW_COUNT) + 2)
+#define AST_FOOTER_Y           (AST_BOTTOM_DIVIDER_Y + 8)
+#define AST_STATUS_W           (AST_CONTENT_W - AST_CONTROL_W - 10)
+
+#define AST_BUTTON_COLOR       .10 .19 .22 .95
+#define AST_HOVER_COLOR        .08 .38 .44 1
+#define AST_DIVIDER_COLOR      .10 .23 .26 .65
+#define AST_PANEL_COLOR        .025 .045 .052 1
+
+#define AST_ROW(_key, _index, _label, _hint) \
+    FIXED_RECT_TXT(1, _label, UI_FONT_NORMAL, ITEM_TEXTSTYLE_NORMAL, 0.24, \
+        ITEM_ALIGN_MIDDLE_LEFT, 0, 0, NO_COLOR, WHITE_COLOR, \
+        AST_CONTENT_X, AST_ROW_Y(_index), AST_TEXT_W, AST_LABEL_H) \
+    FIXED_RECT_TXT(1, _hint, UI_FONT_NORMAL, ITEM_TEXTSTYLE_NORMAL, 0.20, \
+        ITEM_ALIGN_MIDDLE_LEFT, 0, 0, NO_COLOR, LIGHTGREY_COLOR, \
+        AST_CONTENT_X, (AST_ROW_Y(_index) + AST_LABEL_H), AST_TEXT_W, AST_HINT_H) \
+    itemDef \
+    { \
+        name _key \
+        type ITEM_TYPE_MULTI \
+        style WINDOW_STYLE_FILLED \
+        rect DEFAULT_RECT(0 0 AST_CONTROL_W AST_CONTROL_H) \
+        origin AST_CONTROL_X (AST_ROW_Y(_index) + 8) \
+        dvar "opencj_assists_"#_key \
+        dvarFloatList \
+        { \
+            "Off" 0 "On" 1 \
+        } \
+        textfont UI_FONT_NORMAL \
+        textscale 0.23 \
+        textalign ITEM_ALIGN_MIDDLE_CENTER \
+        forecolor WHITE_COLOR \
+        backcolor AST_BUTTON_COLOR \
+        visible when (dvarInt("opencj_assists_ready") == 1) \
+        mouseEnter \
+        { \
+            setitemcolor _key backcolor AST_HOVER_COLOR; \
+            play "mouse_over"; \
+        } \
+        mouseExit \
+        { \
+            setitemcolor _key backcolor AST_BUTTON_COLOR; \
+        } \
+        action \
+        { \
+            play "mouse_click"; \
+            scriptMenuRespondOnDvarIntValue "opencj_assists_"#_key 0 #_key":0"; \
+            scriptMenuRespondOnDvarIntValue "opencj_assists_"#_key 1 #_key":1"; \
+        } \
+    }
+
+{
+    menuDef
+    {
+        name opencj_assists
+        rect DEFAULT_RECT(0 0 FULLSCREEN_X FULLSCREEN_Y)
+        style WINDOW_STYLE_EMPTY
+        focuscolor WHITE_COLOR
+        blurWorld 2
+        onOpen
+        {
+            setdvar opencj_assists_ready 0;
+            // A close while hovered would keep the hover colour for the next open.
+            setitemcolor assists_done backcolor AST_BUTTON_COLOR;
+            scriptMenuResponse "begin";
+        }
+        onEsc
+        {
+            scriptMenuResponse "close";
+            close self;
+        }
+
+        FIXED_RECT(AST_PANEL_COLOR, AST_PANEL_X, AST_PANEL_Y, AST_PANEL_W, AST_PANEL_H)
+        FIXED_RECT(HIGHLIGHT_COLOR, AST_PANEL_X, AST_PANEL_Y, AST_PANEL_W, 2)
+        FIXED_RECT_TXT(1, "Assists",
+            UI_FONT_NORMAL, ITEM_TEXTSTYLE_NORMAL,
+            0.32, ITEM_ALIGN_MIDDLE_LEFT, 0, 0, NO_COLOR, HIGHLIGHT_COLOR,
+            AST_CONTENT_X, AST_TITLE_Y, AST_CONTENT_W, AST_TITLE_H)
+        OPENCJ_CLOSE_BUTTON(assists_close, scriptMenuResponse "close";
+            close self, (AST_CONTENT_RIGHT - 26),
+            (AST_TITLE_Y + ((AST_TITLE_H - 22) / 2)))
+        FIXED_RECT_TXT(1, "See how strafing and FPS changes work. Assisted runs are TAS runs.",
+            UI_FONT_NORMAL, ITEM_TEXTSTYLE_NORMAL,
+            0.20, ITEM_ALIGN_MIDDLE_LEFT, 0, 0, NO_COLOR, LIGHTGREY_COLOR,
+            AST_CONTENT_X, AST_SUBTITLE_Y, AST_CONTENT_W, 18)
+        FIXED_RECT(AST_DIVIDER_COLOR, AST_CONTENT_X, AST_TOP_DIVIDER_Y, AST_CONTENT_W, 1)
+
+        AST_ROW(autofps, 0, "Auto FPS", "The server sets your FPS while you jump.")
+        AST_ROW(autostrafe, 1, "Auto strafe", "Hold W+A or W+D in the air to strafe and turn.")
+
+        itemDef
+        {
+            name assists_loading
+            type ITEM_TYPE_TEXT
+            decoration
+            rect DEFAULT_RECT(AST_CONTROL_X AST_ROWS_Y AST_CONTROL_W 22)
+            text "Loading..."
+            textfont UI_FONT_NORMAL
+            textscale 0.23
+            textalign ITEM_ALIGN_MIDDLE_CENTER
+            forecolor LIGHTGREY_COLOR
+            visible when (dvarInt("opencj_assists_ready") == 0)
+        }
+
+        FIXED_RECT(AST_DIVIDER_COLOR, AST_CONTENT_X, AST_BOTTOM_DIVIDER_Y, AST_CONTENT_W, 1)
+        itemDef
+        {
+            FIXED_RECT_TEXT_BASE(UI_FONT_NORMAL,
+                ITEM_TEXTSTYLE_NORMAL, 0.19,
+                ITEM_ALIGN_LEFT, 0, 9, NO_COLOR,
+                LIGHTGREY_COLOR, AST_CONTENT_X, AST_FOOTER_Y, AST_STATUS_W, 30)
+            dvar "opencj_assists_status"
+            autowrapped
+            visible when (dvarInt("opencj_assists_ready") == 1)
+        }
+        BUTTON_RECT_TXT_ACTION_BG(assists_done, "Done",
+            play "mouse_click";
+            scriptMenuResponse "close";
+            close self,
+            AST_BUTTON_COLOR, WHITE_COLOR,
+            UI_FONT_NORMAL, .24,
+            AST_CONTROL_X, AST_FOOTER_Y, AST_CONTROL_W, 22)
+    }
+}

@@ -1,6 +1,6 @@
-"""Replay tutorial client turning's console commands on a modelled client console.
+"""Replay the autostrafe assist's client turning console commands on a modelled client console.
 
-Reads the command strings from server-gsc/opencj/tutorial.gsc and runs them the
+Reads the command strings from server-gsc/opencj/assists.gsc and runs them the
 way the client command menu does (vstr of a dvar the server set). The model
 covers only the console commands those strings use; it does not run the game.
 """
@@ -10,7 +10,7 @@ import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE = ROOT / "server-gsc/opencj/tutorial.gsc"
+SOURCE = ROOT / "server-gsc/opencj/assists.gsc"
 COMMAND_NAMES = {
     "opencj_turn_idle": "_clientTurnIdleCommand",
     "opencj_turn_stop": "_clientTurnStopCommand",
@@ -134,7 +134,7 @@ def main():
                          "later connections leave the player's settings alone"))
 
     failures = results.count(False)
-    print(f"TUTORIAL CLIENT TURN COMPLETE failures={failures} checks={len(results)}")
+    print(f"ASSISTS CLIENT TURN COMPLETE failures={failures} checks={len(results)}")
     return 1 if failures else 0
 
 

@@ -2,8 +2,10 @@
 
 // TAS (tool-assisted) runs are one category for every run made with a bot or another input
 // tool. !tas marks the current run; !tas auto also marks every run the player starts, restores
-// or loads until !tas off. Like old school, the mark lasts for the rest of the run: only
-// loading a save from before it was set removes it, and with auto on every load marks again.
+// or loads until !tas off. The assists (assists.gsc) play inputs for the player, so while any of
+// them is on they mark runs like auto. Like old school, the mark lasts for the rest of the run:
+// only loading a save from before it was set removes it, and with auto or an assist on every
+// load marks again.
 // The mark is stored as save flag 256, demo and challenge mode bit 8 and the playerRuns and
 // checkpointStatistics column hardTAS, which keeps its name from when TAS was called hard TAS.
 
@@ -35,25 +37,38 @@ isAutoTASOn()
     return self openCJ\settings::getSetting(level.tasAutoSettingName);
 }
 
+// TAS auto and the assists both mark every run the player starts, restores or loads.
+_marksEveryRun()
+{
+    // Undefined until the stored settings are loaded.
+    autoTAS = self isAutoTASOn();
+    if(isDefined(autoTAS) && autoTAS)
+    {
+        return true;
+    }
+    return self openCJ\assists::isAnyAssistOn();
+}
+
 onRunCreated()
 {
-    self.tasRun = self isAutoTASOn();
+    self.tasRun = self _marksEveryRun();
 }
 
 // A restore also loads the run's last save, and that load applies auto. When the save could
 // not be loaded, no load runs, so auto has to mark the restored run here.
 onRunRestored()
 {
-    if(self isAutoTASOn())
+    if(self _marksEveryRun())
     {
         self.tasRun = true;
     }
 }
 
-// The mark a load gives the run: the save's own mark, or always TAS while auto is on.
+// The mark a load gives the run: the save's own mark, or always TAS while auto or an assist
+// is on.
 isTASAfterLoad(saveWasTAS)
 {
-    return saveWasTAS || self isAutoTASOn();
+    return saveWasTAS || self _marksEveryRun();
 }
 
 // TAS launchers repeat !tas and !tas auto to keep every run marked, so outcomes that change
@@ -118,7 +133,12 @@ _turnAutoOff()
         self openCJ\settings::setSettingByScript(level.tasAutoSettingName, "0");
     }
 
-    if(self isTASRun())
+    if(self openCJ\assists::isAnyAssistOn())
+    {
+        self sendLocalChatMessage("TAS auto is off, but your assists still make every run a TAS " +
+                                  "run (!assists off).");
+    }
+    else if(self isTASRun())
     {
         self sendLocalChatMessage("TAS auto is off. Your current run stays TAS; load a save from " +
                                   "before it was marked or start a new run to play without TAS.");
@@ -137,6 +157,12 @@ _onAutoSettingChanged(isAutoOn)
     {
         self _markRunForAuto();
     }
+}
+
+// Called when an assist is switched on, also when the stored settings are applied after login.
+markRunForAssists()
+{
+    self _markRunForAuto();
 }
 
 // Unlike !tas, auto also marks a run that is paused or watched from spectator: a spectator

@@ -32,7 +32,7 @@ main()
     self openCJ\halfBeat::onPlayerConnected();
     self openCJ\oldSchool::onPlayerConnected();
     self openCJ\jumpStats::onPlayerConnected();
-    self openCJ\tutorial::onPlayerConnected();
+    self openCJ\assists::onPlayerConnected();
     self openCJ\guide::onPlayerConnected();
     self openCJ\cheating::onPlayerConnected();
     wait 0.05;

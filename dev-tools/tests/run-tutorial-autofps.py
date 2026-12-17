@@ -1,17 +1,17 @@
-"""Run a tutorial movement test plugin inside an isolated CoD4 server.
+"""Run an assist or bounce movement test plugin inside an isolated CoD4 server.
 
 Builds the selected suite's test (default: dev-tools/tests/tutorial-autofps-engine.cpp;
 --suite autostrafe: tutorial-autostrafe-engine.cpp; --suite bounce:
-tutorial-bounce-engine.cpp) as a plugin, starts a throwaway server (no published
+bounce-reports-engine.cpp) as a plugin, starts a throwaway server (no published
 ports, database or players) with the given engine binary, and waits for the
 test's completion line. The binary must be built from a checkout that includes
 server-ext/opencj_autofps.cpp, opencj_autostrafe.cpp and opencj_bounce.cpp.
 Output stays in ignored dev-tools/local/.
 
 The bounce suite needs a map with bounce faces (default mp_bouncer_training).
-With --stock-binary it also runs on an engine without the bounce assists and
-requires both to print the same stock trajectory hash: with the assists off,
-movement must be identical to that engine's.
+With --stock-binary it also runs on an engine without the bounce hooks and
+requires both to print the same stock trajectory hash: the bounce reports only
+read the movement, so it must be identical to that engine's.
 """
 
 import argparse
@@ -44,13 +44,13 @@ SUITES = {
         "mp_killhouse",
     ),
     "bounce": Suite(
-        "dev-tools/tests/tutorial-bounce-engine.cpp",
-        "tutorial_bounce_test",
-        "TUTORIAL BOUNCE",
+        "dev-tools/tests/bounce-reports-engine.cpp",
+        "bounce_reports_test",
+        "BOUNCE REPORTS",
         "mp_bouncer_training",
     ),
 }
-STOCK_HASH_PATTERN = re.compile(r"TUTORIAL BOUNCE STOCK HASH (\w+) ")
+STOCK_HASH_PATTERN = re.compile(r"BOUNCE REPORTS STOCK HASH (\w+) ")
 MAX_WAIT_SECONDS = 120
 
 
@@ -233,7 +233,7 @@ def main():
     parser.add_argument("--suite", choices=sorted(SUITES), default="autofps")
     parser.add_argument(
         "--stock-binary",
-        help="Bounce suite only: an engine without the bounce assists to compare stock movement with",
+        help="Bounce suite only: an engine without the bounce hooks to compare stock movement with",
     )
     options = parser.parse_args()
     suite = SUITES[options.suite]
@@ -252,13 +252,13 @@ def main():
                           options.suite + "-stock")
     hashes = [STOCK_HASH_PATTERN.search(text) for text in (log, stock_log)]
     if not passed(stock_log, suite) or not all(hashes):
-        print("TUTORIAL BOUNCE stock comparison FAIL: the stock engine run did not finish")
+        print("BOUNCE REPORTS stock comparison FAIL: the stock engine run did not finish")
         sys.exit(1)
     if hashes[0].group(1) != hashes[1].group(1):
-        print("TUTORIAL BOUNCE stock comparison FAIL: hash %s differs from the stock engine's %s"
+        print("BOUNCE REPORTS stock comparison FAIL: hash %s differs from the stock engine's %s"
               % (hashes[0].group(1), hashes[1].group(1)))
         sys.exit(1)
-    print("TUTORIAL BOUNCE stock comparison PASS: hash %s on both engines" % hashes[0].group(1))
+    print("BOUNCE REPORTS stock comparison PASS: hash %s on both engines" % hashes[0].group(1))
 
 
 if __name__ == "__main__":

@@ -426,8 +426,8 @@ def install_observation_hooks(mod, fixture_name):
             ),
         ),
         # Count client turning's console commands; each opens the command menu.
-        "tutorial-mode.gsc": (
-            "opencj/tutorial.gsc",
+        "assists-tas.gsc": (
+            "opencj/assists.gsc",
             (
                 (
                     r"\bself\s+execClientCmd\s*\(",

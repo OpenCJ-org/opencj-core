@@ -132,12 +132,13 @@ createFlags()
     {
         flags |= level.saveFlags[level.saveFlagName_allowHalfBeat];
     }
-    if(self openCJ\tas::isTASRun())
+    // Saves made with assists but without a run are marked too, so they can never make a
+    // normal run's position.
+    if(self openCJ\tas::isTASRun() || self openCJ\assists::isAssistedPractice())
     {
         flags |= level.saveFlags[level.saveFlagName_tas];
     }
-    // Practice saves are marked too, so they can never make a normal run's position.
-    if(self openCJ\tutorial::usesTutorialAssists())
+    if(self openCJ\tutorial::isTutorialRun())
     {
         flags |= level.saveFlags[level.saveFlagName_tutorial];
     }

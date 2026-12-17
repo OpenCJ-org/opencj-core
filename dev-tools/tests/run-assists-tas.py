@@ -1,4 +1,4 @@
-"""Run the tutorial-mode GSC fixture inside an isolated CoD4 server.
+"""Run the assists GSC fixture inside an isolated CoD4 server.
 
 Builds dev-tools/tests/test-client-chat.cpp as a plugin against the selected
 checkout's engine source and loads it into the fixture server, so the fixture's
@@ -14,7 +14,7 @@ from gsc_fixture import ROOT, parse_options, prepare_fixture, run_prepared_fixtu
 
 PLUGIN_NAME = "test_client_chat"
 TEST_SOURCE = "dev-tools/tests/test-client-chat.cpp"
-COMPLETION_MARKER = "TUTORIAL MODE COMPLETE"
+COMPLETION_MARKER = "ASSISTS TAS COMPLETE"
 CONTAINER_ROOT = "/workspace"
 
 
@@ -53,10 +53,10 @@ def build_plugin(home):
 
 def main():
     options = parse_options(
-        default_fixture=ROOT / "dev-tools/tests/tutorial-mode.gsc",
+        default_fixture=ROOT / "dev-tools/tests/assists-tas.gsc",
         completion_marker=COMPLETION_MARKER,
     )
-    home = ROOT / "dev-tools/local" / ("tutorial-mode-" + uuid.uuid4().hex[:8])
+    home = ROOT / "dev-tools/local" / ("assists-tas-" + uuid.uuid4().hex[:8])
     source_hashes, _ = prepare_fixture(options, home)
     build_plugin(home)
     run_prepared_fixture(

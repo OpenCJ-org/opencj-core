@@ -16,18 +16,17 @@ main()
     openCJ\commands_base::onInit();
     openCJ\settings::onInit();
     openCJ\menus\commands::onInit();
-    // tutorial::onInit also starts the assists; the introduction's menus and setting
-    // are all that the first-spawn steps need from it.
+    // tutorial::onInit and assists::onInit also register commands and settings; the
+    // introduction's menu and setting and the assists menu are all that the
+    // first-spawn steps need from them.
     level.tutorialIntroSettingName = "tutorialintro";
     level.tutorialIntroMenu = "opencj_tutorial_intro";
-    level.tutorialOfferMenu = "opencj_tutorial_offer";
-    level.tutorialAssistsMenu = "opencj_tutorial";
-    level.tutorialAssistNames = [];
+    level.assistsMenu = "opencj_assists";
+    level.assistNames = strTok("autofps autostrafe", " ");
     openCJ\settings::addSettingBool(level.tutorialIntroSettingName, false, "test", undefined);
     // Menus can only be precached before the first wait; guide::onInit precaches its own.
     precacheMenu(level.tutorialIntroMenu);
-    precacheMenu(level.tutorialOfferMenu);
-    precacheMenu(level.tutorialAssistsMenu);
+    precacheMenu(level.assistsMenu);
     // The server's own note, as the launcher links it, read by onInit itself.
     writeTestFile("release-notes.md", startupReleaseNote());
     openCJ\guide::onInit();
@@ -50,6 +49,7 @@ main()
         checkNewAccount(player);
         checkFirstSpawnSteps(player);
         checkPostponedIntroduction(player);
+        checkNewPlayerGetsLessons(player);
         checkCommandsWhileBusy(player);
         checkResume(player);
     }
@@ -61,6 +61,9 @@ prepareTestClient(player)
     player openCJ\settings::onPlayerConnect();
     player openCJ\guide::onPlayerConnect();
     player openCJ\guide::onPlayerConnected();
+    // The assists menu that follows the lessons; its other threads steer movement.
+    player openCJ\assists::onPlayerConnect();
+    player thread openCJ\assists::_assistsMenuResponses();
     player.settingsLoaded = true;
     // A spawned client is a "player" entity, which is how the end-of-map vote finds
     // the players whose guide it closes.
@@ -364,6 +367,34 @@ checkPostponedIntroduction(player)
     check(!player openCJ\settings::getSetting(level.tutorialIntroSettingName),
           "an answered introduction is not asked again");
     check(player.guide.setName == "overview", "a player who knows CodJumper gets the overview next");
+    sendResponse(player, level.guideMenu, "begin");
+    sendResponse(player, level.guideMenu, "close");
+    check(!player openCJ\guide::isBusy(), "the steps end after the overview");
+}
+
+// A player who does not know CodJumper gets the lessons, then the assists menu with
+// nothing switched on for them, then the overview.
+checkNewPlayerGetsLessons(player)
+{
+    player.settingValues[level.tutorialIntroSettingName] = true;
+    player.settingValues[level.guideOverviewSettingName] = true;
+    player.guide.setName = "";
+    player.guide.stepsDone = false;
+    player openCJ\guide::onSpawnPlayer();
+    wait 1.1;
+    sendResponse(player, level.tutorialIntroMenu, "new");
+    check(!player openCJ\settings::getSetting(level.tutorialIntroSettingName),
+          "a new player's answer is not asked again");
+    check(player.guide.setName == "lessons", "a new player gets the lessons");
+    check(!player openCJ\assists::isAnyAssistOn(), "the answer switches no assist on");
+    sendResponse(player, level.guideMenu, "begin");
+    sendResponse(player, level.guideMenu, "close");
+    openedBefore = player.assistsMenuOpenedCount;
+    sendResponse(player, level.assistsMenu, "begin");
+    check(player.assistsMenuOpenedCount == openedBefore + 1, "the assists menu follows the lessons");
+    check(player.guide.setName == "lessons", "the overview waits for the assists menu");
+    sendResponse(player, level.assistsMenu, "close");
+    check(player.guide.setName == "overview", "the overview follows the assists menu");
     sendResponse(player, level.guideMenu, "begin");
     sendResponse(player, level.guideMenu, "close");
     check(!player openCJ\guide::isBusy(), "the steps end after the overview");

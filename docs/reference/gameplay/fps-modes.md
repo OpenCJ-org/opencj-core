@@ -116,9 +116,11 @@ makes single odd frames, so the rules need several in a row:
   Nudges come at most once per snapshot, so the allowance is the snapshots the
   server sends in 100 ms plus 2: 4 at the default `sv_fps` 20.
 - **Hax runs:** nothing more to prove.
-- **Tutorial runs** are excluded; tutorial changes the player's FPS on purpose and
-  its runs never rank. The FPS wheel and tutorial AutoFPS still offer or use hax
-  rates only when the player's own `!hax` setting allows them.
+- **Old tutorial runs** are excluded; their FPS was chosen by the server and they
+  never rank. In a run where the [Auto FPS assist](assists.md) sets the FPS, fast
+  frames still raise the FPS mode, but the standard and hax settings never load
+  the player back. The FPS wheel and AutoFPS offer or use hax rates only when the
+  player's own `!hax` setting allows them.
 
 Findings go through `openCJ\fps::setFPSMode`, so the `!standard`/`!hax` settings,
 load-back or restart and the no-downgrade rule apply. The engine reports each

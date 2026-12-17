@@ -1,4 +1,4 @@
-// Tutorial AutoFPS compares the engine's rounded air acceleration over 48 ms.
+// The Auto FPS assist compares the engine's rounded air acceleration over 48 ms.
 // Before that comparison it advances the observed state through bounded delivery
 // time using recent mouse turning and the observed frame rate. Weak returns to 333
 // within one strafe must persist briefly. When every cap pushes along the same
@@ -477,7 +477,7 @@ static bool isImmediateDeliveryEnabled()
     {
         immediateDeliveryCvar = Cvar_RegisterBool(
             "opencj_autofps_immediate", qtrue, 0,
-            "Tutorial auto-FPS: send a com_maxfps change with an extra snapshot right away "
+            "Auto FPS assist: send a com_maxfps change with an extra snapshot right away "
             "instead of with the next server frame (up to 50 ms later)");
     }
     return immediateDeliveryCvar->boolean;

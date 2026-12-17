@@ -1,24 +1,19 @@
-// Engine plugin test for the tutorial bounce assists (server-ext/opencj_bounce.cpp).
+// Engine plugin test for the bounce reports (server-ext/opencj_bounce.cpp).
 // Runs inside an isolated server on a map with bounce faces. It finds bounce
 // faces with traces, then throws a synthetic jumping player straight at them
 // with the engine's full Pmove, over a sweep of speeds into the face, fall
-// speeds, frame times and start positions, and compares whole trajectories.
+// speeds, frame times and start positions, and records whole trajectories.
 //
-// What it proves: with both assists off the trajectories are identical, to the
-// bit, to those of the same plugin on an engine without the assists (the runner
-// compares the printed stock hash); bounce boost changes a trajectory only from
-// the command after a stock bounce, where it scales that bounce's velocity;
-// easier bounce leaves stock bounces alone, turns most failed bounces into
-// bounces, below the jump line only, capped like a stock bounce and once per
-// jump; neither assist touches a player who did not jump or another player.
-// Every player's bounce report (opencj_bounceTakeRealBounce, which drives
-// CodeCallback_PlayerBounced) comes once, in the command of each stock or added
-// bounce, and never for a weak hop, a slide or a fall onto the face.
-// What it does not prove: how a real client's prediction looks after the
-// server-side change, oblique approaches, or human timing.
+// What it proves: every player's bounce report (opencj_bounceTakeRealBounce,
+// which drives CodeCallback_PlayerBounced and jump stats) comes once, in the
+// command of each stock bounce, and never for a weak hop, a slide, a fall onto
+// the face or a player who did not jump. The reports only read the movement:
+// the runner can compare the printed stock hash with the same plugin on an
+// engine without the bounce hooks (--stock-binary), which must be identical.
+// What it does not prove: oblique approaches or human timing.
 //
-// On an engine without the assists (no opencj_bounceSetBoostScale symbol) only
-// the stock sweep runs, so its hash can be compared.
+// On an engine without bounce reports (no opencj_bounceTakeRealBounce symbol)
+// only the stock sweep runs, so its hash can be compared.
 #include "../../server-ext/opencj_movement.hpp"
 #include "../../cod4x-server/plugins/plugin_declarations.h"
 #include <dlfcn.h>
@@ -32,19 +27,14 @@ extern "C"
     void Pmove(pmove_t *movement);
 }
 
-typedef bool (*SetBoostScaleFunction)(int clientNum, float boostScale);
-typedef bool (*SetEasierFunction)(int clientNum, bool enabled);
 typedef bool (*TakeRealBounceFunction)(int clientNum);
 
 static const int TEST_CLIENT_NUM = 0;
-// A slot whose assist settings must never affect TEST_CLIENT_NUM.
-static const int OTHER_CLIENT_NUM = 1;
 static const int GROUND_ENTITY_NONE = 1023;
 static const int PMF_JUMPING_FLAG = 0x4000;
 static const int PLAYER_SPEED = 190;
 static const int PLAYER_COLLISION_MASK = 0x2810011; // ClientThink_real's mask.
 static const float GRAVITY = 800.0f;
-static const float TUTORIAL_BOUNCE_BOOST = 1.15f;
 
 // Bounce faces the scan accepts: inside the engine's band (normal z 0.3 to 0.7)
 // with a margin, and wide enough around the sampled point.
@@ -70,8 +60,6 @@ static const float ROUNDING_TOLERANCE = 1.01f;
 static int checks;
 static int failures;
 static int weaponIndex;
-static SetBoostScaleFunction setBoostScale;
-static SetEasierFunction setEasier;
 static TakeRealBounceFunction takeRealBounce;
 
 static void check(bool passed, const char *label, double got)
@@ -79,11 +67,11 @@ static void check(bool passed, const char *label, double got)
     ++checks;
     if (passed)
     {
-        Plugin_Printf("TUTORIAL BOUNCE PASS: %s\n", label);
+        Plugin_Printf("BOUNCE REPORTS PASS: %s\n", label);
         return;
     }
     ++failures;
-    Plugin_Printf("TUTORIAL BOUNCE FAIL: %s (got %.4f)\n", label, got);
+    Plugin_Printf("BOUNCE REPORTS FAIL: %s (got %.4f)\n", label, got);
 }
 
 struct BounceFace
@@ -229,7 +217,7 @@ static void addFaceIfUsable(const float *point, const float *normal)
     BounceFace &face = faces[faceCount++];
     memcpy(face.point, point, sizeof(face.point));
     memcpy(face.normal, normal, sizeof(face.normal));
-    Plugin_Printf("TUTORIAL BOUNCE face %d at (%.0f %.0f %.0f) normal z %.3f\n", faceCount - 1,
+    Plugin_Printf("BOUNCE REPORTS face %d at (%.0f %.0f %.0f) normal z %.3f\n", faceCount - 1,
                   point[0], point[1], point[2], normal[2]);
 }
 
@@ -439,32 +427,6 @@ static int firstStockBounce(const Trajectory &trajectory, const Scenario &scenar
     return -1;
 }
 
-// The first command after which two trajectories differ, or -1.
-static int firstDifference(const Trajectory &first, const Trajectory &second)
-{
-    int commonCount = first.stepCount < second.stepCount ? first.stepCount : second.stepCount;
-    for (int i = 0; i < commonCount; ++i)
-    {
-        if (memcmp(&first.steps[i], &second.steps[i], sizeof(TrajectoryStep)) != 0)
-        {
-            return i;
-        }
-    }
-    return first.stepCount == second.stepCount ? -1 : commonCount;
-}
-
-static bool isNearVelocity(const float *velocity, const float *expected, float tolerance)
-{
-    for (int axis = 0; axis < 3; ++axis)
-    {
-        if (fabsf(velocity[axis] - expected[axis]) > tolerance)
-        {
-            return false;
-        }
-    }
-    return true;
-}
-
 // The sweep every comparison uses.
 static const float SPEEDS_INTO_FACE[] = {150, 300, 450};
 static const float FALL_SPEEDS[] = {0, 250, 550, 900};
@@ -493,17 +455,8 @@ template <typename Visit> static void forEachScenario(bool jumping, float jumpLi
     }
 }
 
-static void setAssists(int clientNum, float boostScale, bool easier)
-{
-    setBoostScale(clientNum, boostScale);
-    setEasier(clientNum, easier);
-}
-
-// Trajectories are large; the checks below reuse these.
+// Trajectories are large; the checks below reuse this one.
 static Trajectory stockTrajectory;
-static Trajectory boostedTrajectory;
-static Trajectory easierTrajectory;
-static Trajectory bothTrajectory;
 
 struct SweepSummary
 {
@@ -534,269 +487,12 @@ static SweepSummary runSweep(bool jumping, float jumpLineHeight)
 static void checkStockSweep()
 {
     SweepSummary stock = runSweep(true, JUMP_LINE_HEIGHT);
-    Plugin_Printf("TUTORIAL BOUNCE STOCK HASH %08x scenarios=%d bounces=%d\n", stock.hash,
+    Plugin_Printf("BOUNCE REPORTS STOCK HASH %08x scenarios=%d bounces=%d\n", stock.hash,
                   stock.started, stock.bounced);
     check(stock.started > 100, "the sweep starts enough scenarios clear of geometry",
           stock.started);
     check(stock.bounced > 0 && stock.bounced < stock.started,
           "the stock sweep has both bounces and failed bounces", stock.bounced);
-}
-
-static void checkOtherClientSettingsDoNotLeak()
-{
-    SweepSummary stock = runSweep(true, JUMP_LINE_HEIGHT);
-    setAssists(OTHER_CLIENT_NUM, TUTORIAL_BOUNCE_BOOST, true);
-    SweepSummary withOtherAssisted = runSweep(true, JUMP_LINE_HEIGHT);
-    setAssists(OTHER_CLIENT_NUM, 1.0f, false);
-    check(withOtherAssisted.hash == stock.hash,
-          "another player's assists leave this player's movement stock", withOtherAssisted.hash);
-}
-
-// Bounce boost starts with the command after a stock bounce: the velocity after
-// it is the stock bounce velocity times the boost, less one command of gravity.
-static bool isBoostedAfter(const Trajectory &boosted, const Trajectory &stock, int bounceIndex)
-{
-    const float *bounceVelocity = stock.steps[bounceIndex].velocity;
-    float expected[3] = {bounceVelocity[0] * TUTORIAL_BOUNCE_BOOST,
-                         bounceVelocity[1] * TUTORIAL_BOUNCE_BOOST,
-                         bounceVelocity[2] * TUTORIAL_BOUNCE_BOOST -
-                             GRAVITY * stock.frameMs / 1000.0f};
-    const float gravityRoundingTolerance = 2.01f;
-    return isNearVelocity(boosted.steps[bounceIndex + 1].velocity, expected,
-                          gravityRoundingTolerance);
-}
-
-static void checkBounceBoost()
-{
-    int stockBounces = 0;
-    int boostedBounces = 0;
-    int stockFails = 0;
-    int unchangedFails = 0;
-    forEachScenario(true, JUMP_LINE_HEIGHT, [&](const Scenario &scenario) {
-        runScenario(scenario, stockTrajectory);
-        setAssists(TEST_CLIENT_NUM, TUTORIAL_BOUNCE_BOOST, false);
-        runScenario(scenario, boostedTrajectory);
-        setAssists(TEST_CLIENT_NUM, 1.0f, false);
-        if (!stockTrajectory.started)
-        {
-            return;
-        }
-        int bounceIndex = firstStockBounce(stockTrajectory, scenario);
-        int differenceIndex = firstDifference(stockTrajectory, boostedTrajectory);
-        if (bounceIndex < 0)
-        {
-            ++stockFails;
-            if (differenceIndex < 0)
-            {
-                ++unchangedFails;
-            }
-            return;
-        }
-        ++stockBounces;
-        bool startsAfterBounce = differenceIndex == bounceIndex + 1 &&
-                                 differenceIndex < boostedTrajectory.stepCount;
-        if (startsAfterBounce && isBoostedAfter(boostedTrajectory, stockTrajectory, bounceIndex))
-        {
-            ++boostedBounces;
-        }
-    });
-    Plugin_Printf("TUTORIAL BOUNCE boost: %d of %d stock bounces boosted, %d of %d failed "
-                  "bounces unchanged\n",
-                  boostedBounces, stockBounces, unchangedFails, stockFails);
-    check(stockBounces > 0 && boostedBounces == stockBounces,
-          "bounce boost scales every stock bounce, from the next command on",
-          stockBounces - boostedBounces);
-    check(unchangedFails == stockFails, "bounce boost leaves jumps that did not bounce unchanged",
-          stockFails - unchangedFails);
-}
-
-static const int FRAME_TIME_COUNT = sizeof(FRAME_TIMES_MS) / sizeof(FRAME_TIMES_MS[0]);
-
-struct EasierSummary
-{
-    int stockBounces;
-    int unchangedBounces;
-    int stockFails;
-    int addedBounces;
-    int jumpsAfterAdded;
-    int boostedAdded;
-    int fasterThanArrival;
-    // Highest peak above the jump line per frame time, of stock and added bounces.
-    float stockPeakAboveJumpLine[FRAME_TIME_COUNT];
-    float addedPeakAboveJumpLine[FRAME_TIME_COUNT];
-};
-
-static int frameTimeIndex(int frameMs)
-{
-    for (int i = 0; i < FRAME_TIME_COUNT; ++i)
-    {
-        if (FRAME_TIMES_MS[i] == frameMs)
-        {
-            return i;
-        }
-    }
-    return 0;
-}
-
-static float peakAboveJumpLine(const Trajectory &trajectory, int fromIndex)
-{
-    float peak = -GRAVITY;
-    for (int i = fromIndex; i < trajectory.stepCount; ++i)
-    {
-        peak = fmaxf(peak, trajectory.steps[i].origin[2] - trajectory.jumpLineZ);
-    }
-    return peak;
-}
-
-// The jump has ended once the bounce starts, so it cannot bounce again.
-static bool hasEndedJump(const Trajectory &trajectory, int addedIndex)
-{
-    for (int i = addedIndex; i < trajectory.stepCount; ++i)
-    {
-        if (trajectory.steps[i].flags & PMF_JUMPING_FLAG)
-        {
-            return false;
-        }
-    }
-    return true;
-}
-
-static void compareEasierScenario(const Scenario &scenario, EasierSummary &summary)
-{
-    int bounceIndex = firstStockBounce(stockTrajectory, scenario);
-    int differenceIndex = firstDifference(stockTrajectory, easierTrajectory);
-    int frameIndex = frameTimeIndex(scenario.frameMs);
-    if (bounceIndex >= 0)
-    {
-        ++summary.stockBounces;
-        if (differenceIndex < 0)
-        {
-            ++summary.unchangedBounces;
-        }
-        summary.stockPeakAboveJumpLine[frameIndex] =
-            fmaxf(summary.stockPeakAboveJumpLine[frameIndex],
-                  peakAboveJumpLine(stockTrajectory, bounceIndex));
-        return;
-    }
-    ++summary.stockFails;
-    if (differenceIndex < 0 || differenceIndex >= easierTrajectory.stepCount)
-    {
-        return;
-    }
-    const float *addedVelocity = easierTrajectory.steps[differenceIndex].velocity;
-    if (addedVelocity[2] <= MIN_BOUNCE_RISE)
-    {
-        return;
-    }
-    ++summary.addedBounces;
-    // A stock bounce from a fall never leaves faster than the jump arrived: the
-    // projection only redirects a fall when that lowers the speed.
-    if (differenceIndex >= 1)
-    {
-        const float *arrival = velocityBefore(easierTrajectory, differenceIndex - 1);
-        float arrivalSpeed = hypotf(arrival[0], arrival[1]);
-        float leavingSpeed = hypotf(addedVelocity[0], addedVelocity[1]);
-        if (leavingSpeed > arrivalSpeed + ROUNDING_TOLERANCE)
-        {
-            ++summary.fasterThanArrival;
-        }
-    }
-    summary.addedPeakAboveJumpLine[frameIndex] =
-        fmaxf(summary.addedPeakAboveJumpLine[frameIndex],
-              peakAboveJumpLine(easierTrajectory, differenceIndex));
-    if (!hasEndedJump(easierTrajectory, differenceIndex))
-    {
-        ++summary.jumpsAfterAdded;
-    }
-    // With both assists the added bounce starts boosted; gravity in that command
-    // is not boosted, so allow it too.
-    float expected[3] = {addedVelocity[0] * TUTORIAL_BOUNCE_BOOST,
-                         addedVelocity[1] * TUTORIAL_BOUNCE_BOOST,
-                         addedVelocity[2] * TUTORIAL_BOUNCE_BOOST};
-    float tolerance = ROUNDING_TOLERANCE * 2 +
-                      (TUTORIAL_BOUNCE_BOOST - 1) * GRAVITY * scenario.frameMs / 1000.0f;
-    bool bothDiffersThere = firstDifference(stockTrajectory, bothTrajectory) == differenceIndex;
-    if (bothDiffersThere && differenceIndex < bothTrajectory.stepCount &&
-        isNearVelocity(bothTrajectory.steps[differenceIndex].velocity, expected, tolerance))
-    {
-        ++summary.boostedAdded;
-    }
-}
-
-static void checkEasierBounce()
-{
-    EasierSummary summary;
-    memset(&summary, 0, sizeof(summary));
-    for (int i = 0; i < FRAME_TIME_COUNT; ++i)
-    {
-        summary.stockPeakAboveJumpLine[i] = -GRAVITY;
-        summary.addedPeakAboveJumpLine[i] = -GRAVITY;
-    }
-    forEachScenario(true, JUMP_LINE_HEIGHT, [&](const Scenario &scenario) {
-        runScenario(scenario, stockTrajectory);
-        setAssists(TEST_CLIENT_NUM, 1.0f, true);
-        runScenario(scenario, easierTrajectory);
-        setAssists(TEST_CLIENT_NUM, TUTORIAL_BOUNCE_BOOST, true);
-        runScenario(scenario, bothTrajectory);
-        setAssists(TEST_CLIENT_NUM, 1.0f, false);
-        if (stockTrajectory.started)
-        {
-            compareEasierScenario(scenario, summary);
-        }
-    });
-    Plugin_Printf("TUTORIAL BOUNCE easier: %d of %d failed bounces now bounce, %d of %d stock "
-                  "bounces unchanged, still jumping %d, boosted %d\n",
-                  summary.addedBounces, summary.stockFails, summary.unchangedBounces,
-                  summary.stockBounces, summary.jumpsAfterAdded, summary.boostedAdded);
-    // Stock bounces too rise a little above the jump line: the cap assumes plain
-    // gravity, and the next contact clip turns some speed into the face upward.
-    const float peakTolerance = 1.0f;
-    int framesHigherThanStock = 0;
-    for (int i = 0; i < FRAME_TIME_COUNT; ++i)
-    {
-        Plugin_Printf("TUTORIAL BOUNCE peak above jump line at %d ms: stock %.2f, added %.2f\n",
-                      FRAME_TIMES_MS[i], summary.stockPeakAboveJumpLine[i],
-                      summary.addedPeakAboveJumpLine[i]);
-        if (summary.addedPeakAboveJumpLine[i] >
-            summary.stockPeakAboveJumpLine[i] + peakTolerance)
-        {
-            ++framesHigherThanStock;
-        }
-    }
-    check(summary.unchangedBounces == summary.stockBounces,
-          "easier bounce leaves stock bounces unchanged",
-          summary.stockBounces - summary.unchangedBounces);
-    check(summary.stockFails > 0 && summary.addedBounces * 2 >= summary.stockFails,
-          "easier bounce turns at least half of the failed bounces into bounces",
-          summary.addedBounces);
-    check(framesHigherThanStock == 0,
-          "an added bounce rises no higher above the jump line than stock bounces do",
-          framesHigherThanStock);
-    Plugin_Printf("TUTORIAL BOUNCE added bounces faster than their arrival: %d\n",
-                  summary.fasterThanArrival);
-    check(summary.fasterThanArrival == 0,
-          "an added bounce never leaves faster horizontally than the jump arrived",
-          summary.fasterThanArrival);
-    check(summary.jumpsAfterAdded == 0, "an added bounce ends the jump, so it happens once",
-          summary.jumpsAfterAdded);
-    check(summary.boostedAdded == summary.addedBounces, "bounce boost also scales an added bounce",
-          summary.addedBounces - summary.boostedAdded);
-}
-
-static void checkAssistsNeedJumpBelowJumpLine()
-{
-    // The jump line far below the face: a scenario cannot fall to it.
-    const float lowJumpLineHeight = -3000.0f;
-    setAssists(TEST_CLIENT_NUM, TUTORIAL_BOUNCE_BOOST, true);
-    SweepSummary withoutJump = runSweep(false, JUMP_LINE_HEIGHT);
-    SweepSummary aboveJumpLine = runSweep(true, lowJumpLineHeight);
-    setAssists(TEST_CLIENT_NUM, 1.0f, false);
-    SweepSummary stockWithoutJump = runSweep(false, JUMP_LINE_HEIGHT);
-    SweepSummary stockAboveJumpLine = runSweep(true, lowJumpLineHeight);
-    check(withoutJump.hash == stockWithoutJump.hash,
-          "the assists never bounce a player who did not jump", withoutJump.bounced);
-    check(aboveJumpLine.hash == stockAboveJumpLine.hash,
-          "the assists never bounce above the jump line", aboveJumpLine.bounced);
 }
 
 struct ReportSummary
@@ -891,7 +587,7 @@ static void checkStockBounceReports()
             countReports(scenario, summary);
         }
     });
-    Plugin_Printf("TUTORIAL BOUNCE reports: %d of %d stock bounces reported in their command, "
+    Plugin_Printf("BOUNCE REPORTS reports: %d of %d stock bounces reported in their command, "
                   "%d unexpected, %d small rises, %d repeated, %d failed bounces the old rule "
                   "reported\n",
                   summary.reportedOnTime, summary.stockBounces, summary.unexpectedReports,
@@ -922,84 +618,28 @@ static void checkStockBounceReports()
           "a player who did not jump is never reported", reportsWithoutJump);
 }
 
-// An added bounce is reported in its contact command: the command before the
-// added velocity starts, where the trajectories still agree.
-static void checkAddedBounceReports()
-{
-    int addedBounces = 0;
-    int reportedAdded = 0;
-    forEachScenario(true, JUMP_LINE_HEIGHT, [&](const Scenario &scenario) {
-        runScenario(scenario, stockTrajectory);
-        setAssists(TEST_CLIENT_NUM, 1.0f, true);
-        runScenario(scenario, easierTrajectory);
-        setAssists(TEST_CLIENT_NUM, 1.0f, false);
-        bool stockBounced = firstStockBounce(stockTrajectory, scenario) >= 0;
-        int differenceIndex = firstDifference(stockTrajectory, easierTrajectory);
-        if (!stockTrajectory.started || stockBounced || differenceIndex < 1 ||
-            differenceIndex >= easierTrajectory.stepCount)
-        {
-            return;
-        }
-        if (easierTrajectory.steps[differenceIndex].velocity[2] <= MIN_BOUNCE_RISE)
-        {
-            return;
-        }
-        ++addedBounces;
-        if (easierTrajectory.reportedBounce[differenceIndex - 1] &&
-            reportCount(easierTrajectory) == 1)
-        {
-            ++reportedAdded;
-        }
-    });
-    Plugin_Printf("TUTORIAL BOUNCE added bounce reports: %d of %d\n", reportedAdded,
-                  addedBounces);
-    check(addedBounces > 0 && reportedAdded == addedBounces,
-          "an easier-bounce bounce is reported once, in its contact command",
-          addedBounces - reportedAdded);
-}
-
 static void runTests()
 {
     weaponIndex = G_GetWeaponIndexForName("deserteagle_mp");
     check(weaponIndex > 0, "full-Pmove tests have their precached weapon", weaponIndex);
     findBounceFaces();
     check(faceCount >= 2, "the map has wide bounce faces to test on", faceCount);
-    setBoostScale = (SetBoostScaleFunction)dlsym(RTLD_DEFAULT, "opencj_bounceSetBoostScale");
-    setEasier = (SetEasierFunction)dlsym(RTLD_DEFAULT, "opencj_bounceSetEasier");
     takeRealBounce =
         (TakeRealBounceFunction)dlsym(RTLD_DEFAULT, "opencj_bounceTakeRealBounce");
     if (weaponIndex > 0 && faceCount > 0)
     {
         checkStockSweep();
-        if (setBoostScale && setEasier)
-        {
-            check(!setBoostScale(TEST_CLIENT_NUM, 0.5f) && !setBoostScale(TEST_CLIENT_NUM, 2.5f),
-                  "boost scales outside 1..2 are refused", 0);
-            checkOtherClientSettingsDoNotLeak();
-            checkBounceBoost();
-            checkEasierBounce();
-            checkAssistsNeedJumpBelowJumpLine();
-        }
-        else
-        {
-            Plugin_Printf("TUTORIAL BOUNCE engine without bounce assists: stock sweep only\n");
-        }
         if (takeRealBounce)
         {
             checkStockBounceReports();
-            if (setBoostScale && setEasier)
-            {
-                checkAddedBounceReports();
-            }
         }
         else
         {
-            Plugin_Printf("TUTORIAL BOUNCE engine without bounce reports: report checks skipped\n");
+            Plugin_Printf("BOUNCE REPORTS engine without bounce reports: report checks skipped\n");
         }
     }
     opencj_initMovement(TEST_CLIENT_NUM);
-    opencj_initMovement(OTHER_CLIENT_NUM);
-    Plugin_Printf("TUTORIAL BOUNCE COMPLETE failures=%d checks=%d\n", failures, checks);
+    Plugin_Printf("BOUNCE REPORTS COMPLETE failures=%d checks=%d\n", failures, checks);
 }
 
 extern "C" int OnInit()
@@ -1011,9 +651,10 @@ extern "C" void OnInfoRequest(pluginInfo_t *info)
 {
     memset(info, 0, sizeof(*info));
     info->handlerVersion.major = PLUGIN_HANDLER_VERSION_MAJOR;
-    strcpy(info->fullName, "OpenCJ tutorial bounce test");
+    strcpy(info->fullName, "OpenCJ bounce reports test");
     info->pluginVersion.major = 1;
 }
+
 
 // Waits until the map runs so the engine's movement tables are initialized.
 extern "C" void OnFrame()

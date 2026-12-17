@@ -158,7 +158,7 @@ onFastFrames(modeFor125Run, haxForMixRun)
 // prove a 125 run faster than 125 are 250/333 frames, which a mix run allows.
 getFPSModeForFastFrames(currentFPSMode, modeFor125Run, haxForMixRun, isTutorialRun)
 {
-    // Tutorial changes the player's FPS on purpose and its runs never rank
+    // Old tutorial runs never rank, and their FPS was chosen by the server
     if (isTutorialRun)
     {
         return undefined;
@@ -295,8 +295,9 @@ _shouldFPSModeChange(currentFPSMode, newFPSMode)
 
 userSettingsPreventFPSMode(currentFPSMode, newFPSMode)
 {
-    // Tutorial mode changes the player's FPS on purpose, and tutorial runs never rank
-    if (self openCJ\tutorial::isTutorialRun())
+    // Old tutorial runs never rank. Auto FPS changes the player's FPS on purpose: the run
+    // takes the FPS mode of the rates it chooses instead of loading the player back.
+    if (self openCJ\tutorial::isTutorialRun() || self openCJ\assists::isSettingFPS())
     {
         return false;
     }

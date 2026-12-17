@@ -8,7 +8,7 @@ enum AutoFpsSteering
 {
     // The keys relative to the player's view and its recent turning.
     AUTO_FPS_STEERING_VIEW = 0,
-    // Tutorial autostrafe's choice for W+A and W+D in every predicted frame
+    // Autostrafe's choice for W+A and W+D in every predicted frame
     // (opencj_autostrafe.hpp); other keys still follow the view.
     AUTO_FPS_STEERING_AUTOSTRAFE = 1,
 };
@@ -22,7 +22,7 @@ enum AutoFpsRates
 };
 
 // Pure controller state, independent of client slots and network delivery. Zero
-// initialization is valid; reset it whenever tutorial control starts or stops.
+// initialization is valid; reset it whenever assisted control starts or stops.
 struct AutoFpsController
 {
     bool inPushRise;
@@ -42,7 +42,7 @@ struct AutoFpsController
     int pending333StartTime;
 };
 
-// Tutorial-mode automatic FPS. While enabled for a client, each movement command
+// The Auto FPS assist. While enabled for a client, each movement command
 // may send that client a new com_maxfps (333, 250 or 125). Disabled by default.
 extern "C"
 {

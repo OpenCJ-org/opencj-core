@@ -72,6 +72,7 @@ main()
     openCJ\menus\mapList::onInit(); // Must be after maps::onInit
     openCJ\serverList::onInit();
     openCJ\tas::onInit();
+    openCJ\assists::onInit();
     openCJ\oldSchool::onInit();
     openCJ\jumpStats::onInit();
     openCJ\tutorial::onInit();
