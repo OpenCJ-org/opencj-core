@@ -20,6 +20,7 @@ main()
     openCJ\settings::addSettingBool("rpgangle", false, "", ::changed);
     openCJ\settings::addSettingBool("smallcrosshair", false, "", ::changed);
     openCJ\settings::addSettingBool("fpswheel", false, "", ::changed);
+    openCJ\settings::addSettingBool("strafetrainer", false, "", ::changed);
     openCJ\settings::addSettingInt("notify_checkpoint", 0, 3, 1, "", ::changed);
     openCJ\settings::addSettingInt("notify_save", 0, 3, 1, "", ::changed);
     openCJ\settings::addSettingInt("notify_load", 0, 3, 1, "", ::changed);
@@ -87,6 +88,11 @@ checkMenuResponses(player)
     for (i = 0; i < keys.size; i++)
     {
         settingName = keys[i];
+        // The visual helper row has no setting of its own; checked below.
+        if (settingName == "visualhelper")
+        {
+            continue;
+        }
         settingChoices = level.hudMenuSettings[settingName];
         for (j = 0; j < settingChoices.size; j++)
         {
@@ -95,6 +101,7 @@ checkMenuResponses(player)
                   "choice " + settingName + ":" + j + " applied");
         }
     }
+    checkVisualHelper(player);
     player openCJ\menus\hudSettings::handleResponse("fpshelper:1");
     check(!isDefined(player.settingValues["fpshelper"]), "paused helper is not exposed");
     player openCJ\menus\hudSettings::handleResponse("speclisthud:6");
@@ -103,6 +110,24 @@ checkMenuResponses(player)
     check(player.settingValues["notify_results"] == 3, "results cannot hide completion text");
     player openCJ\menus\hudSettings::handleResponse("begin");
     check(player.settingValues["notify_results"] == 3, "opening preserves current choices");
+}
+
+// The visual helper row chooses the FPS wheel or the strafe trainer, never both. The settings here
+// are stubs, so this checks the row's own switching, not the helpers' (fps-wheel.gsc does).
+checkVisualHelper(player)
+{
+    player openCJ\menus\hudSettings::handleResponse("visualhelper:1");
+    check(player.settingValues["fpswheel"] && !player.settingValues["strafetrainer"],
+          "visual helper 1 turns the FPS wheel on");
+    player openCJ\menus\hudSettings::handleResponse("visualhelper:2");
+    check(!player.settingValues["fpswheel"] && player.settingValues["strafetrainer"],
+          "visual helper 2 turns the FPS wheel off and the strafe trainer on");
+    player openCJ\menus\hudSettings::handleResponse("visualhelper:0");
+    check(!player.settingValues["fpswheel"] && !player.settingValues["strafetrainer"],
+          "visual helper 0 turns both off");
+    player openCJ\menus\hudSettings::handleResponse("visualhelper:3");
+    check(!player.settingValues["fpswheel"] && !player.settingValues["strafetrainer"],
+          "visual helper rejects a fourth choice");
 }
 
 // Exercise real native HUDs through static, moving, hidden and legacy marker modes.

@@ -610,6 +610,20 @@
       ]
     },
     {
+      "id": "strafe-trainer",
+      "category": "integration",
+      "description": "Strafe trainer: its good-angle range, taken through a real movement command, against an independent sweep of held wish angles through full Pmove at 125, 250 and 333 FPS, four speeds, nine headings and W+A, W+D, A and D (a range exactly when some angle gains, edges within a degree, between the edges gains, 2 degrees outside does not), no range without a strafe key, the lead following the velocity's turn, and movement unchanged with the trainer on.",
+      "requires": "Initialized Compose, an engine built from this checkout, licensed game/compiled mod and mp_killhouse.",
+      "effects": "An isolated server and a compiled test plugin; private logs, no players or gameplay database.",
+      "files": [
+        "dev-tools/tests/run-strafe-trainer.py",
+        "dev-tools/tests/strafe-trainer-engine.cpp"
+      ],
+      "commands": [
+        "python3 -B dev-tools/tests/run-strafe-trainer.py /workspace/cod4x-server/bin/cod4x18_dedrun"
+      ]
+    },
+    {
       "id": "end-map-vote-hold",
       "category": "integration",
       "description": "End-of-map vote: playing players are kept frozen, a player who connects during the vote is shown it, a closed vote menu is shown again at most once per second, and only logged-in players' ballots count.",

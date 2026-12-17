@@ -242,6 +242,26 @@ The model pool has the least headroom: the stock `mp_citystreets` inventory was
 985 U / 998 S of 1,000 before this model, so the hologram leaves one slot there
 (see the private current report). The 88 new CJ maps peak at 760 S.
 
+### Strafe trainer
+
+The `strafetrainer` setting ([HUD module](../../server-gsc/opencj/huds/hudstrafetrainer.gsc))
+draws a strip with the compass ticker tape, like the FPS wheel, in the same place;
+the two settings are never on together. It adds twelve materials
+(`ocj_strafetrn<l|r>0<width>`, copies of the minimap background material) and
+twelve uncompressed 2048x8 RGBA images with one level (64 KB each, 768 KB in
+all; the strips carry no text), loaded with `mod.ff` by every client: images
+from 2,096 to 2,108 of 2,400 (87.8%) and materials from 1,626 to 1,638 of 2,048
+(80.0%) on the fullest screened map. It adds one `hud.menu` menu definition with
+sixteen items and shares the FPS wheel's HUD-settings row (Visual helper, one more
+choice); **no HUD elements, script shaders, script-menu
+names or entities**. Traffic is per player and reliable: the strip choice, the
+word (at most one change per 0.3 seconds) and shown state as client dvars when
+they change, and while the strip shows a
+compass north yaw (configstring 822, sent to that player only) at most once per
+server frame when it moved by 0.3 degrees or more, then the map's north again
+when it hides. The server measures the range every 50 ms per airborne player
+with the setting on, at most about 300 held angles of 48 ms each.
+
 ### FPS wheel
 
 The `fpswheel` setting ([HUD module](../../server-gsc/opencj/huds/hudfpswheel.gsc))

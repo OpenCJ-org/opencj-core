@@ -63,6 +63,8 @@
 {"setJumpStatsEnabled", Gsc_JumpStats_SetEnabled, 0},
 {"takeJumpStatsReport", Gsc_JumpStats_TakeReport, 0},
 {"endJumpStats", Gsc_JumpStats_EndJump, 0},
+{"setStrafeTrainerEnabled", Gsc_StrafeTrainer_SetEnabled, 0},
+{"getStrafeTrainerRange", Gsc_StrafeTrainer_GetRange, 0},
 #endif
 {"clearfpsfilter", Gsc_Player_ClearFPSFilter, 0},
 {"resetfastframereports", Gsc_Player_ResetFastFrameReports, 0},

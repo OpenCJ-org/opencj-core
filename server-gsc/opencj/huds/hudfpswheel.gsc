@@ -77,6 +77,17 @@ onPlayerConnect()
 // Setting callback, also run when settings load and after a vid_restart with the same value.
 onSetting(enabled)
 {
+    // The strafe trainer scrolls the same ticker tape by its own north (hudStrafeTrainer), so it
+    // goes off first, before this setting's own state is set. Settings store a value only after
+    // their callback returns, so this reads the trainer's live state: a callback that applies this
+    // setting again from inside the trainer's would otherwise still see it on and loop until the
+    // stack overflows (dev crash, 2026-12-17, with tutorial mode re-applying the FPS wheel).
+    if (enabled && self.strafeTrainerEnabled)
+    {
+        self openCJ\settings::setSettingByScript("strafetrainer", "0");
+        self sendLocalChatMessage("The strafe trainer is off now: it shares its screen strip " +
+            "with the FPS wheel.");
+    }
     self.fpsWheelEnabled = enabled;
     self setClientCvar(level.fpsWheelEnabledDvar, enabled);
     if (enabled)
@@ -91,9 +102,25 @@ onSetting(enabled)
     else
     {
         self _setStripShown(false);
-        self.fpsWheelTickerStretch = undefined;
-        self setClientCvar("compassTickertapeStretch", level.fpsWheelDefaultTickerStretch);
+        // Settings load and vid_restart restores run in any order.
+        if (!self.strafeTrainerEnabled)
+        {
+            self resetTickerTapeWidth();
+        }
     }
+}
+
+// The ticker tape spans the real field of view, also for the strafe trainer's strip.
+updateTickerTapeWidth(settingFov)
+{
+    self _updateStripWidth(settingFov);
+}
+
+// The game's default ticker tape width, once neither strip uses it.
+resetTickerTapeWidth()
+{
+    self.fpsWheelTickerStretch = undefined;
+    self setClientCvar("compassTickertapeStretch", level.fpsWheelDefaultTickerStretch);
 }
 
 // Called by graphics.gsc when the field of view setting changes, before the setting stores it.

@@ -61,6 +61,7 @@ main()
     self openCJ\huds\hudRunInfo::onSpawnSpectator();
     self openCJ\huds\hudSpeedoMeter::onSpawnSpectator();
     self openCJ\huds\hudFpsWheel::onSpawnSpectator();
+    self openCJ\huds\hudStrafeTrainer::onSpawnSpectator();
     self openCJ\huds\hudSpectatorList::onSpawnSpectator();
 
     self stopFollowingMe();

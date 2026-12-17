@@ -27,6 +27,7 @@ main() // Threaded
     self openCJ\huds\hudJumpSlowdown::onPlayerConnect();
     self openCJ\huds\hudSpeedometer::onPlayerConnect();
     self openCJ\huds\hudFpsWheel::onPlayerConnect();
+    self openCJ\huds\hudStrafeTrainer::onPlayerConnect();
     self openCJ\huds\hudProgressBar::onPlayerConnect();
     self openCJ\huds\hudPosition::onPlayerConnect();
     self openCJ\huds\hudTimeLimit::onPlayerConnect();
