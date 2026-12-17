@@ -638,10 +638,6 @@ fpsNameToIcon(name)
     {
         return "opencj_icon_fps_any";
     }
-    case "Tutorial":
-    {
-        return "opencj_icon_fps_tutorial";
-    }
     default:
     {
         return "";

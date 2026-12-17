@@ -16,7 +16,6 @@ finishQuery(runID)
         "AND s.cpID=r.finishcpID " +
         "JOIN playerDisplayNames p ON p.playerID=r.playerID " +
         "WHERE r.runID=" + runID + " " +
-        "AND r.tutorial=0 " +
         "AND r.finishTimeStamp IS NOT NULL), " +
         "eligible AS ( " +
         "SELECT r.runID,r.playerID,s.timePlayed,s.explosiveJumps " +
@@ -34,7 +33,6 @@ finishQuery(runID)
         "JOIN checkpointStatistics s ON s.runID=r.runID " +
         "AND s.cpID=r.finishcpID " +
         "WHERE r.finishTimeStamp IS NOT NULL " +
-        "AND r.tutorial=0 " +
         "AND r.runID<>f.runID) , " +
         "prior AS ( ( " +
         "SELECT /*+ NO_MERGE(e) */ 0 AS scope,0 AS metric,e.timePlayed,e.explosiveJumps " +
@@ -282,9 +280,9 @@ onRunFinished(runID)
     {
         iprintln(finishedRun.playerName + "^7 | " + routeLabel +
                  " | ^2Server record: ^7" + serverImprovement);
-        // Discord is public: TAS (tool-assisted) records stay in game. Tutorial runs never
-        // get here (finishQuery skips them), nor do assisted ones (events\runFinished returns
-        // early for noclip, speed mode, teleports and paused runs).
+        // Discord is public: TAS (tool-assisted) records stay in game. Assisted runs never
+        // get here (events\runFinished returns early for noclip, speed mode, teleports and
+        // paused runs).
         if(!finishedRun.hardTAS)
         {
             openCJ\discord::onServerRecord(finishedRun.playerName, finishedRun.routeName, categoryLabel,
@@ -315,8 +313,8 @@ hasEarlierServerFinish(records)
     return false;
 }
 
-// Earlier finishes of the route in any category, except tutorial and TAS runs, which
-// are never announced. A run that finished at the same moment counts as earlier when its
+// Earlier finishes of the route in any category, except TAS runs, which are never
+// announced. A run that finished at the same moment counts as earlier when its
 // runID is lower, so two simultaneous finishes cannot both be announced as the first.
 firstRouteFinishQuery(runID)
 {
@@ -329,7 +327,6 @@ firstRouteFinishQuery(runID)
         "WHERE f.runID=" + int(runID) + " " +
         "AND r.runID<>f.runID " +
         "AND r.finishTimeStamp IS NOT NULL " +
-        "AND r.tutorial=0 " +
         "AND r.hardTAS=0 " +
         "AND (r.finishTimeStamp<f.finishTimeStamp " +
         "OR (r.finishTimeStamp=f.finishTimeStamp AND r.runID<f.runID)))";
@@ -365,7 +362,6 @@ checkpointQuery(runID, cpID, fps, ele, any, hb, tas, oldSchool, metric)
            "WHERE cs.cpID=" + cpID +
            " AND r.runID<>" + runID +
            " AND r.finishTimeStamp IS NOT NULL " +
-           "AND r.tutorial=0 " +
            "AND r.FPSMode=" + dbStr(fps) +
            " AND r.ele=" + int(ele) +
            " AND r.anyPct=" + int(any) +

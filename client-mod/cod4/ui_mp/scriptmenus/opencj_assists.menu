@@ -1,12 +1,11 @@
 #include "ui/menudef.h"
 #include "ui_mp/scriptmenus/opencj_common.inc"
 
-// Assists. Opened by !assists, after the tutorial lessons and by the Assists
-// button of opencj_ingame. On open it sends "begin"; the server
-// (server-gsc/opencj/assists.gsc) then publishes opencj_assists_<assist> (0 or 1;
-// Auto RPG 0-2), opencj_assists_status and opencj_assists_ready. Each row sends
-// "<assist>:0" or "<assist>:1" (Auto RPG also "autorpg:2"); the server checks and
-// stores it. Escape, X and Done send "close".
+// Assists. Opened by !assists and by the Assists button of opencj_ingame. On open
+// it sends "begin"; the server (server-gsc/opencj/assists.gsc) then publishes
+// opencj_assists_<assist> (0 or 1; Auto RPG 0-2), opencj_assists_status and
+// opencj_assists_ready. Each row sends "<assist>:0" or "<assist>:1" (Auto RPG also
+// "autorpg:2"); the server checks and stores it. Escape, X and Done send "close".
 
 #define AST_PANEL_W            420
 #define AST_PANEL_H            250

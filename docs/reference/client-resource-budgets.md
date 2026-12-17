@@ -149,7 +149,9 @@ map adds one distinct `musicmenu`, making the known menu contribution 27/31
 25th first-party name and the player guide (`opencj_guide`, 2026-12-15), which
 holds the lessons, the overview and the release notes in one menu, the 26th.
 Removing the tutorial offer popup (`opencj_tutorial_offer`) on 2026-12-17 freed
-one precached menu name; the totals above were not recounted after it.
+one precached menu name and the tutorial menu (`opencj_tutorialmenu`, the same day)
+takes it again; the tour of the screen is that menu's second view rather than a
+menu of its own, to stay within this budget. The totals above were not recounted.
 
 Recount through [initialization](../../server-gsc/opencj/events/init.gsc),
 [menus](../../server-gsc/opencj/menus.gsc),

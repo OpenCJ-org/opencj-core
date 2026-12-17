@@ -141,8 +141,7 @@ onFPSChange(newFPS) // Not called with undefined FPS
 // few frames. See server-ext/opencj_fps_evidence.hpp for the rules.
 onFastFrames(modeFor125Run, haxForMixRun)
 {
-    newFPSMode = getFPSModeForFastFrames(self getCurrentFPSMode(), modeFor125Run, haxForMixRun,
-                                         self openCJ\tutorial::isTutorialRun());
+    newFPSMode = getFPSModeForFastFrames(self getCurrentFPSMode(), modeFor125Run, haxForMixRun);
     if (!isDefined(newFPSMode))
     {
         return;
@@ -156,14 +155,8 @@ onFastFrames(modeFor125Run, haxForMixRun)
 // modeFor125Run is "mix", "hax" or undefined: what the frames prove when the run is 125.
 // haxForMixRun is true when the frames also prove hax for a mix run. Frames that only
 // prove a 125 run faster than 125 are 250/333 frames, which a mix run allows.
-getFPSModeForFastFrames(currentFPSMode, modeFor125Run, haxForMixRun, isTutorialRun)
+getFPSModeForFastFrames(currentFPSMode, modeFor125Run, haxForMixRun)
 {
-    // Old tutorial runs never rank, and their FPS was chosen by the server
-    if (isTutorialRun)
-    {
-        return undefined;
-    }
-
     // CoD2 has its own FPS categories; the engine reports fast frames for CoD4 only
     if (getCodVersion() == 2)
     {
@@ -295,9 +288,9 @@ _shouldFPSModeChange(currentFPSMode, newFPSMode)
 
 userSettingsPreventFPSMode(currentFPSMode, newFPSMode)
 {
-    // Old tutorial runs never rank. Auto FPS changes the player's FPS on purpose: the run
-    // takes the FPS mode of the rates it chooses instead of loading the player back.
-    if (self openCJ\tutorial::isTutorialRun() || self openCJ\assists::isSettingFPS())
+    // Auto FPS changes the player's FPS on purpose: the run takes the FPS mode of the
+    // rates it chooses instead of loading the player back.
+    if (self openCJ\assists::isSettingFPS())
     {
         return false;
     }

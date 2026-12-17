@@ -24,7 +24,6 @@ onInit()
     level.saveFlagName_anyPct = "anyPct";
     level.saveFlagName_allowHalfBeat = "halfBeat";
     level.saveFlagName_tas = "tas";
-    level.saveFlagName_tutorial = "tutorial";
     level.saveFlagName_oldSchool = "oldSchool";
     level.saveFlagName_pendingEle = "pendingEle";
     level.saveFlagName_pendingOldSchool = "pendingOldSchool";
@@ -43,7 +42,7 @@ onInit()
     level.saveFlags[level.saveFlagName_anyPct] = 64;
     level.saveFlags[level.saveFlagName_allowHalfBeat] = 128;
     level.saveFlags[level.saveFlagName_tas] = 256;
-    level.saveFlags[level.saveFlagName_tutorial] = 512;
+    // 512 can be re-used, but it was tutorial runs until 2026-12-17
     level.saveFlags[level.saveFlagName_oldSchool] = 1024;
     // Exceptions used at a route split and not yet decided (openCJ\splitExceptions).
     level.saveFlags[level.saveFlagName_pendingEle] = 2048;
@@ -74,11 +73,6 @@ getUsedTAS(save)
 getUsedOldSchool(save)
 {
     return (save.flags & level.saveFlags[level.saveFlagName_oldSchool]) != 0;
-}
-
-isTutorialRun(save)
-{
-    return (save.flags & level.saveFlags[level.saveFlagName_tutorial]) != 0;
 }
 
 isCheating(save)
@@ -137,10 +131,6 @@ createFlags()
     if(self openCJ\tas::isTASRun() || self openCJ\assists::isAssistedPractice())
     {
         flags |= level.saveFlags[level.saveFlagName_tas];
-    }
-    if(self openCJ\tutorial::isTutorialRun())
-    {
-        flags |= level.saveFlags[level.saveFlagName_tutorial];
     }
     if(self openCJ\oldSchool::isOldSchoolRun())
     {

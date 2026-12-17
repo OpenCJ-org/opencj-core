@@ -1,21 +1,26 @@
 #include openCJ\util;
 
-// The tutorial for new players: a new account is asked on its first spawn
-// whether it knows CodJumper, and a player who does not gets the player guide's
-// lessons (guide.gsc), which end with the assists menu (assists.gsc). !tutorial
-// shows the lessons again.
+// The tutorial for new players. A new account is asked on its first spawn whether it
+// knows CodJumper; a player who does not gets tutorial mode and the player guide's
+// lessons (guide.gsc). !tutorial shows the lessons again.
 //
-// Tutorial runs: until 2026-12-17 the assists made runs tutorial runs, stored
-// with save flag 512 and playerRuns.tutorial = 1. Assisted runs are TAS runs now,
-// so no new run becomes a tutorial run, but a run continued from an old tutorial
-// save stays one: it never counts for leaderboards, record notices, finish sounds
-// or challenges, and is never recorded as a demo or clip.
+// Tutorial mode (the "tutorialmode" setting) only guides: runs stay normal runs and
+// count like any other. While it is on, the visual helpers (speedometer, FPS wheel,
+// jump stats and bounce hints) are shown whatever their own settings say, and the
+// player wears the tutorial badge in the run HUD and on the scoreboard. Switching it
+// off shows the player's own helper settings again; they are never changed.
 
 onInit()
 {
     openCJ\commands_base::registerCommand("tutorial",
-        "Shows the basics of CodJumper in short lessons, then the assists. Usage: !tutorial",
+        "Shows the basics of CodJumper in short lessons. Usage: !tutorial",
         ::_onCommandTutorial, 0, 0);
+
+    level.tutorialModeSettingName = "tutorialmode";
+    openCJ\settings::addSettingBool(level.tutorialModeSettingName, false,
+        "Tutorial mode for new players: shows the speedometer, FPS wheel, jump stats and bounce " +
+        "hints, and the tutorial badge. Your runs count as normal. Usage: !tutorialmode [on/off]",
+        ::_onSettingTutorialMode);
 
     // New accounts get this switched on; answering the introduction switches it off.
     level.tutorialIntroSettingName = "tutorialintro";
@@ -24,50 +29,130 @@ onInit()
         "Usage: !tutorialintro [on/off]", ::_onSettingTutorialIntro);
     level.tutorialIntroMenu = "opencj_tutorial_intro";
     precacheMenu(level.tutorialIntroMenu);
+    level.tutorialMenu = "opencj_tutorialmenu";
+    precacheMenu(level.tutorialMenu);
 }
 
 onPlayerConnect()
 {
-    self.tutorialRun = false;
+    self.tutorialModeChanging = undefined;
 }
 
-isTutorialRun()
+onPlayerConnected()
 {
-    return isDefined(self.tutorialRun) && self.tutorialRun;
+    self thread _tutorialMenuResponses();
 }
 
-// New runs are never tutorial runs.
-onRunCreated()
+// The tutorial menu (Tutorial button of the Escape menu). Responses: "begin" when it
+// opens, "mode:0" and "mode:1" from its switch, "lessons" and "tour" from its
+// buttons, "close" when it closes. Its tour view sends "tour:..." responses, which
+// tutorialtour.gsc handles, and its "close" too. Anything else is ignored.
+_tutorialMenuResponses()
 {
-    self.tutorialRun = false;
+    self endon("disconnect");
+    while (true)
+    {
+        self waittill("menuresponse", menu, response);
+        if (toLower(menu) == level.tutorialMenu)
+        {
+            self _onTutorialMenuResponse(response);
+        }
+    }
 }
 
-// A load into a run takes the mode of the save's run: an old tutorial run stays
-// one. Without a run nothing is recorded, so there is no mode to take.
-onSaveLoaded(isTutorialSave)
+_onTutorialMenuResponse(response)
 {
-    if (!self openCJ\playerRuns::hasRunID())
+    tourPrefix = "tour:";
+    if (response.size > tourPrefix.size && getSubStr(response, 0, tourPrefix.size) == tourPrefix)
+    {
+        self openCJ\tutorialTour::onMenuResponse(getSubStr(response, tourPrefix.size));
+        return;
+    }
+    if (response == "close")
+    {
+        self openCJ\tutorialTour::onMenuResponse(response);
+        return;
+    }
+    if (!self openCJ\settings::areSettingsLoaded())
     {
         return;
     }
-    self.tutorialRun = isTutorialSave;
+    if (response == "mode:0" || response == "mode:1")
+    {
+        self setTutorialMode(response == "mode:1");
+    }
+    else if (response == "lessons")
+    {
+        self closeMenu();
+        self openCJ\guide::startTutorialLessons();
+        return;
+    }
+    else if (response == "tour")
+    {
+        self closeMenu();
+        self openCJ\guide::startTour();
+        return;
+    }
+    else if (response != "begin")
+    {
+        return;
+    }
+    self setClientCvar("opencj_tutorial_mode", self isTutorialMode());
+    self setClientCvar("opencj_tutorial_ready", 1);
 }
 
-onRunStopped()
+// Whether tutorial mode is on. While the setting changes, its update function runs
+// before the settings store the new value, so the value being set is used.
+isTutorialMode()
 {
-    self.tutorialRun = false;
+    if (isDefined(self.tutorialModeChanging))
+    {
+        return self.tutorialModeChanging;
+    }
+    if (!isDefined(self.settingValues))
+    {
+        return false;
+    }
+    enabled = self.settingValues[level.tutorialModeSettingName];
+    return isDefined(enabled) && enabled;
 }
 
-// Marks a run as a tutorial run in the database before it is finished, so the
-// finish can never enter rankings. Returns false if that could not be confirmed;
-// the caller must then not record the finish.
-markRunAsTutorial(runID)
+// Whether a visual helper is shown: its own setting, or tutorial mode. Undefined
+// settings (still loading) count as off.
+showsHelper(ownSetting)
 {
-    query = "UPDATE playerRuns SET tutorial = 1" +
-            " WHERE runID = " + runID +
-            " AND playerID = " + self openCJ\login::getPlayerID();
-    stored = self openCJ\mySQL::mysqlAsyncWrite(query, "run:" + runID);
-    return isDefined(stored);
+    if (isDefined(ownSetting) && ownSetting)
+    {
+        return true;
+    }
+    return self isTutorialMode();
+}
+
+// Also runs when the stored settings are applied after login.
+_onSettingTutorialMode(enabled)
+{
+    self.tutorialModeChanging = enabled;
+    self _applyHelpers();
+    self.tutorialModeChanging = undefined;
+}
+
+// Each helper applies its own setting again, which now includes tutorial mode.
+_applyHelpers()
+{
+    self openCJ\huds\hudSpeedometer::applySetting();
+    self openCJ\huds\hudFpsWheel::applySetting();
+    self openCJ\jumpStats::applySetting();
+    self openCJ\bounceHints::applySetting();
+}
+
+// Switches tutorial mode by script (the introduction and the tutorial menu).
+setTutorialMode(enabled)
+{
+    if (self isTutorialMode() == enabled)
+    {
+        return;
+    }
+    self openCJ\settings::setSettingByScript(level.tutorialModeSettingName, enabled);
 }
 
 _onCommandTutorial(arguments)
@@ -97,9 +182,9 @@ isIntroductionPending()
 }
 
 // Asks "familiar with CodJumper?" and waits for the answer. Returns "lessons"
-// for a new player, who then gets the tutorial lessons, "normal" for a player
-// who knows the game, or "later" when the popup was closed with Escape: the
-// question then comes again on the next connection.
+// for a new player, who then gets tutorial mode and the lessons, "normal" for a
+// player who knows the game, or "later" when the popup was closed with Escape:
+// the question then comes again on the next connection.
 askIntroduction()
 {
     self endon("disconnect");
@@ -115,12 +200,14 @@ askIntroduction()
         if (response == "familiar")
         {
             self _finishIntroduction();
-            self sendLocalChatMessage("Welcome! !tutorial shows the basics any time.");
+            self sendLocalChatMessage("Welcome! The Tutorial button in the Escape menu has the " +
+                                      "basics any time.");
             return "normal";
         }
         if (response == "new")
         {
             self _finishIntroduction();
+            self setTutorialMode(true);
             return "lessons";
         }
         if (response == "later")

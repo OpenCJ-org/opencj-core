@@ -11,7 +11,7 @@
 //                                           a picture, 18 without one)
 //   opencj_guide_visual                     picture to show; "" gives the text
 //                                           the whole width
-//   opencj_guide_back, opencj_guide_skip    1 shows Back or Skip to assists
+//   opencj_guide_back, opencj_guide_skip    1 shows Back or Skip the rest
 //   opencj_guide_next                       text of the Next button
 //   opencj_guide_ready                      1 once the page has arrived
 // Buttons send "back", "skip" and "next"; every close sends "close", after which
@@ -308,6 +308,11 @@
             setitemcolor bind_vote_no backcolor GD_BUTTON_COLOR;
             setitemcolor bind_vote_yes_stock backcolor GD_BUTTON_COLOR;
             setitemcolor bind_vote_no_stock backcolor GD_BUTTON_COLOR;
+            setitemcolor bind_fps_125_333 backcolor GD_BUTTON_COLOR;
+            setitemcolor bind_fps_250_333 backcolor GD_BUTTON_COLOR;
+            setitemcolor bind_fps_125 backcolor GD_BUTTON_COLOR;
+            setitemcolor bind_fps_250 backcolor GD_BUTTON_COLOR;
+            setitemcolor bind_fps_333 backcolor GD_BUTTON_COLOR;
             setitemcolor guide_skip backcolor GD_BUTTON_COLOR;
             setitemcolor guide_next backcolor GD_BUTTON_COLOR;
             scriptMenuResponse "begin";
@@ -519,9 +524,18 @@
         GD_LABEL("rpg", "3", .24, ITEM_ALIGN_MIDDLE_CENTER, 1 1 1 1, 190, 40, 14, 14)
         GD_LABEL("rpg", "1 Look down, press fire   2 Jump as it fires   3 The push lifts you", .19, ITEM_ALIGN_MIDDLE_LEFT, GD_MUTED_COLOR, 0, 175, 300, 14)
 
-        // Assists: runs with an assist on are TAS runs, with this badge.
-        GD_PICTURE("assists", "opencj_icon_tas", 118, 30, 64, 80)
-        GD_LABEL("assists", "TAS run", .24, ITEM_ALIGN_MIDDLE_CENTER, GD_TEXT_COLOR, 0, 120, 300, 18)
+        // FPS keys: two ways to have every FPS one press away. toggle with a list of
+        // values goes to the next one after the current FPS, or the first when the
+        // current FPS is not in the list, so 125 -> 333 and 250 -> 333 never pass
+        // through another FPS (the stock client's toggle takes value lists).
+        GD_LABEL("fpskeys", "Two keys (most players)", .21, ITEM_ALIGN_MIDDLE_LEFT, GD_GOLD_COLOR, 12, 2, 280, 16)
+        GD_BIND_ROW("fpskeys", bind_fps_125_333, "125 or 333", "toggle com_maxfps 125 333", 20)
+        GD_BIND_ROW("fpskeys", bind_fps_250_333, "250 or 333", "toggle com_maxfps 250 333", 44)
+        GD_LABEL("fpskeys", "Or one key for each FPS", .21, ITEM_ALIGN_MIDDLE_LEFT, GD_GOLD_COLOR, 12, 72, 280, 16)
+        GD_BIND_ROW("fpskeys", bind_fps_125, "125", "com_maxfps 125", 90)
+        GD_BIND_ROW("fpskeys", bind_fps_250, "250", "com_maxfps 250", 114)
+        GD_BIND_ROW("fpskeys", bind_fps_333, "333", "com_maxfps 333", 138)
+        GD_LABEL("fpskeys", "Click a box, then press a key. Backspace clears it.", .20, ITEM_ALIGN_MIDDLE_LEFT, GD_MUTED_COLOR, 12, 158, 288, 12)
 
         // Overview pictures reuse existing artwork.
         GD_PICTURE("logo", "opencj_logo_nobg", 95, 10, 110, 110)
@@ -614,7 +628,7 @@
         {
             GD_FOOTER_BUTTON_BODY(guide_skip, GD_CONTENT_X, GD_SKIP_W,
                 GD_READY && dvarInt("opencj_guide_skip") == 1, "skip")
-            text "Skip to assists"
+            text "Skip the rest"
         }
         itemDef
         {

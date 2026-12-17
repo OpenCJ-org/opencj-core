@@ -181,6 +181,7 @@ menufile,ui_mp/scriptmenus/opencj_hudsettings.menu
 menufile,ui_mp/scriptmenus/opencj_exitconfirm.menu
 menufile,ui_mp/scriptmenus/opencj_tutorial_intro.menu
 menufile,ui_mp/scriptmenus/opencj_assists.menu
+menufile,ui_mp/scriptmenus/opencj_tutorialmenu.menu
 menufile,ui_mp/scriptmenus/opencj_guide.menu
 localize,menu
 

@@ -2,7 +2,8 @@
 
 // The player guide: one menu (opencj_guide) that pages through a set of pages.
 // - "lessons": the basics of CodJumper, the tutorial. Shown to a new player who
-//   does not know CodJumper, and by !tutorial; the assists menu follows them.
+//   does not know CodJumper, and by !tutorial; in tutorial mode the tour of the
+//   screen (tutorialtour.gsc) follows them.
 // - "overview": what OpenCJ offers and where to find it. Shown once to new
 //   accounts and by !overview.
 // - "release": the note of the release this server runs (docs/releases). Shown
@@ -10,7 +11,7 @@
 //
 // On a connection's first spawn the steps that are still pending run one after
 // another: the "familiar with CodJumper?" question (tutorial.gsc), then the
-// lessons and the assists menu for a player who does not know it, then the
+// lessons and the tour for a player who does not know it, then the
 // overview, then the release note. Each step waits until its menu is closed.
 //
 // The end-of-map vote closes an open guide, and the lessons and overview remember
@@ -155,7 +156,7 @@ _runPendingSteps()
     if (resumeSetName == "lessons")
     {
         // Lessons that the map vote or a disconnect cut short go on first.
-        self _runLessonsAndAssists(true);
+        self _runLessonsAndTour(true);
     }
     else if (self openCJ\tutorial::isIntroductionPending())
     {
@@ -167,7 +168,7 @@ _runPendingSteps()
         }
         if (answer == "lessons")
         {
-            self _runLessonsAndAssists(false);
+            self _runLessonsAndTour(false);
         }
     }
 
@@ -240,19 +241,46 @@ _runTutorialLessons()
 {
     self endon("disconnect");
     self.guide.stepsRunning = true;
-    self _runLessonsAndAssists(false);
+    // The tutorial menu closes itself in the same frame; an openMenu then could be lost.
+    wait 0.05;
+    self _runLessonsAndTour(false);
     self.guide.stepsRunning = false;
 }
 
-// However the lessons end (their last page, Skip, X or Escape), the assists menu
-// follows with every assist as the player left it, so they see what is on offer.
-// resume opens the lessons on the page where they were cut short.
-_runLessonsAndAssists(resume)
+// The tour of the screen from the tutorial menu. Only tutorial mode shows every
+// helper the tour explains.
+startTour()
+{
+    if (self.guide.stepsRunning)
+    {
+        self sendLocalChatMessage("Finish the open guide first.", true);
+        return;
+    }
+    if (!self openCJ\tutorial::isTutorialMode())
+    {
+        self sendLocalChatMessage("Switch tutorial mode on first: the tour shows its helpers.", true);
+        return;
+    }
+    self thread _runTour();
+}
+
+_runTour()
+{
+    self endon("disconnect");
+    self.guide.stepsRunning = true;
+    wait 0.05;
+    self openCJ\tutorialTour::run();
+    self.guide.stepsRunning = false;
+}
+
+// However the lessons end (their last page, Skip, X or Escape), the tour follows in
+// tutorial mode. resume opens the lessons on the page where they were cut short.
+_runLessonsAndTour(resume)
 {
     self _showPageSet("lessons", resume);
-    if (self _canShowNextStep())
+    if (self _canShowNextStep() && self openCJ\tutorial::isTutorialMode())
     {
-        self openCJ\assists::showAssistsMenu();
+        self openCJ\tutorialTour::run();
     }
 }
 
@@ -508,7 +536,11 @@ _nextButtonText(isLastPage)
     }
     if (self.guide.setName == "lessons")
     {
-        return "Choose assists";
+        if (self openCJ\tutorial::isTutorialMode())
+        {
+            return "Start the tour";
+        }
+        return "Done";
     }
     if (self.guide.setName == "overview")
     {
@@ -553,9 +585,9 @@ _addPage(setName, visual, title, text)
     level.guidePageSets[setName] = pages;
 }
 
-// The basics, the tutorial for new players. The last pages suggest the assists,
-// which the assists menu offers next. Pages stay short: a few sentences each, so a
-// page can be read at a glance.
+// The basics, the tutorial for new players. The last pages set up FPS keys, point
+// to other players and demos, and say what tutorial mode does. Pages stay short: a
+// few sentences each, so a page can be read at a glance.
 // Movement numbers come from the cj-movement-mechanics skill (engine measurements).
 _addLessons()
 {
@@ -639,18 +671,27 @@ _addLessons()
         "W and A and the mouse turning left, then at the white dot switches to W and D " +
         "with the mouse turning right, all the way to the bounce.\n\n" +
         "Each new strafe starts its best FPS over: 333 first, then 250 as it turns " +
-        "further.\n\n" +
-        "Type !fpswheel on to see the best FPS for your view while you jump.");
-    _addPage("lessons", "assists", "Assists",
-        "You can use assists to understand strafing and FPS changes better:\n\n" +
-        _highlight("Auto FPS") + " sets your FPS while you jump.\n" +
-        _highlight("Auto strafe") + " strafes and turns your view while you hold W and A " +
-        "or W and D in the air.\n\n" +
-        "Watch what they do, then try it yourself.");
-    _addPage("lessons", "assists", "TAS runs",
-        "The assists play inputs for you, so a run with an assist on is a " +
-        _highlight("TAS") + " run. It shows this badge and has its own records.\n\n" +
-        "Next you can switch the assists on or off. !assists opens them again.");
+        "further.");
+    _addPage("lessons", "fpskeys", "Your FPS keys",
+        "You will change FPS a lot, often in the middle of a jump. So every FPS needs to " +
+        "be one key press away, without passing another FPS on the way.\n\n" +
+        "Most players use two keys: one switches between 125 and 333, the other between " +
+        "250 and 333. Or give each FPS its own key.\n\n" +
+        "Pick one way and set its keys on the right.");
+    _addPage("lessons", "", "Learn from others",
+        "The quickest way to learn is to watch good players.\n\n" +
+        "Spectate someone on the server with the Spectate button in the Escape menu, or " +
+        "follow a player's run with !view <player>.\n\n" +
+        "Type !demo to watch a recorded run of the route you are on. A walkthrough shows " +
+        "every jump, and its controls pause, rewind and jump between checkpoints.");
+    _addPage("lessons", "", "Tutorial mode",
+        _highlight("Tutorial mode") + " turns on the speedometer, FPS wheel, jump stats and " +
+        "bounce hints, and shows other players your tutorial badge. Your runs count like " +
+        "everyone else's.\n\n" +
+        "In tutorial mode a short tour follows these lessons and shows what each helper on " +
+        "your screen means.\n\n" +
+        "The Tutorial button in the Escape menu switches tutorial mode and has these lessons " +
+        "and the tour.");
 }
 
 _addOverview()
@@ -710,8 +751,9 @@ _addOverview()
     _addPage("overview", "", "Settings and help",
         "Your HUD and graphics are set under HUD settings and GFX settings in the Escape " +
         "menu.\n\n" +
-        "Type !help to search every command. !tutorial shows the lessons again, !assists " +
-        "the assists, !overview this tour and !changes what is new in this release.");
+        "Type !help to search every command. The Tutorial button has the lessons and the " +
+        "tour of your screen, !overview this page set and !changes what is new in this " +
+        "release.");
 }
 
 // A name in page text, in cyan. Every word gets the colour, so a name that wraps

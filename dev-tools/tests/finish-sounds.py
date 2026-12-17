@@ -164,15 +164,6 @@ def cases():
             expected=0,
         )
 
-    add_scenario(
-        "tutorial prior runs excluded",
-        [RunFixture(i, time_ms=i * 100, rpg_count=i, tutorial=1) for i in (1, 2, 3)],
-    )
-    add_scenario(
-        "current tutorial gives ordinary completion",
-        current=RunFixture(100, player_id=10, tutorial=1),
-        expected=0,
-    )
     return scenarios
 
 

@@ -328,7 +328,6 @@ recordQuery(checkpoints)
         " AND pr.hb <= " + self openCJ\halfBeat::isHalfBeatAllowed() +
         " AND pr.hardTAS <= " + self openCJ\tas::isTASRun() +
         " AND pr.oldschool <= " + int(self openCJ\oldSchool::isOldSchoolRun()) +
-        " AND pr.tutorial = 0" +
         " AND pr.FPSMode IN " +
         openCJ\menus\board_base::getFPSModeStr(self openCJ\fps::getCurrentFPSMode()) + ") a " +
         "WHERE a.rn = 1 " + "ORDER BY " + sortClause + ", a.runID ASC, a.cpID ASC" + " LIMIT " +

@@ -31,7 +31,6 @@ TABLE_SCHEMAS = {
         anyPct INT,
         hb INT,
         hardTAS INT,
-        tutorial INT,
         oldschool INT
     """,
     "playerSaves": """
@@ -85,7 +84,6 @@ def synthetic_rows():
             timestamp,
             fps_mode,
             *mode_flags,
-            0,  # The historical oracle predates tutorial mode.
             0,  # It also predates old school mode.
         ]
         # A finish ID alone, or a timestamp alone, must not count as a valid finish.

@@ -28,9 +28,10 @@ _speedometerColor(role)
 }
 
 // showSpeedometer is the current speed number; the setting kept its old name.
+// Tutorial mode shows it whatever the setting says.
 _onCommandSpeedometer(newVal)
 {
-    if (newVal)
+    if (self openCJ\tutorial::showsHelper(newVal))
     {
         self.showSpeedometer = true;
     }
@@ -39,6 +40,12 @@ _onCommandSpeedometer(newVal)
         self.showSpeedometer = false;
         self _hideSpeedHudForViewers("curr");
     }
+}
+
+// Applies the stored setting again, after tutorial mode changed.
+applySetting()
+{
+    self _onCommandSpeedometer(self openCJ\settings::getSetting("speedometer"));
 }
 
 _onCommandMaxSpeed(newVal)
@@ -126,6 +133,11 @@ _hideSpeedometer()
 
 whileAlive()
 {
+    // The tour of the screen shows a sample speed meanwhile.
+    if (self openCJ\tutorialTour::isTouring())
+    {
+        return;
+    }
     // Turning a setting off and changing spectated players already hid its number.
     if (!self.showSpeedometer && !self.showMaxSpeed)
     {

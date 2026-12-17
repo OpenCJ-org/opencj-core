@@ -123,7 +123,6 @@ buildLeaderboardQuery(finishCheckpointIDs)
                         + " AND pr.hb <= " + self.currentBoard["filter"]["hb"]
                         + " AND pr.hardTAS <= " + self.currentBoard["filter"]["tas"]
                         + " AND pr.oldschool <= " + self.currentBoard["filter"]["os"]
-                        + " AND pr.tutorial = 0"
                         + " AND pr.FPSMode IN " + fpsModes
                 + ") a "
                 + "WHERE a.rn = 1 "

@@ -71,8 +71,6 @@ main(backwardsCount)
 
     // Set TAS: the save's mark, or always while TAS auto or an assist is on
     self openCJ\tas::setTASRun(self openCJ\tas::isTASAfterLoad(openCJ\savePosition::getUsedTAS(save)));
-    // Old tutorial runs: a save belongs to one run, so it carries that run's mode
-    self openCJ\tutorial::onSaveLoaded(openCJ\savePosition::isTutorialRun(save));
     self openCJ\assists::onSaveLoaded();
     // Set any%
     self openCJ\anyPct::setAnyPct(openCJ\savePosition::getUsedAnyPct(save));

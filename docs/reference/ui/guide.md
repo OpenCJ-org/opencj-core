@@ -6,7 +6,7 @@ appear.
 
 | Pages | Shown | Also opened by |
 | --- | --- | --- |
-| Lessons: the basics of CodJumper, the [tutorial](../gameplay/tutorial-mode.md) | Before the assists menu, to a new player who does not know CodJumper | `!tutorial` |
+| Lessons: the basics of CodJumper, the [tutorial](../gameplay/tutorial-mode.md) | To a new player who does not know CodJumper, before the tour of the screen | `!tutorial`, the tutorial menu |
 | Overview: what OpenCJ offers and where to find it | Once, to a new account | `!overview` (`!welcome`) |
 | Release note of the release the server runs | Once per release, to accounts that existed before it | `!changes` (`!changelog`) |
 
@@ -19,15 +19,15 @@ waiting until its menu is closed:
 
 0. Lessons or an overview that the end-of-map vote or a disconnect cut short
    (below): they open again on the page where they stopped, the lessons before
-   anything else and followed by the assists menu.
+   anything else and followed by the tour in tutorial mode.
 1. The "Are you familiar with CodJumper?" question
    ([tutorial mode](../gameplay/tutorial-mode.md#first-connect-introduction)).
    Closing the popup with Escape asks again on the next connection, and the
    steps below wait until then, so a new player gets the lessons first.
-2. For a player who answered "No": the lessons, then the
-   [assists](../gameplay/assists.md) menu with every assist as the player left it.
-   However the lessons end (their last page, Skip to assists, X or Escape), the
-   assists menu follows.
+2. For a player who answered "No": tutorial mode, the lessons, then the
+   [tour of the screen](../gameplay/tutorial-mode.md#tour-of-the-screen). However
+   the lessons end (their last page, Skip the rest, X or Escape), the tour follows
+   in tutorial mode.
 3. The overview, while the `showoverview` setting is on. New accounts get it on;
    closing the overview switches it off.
 4. The release note, while the `seenrelease` setting differs from the server's
@@ -52,26 +52,26 @@ closing them with X or Escape clears it. Later spawns of the same connection sta
 after `!tutorialintro on`. While the steps run, `!tutorial`, `!overview` and
 `!changes` ask the player to finish the open guide first.
 
-The Assists button of the Escape menu and `!assists` open the assists menu alone,
-without the lessons.
+The tutorial menu (Tutorial button of the Escape menu) shows the lessons and the
+tour again; `!tutorial` shows the lessons.
 
 ## Menu
 
 The menu sends `begin` when it opens, `back`, `next` and `skip` from its buttons
 and `close` whenever it closes. The server ignores any other response, buttons
 before `begin` and after `close`, and `skip` outside the lessons. After `next` on
-the last page the server closes the menu. The last page's button reads "Choose
-assists" for the lessons, "Start playing" for the overview and "Close" for a
-release note.
+the last page the server closes the menu. The last page's button reads "Start
+the tour" for the lessons in tutorial mode and "Done" otherwise, "Start playing" for
+the overview and "Close" for a release note.
 
 The server publishes the page as client dvars: the title, "Lesson 2 of 16" or
 "Page 1 of 3" (in white at the top right), the share of pages seen for the
 progress bar under the title, fourteen text lines that it has already wrapped,
-the name of the page's picture, whether Back and Skip to assists show, and the
-Next button's text. Skip to assists sits at the left of the footer, apart from
+the name of the page's picture, whether Back and Skip the rest show, and the
+Next button's text. Skip the rest sits at the left of the footer, apart from
 Back and Next at the right.
 
-Pages are short, a few sentences each; the lessons have sixteen, the basics first (saving, bounces, the RPG, sprint, strafing) and FPS switching and strafe switching last. Names of assists
+Pages are short, a few sentences each; the lessons have seventeen, the basics first (saving, bounces, the RPG, sprint, strafing), then FPS switching and strafe switching, and last FPS keys, learning from others and tutorial mode. Names of features
 and modes are coloured cyan, word by word, so a name that wraps keeps its colour.
 Only changed values are sent. Page text therefore changes without a client build;
 pictures, labels and animations need one.
@@ -96,7 +96,8 @@ every font the resolutions select.
 | Classic, standard and hax; overview FPS records | The classic, standard and hax badges |
 | Bounces, When a bounce works | Right after the course page, since every picture after it has a bounce. A side view: a fall onto a 3:1 face low down, the ride up the face to its top edge, then a W+A strafe that wins back horizontal speed; the jump peaks 72 units above the takeoff and lands at 318 u/s |
 | RPG jumps, Timing the shot | A side view: the takeoff at the platform's front edge as a ghost looking straight down (the spine bent so the RPG points at the floor), the stock RPG-7 explosion on metal, small, where the rocket hits the edge, and a running jump, pushed by a shot aimed 85 degrees down on its first air frame, landing on a ledge 60 units up |
-| Assists, TAS runs | The TAS badge |
+| Your FPS keys | Key boxes for both ways ([tutorial mode](../gameplay/tutorial-mode.md#lessons)): two keys with `toggle com_maxfps 125 333` and `toggle com_maxfps 250 333`, or one key for each of `com_maxfps 125`, `250` and `333` |
+| Learn from others, Tutorial mode | None (full width) |
 | Overview | The logo; a checkpoint marker (runs); the ele, any%, halfbeat, old school and TAS badges (run marks); all ten challenge rank icons; vote key boxes that show the CodJumper `openscriptmenu cjvote cjvoteyes`/`cjvoteno` keys, else the stock `vote yes`/`vote no` keys, as the vote panel does |
 | Demos | A drawn copy of the demo playback controls: demo types, direction, speed and checkpoint arrows |
 | Clips | The steps from `!record` to watching the clip under Clips, drawn as numbered boxes |

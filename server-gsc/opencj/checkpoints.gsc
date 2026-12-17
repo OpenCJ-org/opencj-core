@@ -1410,8 +1410,8 @@ scoreCheckpointContact()
     }
 }
 
-// A skipped checkpoint or a route change marks the run any%; every run,
-// tutorial runs included, continues from the touched checkpoint.
+// A skipped checkpoint or a route change marks the run any%; every run
+// continues from the touched checkpoint.
 markAnyPctIfSkipped(checkpoint, nextCheckpoints)
 {
     if (self openCJ\anyPct::hasAnyPct() ||

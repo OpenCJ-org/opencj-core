@@ -19,9 +19,9 @@ Status: CoD4.
 
 ## Player behavior
 
-`!assists` opens the assists menu (`opencj_assists`), as does the Assists
-button below Game options in the Escape menu, and it follows the
-[tutorial lessons](tutorial-mode.md). It lists the assists with a one-line
+`!assists` opens the assists menu (`opencj_assists`), as does the red Assists
+button in the right column of the Escape menu, under the Tutorial button. The
+[tutorial](tutorial-mode.md) does not offer the assists. It lists the assists with a one-line
 explanation and an Off/On control each (Off/Assisted/Full for Auto RPG), and a
 line about the current run. Every assist command is a form of `!assists`:
 
@@ -64,9 +64,8 @@ of their own: until 2026-12-17 `!autofps`, `!autostrafe` and `!autorpg` set them
 Until 2026-12-17 the assists made runs tutorial runs, and three more assists
 changed physics: RPG boost (85 instead of 64 units/s), bounce boost (15% faster
 bounces) and easier bounce. They were removed because TAS records must stay
-comparable with stock physics; migration 042 removed their settings. Runs and
-saves from before then keep their tutorial category
-([tutorial mode](tutorial-mode.md#tutorial-runs)).
+comparable with stock physics; migration 042 removed their settings. Migration
+043 deleted the tutorial runs ([tutorial mode](tutorial-mode.md#tutorial-runs-removed)).
 
 ## FPS rule
 

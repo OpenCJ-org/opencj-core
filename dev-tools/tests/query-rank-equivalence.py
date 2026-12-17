@@ -20,7 +20,7 @@ CURRENT_PLAYER_ID = 10
 
 
 def verify_current_expectations(database):
-    """Include tutorial exclusions in independent current-behavior expectations."""
+    """Check the independent current-behavior expectations."""
     checks = 0
     for filename in ("finish-sounds.py", "record-notices-72.py"):
         scenarios = runpy.run_path(str(ROOT / "dev-tools/tests" / filename))
@@ -65,7 +65,6 @@ def randomized_runs(randomizer, scenario_index):
                 time_ms=time_ms,
                 rpg_count=rpg_count,
                 with_statistics=with_statistics,
-                tutorial=0,  # Frozen queries predate tutorial eligibility.
             )
         )
     return runs
@@ -119,7 +118,7 @@ def verify(database):
         "passed": True,
         "randomSeed": RANDOM_SEED,
         "coverage": (
-            "current expected categories including tutorials; 300 repeatable competitive corpora; "
+            "current expected categories; 300 repeatable competitive corpora; "
             "exact ties, own repeats, opponent ranks, retired finishes, missing statistics, "
             "incomplete runs and mode/FPS eligibility"
         ),

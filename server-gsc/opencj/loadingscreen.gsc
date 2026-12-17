@@ -282,7 +282,7 @@ _setText(field, text)
     }
 }
 
-// Mappers and totals of all non-tutorial finishes of the map, in any category.
+// Mappers and totals of all finishes of the map, in any category.
 mapQuery(mapName)
 {
     escapedMapName = openCJ\mySQL::escapeString(toLower(mapName));
@@ -298,13 +298,12 @@ mapQuery(mapName)
             "ON pr.mapID = m.mapID " +
             "AND pr.finishcpID IS NOT NULL " +
             "AND pr.finishTimeStamp IS NOT NULL " +
-            "AND pr.tutorial = 0 " +
         "WHERE m.mapname = " + dbStr(escapedMapName) + " " +
         "GROUP BY m.mapID";
 }
 
 // One row per published normal route, easiest first: players who finished it in any
-// non-tutorial category, then the record as the default leaderboard ranks it: fastest
+// category, then the record as the default leaderboard ranks it: fastest
 // time over every FPS mode without easier modes, oldest run first on equal times.
 routeQuery(mapName)
 {
@@ -328,7 +327,6 @@ routeQuery(mapName)
             "JOIN checkpointStatistics cs ON cs.runID = pr.runID AND cs.cpID = pr.finishcpID " +
             "WHERE m.mapname = " + dbStr(escapedMapName) + " " +
                 "AND pr.finishTimeStamp IS NOT NULL " +
-                "AND pr.tutorial = 0" +
         "), " +
         "records AS (" +
             "SELECT " +

@@ -8,7 +8,6 @@ main()
     verify125Runs();
     verifyMixRuns();
     verifyHaxRuns();
-    verifyTutorialRuns();
     printf("FPS FAST FRAMES COMPLETE failures=" + level.fastFrameFailures +
            " checks=" + level.fastFrameChecks + "\n");
 }
@@ -42,18 +41,9 @@ verifyHaxRuns()
     check(!isDefined(newMode("hax", "hax", true)), "a hax run has nothing left to prove");
 }
 
-verifyTutorialRuns()
-{
-    isTutorialRun = true;
-    check(!isDefined(openCJ\fps::getFPSModeForFastFrames("125", "hax", true, isTutorialRun)),
-          "tutorial runs are excluded from fast-frame detection");
-}
-
 newMode(currentFPSMode, modeFor125Run, haxForMixRun)
 {
-    isTutorialRun = false;
-    return openCJ\fps::getFPSModeForFastFrames(currentFPSMode, modeFor125Run, haxForMixRun,
-                                               isTutorialRun);
+    return openCJ\fps::getFPSModeForFastFrames(currentFPSMode, modeFor125Run, haxForMixRun);
 }
 
 check(passed, description)

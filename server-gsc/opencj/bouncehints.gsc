@@ -138,9 +138,9 @@ hideBounceHints()
 _nextBounceSpots()
 {
     spots = [];
-    // Undefined until the player's settings exist: show nothing until then.
-    enabled = self openCJ\settings::getSetting("bouncehints");
-    if (!isDefined(enabled) || !enabled)
+    // Undefined until the player's settings exist; tutorial mode shows the hints anyway.
+    enabled = self openCJ\tutorial::showsHelper(self openCJ\settings::getSetting("bouncehints"));
+    if (!enabled)
     {
         return spots;
     }
@@ -209,9 +209,19 @@ _removeHintsFrom(firstUnusedIndex)
     }
 }
 
+// Applies the stored setting again, after tutorial mode changed.
+applySetting()
+{
+    if (getCodVersion() != 4)
+    {
+        return;
+    }
+    self _onSetting(self openCJ\settings::getSetting("bouncehints"));
+}
+
 _onSetting(enabled)
 {
-    if (enabled)
+    if (self openCJ\tutorial::showsHelper(enabled))
     {
         self showBounceHints();
     }

@@ -5,7 +5,7 @@ onInit()
     level.runInfoShader["fps_any"] = "opencj_icon_fps_any";
     level.runInfoShader["fps_classic"] = "opencj_icon_fps_classic";
     level.runInfoShader["fps_standard"] = "opencj_icon_fps_standard";
-    level.runInfoShader["fps_tutorial"] = "opencj_icon_fps_tutorial";
+    level.runInfoShader["tutorial"] = "opencj_icon_fps_tutorial";
     level.runInfoShader["ele"] = "opencj_icon_ele";
     level.runInfoShader["anyPct"] = "opencj_icon_anypct";
     level.runInfoShader["halfBeat"] = "opencj_icon_halfbeat";
@@ -21,7 +21,7 @@ onInit()
     precacheShader(level.runInfoShader["fps_any"]);
     precacheShader(level.runInfoShader["fps_classic"]);
     precacheShader(level.runInfoShader["fps_standard"]);
-    precacheShader(level.runInfoShader["fps_tutorial"]);
+    precacheShader(level.runInfoShader["tutorial"]);
     precacheShader(level.runInfoShader["ele"]);
     precacheShader(level.runInfoShader["anyPct"]);
     precacheShader(level.runInfoShader["halfBeat"]);
@@ -67,6 +67,11 @@ whileAlive()
     spectators = getSpectatorList(true); // true -> also consider yourself a spectator
     for(i = 0; i < spectators.size; i++)
     {
+        // The tour of the screen shows the badges itself meanwhile.
+        if(spectators[i] openCJ\tutorialTour::isTouring())
+        {
+            continue;
+        }
         // Show run status
         spectators[i] _showRunStatus(self);
 
@@ -168,6 +173,12 @@ _setRunStatusText(text)
     self.hudRunInfo["status"] setText(text);
 }
 
+// The tour of the screen shows the player's badges, also without a started run.
+showIconsForTour()
+{
+    self _showRunIcons(self);
+}
+
 _hideRunStatus()
 {
     self.hudRunInfo["status"].alpha = 0;
@@ -184,12 +195,7 @@ _showRunIcons(player)
 
     FPSMode = player openCJ\fps::getCurrentFPSMode();
     shaderName = "fps_classic";
-    // Old tutorial runs show their own badge in place of the FPS category.
-    if(player openCJ\tutorial::isTutorialRun())
-    {
-        shaderName = "fps_tutorial";
-    }
-    else if(FPSMode == "hax")
+    if(FPSMode == "hax")
     {
         shaderName = "fps_any";
     }
@@ -210,7 +216,29 @@ _showRunIcons(player)
         "halfBeat", player openCJ\halfBeat::isHalfBeatAllowed(), nextIconIndex);
     // Temporary old school is not a run mode, so only a marked run shows the badge.
     nextIconIndex = self _updateOldSchoolIcon(player openCJ\oldSchool::isOldSchoolRun(), nextIconIndex);
-    self _updateRunModifier("tas", player openCJ\tas::isTASRun(), nextIconIndex);
+    nextIconIndex = self _updateRunModifier("tas", player openCJ\tas::isTASRun(), nextIconIndex);
+    self _updateTutorialIcon(player openCJ\tutorial::isTutorialMode(), nextIconIndex);
+}
+
+// The tutorial badge marks a player in tutorial mode, not a run mode; it comes last
+// because it is as wide as the FPS badge. Like old school it holds one of the
+// player's HUD elements only while it is shown.
+_updateTutorialIcon(visible, iconIndex)
+{
+    if(!visible)
+    {
+        if(isDefined(self.hudRunInfo["tutorial"]))
+        {
+            self.hudRunInfo["tutorial"] destroy();
+            self.hudRunInfo["tutorial"] = undefined;
+        }
+        return iconIndex;
+    }
+    if(!isDefined(self.hudRunInfo["tutorial"]))
+    {
+        self _createRunIcon("tutorial", "tutorial", _modifierIconX(iconIndex), level.fpsIconWidth);
+    }
+    return self _updateRunModifier("tutorial", true, iconIndex);
 }
 
 // Each persistent badge permanently holds one of the player's 31 HUD elements. Old school
@@ -261,6 +289,7 @@ _hideRunIcons()
     self.hudRunInfo["halfBeat"].alpha = 0;
     self.hudRunInfo["tas"].alpha = 0;
     self _updateOldSchoolIcon(false, 0);
+    self _updateTutorialIcon(false, 0);
 }
 
 _createRunInfoHud()

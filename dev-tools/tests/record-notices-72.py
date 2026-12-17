@@ -162,12 +162,6 @@ def cases():
         current=run_fixture(100, player_id=10, checkpoint_id=4),
         empty=True,
     )
-    add_scenario("tutorial prior finish excluded", [run_fixture(1, tutorial=1)])
-    add_scenario(
-        "current tutorial gives no announcement",
-        current=run_fixture(100, player_id=10, tutorial=1),
-        empty=True,
-    )
     return scenarios
 
 

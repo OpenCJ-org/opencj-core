@@ -3,6 +3,10 @@
 // The scoreboard opens an input menu to catch scrolling. HUDs the board does
 // not cover stay visible while it is the only open menu.
 #define NO_MENU_EXCEPT_SCOREBOARD (!ui_active() || menuIsOpen("opencj_scoreboard_input"))
+// The tour of the screen (the tour view of opencj_tutorialmenu) shows one helper at a
+// time while it is open.
+#define TOUR_SHOWS(_helper) (menuIsOpen("opencj_tutorialmenu") && dvarInt("opencj_tutorial_view") == 1 \
+    && dvarString("opencj_tour_show") == _helper)
 
 #define WEAPON_TEXTSCALE .3
 
@@ -155,7 +159,7 @@
 // The size never changes: rows without a value show "-". Strafe percentages sit
 // in fixed columns so each can have its own colour (colour codes have no orange).
 // The client has no unary minus: runtime conditions write -1 as (0 - 1).
-#define JS_VISIBLE          (dvarInt("opencj_js_visible") && NO_MENU_EXCEPT_SCOREBOARD && !dvarInt("opencj_sb_held"))
+#define JS_VISIBLE          (dvarInt("opencj_js_visible") && ((NO_MENU_EXCEPT_SCOREBOARD && !dvarInt("opencj_sb_held")) || TOUR_SHOWS("jumpstats")))
 #define JS_BOUNCE           (dvarInt("opencj_js_bounce"))
 #define JS_ROWS             5
 #define JS_ROW_H            11
@@ -551,8 +555,9 @@
         name "OpenCJ FPS wheel"
         rect 0 0 0 0 HORIZONTAL_ALIGN_CENTER VERTICAL_ALIGN_CENTER
         fullScreen 0
-        visible when (dvarInt("opencj_fpswheel") && dvarInt("opencj_fpswheel_shown") &&
-            !inkillcam() && !flashbanged() && NO_MENU_EXCEPT_SCOREBOARD && !scoped());
+        visible when ((dvarInt("opencj_fpswheel") && dvarInt("opencj_fpswheel_shown") &&
+            !inkillcam() && !flashbanged() && NO_MENU_EXCEPT_SCOREBOARD && !scoped()) ||
+            (dvarInt("opencj_fpswheel") && TOUR_SHOWS("fpswheel")));
         // Strip index (opencj_fpswheel_strip): key mode W+A, W+D, A, D (0-3), plus 4 with hax 200,
         // plus 8 above 700 u/s; huds/hudfpswheel.gsc picks it, build_fps_wheel.py draws them.
 #define FPS_WHEEL_STRIP(INDEX, NAME, MATERIAL) \
