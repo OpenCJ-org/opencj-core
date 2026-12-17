@@ -418,7 +418,9 @@ Starting CPC (`!cpc open <route>`) applies the numpad bindings through the exist
 OpenCJ client-command menu. No separate client cfg installation or manual exec
 is needed. These replace the listed numpad bindings and remain set after leaving
 CPC, just as with the old cfg. Normal save/load bindings are untouched.
-`opencj_cpc_keys.cfg` remains available as a manual fallback.
+`client-mod/cod4/opencj_cpc_keys.cfg` remains available as a manual fallback:
+copy it into the game's `mods/opencj` folder and run `/exec opencj_cpc_keys.cfg`
+in the console. The client build does not package it.
 
 | Numpad key | Action |
 | --- | --- |
