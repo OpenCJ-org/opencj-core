@@ -19,7 +19,6 @@ main()
     self openCJ\anyPct::onRunCreated();
     self openCJ\tas::onRunCreated();
     self openCJ\oldSchool::onRunCreated();
-    self openCJ\tutorial::onRunCreated();
     // After tas.gsc, which marks the run while an assist is on.
     self openCJ\assists::onRunCreated();
     self openCJ\playTime::onRunCreated();

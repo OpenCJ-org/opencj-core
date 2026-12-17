@@ -209,7 +209,7 @@ awardSQL(runFilter)
         " JOIN checkpoints cp ON cp.cpID=r.finishcpID" +
         " JOIN checkpointStatistics s ON s.runID=r.runID AND s.cpID=r.finishcpID" +
         " WHERE c.active=1 AND c.routeID IS NOT NULL AND cp.finishRouteID=c.routeID" +
-        " AND r.finishTimeStamp IS NOT NULL AND r.tutorial=0" +
+        " AND r.finishTimeStamp IS NOT NULL" +
         " AND FIND_IN_SET(r.FPSMode,c.fpsModes)>0" +
         " AND (" + runModeMask + " & c.allowedModes)=" + runModeMask +
         " AND (" + runModeMask + " & c.requiredModes)=c.requiredModes" +

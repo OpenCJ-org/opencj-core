@@ -7,11 +7,15 @@ The label is kept in runLabels and can be changed without changing the ID,
 statistics, saves or recording. Two different runs may have the same label.
 Only the unused second label column in playerRuns was removed.
 
-playerRuns.tutorial marks [tutorial runs](../gameplay/tutorial-mode.md#tutorial-runs), made with the
-assists until 2026-12-17; assisted runs are TAS runs (`hardTAS`) since.
 playerRuns.oldschool marks [old school](../gameplay/old-school.md) runs, and
 checkpoints.oldschool allows old school in the section before a checkpoint.
-Ranking queries require it to be 0; it is set before a tutorial finish is recorded.
+Assisted runs are TAS runs (`hardTAS`); playerRuns.tutorial and its runs were removed
+by migration 044.
+
+playerTutorialTasks holds the [tutorial tasks](../gameplay/tutorial-mode.md#tasks) a
+player has done (player and task number); tutorialTasks maps each task number to its
+key. Rows are written only by completeTutorialTask (migration 045) and deleted
+for one player by resetTutorialTasks (migration 046).
 
 ## Relationships
 

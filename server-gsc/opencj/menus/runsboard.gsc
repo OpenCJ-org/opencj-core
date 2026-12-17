@@ -90,7 +90,6 @@ buildRunsQuery()
                              self.currentBoard["filter"]["os"]) +
                 " AND a.FPSMode IN " +
                 fpsModes +
-                getTutorialFilterStr(self.currentBoard["filter"]["fps"]) +
             " ORDER BY " + sortClause +
             " LIMIT " + pageSize +
             " OFFSET " + pageOffset;
@@ -135,15 +134,10 @@ runColumns(row)
     fpsModeColumn = 7;
     flagsColumn = 8;
     flags = int(row[flagsColumn]);
-    isTutorialRun = (flags & level.saveFlags[level.saveFlagName_tutorial]) != 0;
     label = row[labelColumn];
     if (!isDefined(label) || label == "")
     {
         label = "(Unnamed run)";
-    }
-    if (isTutorialRun)
-    {
-        label = "^5[Tutorial]^7 " + label;
     }
 
     columns = [];
@@ -154,11 +148,6 @@ runColumns(row)
     columns["loads"] = int(row[loadsColumn]);
     columns["date"] = row[startDateColumn];
     columns["fps"] = openCJ\menus\board_base::dbFPSToFullName(row[fpsModeColumn]);
-    // The server chose tutorial FPS, so show that category instead of a competitive mode.
-    if (isTutorialRun)
-    {
-        columns["fps"] = "Tutorial";
-    }
 
     columns["ele"] = xOrEmpty(flags & level.saveFlags[level.saveFlagName_usedEle]);
     columns["any"] = xOrEmpty(flags & level.saveFlags[level.saveFlagName_anyPct]);
@@ -195,16 +184,6 @@ getRunStr()
     }
 
     return str;
-}
-
-// Tutorial runs have a server-chosen FPS, so only the Any FPS filter lists them.
-getTutorialFilterStr(fpsFilter)
-{
-    if (fpsFilter == "125" || fpsFilter == "mix")
-    {
-        return " AND (a.flags & " + level.saveFlags[level.saveFlagName_tutorial] + ") = 0";
-    }
-    return "";
 }
 
 getFilterStr(ele, any, halfbeat, tas, oldSchool)

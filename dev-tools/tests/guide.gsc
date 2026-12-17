@@ -2,8 +2,9 @@
 
 // Player guide fixture (server-gsc/opencj/guide.gsc): reading and cleaning release
 // notes, every built-in page fitting the menu, the menu's responses, the order of
-// the first-spawn steps with their stored results, and the end-of-map vote closing
-// the guide, which then opens again on the same page.
+// the first-spawn steps with their stored results, a new player's tutorial mode,
+// lessons and tour of the screen (tutorial.gsc, tutorialtour.gsc), and the
+// end-of-map vote closing the guide, which then opens again on the same page.
 // Test clients have no account, so the guide's settings are made session-only
 // here: changing them stores nothing. Menu responses are sent as the engine
 // delivers them, as a "menuresponse" notify on the player; a test client never
@@ -16,22 +17,41 @@ main()
     openCJ\commands_base::onInit();
     openCJ\settings::onInit();
     openCJ\menus\commands::onInit();
-    // tutorial::onInit and assists::onInit also register commands and settings; the
-    // introduction's menu and setting and the assists menu are all that the
-    // first-spawn steps need from them.
+    // tutorial::onInit also registers commands; the introduction's menu and setting,
+    // the tutorial mode setting and the tutorial menu, whose second view is the tour,
+    // are all that the first-spawn steps need from it.
     level.tutorialIntroSettingName = "tutorialintro";
     level.tutorialIntroMenu = "opencj_tutorial_intro";
-    level.assistsMenu = "opencj_assists";
-    level.assistNames = strTok("autofps autostrafe", " ");
+    level.tutorialModeSettingName = "tutorialmode";
+    level.tutorialMenu = "opencj_tutorialmenu";
     openCJ\settings::addSettingBool(level.tutorialIntroSettingName, false, "test", undefined);
+    openCJ\settings::addSettingBool(level.tutorialModeSettingName, false, "test",
+                                    openCJ\tutorial::_onSettingTutorialMode);
+    // The helpers tutorial mode shows, with their own settings. The FPS wheel also reads
+    // the allowhax setting's name (fps.gsc), which this fixture does not load.
+    level.allowHaxStr = "allowhax";
+    openCJ\huds\hudSpeedometer::onInit();
+    openCJ\huds\hudFpsWheel::onInit();
+    openCJ\huds\hudStrafeTrainer::onInit();
+    openCJ\jumpStats::onInit();
+    openCJ\bounceHints::onInit();
+    // Starting tutorial mode sets these; nothing here is saved.
+    helperSettings = strTok("speedometer fpswheel strafetrainer jumpstats bouncehints", " ");
+    for (i = 0; i < helperSettings.size; i++)
+    {
+        level.settings[helperSettings[i]].sessionOnly = true;
+    }
+    openCJ\tutorialHelpers::onInit();
+    openCJ\tutorialTasks::onInit();
     // Menus can only be precached before the first wait; guide::onInit precaches its own.
     precacheMenu(level.tutorialIntroMenu);
-    precacheMenu(level.assistsMenu);
+    precacheMenu(level.tutorialMenu);
     // The server's own note, as the launcher links it, read by onInit itself.
     writeTestFile("release-notes.md", startupReleaseNote());
     openCJ\guide::onInit();
     checkStartupReleaseNote();
     level.settings[level.tutorialIntroSettingName].sessionOnly = true;
+    level.settings[level.tutorialModeSettingName].sessionOnly = true;
     level.settings[level.guideOverviewSettingName].sessionOnly = true;
     level.settings[level.guideReleaseSettingName].sessionOnly = true;
     level.settings[level.guideResumeSettingName].sessionOnly = true;
@@ -61,9 +81,21 @@ prepareTestClient(player)
     player openCJ\settings::onPlayerConnect();
     player openCJ\guide::onPlayerConnect();
     player openCJ\guide::onPlayerConnected();
-    // The assists menu that follows the lessons; its other threads steer movement.
-    player openCJ\assists::onPlayerConnect();
-    player thread openCJ\assists::_assistsMenuResponses();
+    // Tutorial mode, its tour and the helpers it shows; their other threads need a
+    // playing client.
+    player openCJ\tutorial::onPlayerConnect();
+    player openCJ\tutorialHelpers::onPlayerConnect();
+    player thread openCJ\tutorialHelpers::_menuResponses();
+    player openCJ\tutorialTasks::onPlayerConnect();
+    player thread openCJ\tutorial::_tutorialMenuResponses();
+    player openCJ\huds\hudSpeedometer::onPlayerConnect();
+    player openCJ\huds\hudFpsWheel::onPlayerConnect();
+    player openCJ\huds\hudStrafeTrainer::onPlayerConnect();
+    player openCJ\bounceHints::onPlayerConnect();
+    // The FPS wheel reads the field of view setting (graphics.gsc), which this fixture
+    // does not load; 80 is its default.
+    player.settingValues["fov"] = 80;
+    player.settingValues[level.allowHaxStr] = false;
     player.settingsLoaded = true;
     // A spawned client is a "player" entity, which is how the end-of-map vote finds
     // the players whose guide it closes.
@@ -281,8 +313,8 @@ checkMenuResponses(player)
     {
         sendResponse(player, level.guideMenu, "next");
     }
-    check(player.guide.values["next"] == "Choose assists" && player.guide.values["skip"] == "0",
-          "the last lesson leads to the assists");
+    check(player.guide.values["next"] == "Done" && player.guide.values["skip"] == "0",
+          "outside tutorial mode the last lesson ends the lessons");
     sendResponse(player, level.guideMenu, "close");
     check(!player.guide.isOpen, "close ends the guide");
     sendResponse(player, level.guideMenu, "next");
@@ -368,12 +400,14 @@ checkPostponedIntroduction(player)
           "an answered introduction is not asked again");
     check(player.guide.setName == "overview", "a player who knows CodJumper gets the overview next");
     sendResponse(player, level.guideMenu, "begin");
+    check(player.guide.values["banner"] == "", "without the lessons the overview needs no banner");
     sendResponse(player, level.guideMenu, "close");
     check(!player openCJ\guide::isBusy(), "the steps end after the overview");
 }
 
-// A player who does not know CodJumper gets the lessons, then the assists menu with
-// nothing switched on for them, then the overview.
+// A player who does not know CodJumper gets tutorial mode, the lessons, the tour of
+// the screen, then the overview. Starting tutorial mode turns the helpers' own
+// settings on; one the player turns off stays off until tutorial mode starts again.
 checkNewPlayerGetsLessons(player)
 {
     player.settingValues[level.tutorialIntroSettingName] = true;
@@ -385,36 +419,122 @@ checkNewPlayerGetsLessons(player)
     sendResponse(player, level.tutorialIntroMenu, "new");
     check(!player openCJ\settings::getSetting(level.tutorialIntroSettingName),
           "a new player's answer is not asked again");
+    check(player openCJ\tutorial::isTutorialMode(), "a new player gets tutorial mode");
+    check(player.showSpeedometer && player.strafeTrainerEnabled && player.jumpStatsOn &&
+          !player.fpsWheelEnabled,
+          "tutorial mode shows the speedometer, strafe trainer and jump stats, not the FPS wheel");
+    check(player openCJ\settings::getSetting("speedometer") &&
+          player openCJ\settings::getSetting("strafetrainer") &&
+          player openCJ\settings::getSetting("jumpstats") &&
+          !player openCJ\settings::getSetting("fpswheel"),
+          "starting tutorial mode turns the helpers' own settings on");
     check(player.guide.setName == "lessons", "a new player gets the lessons");
-    check(!player openCJ\assists::isAnyAssistOn(), "the answer switches no assist on");
     sendResponse(player, level.guideMenu, "begin");
+    lastPage = level.guidePageSets["lessons"].size - 1;
+    player.guide.pageIndex = lastPage;
+    player openCJ\guide::_publishPage();
+    check(player.guide.values["next"] == "Explain my helpers",
+          "in tutorial mode the last lesson leads to the helper explanation");
     sendResponse(player, level.guideMenu, "close");
-    openedBefore = player.assistsMenuOpenedCount;
-    sendResponse(player, level.assistsMenu, "begin");
-    check(player.assistsMenuOpenedCount == openedBefore + 1, "the assists menu follows the lessons");
-    check(player.guide.setName == "lessons", "the overview waits for the assists menu");
-    sendResponse(player, level.assistsMenu, "close");
-    check(player.guide.setName == "overview", "the overview follows the assists menu");
+
+    // "Your helpers" follows.
+    sendResponse(player, level.helpersMenu, "begin");
+    check(player openCJ\tutorialHelpers::isExplaining() && player.helpers.pageIndex == 0,
+          "the helper explanation follows the lessons, on its first page");
+    check(player.guide.setName == "lessons", "the overview waits for the helper explanation");
+    sendResponse(player, level.helpersMenu, "back");
+    check(player.helpers.pageIndex == 0, "Back stops at the first helper");
+    check(!player.hudSpeed["curr"].hideWhenInMenu, "the speedometer page shows the speedometer in the menu");
+    sendResponse(player, level.helpersMenu, "next");
+    check(player.helpers.pageIndex == 1 && player.hudSpeed["curr"].hideWhenInMenu,
+          "the next page hides the speedometer in the menu again");
+    sendResponse(player, level.helpersMenu, "unknown");
+    check(player.helpers.pageIndex == 1, "an unknown response changes nothing");
+    check(level.helperPages[1].helper == "strafetrainer" && level.helperPages[2].helper == "fpswheel",
+          "the strafe trainer and the FPS wheel follow the speedometer");
+    listsBounceHints = false;
+    for (i = 0; i < level.helperPages.size; i++)
+    {
+        if (level.helperPages[i].helper == "bouncehints")
+        {
+            listsBounceHints = true;
+        }
+    }
+    check(!listsBounceHints, "the bounce hints page waits until they are finished");
+    check(player.strafeTrainerSample, "the strafe trainer page shows a sample strip");
+    sendResponse(player, level.helpersMenu, "next");
+    check(!player.strafeTrainerSample && player.fpsWheelSample,
+          "the FPS wheel page ends the trainer's sample and shows the wheel's");
+    sendResponse(player, level.helpersMenu, "close");
+    check(!player openCJ\tutorialHelpers::isExplaining(), "closing the menu ends the explanation");
+    check(!player.fpsWheelSample, "closing the menu ends the FPS wheel's sample");
+    check(player.guide.setName == "overview", "the overview follows the helper explanation");
     sendResponse(player, level.guideMenu, "begin");
+    check(player.guide.values["banner"] != "", "the overview after the lessons says so above its first page");
     sendResponse(player, level.guideMenu, "close");
     check(!player openCJ\guide::isBusy(), "the steps end after the overview");
+
+    player openCJ\settings::setSettingByScript("speedometer", "0");
+    check(!player.showSpeedometer, "in tutorial mode a helper the player turns off stays off");
+    // A login applies every stored value before the settings count as loaded.
+    player.settingsLoaded = false;
+    loginSettings = strTok("tutorialmode speedometer strafetrainer jumpstats", " ");
+    for (i = 0; i < loginSettings.size; i++)
+    {
+        name = loginSettings[i];
+        player [[level.settings[name].updateFunc]](player.settingValues[name]);
+    }
+    player.settingsLoaded = true;
+    check(!player.showSpeedometer && player.strafeTrainerEnabled,
+          "applying the stored settings again (a login) keeps it off and the others on");
+    player openCJ\tutorial::setTutorialMode(false);
+    check(!player openCJ\tutorial::isTutorialMode() && player.strafeTrainerEnabled &&
+          player.jumpStatsOn && !player.showSpeedometer,
+          "switching tutorial mode off leaves the helpers as they are");
+    sendResponse(player, level.tutorialMenu, "mode:1");
+    check(player openCJ\tutorial::isTutorialMode(), "the tutorial menu switches tutorial mode on");
+    check(player.showSpeedometer, "starting tutorial mode again turns a helper back on");
+    sendResponse(player, level.tutorialMenu, "mode:0");
+    check(!player openCJ\tutorial::isTutorialMode(), "the tutorial menu switches tutorial mode off");
 }
 
+// A step the player asks for replaces one that still runs: its menu may still be
+// opening, or may have closed without reporting it.
 checkCommandsWhileBusy(player)
 {
     player.guide.stepsRunning = true;
     player.guide.setName = "";
-    player openCJ\guide::_onCommandOverview([]);
     player openCJ\guide::_onCommandChanges([]);
+    wait 0.1;
+    check(player.guide.setName == "release", "!changes replaces a guide step that still runs");
+    check(player openCJ\guide::isBusy(), "the release note runs as a step");
+
+    // The release note opened, then its menu went away without a close.
+    sendResponse(player, level.guideMenu, "begin");
     player openCJ\guide::startTutorialLessons();
     wait 0.1;
-    check(player.guide.setName == "", "guide commands wait while the first-spawn steps run");
-    player.guide.stepsRunning = false;
-    player openCJ\guide::_onCommandChanges([]);
-    wait 0.1;
-    check(player.guide.setName == "release", "!changes opens the release note");
+    check(player.guide.setName == "lessons" && !player.guide.isOpen,
+          "the lessons replace a guide whose close never came");
     sendResponse(player, level.guideMenu, "begin");
     sendResponse(player, level.guideMenu, "close");
+    wait 0.1;
+    check(!player openCJ\guide::isBusy(), "the steps end when the lessons close");
+
+    // "Your helpers" whose menu went away, replaced by a task's lesson.
+    player openCJ\tutorial::setTutorialMode(true);
+    player openCJ\guide::startHelpers();
+    wait 0.1;
+    sendResponse(player, level.helpersMenu, "begin");
+    check(player openCJ\tutorialHelpers::isExplaining(), "Your helpers opens from the tutorial menu");
+    player openCJ\guide::startTutorialLessonAt("Sprint");
+    wait 0.1;
+    check(!player openCJ\tutorialHelpers::isExplaining(), "a task's lesson replaces Your helpers");
+    sendResponse(player, level.guideMenu, "begin");
+    check(player.guide.pages[player.guide.pageIndex].title == "Sprint", "a task's lesson opens on its page");
+    sendResponse(player, level.guideMenu, "close");
+    wait 0.1;
+    check(!player openCJ\guide::isBusy(), "the steps end when the task's lesson closes");
+    player openCJ\tutorial::setTutorialMode(false);
 }
 
 // The end-of-map vote closes an open guide and keeps its page; the next spawn opens

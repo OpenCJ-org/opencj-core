@@ -3,6 +3,8 @@
 // The scoreboard opens an input menu to catch scrolling. HUDs the board does
 // not cover stay visible while it is the only open menu.
 #define NO_MENU_EXCEPT_SCOREBOARD (!ui_active() || menuIsOpen("opencj_scoreboard_input"))
+// "Your helpers" (opencj_helpers) shows one helper at a time while it is open.
+#define HELPERS_SHOWS(_helper) (menuIsOpen("opencj_helpers") && dvarString("opencj_helpers_show") == _helper)
 
 #define WEAPON_TEXTSCALE .3
 
@@ -155,7 +157,7 @@
 // The size never changes: rows without a value show "-". Strafe percentages sit
 // in fixed columns so each can have its own colour (colour codes have no orange).
 // The client has no unary minus: runtime conditions write -1 as (0 - 1).
-#define JS_VISIBLE          (dvarInt("opencj_js_visible") && NO_MENU_EXCEPT_SCOREBOARD && !dvarInt("opencj_sb_held"))
+#define JS_VISIBLE          (dvarInt("opencj_js_visible") && ((NO_MENU_EXCEPT_SCOREBOARD && !dvarInt("opencj_sb_held")) || HELPERS_SHOWS("jumpstats")))
 #define JS_BOUNCE           (dvarInt("opencj_js_bounce"))
 #define JS_ROWS             5
 #define JS_ROW_H            11
@@ -197,7 +199,9 @@
 	{
 		name "Onscreen Records"
 		fullScreen MENU_FALSE
-		visible	when ( !inkillcam() && !flashbanged() && !ui_active() && !scoped() && (dvarString( createfx ) != "on") );
+		// In tutorial mode the task tracker (below) takes this place.
+		visible	when ( !inkillcam() && !flashbanged() && !ui_active() && !scoped() && (dvarString( createfx ) != "on")
+			&& dvarString("opencj_task_tracker") == "" );
 		rect 0 0 0 0 HORIZONTAL_ALIGN_RIGHT VERTICAL_ALIGN_TOP
 		itemDef
 		{
@@ -224,6 +228,57 @@
 			dvar "openCJ_records_times"
 			textfont UI_FONT_NORMAL
 			textscale 0.25
+			textstyle ITEM_TEXTSTYLE_SHADOWED
+			textaligny 0
+			decoration
+		}
+	}
+
+	// Tutorial task tracker (tutorialtasks.gsc): in tutorial mode the current task takes
+	// the checkpoint records' place at the top right. "Your helpers" shows it too.
+	menuDef
+	{
+		name "OpenCJ task tracker"
+		fullScreen MENU_FALSE
+		visible	when ((dvarString("opencj_task_tracker") != "" && !inkillcam() && !flashbanged() && !ui_active()
+			&& !scoped()) || HELPERS_SHOWS("tasks"));
+		rect 0 0 0 0 HORIZONTAL_ALIGN_RIGHT VERTICAL_ALIGN_TOP
+		// After the first visit's guide, the first task is pointed out once
+		// (tutorialtasks.gsc pointToCurrentTask).
+		itemDef
+		{
+			name "taskTrackerHighlight"
+			rect -206 34 206 80
+			style WINDOW_STYLE_FILLED
+			backcolor .05 .45 .5 .55
+			visible when (dvarInt("opencj_task_tracker_highlight") == 1);
+			decoration
+		}
+		itemDef
+		{
+			name "taskTracker"
+			visible MENU_TRUE
+			rect 0 0 0 0
+			origin -200 50
+			forecolor 1.0 1.0 1.0 1.0
+			dvar "opencj_task_tracker"
+			textfont UI_FONT_NORMAL
+			textscale 0.25
+			textstyle ITEM_TEXTSTYLE_SHADOWED
+			textaligny 0
+			decoration
+		}
+		// What to do, smaller and grey, under the task's number and title.
+		itemDef
+		{
+			name "taskTrackerText"
+			visible MENU_TRUE
+			rect 0 0 0 0
+			origin -200 76
+			forecolor .78 .82 .84 1
+			dvar "opencj_task_tracker_text"
+			textfont UI_FONT_NORMAL
+			textscale 0.2
 			textstyle ITEM_TEXTSTYLE_SHADOWED
 			textaligny 0
 			decoration
@@ -494,7 +549,9 @@
             background "compass_map_default"
             ownerdraw CG_PLAYER_COMPASS_MAP
             // The map turns with the compass north, which the strafe trainer moves while it shows.
-            visible when (!selecting_location() && !dvarInt("opencj_strafetrainer_shown"));
+            // "Your helpers" turns north for the strafe trainer's sample too.
+            visible when (!selecting_location() && !dvarInt("opencj_strafetrainer_shown") &&
+                (!menuIsOpen("opencj_helpers") || dvarString("opencj_helpers_show") != "strafetrainer"));
             decoration
         }
         itemDef
@@ -551,8 +608,9 @@
         name "OpenCJ FPS wheel"
         rect 0 0 0 0 HORIZONTAL_ALIGN_CENTER VERTICAL_ALIGN_CENTER
         fullScreen 0
-        visible when (dvarInt("opencj_fpswheel") && dvarInt("opencj_fpswheel_shown") &&
-            !inkillcam() && !flashbanged() && NO_MENU_EXCEPT_SCOREBOARD && !scoped());
+        visible when ((dvarInt("opencj_fpswheel") && dvarInt("opencj_fpswheel_shown") &&
+            !inkillcam() && !flashbanged() && NO_MENU_EXCEPT_SCOREBOARD && !scoped()) ||
+            HELPERS_SHOWS("fpswheel"));
         // Strip index (opencj_fpswheel_strip): key mode W+A, W+D, A, D (0-3), plus 4 with hax 200,
         // plus 8 above 700 u/s; huds/hudfpswheel.gsc picks it, build_fps_wheel.py draws them.
 #define FPS_WHEEL_STRIP(INDEX, NAME, MATERIAL) \
@@ -673,8 +731,8 @@
         name "OpenCJ strafe trainer"
         rect 0 0 0 0 HORIZONTAL_ALIGN_CENTER VERTICAL_ALIGN_CENTER
         fullScreen 0
-        visible when (dvarInt("opencj_strafetrainer_shown") && !inkillcam() && !flashbanged() &&
-            NO_MENU_EXCEPT_SCOREBOARD && !scoped());
+        visible when ((dvarInt("opencj_strafetrainer_shown") && !inkillcam() && !flashbanged() &&
+            NO_MENU_EXCEPT_SCOREBOARD && !scoped()) || HELPERS_SHOWS("strafetrainer"));
         // Strip index (opencj_strafetrainer_strip): green width 3, 6, 10, 16, 25 or 40 degrees
         // (0-5) turning left, plus 6 turning right; build_strafe_trainer.py draws them.
 #define STRAFE_TRAINER_STRIP(INDEX, NAME, MATERIAL) \

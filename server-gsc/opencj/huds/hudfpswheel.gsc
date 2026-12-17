@@ -64,6 +64,7 @@ onInit()
 onPlayerConnect()
 {
     self.fpsWheelEnabled = false;
+    self.fpsWheelSample = false;
     self.fpsWheelShown = false;
     self.fpsWheelKeyMode = "wa";
     self.fpsWheelFastRange = false;
@@ -190,6 +191,10 @@ onOnGround(isOnGround)
 // is shown.
 whileAlive()
 {
+    if (self.fpsWheelSample)
+    {
+        return;
+    }
     if (self.fpsWheelEnabled && !self.fpsWheelJumpedSinceTeleport && self jumpButtonPressed())
     {
         self.fpsWheelJumpedSinceTeleport = true;
@@ -396,4 +401,29 @@ _setStripShown(shown)
     }
     self.fpsWheelShown = shown;
     self setClientCvar(level.fpsWheelShownDvar, shown);
+}
+
+// "Your helpers" (tutorialhelpers.gsc): the W+D strip as a sample, also with the setting off.
+// hud.menu shows it while that menu shows this helper.
+showSample()
+{
+    self.fpsWheelSample = true;
+    self _updateStripWidth(self openCJ\settings::getSetting("fov"));
+    self setClientCvar(level.fpsWheelStripDvar, level.fpsWheelKeyModeStrips["wd"]);
+}
+
+// The wheel sends its own strip again on its next air strafe.
+endSample()
+{
+    if (!self.fpsWheelSample)
+    {
+        return;
+    }
+    self.fpsWheelSample = false;
+    self.fpsWheelStrip = -1;
+    self setClientCvar(level.fpsWheelStripDvar, -1);
+    if (!self.fpsWheelEnabled && !self.strafeTrainerEnabled)
+    {
+        self resetTickerTapeWidth();
+    }
 }

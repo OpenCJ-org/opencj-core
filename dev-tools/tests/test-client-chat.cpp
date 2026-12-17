@@ -1,4 +1,4 @@
-// Test helper loaded by run-tutorial-mode.py: lets a test client report an open
+// Test helper loaded by run-assists-tas.py: lets a test client report an open
 // chat the way a real game client does.
 //
 // While chat, the console or a menu has its keyboard, the stock client sets

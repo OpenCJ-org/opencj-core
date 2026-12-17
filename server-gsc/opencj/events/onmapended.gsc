@@ -4,6 +4,7 @@ main()
     level.mapEnded = true;
     // Before the vote opens, so it closes the guide and not the vote.
     openCJ\guide::onMapEnded();
+    openCJ\tutorialHelpers::onMapEnded();
     level thread openCJ\menus\endMapVote::holdPlayersInVote();
 }
 

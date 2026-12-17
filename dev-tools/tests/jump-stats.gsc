@@ -36,6 +36,9 @@ playerChecks()
     {
         return;
     }
+    // As events/playerconnect.gsc does: every jump report also reaches the tutorial tasks.
+    player openCJ\tutorial::onPlayerConnect();
+    player openCJ\tutorialTasks::onPlayerConnect();
     check(player setJumpStatsEnabled(true) == 1, "turning jump stats on succeeds");
     check(!isDefined(player takeJumpStatsReport()), "no report before any landing");
     check(player endJumpStats(true) == 1, "ending with no jump in progress succeeds");

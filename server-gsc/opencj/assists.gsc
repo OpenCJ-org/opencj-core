@@ -1,8 +1,7 @@
 #include openCJ\util;
 
 // Assists: help that plays inputs for the player, switched one by one in the
-// assists menu (!assists, the Assists button of the Escape menu, and after the
-// tutorial lessons):
+// assists menu (!assists, the Assists button of the Escape menu):
 // - autofps: the server sets the player's com_maxfps during jumps (native code:
 //   server-ext/opencj_autofps.cpp);
 // - autostrafe: W+A and W+D in the air strafe for the player and turn the view

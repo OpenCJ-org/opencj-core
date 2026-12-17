@@ -41,6 +41,8 @@ main() // Threaded
     self openCJ\events\eventHandler::onConnect();
     self openCJ\fps::onPlayerConnect();
     self openCJ\tutorial::onPlayerConnect();
+    self openCJ\tutorialHelpers::onPlayerConnect();
+    self openCJ\tutorialTasks::onPlayerConnect();
     self openCJ\assists::onPlayerConnect();
     self openCJ\guide::onPlayerConnect();
 

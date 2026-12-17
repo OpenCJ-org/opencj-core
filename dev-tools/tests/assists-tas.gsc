@@ -3,8 +3,7 @@
 // Assists fixture: the assists (assists.gsc) mark runs TAS (tas.gsc) and never
 // steer a run that is not marked, play without a run, the native auto-FPS and
 // autostrafe script API, the assists menu's response checks, client turning
-// with an open chat, old tutorial saves and the stock RPG push with every assist
-// on, and the !assists command forms. Needs an engine built with
+// with an open chat and the stock RPG push with every assist on, and the !assists command forms. Needs an engine built with
 // server-ext/opencj_autofps.cpp and server-ext/opencj_autostrafe.cpp. Test
 // clients have no account, so settings are set in memory here and the command
 // checks make the assist settings session-only, so nothing is stored; a run is
@@ -51,19 +50,17 @@ main()
            " checks=" + level.assistsChecks + "\n");
 }
 
-// Assisted saves use the TAS flag; old tutorial saves keep their own flag.
+// Assisted saves use the TAS flag.
 checkSaveFlags()
 {
     openCJ\savePosition::onInit();
     check(level.saveFlags[level.saveFlagName_tas] == 256, "TAS save flag uses bit 256");
-    check(level.saveFlags[level.saveFlagName_tutorial] == 512, "old tutorial save flag stays bit 512");
 
     save = spawnStruct();
-    save.flags = 512 | 256 | 1;
-    check(openCJ\savePosition::isTutorialRun(save), "tutorial flag read among other flags");
     save.flags = 256 | 128 | 64 | 32 | 8 | 4 | 2 | 1;
-    check(!openCJ\savePosition::isTutorialRun(save), "other flags do not mean tutorial");
     check(openCJ\savePosition::getUsedTAS(save), "TAS flag read among other flags");
+    save.flags = 128 | 64 | 32 | 8 | 4 | 2 | 1;
+    check(!openCJ\savePosition::getUsedTAS(save), "other flags do not mean TAS");
 }
 
 checkAssistsOnTestClient()
@@ -81,7 +78,6 @@ checkAssistsOnTestClient()
     player.pers["team"] = "allies";
     // Test clients skip the connect callbacks.
     player openCJ\assists::onPlayerConnect();
-    player openCJ\tutorial::onPlayerConnect();
     // Settings count as not loaded, so a test client without a run is not playing
     // with assists unless a check says so.
     player.settingsLoaded = false;
@@ -96,7 +92,6 @@ checkAssistsOnTestClient()
     checkUnmarkedRunIsNeverAssisted(player);
     checkPlayWithoutRun(player);
     checkAutoFPSKeepsRunMode(player);
-    checkOldTutorialSaves(player);
     checkAssistsMenuResponses(player);
     checkAssistsCommands(player);
     checkClientTurnRequests(player);
@@ -289,23 +284,6 @@ checkAutoFPSKeepsRunMode(player)
     check(!player openCJ\fps::userSettingsPreventFPSMode("125", "mix"),
           "the FPS settings never load an Auto FPS run back");
     player.assistAutoFPSActive = false;
-}
-
-// Runs continued from saves of old tutorial runs stay tutorial runs; new runs
-// never are.
-checkOldTutorialSaves(player)
-{
-    setStartedRun(player);
-    player openCJ\tutorial::onSaveLoaded(true);
-    check(player openCJ\tutorial::isTutorialRun(), "an old tutorial save loaded into a run marks it");
-    player openCJ\tutorial::onSaveLoaded(false);
-    check(!player openCJ\tutorial::isTutorialRun(), "a normal save loaded into a run unmarks it");
-    player openCJ\tutorial::onSaveLoaded(true);
-    player openCJ\tutorial::onRunCreated();
-    check(!player openCJ\tutorial::isTutorialRun(), "a new run is never a tutorial run");
-    clearRun(player);
-    player openCJ\tutorial::onSaveLoaded(true);
-    check(!player openCJ\tutorial::isTutorialRun(), "a load without a run takes no tutorial mode");
 }
 
 // The assists menu's responses come from the client: anything but "begin",

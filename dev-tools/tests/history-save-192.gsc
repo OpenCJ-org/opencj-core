@@ -569,7 +569,6 @@ verifyDelayedRunReplies()
     self verifyDelayedFinish(checkpoint, true);
     self verifyDelayedRunSave();
     self verifyDelayedCheckpointFinish(checkpoint);
-    self verifyDelayedTutorialFinish(checkpoint);
     self verifyDelayedRunCreation("SELECT createRunID(", 0);
     self verifyDelayedRunCreation("SELECT createRunInstance(", 1);
     self verifyOverlappingRunCreation();
@@ -690,33 +689,6 @@ finishEventWithDelayedReply(checkpoint)
 {
     self openCJ\events\runFinished::main(checkpoint, 0, "verification");
     self notify("history192_finish_event_done");
-}
-
-verifyDelayedTutorialFinish(checkpoint)
-{
-    originalRunID = newRun();
-    originalInstance = scalar("SELECT createRunInstance(" + originalRunID + ")");
-    replacementRunID = newRun();
-    replacementInstance = scalar("SELECT createRunInstance(" + replacementRunID + ")");
-    self selectRun(originalRunID, originalInstance);
-    self.tutorialRun = true;
-
-    level.history192FinishRequests = 0;
-    level.history192DelayedQuery = "UPDATE playerRuns SET tutorial = 1";
-    self thread finishWithDelayedReply(checkpoint);
-    self waittill("history192_result_ready");
-    self selectRun(replacementRunID, replacementInstance);
-    self.tutorialRun = false;
-    self waittill("history192_finish_done");
-    level.history192DelayedQuery = undefined;
-
-    check(!self.history192FinishResult && level.history192FinishRequests == 0,
-          "late tutorial mark never submits a finish after a run switch");
-    check(!self openCJ\playerRuns::isRunFinished(),
-          "late tutorial mark leaves the replacement run unfinished");
-    check(scalar("SELECT tutorial FROM playerRuns WHERE runID = " + originalRunID) == 1,
-          "ignoring a tutorial mark reply preserves its completed database write");
-    level.history192FinishRequests = undefined;
 }
 
 verifyDelayedRunCreation(delayedQuery, expectedInstanceRequests)

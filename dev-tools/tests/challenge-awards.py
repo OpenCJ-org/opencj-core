@@ -57,12 +57,6 @@ def scenarios():
     return [
         ("a normal finish earns the challenge",
          [RunFixture(1, player_id=10)], "1"),
-        ("a tutorial finish never earns it",
-         [RunFixture(2, player_id=10, tutorial=1)], "none"),
-        ("only the player's normal finish counts beside a tutorial one",
-         [RunFixture(3, player_id=10, tutorial=1), RunFixture(4, player_id=10)], "4"),
-        ("an earlier tutorial finish does not take the award's run",
-         [RunFixture(5, player_id=11, tutorial=1), RunFixture(6, player_id=11)], "6"),
         ("an unfinished run earns nothing",
          [RunFixture(7, player_id=12, finished=False)], "none"),
         ("an old school finish earns nothing when the challenge does not allow it",

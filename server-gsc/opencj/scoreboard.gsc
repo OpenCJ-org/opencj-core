@@ -341,6 +341,7 @@ emptyRow(name)
     values["tas"] = 0;
     values["any"] = 0;
     values["os"] = 0;
+    values["tut"] = 0;
     values["modscale"] = modifierBadgeScale(0);
     return values;
 }
@@ -454,8 +455,10 @@ addRunValues(values, player)
     values["tas"] = int(player openCJ\tas::isTASRun() || player openCJ\assists::isAssistedPractice());
     values["any"] = int(player openCJ\anyPct::hasAnyPct());
     values["os"] = int(player openCJ\oldSchool::isOldSchoolRun());
+    // The tutorial badge marks a player in tutorial mode, whatever the run.
+    values["tut"] = int(player openCJ\tutorial::isTutorialMode());
     // Any% is shown as progress text, so it does not take a badge slot.
-    badgeCount = values["ele"] + values["hb"] + values["tas"] + values["os"];
+    badgeCount = values["ele"] + values["hb"] + values["tas"] + values["os"] + values["tut"];
     values["modscale"] = modifierBadgeScale(badgeCount);
     return values;
 }
@@ -481,7 +484,6 @@ fpsBadge(player)
     standardFPSBadge = 1;
     mixedFPSBadge = 2;
     hackedFPSBadge = 3;
-    tutorialBadge = 4;
     fpsMode = player openCJ\fps::getCurrentFPSMode();
     badge = standardFPSBadge;
     if(fpsMode == "mix")
@@ -491,11 +493,6 @@ fpsBadge(player)
     if(fpsMode == "hax")
     {
         badge = hackedFPSBadge;
-    }
-    // Old tutorial runs show their own badge in place of the FPS badge.
-    if(player openCJ\tutorial::isTutorialRun())
-    {
-        badge = tutorialBadge;
     }
     return badge;
 }

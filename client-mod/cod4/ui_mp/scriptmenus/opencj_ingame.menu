@@ -13,6 +13,8 @@
 #define IG_BUTTON_COLOR      .10 .19 .22 .95
 #define IG_HOVER_COLOR       .08 .38 .44 1
 #define IG_FEATURE_COLOR     .035 .065 .075 1
+#define IG_TUTORIAL_COLOR    .10 .42 .18 .95
+#define IG_ASSISTS_COLOR     .45 .10 .10 .95
 
 #define IG_NAV_BUTTON(_name, _text, _action, _backColor, _foreColor, _font, _scale, _x, _y, _w, _h) \
     itemDef \
@@ -144,9 +146,6 @@
 #define BTN_MAPLIST_SIZE_Y     BTN_SIZE_Y
 #define BTN_MAPLIST_ORG_X      BTN_SHOP_ORG_X
 #define BTN_MAPLIST_ORG_Y     (BTN_CLIPS_ORG_Y + BTN_CLIPS_SIZE_Y + BTN_SPACING)
-    // Assists sits halfway between Voting and Shop, which stays level with Leave.
-#define BTN_ASSISTS_ORG_X      BTN_SHOP_ORG_X
-#define BTN_ASSISTS_ORG_Y      ((BTN_MAPLIST_ORG_Y + BTN_MAPLIST_SIZE_Y + BTN_SHOP_ORG_Y - BTN_SIZE_Y) / 2)
 
 #define BTN_SERVERS_SIZE_X     BTN_SIZE_X
 #define BTN_SERVERS_SIZE_Y     BTN_SIZE_Y
@@ -227,6 +226,14 @@
         focuscolor  COLOR_UNFOCUSED
         style       WINDOW_STYLE_EMPTY
         blurWorld 2.0
+        onOpen
+        {
+            // "Your helpers" (opencj_helpers.menu) puts the FPS counter and lagometer back here when a
+            // disconnect skipped its close.
+            execnowondvarintvalue opencj_helpers_saved 1 "setfromdvar cg_drawfps opencj_helpers_drawfps";
+            execnowondvarintvalue opencj_helpers_saved 1 "setfromdvar cg_drawLagometer opencj_helpers_lagometer";
+            execnow "seta opencj_helpers_saved 0";
+        }
         onEsc
         {
             close self;
@@ -392,10 +399,14 @@
         IG_NAV_BUTTON(btn_settings, "Game options", ACTION_COMMON;
         open main_options, BTN_BACKCOLOR,
             BTN_FORECOLOR, BTN_FONT, BTN_FONTSIZE, BTN_LEAVE_ORG_X, BTN_LB_ORG_Y, BTN_SIZE_X, BTN_SIZE_Y)
-        // Assists have their own group in the left column, between Voting and Shop.
+        // Tutorial and Assists form their own group in the right column, level with
+        // Clips and Voting: green for new players, red because assisted runs are TAS.
+        IG_NAV_BUTTON(btn_tutorial, "Tutorial", ACTION_COMMON;
+        open opencj_tutorialmenu, IG_TUTORIAL_COLOR,
+            BTN_FORECOLOR, BTN_FONT, BTN_FONTSIZE, BTN_LEAVE_ORG_X, BTN_CLIPS_ORG_Y, BTN_SIZE_X, BTN_SIZE_Y)
         IG_NAV_BUTTON(btn_assists, "Assists", ACTION_COMMON;
-        open opencj_assists, BTN_BACKCOLOR,
-            BTN_FORECOLOR, BTN_FONT, BTN_FONTSIZE, BTN_ASSISTS_ORG_X, BTN_ASSISTS_ORG_Y, BTN_SIZE_X, BTN_SIZE_Y)
+        open opencj_assists, IG_ASSISTS_COLOR,
+            BTN_FORECOLOR, BTN_FONT, BTN_FONTSIZE, BTN_LEAVE_ORG_X, BTN_MAPLIST_ORG_Y, BTN_SIZE_X, BTN_SIZE_Y)
         IG_NAV_BUTTON(btn_servers, "Servers", ACTION_SERVERS, BTN_BACKCOLOR,
             BTN_FORECOLOR, BTN_FONT, BTN_FONTSIZE, BTN_LEAVE_ORG_X,
             (BTN_LEAVE_ORG_Y - BTN_SIZE_Y - BTN_SPACING), BTN_SIZE_X, BTN_SIZE_Y)

@@ -27,6 +27,7 @@ main() // Not threaded as it returns a result
     self openCJ\savePosition::printSaveSuccess();
 
     self openCJ\clips::onSaved();
+    self openCJ\tutorialTasks::onSavePosition();
     self openCJ\measurements::onSavePosition();
     self thread openCJ\huds\hudSpeedometer::onSavePosition();
 

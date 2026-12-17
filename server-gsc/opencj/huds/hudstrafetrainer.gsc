@@ -30,6 +30,8 @@ onInit()
     level.strafeTrainerWords["faster"] = 1;
     level.strafeTrainerWords["good"] = 2;
     level.strafeTrainerWords["slower"] = 3;
+    // "Your helpers" shows this strip: 16 degrees of green, turning left.
+    level.strafeTrainerSampleStrip = 3;
     // A word stays at least this long, so a view on an edge does not flicker between two words.
     level.strafeTrainerWordHoldMs = 300;
     // Widths of the green part (degrees) in strip order, the same list as build_strafe_trainer.py.
@@ -80,6 +82,7 @@ onPlayerConnect()
     self.strafeTrainerRangeTime = 0;
     self.strafeTrainerHiddenUntil = 0;
     self.strafeTrainerJumpedSinceTeleport = false;
+    self.strafeTrainerSample = false;
 }
 
 // Setting callback, also run when settings load and after a vid_restart with the same value.
@@ -168,7 +171,7 @@ onOnGround(isOnGround)
 // Per server frame while playing: follow the measured range, or hide the strip.
 whileAlive()
 {
-    if (!self.strafeTrainerEnabled)
+    if (!self.strafeTrainerEnabled || self.strafeTrainerSample)
     {
         return;
     }
@@ -376,4 +379,36 @@ _setShown(shown)
     }
     self.strafeTrainerShown = shown;
     self setClientCvar(level.strafeTrainerShownDvar, shown);
+}
+
+// "Your helpers" (tutorialhelpers.gsc): a sample strip, green under the aim, and the word
+// "good", also with the setting off. hud.menu shows it while that menu shows this helper.
+showSample(viewYaw)
+{
+    self.strafeTrainerSample = true;
+    self openCJ\huds\hudFpsWheel::updateTickerTapeWidth(self openCJ\settings::getSetting("fov"));
+    self setClientCvars(
+        level.strafeTrainerStripDvar, level.strafeTrainerSampleStrip,
+        level.strafeTrainerWordDvar, level.strafeTrainerWords["good"]);
+    // The strip's green centre shows while the view is north - 180.
+    self _sendNorthConfigString(normalizeDegrees(viewYaw + 180));
+}
+
+// Back to the trainer's own state: hidden until its next air strafe, north at the map's.
+endSample()
+{
+    if (!self.strafeTrainerSample)
+    {
+        return;
+    }
+    self.strafeTrainerSample = false;
+    self.strafeTrainerStrip = -1;
+    self.strafeTrainerWord = -1;
+    self.strafeTrainerSentNorth = undefined;
+    self _forceHidden();
+    self _sendNorthConfigString(getNorthYaw());
+    if (!self.strafeTrainerEnabled && !self.fpsWheelEnabled)
+    {
+        self openCJ\huds\hudFpsWheel::resetTickerTapeWidth();
+    }
 }

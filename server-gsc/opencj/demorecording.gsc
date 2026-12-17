@@ -68,11 +68,6 @@ onRunStarted()
     {
         return;
     }
-    // Tutorial runs are never published, so they are not recorded at all
-    if(self openCJ\tutorial::isTutorialRun())
-    {
-        return;
-    }
     runID = self openCJ\playerRuns::getRunID();
     if(!isDefined(runID) || isDefined(self.demoRecordings["" + runID]))
     {
@@ -227,12 +222,6 @@ onRunFinished()
     recording = self current();
     if(!isDefined(recording) || recording.failed || recording.finishing)
     {
-        return;
-    }
-    // A recording can only exist here if the run's mode changed after it began
-    if(self openCJ\tutorial::isTutorialRun())
-    {
-        self discard(recording.id);
         return;
     }
     recording.finishing = true;

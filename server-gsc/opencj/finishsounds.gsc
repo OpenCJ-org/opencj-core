@@ -82,7 +82,6 @@ podiumQuery(runID)
         "JOIN checkpoints c " +
         "ON c.cpID=r.finishcpID " +
         "WHERE r.runID=" + runID + " " +
-        "AND r.tutorial=0 " +
         "AND r.finishTimeStamp IS NOT NULL), " +
         "eligible AS ( " +
         "SELECT r.runID,r.playerID,s.timePlayed,s.explosiveJumps " +
@@ -104,8 +103,7 @@ podiumQuery(runID)
         "JOIN checkpointStatistics s " +
         "ON s.runID=r.runID " +
         "AND s.cpID=r.finishcpID " +
-        "WHERE r.finishTimeStamp IS NOT NULL " +
-        "AND r.tutorial=0) , " +
+        "WHERE r.finishTimeStamp IS NOT NULL) , " +
         "candidate AS ( " +
         "SELECT * " +
         "FROM eligible " +

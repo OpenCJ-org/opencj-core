@@ -1,0 +1,373 @@
+#include "ui/menudef.h"
+#include "ui_mp/scriptmenus/opencj_common.inc"
+
+// Tutorial menu, opened by the green Tutorial button of opencj_ingame. Left: the
+// tutorial mode switch, the lessons and "Your helpers". Right: the tutorial tasks.
+// On open it sends "begin"; the server (server-gsc/opencj/tutorial.gsc and
+// tutorialtasks.gsc) publishes opencj_tutorial_mode (0 or 1), the task dvars
+// (opencj_task_*) and opencj_tutorial_ready. The switch sends "mode:0" or "mode:1";
+// the buttons send "lessons", "helpers", "task:lesson" (the current task's lesson page,
+// named by opencj_task_lesson), "task:skip" and, after its confirmation, "task:reset"
+// (Reset tasks). Each task line has a marker by opencj_task_state<n>: 1 done
+// (green), 2 current (cyan), 0 to do (grey), -1 no task.
+
+#define TM_PANEL_W            620
+#define TM_PANEL_H            372
+#define TM_PANEL_X            ((FULLSCREEN_X - TM_PANEL_W) / 2)
+#define TM_PANEL_Y            ((FULLSCREEN_Y - TM_PANEL_H) / 2)
+#define TM_INSET              14
+#define TM_CONTENT_X          (TM_PANEL_X + TM_INSET)
+#define TM_CONTENT_W          (TM_PANEL_W - (2 * TM_INSET))
+#define TM_CONTENT_RIGHT      (TM_PANEL_X + TM_PANEL_W - TM_INSET)
+
+#define TM_TITLE_Y            (TM_PANEL_Y + 10)
+#define TM_TITLE_H            24
+#define TM_SUBTITLE_Y         (TM_TITLE_Y + TM_TITLE_H + 4)
+#define TM_TOP_DIVIDER_Y      (TM_SUBTITLE_Y + 22)
+
+// Left column: rows with a name, one line below it and a control under them.
+#define TM_LEFT_W             270
+#define TM_ROWS_Y             (TM_TOP_DIVIDER_Y + 10)
+#define TM_ROW_PITCH          64
+#define TM_ROW_Y(_index)      (TM_ROWS_Y + ((_index) * TM_ROW_PITCH))
+#define TM_LABEL_H            18
+#define TM_HINT_H             16
+#define TM_CONTROL_W          130
+#define TM_CONTROL_H          22
+#define TM_CONTROL_Y(_index)  (TM_ROW_Y(_index) + TM_LABEL_H + TM_HINT_H + 2)
+
+// Right column: the tasks.
+#define TM_RIGHT_X            (TM_CONTENT_X + TM_LEFT_W + 20)
+#define TM_RIGHT_W            (TM_CONTENT_RIGHT - TM_RIGHT_X)
+#define TM_DIVIDER_X          (TM_RIGHT_X - 10)
+#define TM_TASK_TITLE_Y       (TM_ROWS_Y + 20)
+#define TM_TASK_TEXT_Y        (TM_TASK_TITLE_Y + 20)
+#define TM_TASK_BUTTONS_Y     (TM_TASK_TEXT_Y + 34)
+#define TM_TASK_BUTTON_W      ((TM_RIGHT_W - 8) / 2)
+#define TM_LIST_Y             (TM_TASK_BUTTONS_Y + 30)
+#define TM_LIST_PITCH         10
+#define TM_LIST_ROWS          11
+#define TM_LIST_COLUMN_W      (TM_RIGHT_W / 2)
+#define TM_LIST_LINE(_index)  ((TM_LIST_Y + 4) + ((_index) * TM_LIST_PITCH))
+
+#define TM_FOOTER_DIVIDER_Y   (TM_PANEL_Y + TM_PANEL_H - 34)
+#define TM_FOOTER_Y           (TM_FOOTER_DIVIDER_Y + 6)
+
+#define TM_BUTTON_COLOR       .10 .19 .22 .95
+#define TM_HOVER_COLOR        .08 .38 .44 1
+#define TM_DIVIDER_COLOR      .10 .23 .26 .65
+#define TM_PANEL_COLOR        .025 .045 .052 1
+#define TM_MUTED_COLOR        .50 .59 .62 1
+// "!" before a bracketed comparison negates only its first operand, so each test has
+// its own negative form.
+#define TM_READY              (dvarInt("opencj_tutorial_ready") == 1)
+#define TM_NOT_READY          (dvarInt("opencj_tutorial_ready") != 1)
+#define TM_TASK_OPEN          (TM_READY && dvarInt("opencj_task_open") == 1)
+// Start over asks first: its button arms this dvar, the confirmation sends the reset.
+#define TM_RESET_ARMED        (dvarInt("opencj_task_reset_armed") == 1)
+#define TM_RESET_NOT_ARMED    (dvarInt("opencj_task_reset_armed") != 1)
+#define TM_RESET_SHOWN        (TM_READY && dvarInt("opencj_task_any_done") == 1)
+
+#define TM_ROW_TEXT(_index, _label, _hint) \
+    FIXED_RECT_TXT(1, _label, UI_FONT_NORMAL, ITEM_TEXTSTYLE_NORMAL, 0.24, \
+        ITEM_ALIGN_MIDDLE_LEFT, 0, 0, NO_COLOR, WHITE_COLOR, \
+        TM_CONTENT_X, TM_ROW_Y(_index), TM_LEFT_W, TM_LABEL_H) \
+    FIXED_RECT_TXT(1, _hint, UI_FONT_NORMAL, ITEM_TEXTSTYLE_NORMAL, 0.20, \
+        ITEM_ALIGN_MIDDLE_LEFT, 0, 0, NO_COLOR, LIGHTGREY_COLOR, \
+        TM_CONTENT_X, (TM_ROW_Y(_index) + TM_LABEL_H), TM_LEFT_W, TM_HINT_H)
+
+// A button that sends _response, shown when _visibility holds.
+#define TM_BUTTON(_name, _text, _x, _y, _w, _visibility, _response) \
+    itemDef \
+    { \
+        name _name \
+        type ITEM_TYPE_BUTTON \
+        rect DEFAULT_RECT(_x _y _w TM_CONTROL_H) \
+        style WINDOW_STYLE_FILLED \
+        backcolor TM_BUTTON_COLOR \
+        forecolor WHITE_COLOR \
+        text _text \
+        textfont UI_FONT_NORMAL \
+        textscale 0.22 \
+        textalign ITEM_ALIGN_MIDDLE_CENTER \
+        visible when (_visibility) \
+        mouseEnter \
+        { \
+            setitemcolor _name backcolor TM_HOVER_COLOR; \
+            play "mouse_over"; \
+        } \
+        mouseExit \
+        { \
+            setitemcolor _name backcolor TM_BUTTON_COLOR; \
+        } \
+        action \
+        { \
+            play "mouse_click"; \
+            scriptMenuResponse _response; \
+        } \
+    }
+
+// One task line: a square marker by its state, then its title (opencj_task_line<n>),
+// done ones green, the current one white, the others muted.
+#define TM_TASK_MARKER(_x, _row, _stateDvar, _state, _color) \
+    itemDef \
+    { \
+        rect DEFAULT_RECT((_x + 1) (TM_LIST_LINE(_row) + 2) 6 6) \
+        style WINDOW_STYLE_FILLED \
+        backcolor _color \
+        visible when (TM_READY && dvarInt(_stateDvar) == _state) \
+        decoration \
+    }
+#define TM_TASK_LINE(_lineDvar, _stateDvar, _x, _row) \
+    TM_TASK_MARKER(_x, _row, _stateDvar, 1, .45 .85 .35 1) \
+    TM_TASK_MARKER(_x, _row, _stateDvar, 2, .25 .9 1 1) \
+    TM_TASK_MARKER(_x, _row, _stateDvar, 0, .26 .31 .33 1) \
+    itemDef \
+    { \
+        type ITEM_TYPE_TEXT \
+        rect DEFAULT_RECT((_x + 11) TM_LIST_LINE(_row) (TM_LIST_COLUMN_W - 11) TM_LIST_PITCH) \
+        dvar _lineDvar \
+        textfont UI_FONT_NORMAL \
+        textscale 0.18 \
+        textalign ITEM_ALIGN_MIDDLE_LEFT \
+        forecolor TM_MUTED_COLOR \
+        visible when (TM_READY) \
+        decoration \
+    }
+
+{
+    menuDef
+    {
+        name opencj_tutorialmenu
+        rect DEFAULT_RECT(0 0 FULLSCREEN_X FULLSCREEN_Y)
+        style WINDOW_STYLE_EMPTY
+        focuscolor WHITE_COLOR
+        blurWorld 2
+        onOpen
+        {
+            setdvar opencj_tutorial_ready 0;
+            // A close while hovered would keep the hover colour for the next open.
+            setitemcolor tutorial_mode backcolor TM_BUTTON_COLOR;
+            setitemcolor tutorial_lessons backcolor TM_BUTTON_COLOR;
+            setitemcolor tutorial_helpers backcolor TM_BUTTON_COLOR;
+            setitemcolor task_lesson backcolor TM_BUTTON_COLOR;
+            setitemcolor task_skip backcolor TM_BUTTON_COLOR;
+            setitemcolor task_reset backcolor TM_BUTTON_COLOR;
+            setitemcolor task_reset_confirm backcolor TM_BUTTON_COLOR;
+            setdvar opencj_task_reset_armed 0;
+            setitemcolor tutorial_done backcolor TM_BUTTON_COLOR;
+            scriptMenuResponse "begin";
+        }
+        onEsc
+        {
+            close self;
+        }
+
+        FIXED_RECT(TM_PANEL_COLOR, TM_PANEL_X, TM_PANEL_Y, TM_PANEL_W, TM_PANEL_H)
+        FIXED_RECT(HIGHLIGHT_COLOR, TM_PANEL_X, TM_PANEL_Y, TM_PANEL_W, 2)
+        FIXED_RECT_TXT(1, "Tutorial",
+            UI_FONT_NORMAL, ITEM_TEXTSTYLE_NORMAL,
+            0.32, ITEM_ALIGN_MIDDLE_LEFT, 0, 0, NO_COLOR, HIGHLIGHT_COLOR,
+            TM_CONTENT_X, TM_TITLE_Y, TM_CONTENT_W, TM_TITLE_H)
+        OPENCJ_CLOSE_BUTTON(tutorial_close, close self, (TM_CONTENT_RIGHT - 26),
+            (TM_TITLE_Y + ((TM_TITLE_H - 22) / 2)))
+        FIXED_RECT_TXT(1, "Learn CodJumper step by step. Your runs count as normal.",
+            UI_FONT_NORMAL, ITEM_TEXTSTYLE_NORMAL,
+            0.20, ITEM_ALIGN_MIDDLE_LEFT, 0, 0, NO_COLOR, LIGHTGREY_COLOR,
+            TM_CONTENT_X, TM_SUBTITLE_Y, TM_CONTENT_W, 18)
+        FIXED_RECT(TM_DIVIDER_COLOR, TM_CONTENT_X, TM_TOP_DIVIDER_Y, TM_CONTENT_W, 1)
+        FIXED_RECT(TM_DIVIDER_COLOR, TM_DIVIDER_X, (TM_TOP_DIVIDER_Y + 8), 1,
+            (TM_FOOTER_DIVIDER_Y - TM_TOP_DIVIDER_Y - 16))
+
+        // ---- Left column ------------------------------------------------------------
+        TM_ROW_TEXT(0, "Tutorial mode", "Shows the helpers, your tasks and the tutorial badge.")
+        itemDef
+        {
+            name tutorial_mode
+            type ITEM_TYPE_MULTI
+            style WINDOW_STYLE_FILLED
+            rect DEFAULT_RECT(0 0 TM_CONTROL_W TM_CONTROL_H)
+            origin TM_CONTENT_X TM_CONTROL_Y(0)
+            dvar "opencj_tutorial_mode"
+            dvarFloatList
+            {
+                "Off" 0 "On" 1
+            }
+            textfont UI_FONT_NORMAL
+            textscale 0.23
+            textalign ITEM_ALIGN_MIDDLE_CENTER
+            forecolor WHITE_COLOR
+            backcolor TM_BUTTON_COLOR
+            visible when (TM_READY)
+            mouseEnter
+            {
+                setitemcolor tutorial_mode backcolor TM_HOVER_COLOR;
+                play "mouse_over";
+            }
+            mouseExit
+            {
+                setitemcolor tutorial_mode backcolor TM_BUTTON_COLOR;
+            }
+            action
+            {
+                play "mouse_click";
+                scriptMenuRespondOnDvarIntValue "opencj_tutorial_mode" 0 "mode:0";
+                scriptMenuRespondOnDvarIntValue "opencj_tutorial_mode" 1 "mode:1";
+            }
+        }
+        TM_ROW_TEXT(1, "Lessons", "The basics of CodJumper, one short page at a time.")
+        TM_BUTTON(tutorial_lessons, "Show lessons", TM_CONTENT_X, TM_CONTROL_Y(1), TM_CONTROL_W,
+            TM_READY, "lessons")
+        TM_ROW_TEXT(2, "Your helpers", "What each helper on your screen shows.")
+        TM_BUTTON(tutorial_helpers, "Explain my helpers", TM_CONTENT_X, TM_CONTROL_Y(2), TM_CONTROL_W,
+            TM_READY, "helpers")
+
+        // ---- Right column: tasks ----------------------------------------------------
+        FIXED_RECT_TXT(when (TM_READY), "Tasks",
+            UI_FONT_NORMAL, ITEM_TEXTSTYLE_NORMAL,
+            0.24, ITEM_ALIGN_MIDDLE_LEFT, 0, 0, NO_COLOR, HIGHLIGHT_COLOR,
+            TM_RIGHT_X, (TM_TASK_TITLE_Y - 20), 100, 18)
+        itemDef
+        {
+            type ITEM_TYPE_TEXT
+            rect DEFAULT_RECT((TM_RIGHT_X + TM_RIGHT_W - 140) (TM_TASK_TITLE_Y - 20) 140 18)
+            dvar "opencj_task_count"
+            textfont UI_FONT_NORMAL
+            textscale 0.20
+            textalign ITEM_ALIGN_MIDDLE_RIGHT
+            forecolor LIGHTGREY_COLOR
+            visible when (TM_READY)
+            decoration
+        }
+        itemDef
+        {
+            type ITEM_TYPE_TEXT
+            rect DEFAULT_RECT(TM_RIGHT_X TM_TASK_TITLE_Y TM_RIGHT_W 18)
+            dvar "opencj_task_title"
+            textfont UI_FONT_NORMAL
+            textscale 0.24
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor WHITE_COLOR
+            visible when (TM_READY)
+            decoration
+        }
+        itemDef
+        {
+            FIXED_RECT_TEXT_BASE(UI_FONT_NORMAL,
+                ITEM_TEXTSTYLE_NORMAL, 0.19,
+                ITEM_ALIGN_LEFT, 0, 9, NO_COLOR,
+                LIGHTGREY_COLOR, TM_RIGHT_X, TM_TASK_TEXT_Y, TM_RIGHT_W, 30)
+            dvar "opencj_task_text"
+            autowrapped
+            visible when (TM_READY)
+        }
+        // Opens the lessons on the page this task practises, which the button names.
+        itemDef
+        {
+            name task_lesson
+            type ITEM_TYPE_BUTTON
+            rect DEFAULT_RECT(TM_RIGHT_X TM_TASK_BUTTONS_Y TM_TASK_BUTTON_W TM_CONTROL_H)
+            style WINDOW_STYLE_FILLED
+            backcolor TM_BUTTON_COLOR
+            forecolor WHITE_COLOR
+            exp text ("Lesson: " + dvarString("opencj_task_lesson"))
+            textfont UI_FONT_NORMAL
+            textscale 0.2
+            textalign ITEM_ALIGN_MIDDLE_CENTER
+            visible when (TM_TASK_OPEN)
+            mouseEnter
+            {
+                setitemcolor task_lesson backcolor TM_HOVER_COLOR;
+                play "mouse_over";
+            }
+            mouseExit
+            {
+                setitemcolor task_lesson backcolor TM_BUTTON_COLOR;
+            }
+            action
+            {
+                play "mouse_click";
+                scriptMenuResponse "task:lesson";
+            }
+        }
+        TM_BUTTON(task_skip, "Skip task", (TM_RIGHT_X + TM_TASK_BUTTON_W + 8), TM_TASK_BUTTONS_Y,
+            TM_TASK_BUTTON_W, TM_TASK_OPEN, "task:skip")
+        FIXED_RECT(TM_DIVIDER_COLOR, TM_RIGHT_X, TM_LIST_Y, TM_RIGHT_W, 1)
+        TM_TASK_LINE("opencj_task_line0", "opencj_task_state0", TM_RIGHT_X, 0)
+        TM_TASK_LINE("opencj_task_line1", "opencj_task_state1", TM_RIGHT_X, 1)
+        TM_TASK_LINE("opencj_task_line2", "opencj_task_state2", TM_RIGHT_X, 2)
+        TM_TASK_LINE("opencj_task_line3", "opencj_task_state3", TM_RIGHT_X, 3)
+        TM_TASK_LINE("opencj_task_line4", "opencj_task_state4", TM_RIGHT_X, 4)
+        TM_TASK_LINE("opencj_task_line5", "opencj_task_state5", TM_RIGHT_X, 5)
+        TM_TASK_LINE("opencj_task_line6", "opencj_task_state6", TM_RIGHT_X, 6)
+        TM_TASK_LINE("opencj_task_line7", "opencj_task_state7", TM_RIGHT_X, 7)
+        TM_TASK_LINE("opencj_task_line8", "opencj_task_state8", TM_RIGHT_X, 8)
+        TM_TASK_LINE("opencj_task_line9", "opencj_task_state9", TM_RIGHT_X, 9)
+        TM_TASK_LINE("opencj_task_line10", "opencj_task_state10", TM_RIGHT_X, 10)
+        TM_TASK_LINE("opencj_task_line11", "opencj_task_state11", (TM_RIGHT_X + TM_LIST_COLUMN_W), 0)
+        TM_TASK_LINE("opencj_task_line12", "opencj_task_state12", (TM_RIGHT_X + TM_LIST_COLUMN_W), 1)
+        TM_TASK_LINE("opencj_task_line13", "opencj_task_state13", (TM_RIGHT_X + TM_LIST_COLUMN_W), 2)
+        TM_TASK_LINE("opencj_task_line14", "opencj_task_state14", (TM_RIGHT_X + TM_LIST_COLUMN_W), 3)
+        TM_TASK_LINE("opencj_task_line15", "opencj_task_state15", (TM_RIGHT_X + TM_LIST_COLUMN_W), 4)
+        TM_TASK_LINE("opencj_task_line16", "opencj_task_state16", (TM_RIGHT_X + TM_LIST_COLUMN_W), 5)
+        TM_TASK_LINE("opencj_task_line17", "opencj_task_state17", (TM_RIGHT_X + TM_LIST_COLUMN_W), 6)
+        TM_TASK_LINE("opencj_task_line18", "opencj_task_state18", (TM_RIGHT_X + TM_LIST_COLUMN_W), 7)
+        TM_TASK_LINE("opencj_task_line19", "opencj_task_state19", (TM_RIGHT_X + TM_LIST_COLUMN_W), 8)
+        TM_TASK_LINE("opencj_task_line20", "opencj_task_state20", (TM_RIGHT_X + TM_LIST_COLUMN_W), 9)
+        TM_TASK_LINE("opencj_task_line21", "opencj_task_state21", (TM_RIGHT_X + TM_LIST_COLUMN_W), 10)
+
+        itemDef
+        {
+            name tutorial_loading
+            type ITEM_TYPE_TEXT
+            decoration
+            rect DEFAULT_RECT(TM_CONTENT_X TM_CONTROL_Y(0) TM_CONTROL_W 22)
+            text "Loading..."
+            textfont UI_FONT_NORMAL
+            textscale 0.23
+            textalign ITEM_ALIGN_MIDDLE_CENTER
+            forecolor LIGHTGREY_COLOR
+            visible when (TM_NOT_READY)
+        }
+
+        // Start over: forgets done and skipped tasks, after a second click.
+        itemDef
+        {
+            name task_reset
+            type ITEM_TYPE_BUTTON
+            rect DEFAULT_RECT(TM_RIGHT_X TM_FOOTER_Y 130 TM_CONTROL_H)
+            style WINDOW_STYLE_FILLED
+            backcolor TM_BUTTON_COLOR
+            forecolor WHITE_COLOR
+            text "Reset tasks"
+            textfont UI_FONT_NORMAL
+            textscale 0.22
+            textalign ITEM_ALIGN_MIDDLE_CENTER
+            visible when (TM_RESET_SHOWN && TM_RESET_NOT_ARMED)
+            mouseEnter
+            {
+                setitemcolor task_reset backcolor TM_HOVER_COLOR;
+                play "mouse_over";
+            }
+            mouseExit
+            {
+                setitemcolor task_reset backcolor TM_BUTTON_COLOR;
+            }
+            action
+            {
+                play "mouse_click";
+                setdvar opencj_task_reset_armed 1;
+            }
+        }
+        TM_BUTTON(task_reset_confirm, "Yes, reset my tasks", TM_RIGHT_X, TM_FOOTER_Y, 130,
+            (TM_RESET_SHOWN && TM_RESET_ARMED), "task:reset")
+
+        FIXED_RECT(TM_DIVIDER_COLOR, TM_CONTENT_X, TM_FOOTER_DIVIDER_Y, TM_CONTENT_W, 1)
+        BUTTON_RECT_TXT_ACTION_BG(tutorial_done, "Done",
+            play "mouse_click";
+            close self,
+            TM_BUTTON_COLOR, WHITE_COLOR,
+            UI_FONT_NORMAL, .24,
+            (TM_CONTENT_RIGHT - 110), TM_FOOTER_Y, 110, 22)
+    }
+}

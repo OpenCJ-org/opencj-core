@@ -300,8 +300,7 @@ verifyFPSLabels()
     check(openCJ\menus\board_base::fpsNameToIcon("Classic") == "opencj_icon_fps_classic" &&
           openCJ\menus\board_base::fpsNameToIcon("Standard") == "opencj_icon_fps_standard",
           "competitive FPS labels select their menu materials");
-    check(openCJ\menus\board_base::fpsNameToIcon("Tutorial") == "opencj_icon_fps_tutorial" &&
-          openCJ\menus\board_base::fpsNameToIcon("") == "", "tutorial and empty FPS slots remain distinct");
+    check(openCJ\menus\board_base::fpsNameToIcon("") == "", "an empty FPS slot has no material");
 }
 
 check(condition, message)
@@ -338,7 +337,7 @@ verifyRunRows()
     self.login_playerID = 7;
     level.mapid_mapID = 1;
     self.fixtureRows[0] = runRow("901", "Fixture run", 160); // Elevate and halfbeat.
-    self.fixtureRows[1] = runRow("902", "", 1856); // Tutorial, any percent, TAS, old school.
+    self.fixtureRows[1] = runRow("902", "", 1344); // Any percent, TAS, old school.
     self openCJ\menus\board_base::updateBoard();
 
     check(self.currentBoard["nrTotalEntries"] == 13 && self.currentBoard["nrEntriesThisPage"] == 2,
@@ -348,16 +347,16 @@ verifyRunRows()
           "restore columns contain run IDs rather than page item numbers");
     check(self.currentBoard["cols"][0]["name"] == "^7Fixture run^7",
           "named run keeps surrounding color reset");
-    check(self.currentBoard["cols"][1]["name"] == "^7^5[Tutorial]^7 (Unnamed run)^7",
-          "unnamed tutorial run receives its badge and fallback label");
+    check(self.currentBoard["cols"][1]["name"] == "^7(Unnamed run)^7",
+          "unnamed run receives the fallback label");
     check(self.currentBoard["cols"][0]["time"] == 123456
           && self.currentBoard["cols"][0]["rpgs"] == 2
           && self.currentBoard["cols"][0]["loads"] == 3, "run numeric columns decode separately");
     check(self.currentBoard["cols"][0]["date"] == "2026-01-02 03:04:05",
           "run start date survives conversion");
     check(self.currentBoard["cols"][0]["fps"] == "Classic"
-          && self.currentBoard["cols"][1]["fps"] == "Tutorial",
-          "tutorial badge replaces the server-chosen FPS category");
+          && self.currentBoard["cols"][1]["fps"] == "Classic",
+          "FPS column shows each run's category");
     check(self.currentBoard["cols"][0]["ele"] == "X"
           && self.currentBoard["cols"][0]["hb"] == "X"
           && self.currentBoard["cols"][0]["any"] == "^7"
@@ -369,7 +368,7 @@ verifyRunRows()
           && self.currentBoard["cols"][1]["any"] == "X"
           && self.currentBoard["cols"][1]["tas"] == "X"
           && self.currentBoard["cols"][1]["os"] == "X",
-          "tutorial run retains its other classifications");
+          "second run decodes its own classifications");
     check(self.currentBoard["cols"][9]["nr"] == -1 && self.currentBoard["cols"][9]["name"] == "",
           "unused run slots are cleared");
     check(self.fixtureQueryMenu == "board", "run query uses board ownership");

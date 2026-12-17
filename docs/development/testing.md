@@ -837,7 +837,7 @@ is reported once until re-armed. `engine-input.cpp` checks that the engine passe
 the simulated command time and the player's ground state, looks for slick ground
 only when that decides, and calls the script with the right arguments once per
 finding. The focused `fps-fast-frames.gsc` fixture checks in the real VM how
-findings change 125, mix, hax and tutorial runs; `fps-settings-prevent.gsc` also
+findings change 125, mix and hax runs; `fps-settings-prevent.gsc` also
 checks that an averaged frame time after a stutter or alt-tab and a reported FPS
 change no run. No real game client is used, so actual client frame times, including
 honest clock corrections, are not measured.
@@ -888,9 +888,8 @@ interpreter; engine fixtures separately exercise the real builders.
 
 Board/checkpoint comparisons retain the historical competitive corpus, including
 tie ordering and latest-save filtering. Finish-ranking checks run the maintained
-current expectations, including tutorial exclusions, then compare historical and
-current queries on 300 repeatable competitive corpora. Tutorial rows are excluded
-from historical equivalence because the frozen queries predate that feature.
+current expectations, then compare historical and current queries on 300
+repeatable competitive corpora.
 The runners require the capacity suite's disposable database/schema; their
 fixture tables and output must never be directed at gameplay data.
 

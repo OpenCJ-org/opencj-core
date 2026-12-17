@@ -2,7 +2,8 @@
 
 // The player guide: one menu (opencj_guide) that pages through a set of pages.
 // - "lessons": the basics of CodJumper, the tutorial. Shown to a new player who
-//   does not know CodJumper, and by !tutorial; the assists menu follows them.
+//   does not know CodJumper, and by !tutorial; in tutorial mode "Your helpers"
+//   (tutorialhelpers.gsc) follows them.
 // - "overview": what OpenCJ offers and where to find it. Shown once to new
 //   accounts and by !overview.
 // - "release": the note of the release this server runs (docs/releases). Shown
@@ -10,7 +11,7 @@
 //
 // On a connection's first spawn the steps that are still pending run one after
 // another: the "familiar with CodJumper?" question (tutorial.gsc), then the
-// lessons and the assists menu for a player who does not know it, then the
+// lessons and "Your helpers" for a player who does not know it, then the
 // overview, then the release note. Each step waits until its menu is closed.
 //
 // The end-of-map vote closes an open guide, and the lessons and overview remember
@@ -93,6 +94,8 @@ onPlayerConnect()
     self.guide.closedCount = 0;
     self.guide.stepsRunning = false;
     self.guide.stepsDone = false;
+    // Set while the overview follows the lessons: its first page says so (banner).
+    self.guide.announceOverview = false;
     // Set when the server closes the guide for the end-of-map vote.
     self.guide.interrupted = false;
     self.guide.values = [];
@@ -147,15 +150,18 @@ onSpawnPlayer()
 _runPendingSteps()
 {
     self endon("disconnect");
+    self endon("guide_steps_replaced");
     self.guide.stepsRunning = true;
     // Let the spawn finish first, so a popup is not closed by spawn menu handling.
     wait 1;
 
     resumeSetName = self _resumeSetName();
+    lessonsShown = false;
     if (resumeSetName == "lessons")
     {
         // Lessons that the map vote or a disconnect cut short go on first.
-        self _runLessonsAndAssists(true);
+        self _runLessonsAndHelpers(true);
+        lessonsShown = true;
     }
     else if (self openCJ\tutorial::isIntroductionPending())
     {
@@ -167,17 +173,21 @@ _runPendingSteps()
         }
         if (answer == "lessons")
         {
-            self _runLessonsAndAssists(false);
+            self _runLessonsAndHelpers(false);
+            lessonsShown = true;
         }
     }
 
     if (self _canShowNextStep() &&
         (self openCJ\settings::getSetting(level.guideOverviewSettingName) || resumeSetName == "overview"))
     {
+        // After the lessons a new player might not see that a different guide began.
+        self.guide.announceOverview = lessonsShown;
         if (self _showPageSet("overview", true))
         {
             self openCJ\settings::setSettingByScript(level.guideOverviewSettingName, false);
         }
+        self.guide.announceOverview = false;
     }
 
     if (self _canShowNextStep() && self _isReleaseNoteNew())
@@ -187,6 +197,11 @@ _runPendingSteps()
         {
             self openCJ\settings::setSettingByScript(level.guideReleaseSettingName, version);
         }
+    }
+    // Once, after the guide of a player who took the lessons: where their first task is.
+    if (lessonsShown && self _canShowNextStep())
+    {
+        self openCJ\tutorialTasks::pointToCurrentTask();
     }
     self.guide.stepsRunning = false;
 }
@@ -225,45 +240,91 @@ _isReleaseNoteNew()
     return self openCJ\settings::getSetting(level.guideReleaseSettingName) != level.guideRelease.version;
 }
 
-// !tutorial without arguments: the lessons, then the assists menu.
+// !tutorial without arguments and the tutorial menu's Lessons: the lessons, then in
+// tutorial mode the explanation of the player's helpers.
 startTutorialLessons()
 {
-    if (self.guide.stepsRunning)
-    {
-        self sendLocalChatMessage("Finish the open guide first.", true);
-        return;
-    }
+    self _replaceRunningSteps();
     self thread _runTutorialLessons();
 }
 
 _runTutorialLessons()
 {
     self endon("disconnect");
+    self endon("guide_steps_replaced");
     self.guide.stepsRunning = true;
-    self _runLessonsAndAssists(false);
+    // The tutorial menu closes itself in the same frame; an openMenu then could be lost.
+    wait 0.05;
+    self _runLessonsAndHelpers(false);
     self.guide.stepsRunning = false;
 }
 
-// However the lessons end (their last page, Skip, X or Escape), the assists menu
-// follows with every assist as the player left it, so they see what is on offer.
-// resume opens the lessons on the page where they were cut short.
-_runLessonsAndAssists(resume)
+// The lessons from the page with this title (a tutorial task's lesson), without the
+// helper explanation after them.
+startTutorialLessonAt(pageTitle)
+{
+    self _replaceRunningSteps();
+    self thread _runLessonAt(pageTitle);
+}
+
+_runLessonAt(pageTitle)
+{
+    self endon("disconnect");
+    self endon("guide_steps_replaced");
+    self.guide.stepsRunning = true;
+    wait 0.05;
+    pages = level.guidePageSets["lessons"];
+    for (i = 0; i < pages.size; i++)
+    {
+        if (pages[i].title == pageTitle)
+        {
+            self.guide.startPageIndex = i;
+            break;
+        }
+    }
+    self _showPageSet("lessons", false);
+    self.guide.stepsRunning = false;
+}
+
+// "Your helpers" from the tutorial menu. Only tutorial mode shows every helper it
+// explains.
+startHelpers()
+{
+    if (!self openCJ\tutorial::isTutorialMode())
+    {
+        self sendLocalChatMessage("Switch tutorial mode on first: it shows the helpers.", true);
+        return;
+    }
+    self _replaceRunningSteps();
+    self thread _runHelpers();
+}
+
+_runHelpers()
+{
+    self endon("disconnect");
+    self endon("guide_steps_replaced");
+    self.guide.stepsRunning = true;
+    wait 0.05;
+    self openCJ\tutorialHelpers::run();
+    self.guide.stepsRunning = false;
+}
+
+// However the lessons end (their last page, Skip, X or Escape), "Your helpers"
+// follows in tutorial mode. resume opens the lessons on the page where they were cut
+// short.
+_runLessonsAndHelpers(resume)
 {
     self _showPageSet("lessons", resume);
-    if (self _canShowNextStep())
+    if (self _canShowNextStep() && self openCJ\tutorial::isTutorialMode())
     {
-        self openCJ\assists::showAssistsMenu();
+        self openCJ\tutorialHelpers::run();
     }
 }
 
 _onCommandOverview(arguments)
 {
-    if (self.guide.stepsRunning)
-    {
-        self sendLocalChatMessage("Finish the open guide first.", true);
-        return;
-    }
-    self thread _showPageSet("overview", false);
+    self _replaceRunningSteps();
+    self thread _runPageSet("overview");
 }
 
 _onCommandChanges(arguments)
@@ -273,12 +334,38 @@ _onCommandChanges(arguments)
         self sendLocalChatMessage("This server has no release notes.", true);
         return;
     }
-    if (self.guide.stepsRunning)
+    self _replaceRunningSteps();
+    self thread _runPageSet("release");
+}
+
+// !overview and !changes.
+_runPageSet(setName)
+{
+    self endon("disconnect");
+    self endon("guide_steps_replaced");
+    self.guide.stepsRunning = true;
+    self _showPageSet(setName, false);
+    self.guide.stepsRunning = false;
+}
+
+// A guide step the player asks for (a command or a tutorial menu button) replaces
+// one that still runs. The player asks from the chat or another menu, so the running
+// step's menu is not on screen: it may still be opening, or it closed without
+// reporting it, and the step would otherwise wait for it until the player leaves.
+_replaceRunningSteps()
+{
+    if (!self.guide.stepsRunning)
     {
-        self sendLocalChatMessage("Finish the open guide first.", true);
         return;
     }
-    self thread _showPageSet("release", false);
+    self notify("guide_steps_replaced");
+    self.guide.stepsRunning = false;
+    if (self.guide.isOpen)
+    {
+        self.guide.isOpen = false;
+        self.guide.closedCount++;
+    }
+    self openCJ\tutorialHelpers::onReplaced();
 }
 
 // Opens the guide on the first page of a page set, or with resume on the page where
@@ -295,6 +382,12 @@ _showPageSet(setName, resume)
     {
         self.guide.pageIndex = self _resumePageIndex(setName);
     }
+    else if (isDefined(self.guide.startPageIndex))
+    {
+        // A task's lesson (startTutorialLessonAt).
+        self.guide.pageIndex = self.guide.startPageIndex;
+    }
+    self.guide.startPageIndex = undefined;
     self.guide.isOpen = false;
     self.guide.interrupted = false;
     openedBefore = self.guide.openedCount;
@@ -459,6 +552,7 @@ _publishPage()
     self _publish("title", page.title);
     self _publish("visual", page.visual);
     self _publish("step", self _stepText());
+    self _publish("banner", self _bannerText());
     self _publish("progress", (self.guide.pageIndex + 1) * 1.0 / self.guide.pages.size);
     for (i = 0; i < level.guideLineCount; i++)
     {
@@ -490,6 +584,16 @@ _publish(fieldName, fieldValue)
     self setClientCvar("opencj_guide_" + fieldName, fieldValue);
 }
 
+// A line above the guide that says what this guide is, when another one came before it.
+_bannerText()
+{
+    if (self.guide.announceOverview && self.guide.setName == "overview" && self.guide.pageIndex == 0)
+    {
+        return "The lessons are done. Next: a short overview of what OpenCJ offers.";
+    }
+    return "";
+}
+
 _stepText()
 {
     position = (self.guide.pageIndex + 1) + " of " + self.guide.pages.size;
@@ -508,7 +612,11 @@ _nextButtonText(isLastPage)
     }
     if (self.guide.setName == "lessons")
     {
-        return "Choose assists";
+        if (self openCJ\tutorial::isTutorialMode())
+        {
+            return "Explain my helpers";
+        }
+        return "Done";
     }
     if (self.guide.setName == "overview")
     {
@@ -553,9 +661,9 @@ _addPage(setName, visual, title, text)
     level.guidePageSets[setName] = pages;
 }
 
-// The basics, the tutorial for new players. The last pages suggest the assists,
-// which the assists menu offers next. Pages stay short: a few sentences each, so a
-// page can be read at a glance.
+// The basics, the tutorial for new players. The last pages set up FPS keys, point
+// to other players and demos, and say what tutorial mode does. Pages stay short: a
+// few sentences each, so a page can be read at a glance.
 // Movement numbers come from the cj-movement-mechanics skill (engine measurements).
 _addLessons()
 {
@@ -576,6 +684,12 @@ _addLessons()
         _highlight("Fire") + " to load the save before your last one. Each press goes one " +
         "save further back. That helps when your last save is in a bad spot.\n\n" +
         "Already have your own keys for saving and loading? Keep them.");
+    _addPage("lessons", "sprint", "Sprint",
+        "Sprint while you run up to a jump. Sprinting makes you about one and a half " +
+        "times as fast, and you keep that speed when you jump. On OpenCJ sprint never " +
+        "runs out.\n\n" +
+        "Press your sprint key once while you run forward: you keep sprinting until you " +
+        "press it again or stop running forward. The box on the right shows your key.");
     _addPage("lessons", "bounce", "Bounces",
         "A bounce is a steep slope that you hit while falling. Instead of stopping you, " +
         "it turns your fall into speed up along the slope, and you fly up again.\n\n" +
@@ -586,6 +700,11 @@ _addLessons()
         "It takes you about one jump height above the spot you jumped from, a little " +
         "more after a longer fall. The slope turns most of your speed upward; strafing, " +
         "a few lessons on, wins it back.");
+    _addPage("lessons", "weapons", "Switching weapons",
+        "You carry two weapons: your pistol and the " + _highlight("RPG") + ". The RPG is for " +
+        "RPG jumps, the next lessons; the pistol is for everything else.\n\n" +
+        "Give each its own key, so you always know which one you get.\n\n" +
+        "The boxes on the right show your keys. Click one and press a key to set it.");
     _addPage("lessons", "rpg", "RPG jumps",
         "You have an RPG on every map. Some jumps need it, because a normal jump cannot " +
         "take you high enough.\n\n" +
@@ -598,12 +717,6 @@ _addLessons()
         "is lost when you jump, and one near the peak adds very little.\n\n" +
         "In the picture the push takes the player high enough to land on a platform that " +
         "a jump alone could not reach.");
-    _addPage("lessons", "sprint", "Sprint",
-        "Sprint while you run up to a jump. Sprinting makes you about one and a half " +
-        "times as fast, and you keep that speed when you jump. On OpenCJ sprint never " +
-        "runs out.\n\n" +
-        "Press your sprint key once while you run forward: you keep sprinting until you " +
-        "press it again or stop running forward. The box on the right shows your key.");
     _addPage("lessons", "strafe", "Strafe jumping",
         "Running is slow. Most of your speed comes from strafing in the air.\n\n" +
         "To strafe, hold W together with a sideways key and turn your mouse the same " +
@@ -634,23 +747,32 @@ _addLessons()
         "and 250 as you come up to the next line. With W and D it is the same, " +
         "mirrored.\n\n" +
         "So experienced players switch FPS during a jump.");
+    _addPage("lessons", "fpskeys", "Your FPS keys",
+        "You will change FPS a lot, often in the middle of a jump. So every FPS needs to " +
+        "be one key press away, without passing another FPS on the way.\n\n" +
+        "We recommend two binds: one switches between 125 and 333, the other between 250 " +
+        "and 333. Or give each FPS its own bind.\n\n" +
+        "Pick one way and set its keys on the right.");
     _addPage("lessons", "techniques", "Switching strafes",
         "Good players also switch strafes in the air. In the picture the jump strafes with " +
         "W and A and the mouse turning left, then at the white dot switches to W and D " +
         "with the mouse turning right, all the way to the bounce.\n\n" +
         "Each new strafe starts its best FPS over: 333 first, then 250 as it turns " +
-        "further.\n\n" +
-        "Type !fpswheel on to see the best FPS for your view while you jump.");
-    _addPage("lessons", "assists", "Assists",
-        "You can use assists to understand strafing and FPS changes better:\n\n" +
-        _highlight("Auto FPS") + " sets your FPS while you jump.\n" +
-        _highlight("Auto strafe") + " strafes and turns your view while you hold W and A " +
-        "or W and D in the air.\n\n" +
-        "Watch what they do, then try it yourself.");
-    _addPage("lessons", "assists", "TAS runs",
-        "The assists play inputs for you, so a run with an assist on is a " +
-        _highlight("TAS") + " run. It shows this badge and has its own records.\n\n" +
-        "Next you can switch the assists on or off. !assists opens them again.");
+        "further.");
+    _addPage("lessons", "", "Learn from others",
+        "The quickest way to learn is to watch good players.\n\n" +
+        "Spectate someone on the server with the Spectate button in the Escape menu, or " +
+        "follow a player's run with !view <player>.\n\n" +
+        "Type !demo to watch a recorded run of the route you are on. A walkthrough shows " +
+        "every jump, and its controls pause, rewind and jump between checkpoints.");
+    _addPage("lessons", "", "Tutorial mode",
+        _highlight("Tutorial mode") + " turns on the speedometer, strafe trainer, jump stats " +
+        "and bounce hints, and shows other players your tutorial badge. Turn off a helper you " +
+        "do not want in the HUD settings, or bounce hints with !bouncehints off. Your runs " +
+        "count like everyone else's.\n\n" +
+        "Next, \"Your helpers\" explains each helper on your screen. Then your tasks begin: " +
+        "practice for each lesson, shown top right, one at a time.\n\n" +
+        "The Tutorial button in the Escape menu switches tutorial mode and lists your tasks.");
 }
 
 _addOverview()
@@ -710,8 +832,9 @@ _addOverview()
     _addPage("overview", "", "Settings and help",
         "Your HUD and graphics are set under HUD settings and GFX settings in the Escape " +
         "menu.\n\n" +
-        "Type !help to search every command. !tutorial shows the lessons again, !assists " +
-        "the assists, !overview this tour and !changes what is new in this release.");
+        "Type !help to search every command. The Tutorial button has the lessons, your " +
+        "helpers and your tasks, !overview this page set and !changes what is new in this " +
+        "release.");
 }
 
 // A name in page text, in cyan. Every word gets the colour, so a name that wraps

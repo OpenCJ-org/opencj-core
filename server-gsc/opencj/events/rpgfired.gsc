@@ -18,6 +18,7 @@ main(rpg, name, angle, time)
         rpgTiming = self openCJ\measurements::getRPGTiming(true, time);
         self openCJ\measurements::printRPGTiming(rpgTiming);
         self openCJ\jumpStats::onRPGTiming(rpgTiming);
+        self openCJ\tutorialTasks::onRPGTiming(rpgTiming);
 
         self openCJ\AFK::onRPGFired(rpg, name);
         self openCJ\weapons::onRPGFired(rpg, name);

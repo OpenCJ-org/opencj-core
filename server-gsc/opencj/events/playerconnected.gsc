@@ -38,6 +38,8 @@ main()
     self openCJ\jumpStats::onPlayerConnected();
     self openCJ\assists::onPlayerConnected();
     self openCJ\guide::onPlayerConnected();
+    self openCJ\tutorial::onPlayerConnected();
+    self openCJ\tutorialHelpers::onPlayerConnected();
     self openCJ\cheating::onPlayerConnected();
     wait 0.05;
     self openCJ\menus\mapList::onPlayerConnected();

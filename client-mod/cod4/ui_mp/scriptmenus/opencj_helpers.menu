@@ -1,0 +1,205 @@
+#include "ui/menudef.h"
+#include "ui_mp/scriptmenus/opencj_common.inc"
+
+// "Your helpers" (server-gsc/opencj/tutorialhelpers.gsc): explains the visual helpers
+// one at a time. While it is open every HUD element that hides in menus is hidden;
+// the server shows one helper per page again, and hud.menu checks
+// opencj_helpers_show for the strafe trainer, the FPS wheel, jump stats and the task
+// tracker. The screen around the helper is darkened (HELP_SPOTLIGHT, drawn before the
+// panel). The explanation sits at the top centre, where no helper is drawn, and no blur
+// is used, so the helper stays sharp; a bright frame, its outer line pulsing, marks the
+// box. The client's FPS counter (cg_drawfps) and lagometer (cg_drawLagometer) are off
+// while the menu is open: their values are kept in the archived opencj_helpers_drawfps
+// and opencj_helpers_lagometer and put back on close, or by main.menu and
+// opencj_ingame when a disconnect or crash skipped the close. On open it sends "begin"; Back and Next send "back" and "next"; every
+// close sends "close".
+
+#define HELP_PANEL_W           340
+#define HELP_PANEL_H           124
+#define HELP_PANEL_X           ((FULLSCREEN_X - HELP_PANEL_W) / 2)
+#define HELP_PANEL_Y           56
+#define HELP_INSET             12
+#define HELP_CONTENT_X         (HELP_PANEL_X + HELP_INSET)
+#define HELP_CONTENT_W         (HELP_PANEL_W - (2 * HELP_INSET))
+#define HELP_CONTENT_RIGHT     (HELP_PANEL_X + HELP_PANEL_W - HELP_INSET)
+#define HELP_TITLE_Y           (HELP_PANEL_Y + 8)
+#define HELP_TITLE_H           22
+#define HELP_TEXT_Y            (HELP_TITLE_Y + HELP_TITLE_H + 4)
+#define HELP_BUTTON_H          20
+#define HELP_BUTTON_W          80
+#define HELP_BUTTON_Y          (HELP_PANEL_Y + HELP_PANEL_H - HELP_BUTTON_H - 8)
+#define HELP_NEXT_X            (HELP_CONTENT_RIGHT - HELP_BUTTON_W)
+#define HELP_BACK_X            (HELP_NEXT_X - 8 - HELP_BUTTON_W)
+
+#define HELP_PANEL_COLOR       .015 .025 .03 .96
+#define HELP_BUTTON_COLOR      .10 .19 .22 .95
+#define HELP_HOVER_COLOR       .08 .38 .44 1
+#define HELP_TEXT_COLOR        .90 .94 .95 1
+#define HELP_MUTED_COLOR       .50 .59 .62 1
+#define HELP_READY             (dvarInt("opencj_helpers_ready") == 1)
+
+// Darkens the screen around a helper: four rectangles around its box, in the helper's own
+// alignment. They reach far off screen, which is clipped.
+#define HELP_SPOT_COLOR        0 0 0 .62
+#define HELP_SPOT_RECT(_helper, _x, _y, _w, _h, _align) \
+        itemDef \
+        { \
+            rect _x _y _w _h _align \
+            style WINDOW_STYLE_FILLED \
+            backcolor HELP_SPOT_COLOR \
+            visible when (HELP_READY && dvarString("opencj_helpers_show") == _helper); \
+            decoration \
+        }
+// One line of the frame around a helper's box; _pulse adds a blink.
+#define HELP_FRAME_COLOR       .25 .9 1 1
+#define HELP_PULSE_COLOR       .25 .9 1 .55
+#define HELP_FRAME_RECT(_helper, _x, _y, _w, _h, _align, _color, _pulse) \
+        itemDef \
+        { \
+            rect _x _y _w _h _align \
+            style WINDOW_STYLE_FILLED \
+            backcolor _color \
+            visible when (HELP_READY && dvarString("opencj_helpers_show") == _helper _pulse); \
+            decoration \
+        }
+// A frame _gap outside the box, _size thick.
+#define HELP_FRAME(_helper, _x, _y, _w, _h, _align, _gap, _size, _color, _pulse) \
+        HELP_FRAME_RECT(_helper, ((_x) - (_gap) - (_size)), ((_y) - (_gap) - (_size)), ((_w) + 2 * ((_gap) + (_size))), (_size), _align, _color, _pulse) \
+        HELP_FRAME_RECT(_helper, ((_x) - (_gap) - (_size)), ((_y) + (_h) + (_gap)), ((_w) + 2 * ((_gap) + (_size))), (_size), _align, _color, _pulse) \
+        HELP_FRAME_RECT(_helper, ((_x) - (_gap) - (_size)), ((_y) - (_gap)), (_size), ((_h) + 2 * (_gap)), _align, _color, _pulse) \
+        HELP_FRAME_RECT(_helper, ((_x) + (_w) + (_gap)), ((_y) - (_gap)), (_size), ((_h) + 2 * (_gap)), _align, _color, _pulse)
+#define HELP_PULSE_ON          && (milliseconds() % 1000) < 550
+#define HELP_PULSE_OFF         && 1
+#define HELP_SPOTLIGHT(_helper, _x, _y, _w, _h, _align) \
+        HELP_SPOT_RECT(_helper, ((_x) - 1000), ((_y) - 1000), ((_w) + 2000), 1000, _align) \
+        HELP_SPOT_RECT(_helper, ((_x) - 1000), ((_y) + (_h)), ((_w) + 2000), 1000, _align) \
+        HELP_SPOT_RECT(_helper, ((_x) - 1000), (_y), 1000, (_h), _align) \
+        HELP_SPOT_RECT(_helper, ((_x) + (_w)), (_y), 1000, (_h), _align) \
+        HELP_FRAME(_helper, _x, _y, _w, _h, _align, 0, 2, HELP_FRAME_COLOR, HELP_PULSE_OFF) \
+        HELP_FRAME(_helper, _x, _y, _w, _h, _align, 4, 2, HELP_PULSE_COLOR, HELP_PULSE_ON)
+
+#define HELP_BUTTON(_name, _x, _visibility, _response) \
+        name _name \
+        type ITEM_TYPE_BUTTON \
+        rect DEFAULT_RECT(_x HELP_BUTTON_Y HELP_BUTTON_W HELP_BUTTON_H) \
+        style WINDOW_STYLE_FILLED \
+        backcolor HELP_BUTTON_COLOR \
+        forecolor HELP_TEXT_COLOR \
+        textfont UI_FONT_NORMAL \
+        textscale .22 \
+        textalign ITEM_ALIGN_MIDDLE_CENTER \
+        visible when (_visibility) \
+        mouseEnter \
+        { \
+            setitemcolor _name backcolor HELP_HOVER_COLOR; \
+            play "mouse_over"; \
+        } \
+        mouseExit \
+        { \
+            setitemcolor _name backcolor HELP_BUTTON_COLOR; \
+        } \
+        action \
+        { \
+            play "mouse_click"; \
+            scriptMenuResponse _response; \
+        }
+
+{
+    menuDef
+    {
+        name opencj_helpers
+        rect DEFAULT_RECT(0 0 FULLSCREEN_X FULLSCREEN_Y)
+        style WINDOW_STYLE_EMPTY
+        focuscolor HELP_TEXT_COLOR
+        onOpen
+        {
+            setdvar opencj_helpers_ready 0;
+            // A close while hovered would keep the hover colour for the next open.
+            setitemcolor helpers_back backcolor HELP_BUTTON_COLOR;
+            setitemcolor helpers_next backcolor HELP_BUTTON_COLOR;
+            // Kept once: a second open must not store the 0 set here.
+            execnowondvarintvalue opencj_helpers_saved 0 "seta opencj_helpers_drawfps 1";
+            execnowondvarintvalue opencj_helpers_saved 0 "setfromdvar opencj_helpers_drawfps cg_drawfps";
+            execnowondvarintvalue opencj_helpers_saved 0 "seta opencj_helpers_lagometer 1";
+            execnowondvarintvalue opencj_helpers_saved 0 "setfromdvar opencj_helpers_lagometer cg_drawLagometer";
+            execnow "seta opencj_helpers_saved 1";
+            execnow "set cg_drawfps 0";
+            execnow "set cg_drawLagometer 0";
+            scriptMenuResponse "begin";
+        }
+        onClose
+        {
+            execnowondvarintvalue opencj_helpers_saved 1 "setfromdvar cg_drawfps opencj_helpers_drawfps";
+            execnowondvarintvalue opencj_helpers_saved 1 "setfromdvar cg_drawLagometer opencj_helpers_lagometer";
+            execnow "seta opencj_helpers_saved 0";
+            scriptMenuResponse "close";
+        }
+        onEsc
+        {
+            close self;
+        }
+
+        // Each helper's box, matching where it is drawn: the speedometer hud element,
+        // the strip (strafe trainer and FPS wheel) and its word, jump stats and the task
+        // tracker in hud.menu, the run badges (huds/hudruninfo.gsc).
+        HELP_SPOTLIGHT("speedometer", -30, -106, 60, 32, HORIZONTAL_ALIGN_CENTER VERTICAL_ALIGN_BOTTOM)
+        HELP_SPOTLIGHT("strafetrainer", 0, 30, 640, 50, HORIZONTAL_ALIGN_FULLSCREEN VERTICAL_ALIGN_CENTER)
+        HELP_SPOTLIGHT("fpswheel", 0, 30, 640, 50, HORIZONTAL_ALIGN_FULLSCREEN VERTICAL_ALIGN_CENTER)
+        HELP_SPOTLIGHT("jumpstats", -174, 258, 174, 80, HORIZONTAL_ALIGN_RIGHT VERTICAL_ALIGN_TOP)
+        HELP_SPOTLIGHT("badges", 122, 431, 124, 28, HORIZONTAL_ALIGN_LEFT VERTICAL_ALIGN_FULLSCREEN)
+        HELP_SPOTLIGHT("tasks", -206, 34, 206, 80, HORIZONTAL_ALIGN_RIGHT VERTICAL_ALIGN_TOP)
+
+        FIXED_RECT(HELP_PANEL_COLOR, HELP_PANEL_X, HELP_PANEL_Y, HELP_PANEL_W, HELP_PANEL_H)
+        FIXED_RECT(HIGHLIGHT_COLOR, HELP_PANEL_X, HELP_PANEL_Y, HELP_PANEL_W, 2)
+        itemDef
+        {
+            type ITEM_TYPE_TEXT
+            rect DEFAULT_RECT(HELP_CONTENT_X HELP_TITLE_Y 200 HELP_TITLE_H)
+            dvar "opencj_helpers_title"
+            textfont UI_FONT_NORMAL
+            textscale .30
+            textalign ITEM_ALIGN_MIDDLE_LEFT
+            forecolor HIGHLIGHT_COLOR
+            visible when (HELP_READY)
+            decoration
+        }
+        itemDef
+        {
+            type ITEM_TYPE_TEXT
+            rect DEFAULT_RECT((HELP_CONTENT_RIGHT - 110) HELP_TITLE_Y 80 HELP_TITLE_H)
+            dvar "opencj_helpers_step"
+            textfont UI_FONT_NORMAL
+            textscale .21
+            textalign ITEM_ALIGN_MIDDLE_RIGHT
+            forecolor HELP_TEXT_COLOR
+            visible when (HELP_READY)
+            decoration
+        }
+        OPENCJ_CLOSE_BUTTON(helpers_close, close self, (HELP_CONTENT_RIGHT - 22),
+            (HELP_TITLE_Y + ((HELP_TITLE_H - 22) / 2)))
+        itemDef
+        {
+            FIXED_RECT_TEXT_BASE(UI_FONT_NORMAL,
+                ITEM_TEXTSTYLE_NORMAL, 0.21,
+                ITEM_ALIGN_LEFT, 0, 10, NO_COLOR,
+                HELP_TEXT_COLOR, HELP_CONTENT_X, HELP_TEXT_Y, HELP_CONTENT_W, 56)
+            dvar "opencj_helpers_text"
+            autowrapped
+            visible when (HELP_READY)
+        }
+        FIXED_RECT_TXT(when (HELP_READY), "Escape closes this.",
+            UI_FONT_NORMAL, ITEM_TEXTSTYLE_NORMAL,
+            0.19, ITEM_ALIGN_MIDDLE_LEFT, 0, 0, NO_COLOR, HELP_MUTED_COLOR,
+            HELP_CONTENT_X, HELP_BUTTON_Y, 120, HELP_BUTTON_H)
+        itemDef
+        {
+            HELP_BUTTON(helpers_back, HELP_BACK_X, HELP_READY && dvarInt("opencj_helpers_back") == 1, "back")
+            text "Back"
+        }
+        itemDef
+        {
+            HELP_BUTTON(helpers_next, HELP_NEXT_X, HELP_READY, "next")
+            exp text (dvarString("opencj_helpers_next"))
+        }
+    }
+}

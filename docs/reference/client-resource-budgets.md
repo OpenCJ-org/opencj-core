@@ -148,8 +148,16 @@ map adds one distinct `musicmenu`, making the known menu contribution 27/31
 (`opencj_assists`, named `opencj_tutorial` from 2026-12-08 to 2026-12-17) is the
 25th first-party name and the player guide (`opencj_guide`, 2026-12-15), which
 holds the lessons, the overview and the release notes in one menu, the 26th.
-Removing the tutorial offer popup (`opencj_tutorial_offer`) on 2026-12-17 freed
-one precached menu name; the totals above were not recounted after it.
+Recounted on 2026-12-17 (branch claude/tutorial-mode) from every `precacheMenu`
+call: 27 first-party names on a normal CoD4 map (the tutorial offer popup removed;
+the tutorial menu `opencj_tutorialmenu` and "Your helpers" `opencj_helpers` added),
+28 on `mp_phoenix` with its music menu and 28 in the jump workshop with
+`ocj_builder_keys`. Of the 31 usable slots that leaves 4 on a normal map and 3 on
+Phoenix or in the workshop, before any other reservation. The tutorial tasks live in
+the tutorial menu and take no slot of their own.
+
+The tutorial adds five sound aliases (`opencj_tutorial.csv`) with five 44.1 kHz
+mono WAVs, 290 KB together, loaded with the mod.
 
 Recount through [initialization](../../server-gsc/opencj/events/init.gsc),
 [menus](../../server-gsc/opencj/menus.gsc),

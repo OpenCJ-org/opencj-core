@@ -36,6 +36,9 @@ main(checkpoint, timeOffsetMs, routeName)
     self openCJ\playTime::setTimePlayed(self openCJ\playTime::getTimePlayed() + timeOffsetMs);
     timePlayedMs = self openCJ\playTime::getTimePlayed();
     self openCJ\playTime::onRunFinished(checkpoint);
+    // The task is about reaching the finish, so it counts even if storing the finish
+    // fails below.
+    self openCJ\tutorialTasks::onRunFinished();
     // Finish statistics must exist before the run becomes leaderboard-visible.
     if(!self openCJ\checkpoints::storeCheckpointPassed(runID, checkpointID, timePlayedMs))
     {

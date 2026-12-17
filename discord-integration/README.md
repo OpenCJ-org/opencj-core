@@ -10,7 +10,7 @@ Relays chat between one game server and one Discord channel. The public channel 
 - on main servers only, the server going offline (after 30 seconds without the game)
   and coming back online, named by `servername`.
 
-Ordinary finishes and single challenge completions are not posted. Tutorial, assisted
+Ordinary finishes and single challenge completions are not posted. Assisted
 (noclip, speed mode, teleport, paused) and TAS results never reach Discord; the
 game decides this, see `server-gsc/opencj/recordnotices.gsc` and `challenges.gsc`.
 

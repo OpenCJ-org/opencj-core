@@ -126,6 +126,11 @@ _hideSpeedometer()
 
 whileAlive()
 {
+    // "Your helpers" shows a sample speed meanwhile.
+    if (self openCJ\tutorialHelpers::isExplaining())
+    {
+        return;
+    }
     // Turning a setting off and changing spectated players already hid its number.
     if (!self.showSpeedometer && !self.showMaxSpeed)
     {

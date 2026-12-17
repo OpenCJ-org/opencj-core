@@ -44,22 +44,7 @@ onRunFinished(cp, filterStr, usedOldSchool)
         usedOldSchool = self openCJ\oldSchool::isOldSchoolRun();
     }
 
-    // A tutorial finish must be marked first so it can never enter rankings.
-    if(self openCJ\tutorial::isTutorialRun())
-    {
-        marked = self openCJ\tutorial::markRunAsTutorial(runID);
-        if(!self openCJ\runStorage::isCurrent(runID, instanceNumber))
-        {
-            return false;
-        }
-        if(!marked)
-        {
-            self iPrintLnBold("Could not save this tutorial finish. Try finishing again.");
-            return false;
-        }
-    }
-
-    // Like the tutorial mark, the category must be stored before the finish can rank.
+    // The category must be stored before the finish can rank.
     categoryStored = self openCJ\oldSchool::storeFinishCategory(runID, instanceNumber, usedOldSchool);
     if(!self openCJ\runStorage::isCurrent(runID, instanceNumber))
     {

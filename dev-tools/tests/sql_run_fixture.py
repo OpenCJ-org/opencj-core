@@ -20,7 +20,6 @@ RUN_COLUMNS = (
     "anyPct",
     "hb",
     "hardTAS",
-    "tutorial",
     "oldschool",
 )
 
@@ -38,7 +37,6 @@ class RunFixture:
     any_percent: int = 0
     halfbeat: int = 0
     hard_tas: int = 0
-    tutorial: int = 0
     old_school: int = 0
     finished: bool = True
     with_statistics: bool = True
@@ -60,7 +58,6 @@ class RunFixture:
             self.any_percent,
             self.halfbeat,
             self.hard_tas,
-            self.tutorial,
             self.old_school,
         ]
 

@@ -205,7 +205,7 @@ checkMigrationKeepsIds()
                                           actualMapping + ")");
 }
 
-// A bounce face of mp_bouncer_training: the tutorial bounce engine test finds
+// A bounce face of mp_bouncer_training: the bounce reports engine test finds
 // a wide 0.361 face at (-512 -2576 165). Trace from just above it: higher up the
 // column has other surfaces.
 bounceFaceHit(x, y)

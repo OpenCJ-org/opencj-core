@@ -572,15 +572,17 @@
     {
       "id": "player-guide",
       "category": "integration",
-      "description": "Player guide: release notes read from a file and cleaned for menu dvars (header order, unsafe versions, missing files, headings, list items and pages of whole lines), every lesson and overview page fitting the menu, the guide menu's responses (ignored before opening and after closing, malformed, Back at the first page, Skip only for lessons), a new account's settings, and the first-spawn order: introduction, overview, release note, each stored as seen only once closed, a postponed introduction also postponing the overview, a menu that never opens staying pending, guide commands waiting while the steps run, and the end-of-map vote closing the guide without marking it seen, with every page turn stored so the next spawn opens the lessons or overview on the same page.",
+      "description": "Player guide: release notes read from a file and cleaned for menu dvars (header order, unsafe versions, missing files, headings, list items and pages of whole lines), every lesson and overview page fitting the menu, the guide menu's responses (ignored before opening and after closing, malformed, Back at the first page, Skip only for lessons), a new account's settings, and the first-spawn order: introduction, overview, release note, each stored as seen only once closed, a postponed introduction also postponing the overview, a menu that never opens staying pending, guide commands replacing a step that still runs, and the end-of-map vote closing the guide without marking it seen, with every page turn stored so the next spawn opens the lessons or overview on the same page. Tutorial tasks: unique keys, saving first and the route last, one task at a time, the current task, each check through its event handler (saves, loads and older saves, jump stats reports, takeoff FPS, RPG timing), the stuck tip, the tracker and skipping.",
       "requires": "Initialized Compose, current engine, licensed game/compiled mod and mp_killhouse.",
       "effects": "An isolated server and a test client whose settings are session-only; private logs and test files in the run's home folder, no gameplay database. Does not show that a real client draws the menu or sends its responses.",
       "files": [
         "dev-tools/tests/run-guide.py",
-        "dev-tools/tests/guide.gsc"
+        "dev-tools/tests/guide.gsc",
+        "dev-tools/tests/tutorial-tasks.gsc"
       ],
       "commands": [
-        "python3 -B dev-tools/tests/run-guide.py mp_killhouse"
+        "python3 -B dev-tools/tests/run-guide.py mp_killhouse",
+        "python3 -B dev-tools/tests/gsc_fixture.py mp_killhouse --fixture dev-tools/tests/tutorial-tasks.gsc --completion-marker \"TUTORIAL TASKS COMPLETE\""
       ]
     },
     {
