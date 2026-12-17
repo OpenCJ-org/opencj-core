@@ -265,6 +265,10 @@ def install_observation_hooks(mod, fixture_name):
                 (r"\bfreezeControls\s*\(", r"openCJ\platformTest::recordFreeze("),
             ),
         ),
+        "settings-at-login.gsc": (
+            "opencj/settings.gsc",
+            ((r"openCJ\\events\\playerLogin::main\s*\(", r"openCJ\platformTest::recordLogin("),),
+        ),
         "join-menu-data.gsc": (
             "opencj/menus/maplist.gsc",
             ((r"\bsetClientCvar\s*\(", r"openCJ\platformTest::recordClientCvar("),),
