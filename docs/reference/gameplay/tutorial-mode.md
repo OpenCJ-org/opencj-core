@@ -87,9 +87,10 @@ the compass north meanwhile, so the minimap hides), the wheel its W+D strip. Clo
 the page puts both back as they were. The menu darkens the screen around the
 helper's box, frames it brightly with an outer line that pulses, and turns the
 client's FPS counter (`cg_drawfps`) and lagometer (`cg_drawLagometer`) off; it keeps
-their values in the archived `opencj_helpers_drawfps` and `opencj_helpers_lagometer`
-and restores them on close, or when the main menu or the Escape menu opens after a
-disconnect or crash skipped the close.
+their values by number in the archived `opencj_helpers_drawfps` and
+`opencj_helpers_lagometer` (`setfromdvar` cannot copy the list dvar `cg_drawfps`) and
+restores them on close, or when the main menu or the Escape menu opens after a
+disconnect or crash skipped the close (`opencj_helpers_hud.inc`).
 The explanation sits at the top centre, where no helper is drawn. The end-of-map
 vote closes it. It needs tutorial mode.
 

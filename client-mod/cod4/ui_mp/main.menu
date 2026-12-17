@@ -1,5 +1,6 @@
 #include "ui/menudef.h"
 #include "ui_mp/scriptmenus/opencj_common.inc"
+#include "ui_mp/scriptmenus/opencj_helpers_hud.inc"
 
 #define MM_BG .015 .025 .03 1
 #define MM_PANEL .025 .045 .052 1
@@ -102,9 +103,7 @@
         {
             // "Your helpers" (opencj_helpers.menu) puts the FPS counter and lagometer back here when a
             // disconnect or crash skipped its close.
-            execnowondvarintvalue opencj_helpers_saved 1 "setfromdvar cg_drawfps opencj_helpers_drawfps";
-            execnowondvarintvalue opencj_helpers_saved 1 "setfromdvar cg_drawLagometer opencj_helpers_lagometer";
-            execnow "seta opencj_helpers_saved 0";
+            HELPERS_HUD_RESTORE
             open main_text;
             uiScript addPlayerProfiles;
             uiScript openMenuOnDvar com_playerProfile "" player_profile;
