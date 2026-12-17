@@ -56,6 +56,8 @@ prepareClient()
     self.playingDemo = false;
     self.login_playerID = 1;
     self openCJ\settings::onPlayerConnect();
+    // fps.gsc first asks whether Auto FPS is choosing the player's FPS.
+    self openCJ\assists::onPlayerConnect();
     self.settingsLoaded = true;
     // Set the player back to 125 FPS updates the FPS overlay, which needs its HUD.
     self.hud = [];

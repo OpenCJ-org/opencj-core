@@ -3,6 +3,9 @@ main()
     level.failures = 0;
     level.checks = 0;
     openCJ\menus\mapList::onInit();
+    // maps::onInit sets the generic picture's preview selector, but it also starts the
+    // database map fetch that this isolated server lacks.
+    level.genericPreviewSelector = 255;
     check(level.mapListMaxEntriesPerPage == 20, "map menu retains its 20-row contract");
     prepareCatalogue();
     wait 1;

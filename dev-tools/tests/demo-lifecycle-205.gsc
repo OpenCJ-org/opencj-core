@@ -45,6 +45,10 @@ initializeFixture()
     openCJ\showRecords::onInit();
     openCJ\huds\hudProgressBar::onInit();
     openCJ\huds\hudRunInfo::onInit();
+    // The run HUD shows the tutorial badge, which reads the tutorial mode setting.
+    openCJ\tutorial::onInit();
+    // Clips refuse to record while an assist is on, which reads the assist names.
+    openCJ\assists::onInit();
     openCJ\huds\hudOnScreenKeyboard::onInit();
     openCJ\checkpointPointers::onInit();
     openCJ\notifications::onInit();

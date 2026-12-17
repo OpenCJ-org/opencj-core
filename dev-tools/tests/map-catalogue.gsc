@@ -2,6 +2,9 @@ main()
 {
     level.failures = 0;
     level.checks = 0;
+    // maps::onInit sets the generic picture's preview selector, but it also starts the
+    // database map fetch that this isolated server lacks.
+    level.genericPreviewSelector = 255;
     verifyRouteLabels();
     verifyRouteSnapshot();
     verifyRouteOverview();

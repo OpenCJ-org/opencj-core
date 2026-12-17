@@ -48,6 +48,8 @@ initializeFixture()
     openCJ\showRecords::onInit();
     openCJ\huds\hudProgressBar::onInit();
     openCJ\huds\hudRunInfo::onInit();
+    // The run HUD shows the tutorial badge, which reads the tutorial mode setting.
+    openCJ\tutorial::onInit();
     openCJ\huds\hudOnScreenKeyboard::onInit();
     openCJ\checkpointPointers::onInit();
     openCJ\notifications::onInit();

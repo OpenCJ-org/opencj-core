@@ -303,6 +303,12 @@ The `camera-engine` runner builds its probe from tracked source by default.
 The `native-unit` command requires g++ with C++17 and 32-bit development libraries,
 but no game assets. The `demo-storage` command uses the Compose build image to
 check native storage and script return values without a game server or database.
+The shared GSC runner empties the engine callbacks, so the production start-up
+(`opencj/events/init.gsc`) and connection steps (`events/playerconnect.gsc`) do
+not run. Each fixture calls the `onInit` and `onPlayerConnect` functions of the
+modules its code reaches; when a feature makes existing code read another
+module's state, add that module's steps to the fixtures that reach it. A script
+runtime error about an undefined `level.` or player value is usually such a gap.
 Focused GSC commands name their fixture and completion marker;
 checkpoint contact uses `mp_futile_fixed`, not the stock map used by the other
 focused fixtures. Its synthetic graph cases also exercise the real saved-position
