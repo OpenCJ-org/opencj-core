@@ -102,6 +102,9 @@ initializeFixture()
     level.demoCache = [];
     level.demoStorageReady = true;
     level.demoPublicationReady = true;
+    // Clip publication runs for real, but hologram markers are not initialized here:
+    // clips::submit asks them to refresh only when clip storage is ready.
+    level.clipStorageReady = false;
     level.demoPersisting = 0;
     level.capFrames = getCvarInt("capacity_frames");
     level.capTicks = getCvarInt("capacity_ticks");
