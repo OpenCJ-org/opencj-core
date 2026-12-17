@@ -669,7 +669,30 @@ showStats(args)
 
 escapeString(string)
 {
-    return mysql_real_escape_string(level.mysql, string);
+    if(!isDefined(level.mySQL))
+    {
+        return _escapeWithoutConnection(string);
+    }
+    return mysql_real_escape_string(level.mySQL, string);
+}
+
+// Without the map's connection the native cannot escape. The asynchronous pool
+// can still reach the database once it is back, so escape the characters that
+// end or change a quoted string literal.
+_escapeWithoutConnection(string)
+{
+    text = "" + string;
+    escaped = "";
+    for(i = 0; i < text.size; i++)
+    {
+        character = text[i];
+        if(character == "\\" || character == "'" || character == "\"")
+        {
+            escaped += "\\";
+        }
+        escaped += character;
+    }
+    return escaped;
 }
 
 

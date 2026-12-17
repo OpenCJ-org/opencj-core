@@ -49,4 +49,6 @@ main()
     self openCJ\menus\ingame::onPlayerConnected();
 
     self openCJ\events\spawnSpectator::main();
+    // Settings wait for this before applying their values (settings::_waitForConnectionSteps).
+    self.connectionStepsDone = true;
 }

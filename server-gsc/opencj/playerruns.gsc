@@ -433,7 +433,9 @@ startRun()
         if(!self openCJ\fpsRegistration::canStart())
         {
             self openCJ\fpsRegistration::explainBlocked();
-            self openCJ\events\spawnSpectator::main();
+            // A movement key starts runs between game frames, where spawning
+            // crashes the server (R15).
+            self thread openCJ\util::doNextFrame(openCJ\events\spawnSpectator::main);
             return;
         }
         self.playerRuns_runStarted = true;
@@ -491,6 +493,12 @@ _createRunID()
     self endon("disconnect");
     if(!self openCJ\login::IsLoggedIn())
     {
+        return;
+    }
+    // The map's ID is read once at map start, which needs the database.
+    if(!openCJ\mapID::hasMapID())
+    {
+        self iprintlnbold("Could not create runID: the database was unavailable when the map started");
         return;
     }
 

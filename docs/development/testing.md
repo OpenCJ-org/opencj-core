@@ -513,6 +513,29 @@ engine's queue, the wait before the connection steps and the compiled menus are
 not exercised; a real client's first join is checked with the private headless
 client.
 
+### Settings at login
+
+The focused `settings-at-login.gsc` fixture (`settings-at-login` group) lets a new
+account's login answer before halfBeat's connection step has run. It checks that
+the settings wait, so halfBeat's update function does not stop the server with a
+script runtime error, and that they are applied and the login reported once the
+connection steps end. The fixture runs halfBeat's step and sets the flag that the
+end of `events/playerConnected` sets; the login report is observed in its script
+copy. The real connection steps, the database and the client are not exercised.
+
+### Crash guards
+
+The focused `crash-guards.gsc` fixture (`crash-guards` group) calls the production
+functions in the states that stopped the server with a script runtime error: a
+search key a client names itself (`/inputkey f1`), chat, AFK state, older saves
+and commands that name a player while that player is still logging in, a restored
+run's older saves after the run was stopped, escaping text without a database
+connection, a lone `=` in a teleport trigger's options and two moving platforms
+with one name. It also checks that `doNextFrame` waits a real server frame. On
+scripts without these guards it stops at the first error. The demo, clip and
+movement-key paths that now wait a frame (a test client cannot play demos), the
+vote fixes and real clients are not exercised.
+
 ### Strafe trainer
 
 `run-strafe-trainer.py` builds `strafe-trainer-engine.cpp` as a plugin and loads it into

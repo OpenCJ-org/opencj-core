@@ -36,7 +36,9 @@ onChatMessage()
 
 isAFK()
 {
-    return !isDefined(self) || self.isAFK;
+    // A player carried over a map change has no state until they act or log in;
+    // count them as active.
+    return !isDefined(self) || (isDefined(self.isAFK) && self.isAFK);
 }
 
 _setAFK(AFKVal)

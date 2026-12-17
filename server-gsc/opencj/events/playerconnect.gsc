@@ -4,6 +4,7 @@ main() // Threaded
 {
     level.playerCount++;
     self.isFullyConnected = false;
+    self.connectionStepsDone = false;
     self openCJ\scoreboard::onPlayerConnecting();
     self.isFirstSpawn = true;
 

@@ -822,7 +822,17 @@ play(clipID, preview)
             self openMenu("opencj_demo");
             return;
         }
-        self openCJ\demos::stopDemo(false);
+        // A clip row is clicked between game frames, where stopDemo's teleport
+        // crashes the server (R15): stop the preview in the next frame.
+        wait 0.05;
+        if(self openCJ\demos::isPlayingDemo())
+        {
+            self openCJ\demos::stopDemo(false);
+        }
+        if(isDefined(self.clipRecording) || isDefined(self.clipEdit))
+        {
+            return;
+        }
     }
     if(!self openCJ\demos::canWatch())
     {
@@ -960,7 +970,9 @@ responses()
         {
             self browserResponse(response);
         }
-        else if(menu == "opencj_clipedit" && isDefined(self.clipEdit))
+        // The editor exists a frame before its playback starts; it needs the playback.
+        else if(menu == "opencj_clipedit" && isDefined(self.clipEdit) &&
+                self openCJ\demos::isPlayingDemo())
         {
             self editorResponse(response);
         }

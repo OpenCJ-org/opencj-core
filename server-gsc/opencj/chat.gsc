@@ -267,6 +267,8 @@ _findModerationTarget(targetText)
 
 onPlayerConnect()
 {
+    // Filled at login; other players' chat reaches this player before that.
+    self.ignoreList = [];
     self applyMute(false);
     self.chatAllowance = undefined;
     self.chatAllowanceAt = undefined;
@@ -648,15 +650,14 @@ onChatMessage(args)
 
 isIgnoring(player)
 {
-    playerID = player openCJ\login::getPlayerID();
-    return isInArray(playerID, self.ignoreList);
+    return self isIgnoringPlayerID(player openCJ\login::getPlayerID());
 }
 
 // Whether this player ignores an account that may be on another server. A player
 // who has not logged in yet has no ignore list and ignores nobody.
 isIgnoringPlayerID(playerID)
 {
-    return isDefined(self.ignoreList) && isInArray(playerID, self.ignoreList);
+    return isDefined(playerID) && isDefined(self.ignoreList) && isInArray(playerID, self.ignoreList);
 }
 
 // Identify this server in the shared chat table. Installations set opencj_server_id

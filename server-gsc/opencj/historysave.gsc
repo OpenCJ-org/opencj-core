@@ -186,10 +186,16 @@ _isHistoryCurrent(state)
     {
         return false;
     }
-    if(!state.initial && (self openCJ\playerRuns::getRunID() != state.runID ||
-                          self openCJ\playerRuns::getRunInstanceNumber() != state.instance))
+    if(!state.initial)
     {
-        return false;
+        // A stopped or reset run has no ID until the next one is created.
+        runID = self openCJ\playerRuns::getRunID();
+        instanceNumber = self openCJ\playerRuns::getRunInstanceNumber();
+        if(!isDefined(runID) || !isDefined(instanceNumber) ||
+           runID != state.runID || instanceNumber != state.instance)
+        {
+            return false;
+        }
     }
     return true;
 }
