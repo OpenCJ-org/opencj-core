@@ -296,13 +296,6 @@ static const float WALL_TURN_END_DEGREES = 45.0f;
 // turning away means turning back: the same strafe there must not turn
 // (thisonedoesntwork, 2-11%), the other one turns around (attempts, 34-48%).
 static const float GLANCING_WALL_KEPT_SHARE = 0.6f;
-// A wall that kept less than this share stopped the player dead: there is no
-// way along it to turn from, and turning away only sends the player back. Such
-// a wall starts no wall turn; the keys steer as without it. A bounce blocked by
-// the face beside a small ramp on mp_blue2 kept 0-1% and the player switched
-// strafe there to go on forward over it, and was turned back instead (demo
-// weird, 2026-12-17); recorded turnarounds the player wanted kept 34-48%.
-static const float STOPPED_WALL_KEPT_SHARE = 0.2f;
 // A wall whose normal differs this much from the remembered one is another
 // wall: the side held when meeting it is remembered afresh.
 static const float OTHER_WALL_DEGREES = 30.0f;
@@ -865,15 +858,14 @@ extern "C" bool opencj_autoStrafeChooseWishDirection(playerState_t *playerState,
 // wall and the velocity still points less than WALL_TURN_END_DEGREES away from
 // the wall's surface, and either the player switched to the other strafe since
 // meeting it (or held none then) or the wall was glancing
-// (GLANCING_WALL_KEPT_SHARE). A wall that stopped the player dead
-// (STOPPED_WALL_KEPT_SHARE) turns nothing. After a head-on wall the strafe held through the
+// (GLANCING_WALL_KEPT_SHARE). After a head-on wall the strafe held through the
 // bounce and the wall means going on elsewhere, not turning back (the user's
 // rule; demo thisonedoesntwork, 2026-12-17: W+A held through a bounce blocked
 // by a wall was turned around); a side turning into the wall keeps pressing
 // along it.
 static bool turnsAwayFromWall(const AutoStrafeClient &state, const float *velocity, int side)
 {
-    if (!state.hasWall || state.wallKeptShare < STOPPED_WALL_KEPT_SHARE)
+    if (!state.hasWall)
     {
         return false;
     }

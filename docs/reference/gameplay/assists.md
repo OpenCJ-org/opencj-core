@@ -120,12 +120,7 @@ Implemented in `server-ext/opencj_autofps.cpp`:
   `mp_blue2` and `250throughbounce`, 2026-12-17): bounces up to 925 kept 333
   to about their peak (five height jumps, among them a wall turn), bounces of
   985-1208 kept 333 for 460-520 ms and then 250, a bounce of 1474 kept 250
-  throughout. While 333 gains no speed at all where the speed choice does, the
-  speed choice decides, also in the RPG rise above: from (nearly) a standstill
-  a diagonal wish adds under half a unit per 333 frame to each axis and the
-  rounding takes it away (demo `weird`: a bounce and RPG stopped dead by a wall
-  did not move until its peak at 333).
-  Without a hold the speed choice took 250 or 125 within 300 ms
+  throughout. Without a hold the speed choice took 250 or 125 within 300 ms
   on four of those height jumps; on an autostrafe attempt of the wall jump
   (demo `tooslow`) it took 250, then 125, and the rise peaked 37 units lower
   and missed the landing. While falling, AutoFPS looks ahead the client's
@@ -226,11 +221,7 @@ chooses the FPS, with no setting of its own.
   recorded walls) turning away means turning back: the strafe held when
   meeting it keeps the fastest strafe, whichever way it turns, going on
   elsewhere (demo `thisonedoesntwork`), and a switch to the other one turns
-  around (demo `attempts`). A wall that kept under 20% stopped the player dead
-  and starts no turn: turning away there only sends the player back, where a
-  player who switched strafe on the face beside a small ramp on mp_blue2 (0-1%
-  kept) wanted to go on forward over it (demo `weird`). A side that turns into
-  the wall presses along it. A wall whose normal
+  around (demo `attempts`). A side that turns into the wall presses along it. A wall whose normal
   differs by more than 30 degrees is another wall, met with the side held
   then. Just
   after a wall the player is slow, often along a map axis, where the fastest

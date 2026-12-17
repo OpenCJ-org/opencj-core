@@ -913,24 +913,11 @@ static int stableSpeedChoice(AutoFpsController &controller, const SpeedCompariso
     return incumbent;
 }
 
-// True while 333 gains no speed at all where the speed choice does: from
-// (nearly) a standstill, a diagonal wish adds under half a unit per 333 frame
-// to each axis and the rounding takes it away. A rise's 333 hold yields then.
-// A bounce and RPG stopped dead by a wall on mp_blue2 (demo weird, 2026-12-17)
-// did not move at all until its peak while held at 333, replayed through the
-// engine.
-static bool isStalledAt333(const SpeedComparison &comparison, int speedChoice)
-{
-    return comparison.hasMovement && speedChoice != AUTO_FPS_333 &&
-           comparison.speedAt333 <= comparison.initialSpeed &&
-           horizonSpeed(comparison, speedChoice) > comparison.initialSpeed + MIN_SPEED_ADVANTAGE;
-}
-
 // The rise after an RPG push stays at 333 as pushRiseKeeps333 says, judged on the
 // observed state: the 0 and 50 ms delivery replays ended best at the same speeds.
-// While 333 is stalled (isStalledAt333) the speed choice decides.
+// An ordinary bounce adds no hold.
 static int applyPushRise(AutoFpsController &controller, const playerState_t *observed,
-                         int speedChoice, const SpeedComparison &comparison)
+                         int speedChoice)
 {
     if (!controller.pushRise.active)
     {
@@ -938,29 +925,27 @@ static int applyPushRise(AutoFpsController &controller, const playerState_t *obs
     }
     if (pushRiseKeeps333(&controller.pushRise, observed))
     {
-        return isStalledAt333(comparison, speedChoice) ? speedChoice : AUTO_FPS_333;
+        return AUTO_FPS_333;
     }
     endPushRise(&controller.pushRise);
     return speedChoice;
 }
 
 // The rise after a bounce keeps 333 to its peak or for its first
-// BOUNCE_RISE_HOLD_MS, judged when it started (startBounceRise), except while
-// 333 is stalled (isStalledAt333).
+// BOUNCE_RISE_HOLD_MS, judged when it started (startBounceRise).
 static int applyBounceRise(AutoFpsController &controller, const playerState_t *observed,
-                           int speedChoice, const SpeedComparison &comparison)
+                           int speedChoice)
 {
     if (!controller.bounceRise.active)
     {
         return speedChoice;
     }
-    bool stalledAt333 = isStalledAt333(comparison, speedChoice);
     const AutoFpsBounceRise &rise = controller.bounceRise;
     long long sinceStartMs = static_cast<long long>(observed->commandTime) - rise.startCommandTime;
     bool keeps333 = rise.holdsToPeak ? observed->velocity[2] > 0 : sinceStartMs < BOUNCE_RISE_HOLD_MS;
     if (keeps333)
     {
-        return stalledAt333 ? speedChoice : AUTO_FPS_333;
+        return AUTO_FPS_333;
     }
     memset(&controller.bounceRise, 0, sizeof(controller.bounceRise));
     return speedChoice;
@@ -1011,8 +996,8 @@ extern "C" int opencj_autoFpsUpdateController(AutoFpsController *controller,
     SpeedComparison comparison = compareFrameRates(&predicted, movementCommand, steering,
                                                    measuredTurnRate, rates);
     int frameRate = stableSpeedChoice(*controller, comparison, playerState->commandTime, changedPhase);
-    frameRate = applyPushRise(*controller, playerState, frameRate, comparison);
-    frameRate = applyBounceRise(*controller, playerState, frameRate, comparison);
+    frameRate = applyPushRise(*controller, playerState, frameRate);
+    frameRate = applyBounceRise(*controller, playerState, frameRate);
     // Turning around off a wall means a landing close by, where height counts:
     // the wall jump on mp_blue2 (2026-12-17) peaked 12 units above its landing
     // at 333, and each 100 ms of 250 early in the rise costs about 8 units.

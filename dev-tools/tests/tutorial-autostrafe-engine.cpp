@@ -1587,9 +1587,6 @@ enum WallApproach
 {
     GLANCING_WALL,
     HEAD_ON_WALL,
-    // Straight into the wall at 2000 units/s (88.5 degrees), keeping 3%: the
-    // wall stops the player dead, leaving about 52 units/s along it.
-    STOPPING_WALL,
 };
 
 // Flies the side held at the contact (contactSide, 1 W+A, -1 W+D) into a
@@ -1608,8 +1605,8 @@ static WallTurnRun runAfterContact(ContactKind contact, int contactSide, int sid
     run.endDegrees = -1;
     opencj_initMovement(TEST_CLIENT_NUM);
     opencj_autoStrafeSetEnabled(TEST_CLIENT_NUM, true);
-    float approachSpeed = approach == GLANCING_WALL ? 153.0f : (approach == HEAD_ON_WALL ? 439.0f : 2000.0f);
-    float approachDegrees = approach == GLANCING_WALL ? -11.3f : (approach == HEAD_ON_WALL ? -70.0f : -88.5f);
+    float approachSpeed = approach == GLANCING_WALL ? 153.0f : 439.0f;
+    float approachDegrees = approach == GLANCING_WALL ? -11.3f : -70.0f;
     playerState_t state = makeFlyingState(approachSpeed, approachDegrees, approachDegrees);
     state.velocity[2] = 300;
     int contactRightMove = -contactSide * FULL_KEY_INPUT;
@@ -1706,11 +1703,6 @@ static void checkWallTurn()
     check(headOnSwitched.heldHeightWhileTurning && headOnSwitched.turnedDegrees >= 15.0f,
           "after a head-on wall a switch to the strafe away from it turns",
           headOnSwitched.turnedDegrees);
-    WallTurnRun stoppedSwitched = runAfterContact(WALL_CONTACT, INTO, AWAY, 200, STOPPING_WALL);
-    WallTurnRun stoppedWithoutWall = runAfterContact(BOUNCE_CONTACT, INTO, AWAY, 200, STOPPING_WALL);
-    check(sameMovement(stoppedSwitched, stoppedWithoutWall) && !stoppedSwitched.heldHeightWhileTurning,
-          "a wall that stopped the player dead turns nothing, also after a switch (demo weird)",
-          stoppedSwitched.turnedDegrees - stoppedWithoutWall.turnedDegrees);
 
     WallTurnRun switchedInto = runAfterContact(WALL_CONTACT, AWAY, INTO, 200);
     WallTurnRun intoWithoutWall = runAfterContact(BOUNCE_CONTACT, AWAY, INTO, 200);
