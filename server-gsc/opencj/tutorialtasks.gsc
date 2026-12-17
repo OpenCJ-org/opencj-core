@@ -59,8 +59,8 @@ onInit()
         "Strafe so jump stats show an average (avg) of 50 or more for a jump.", "Turn at the right speed");
     _addTask("bounceheight", "High bounce",
         "Bounce so the Height line of jump stats shows 80 or more.", "When a bounce works");
-    _addTask("strafe75", "Strong strafe jump",
-        "Strafe so jump stats show an average (avg) of 75 or more for a jump.", "Turn at the right speed");
+    _addTask("strafe70", "Strong strafe jump",
+        "Strafe so jump stats show an average (avg) of 70 or more for a jump.", "Turn at the right speed");
     _addTask("rpgbouncequick", "Quick RPG bounce",
         "Fire the RPG straight down at most 75 ms after you hit a bounce.", "Timing the shot");
     // The route comes last, once every skill was practised.
@@ -88,7 +88,7 @@ onInit()
     level.tutorialStrafeEfficiency = [];
     level.tutorialStrafeEfficiency["strafe30"] = 30;
     level.tutorialStrafeEfficiency["strafe50"] = 50;
-    level.tutorialStrafeEfficiency["strafe75"] = 75;
+    level.tutorialStrafeEfficiency["strafe70"] = 70;
     level.tutorialStrafeSwitchCount = 2;
     level.tutorialStrafeSwitchEfficiency = 40;
     level.tutorialBounceHeightPercent = 80;
@@ -359,7 +359,10 @@ _hint(kind, text)
 // quiet tick. Higher is better.
 _noteBest(key, value)
 {
-    if (!self _isCurrent(key))
+    // Not before the task was announced, like _complete: a jump in that moment would show
+    // as the best attempt at a task the player has not started.
+    if (!self _isCurrent(key) ||
+        (isDefined(self.tutorialCompletableFromMs) && getTime() < self.tutorialCompletableFromMs))
     {
         return;
     }
@@ -494,8 +497,8 @@ onAnyPct()
     {
         return;
     }
-    self _hint("anypct", "This run skipped a checkpoint, so it is any% now and does not count for " +
-                         "your checkpoint task. Load a save from before the skip to go on.");
+    self _hint("anypct", "This run skipped a checkpoint, so it does not count for your checkpoint " +
+                         "task. Load a save from before the skip to go on.");
 }
 
 // An RPG fired around the takeoff that took the player clearly higher than a plain

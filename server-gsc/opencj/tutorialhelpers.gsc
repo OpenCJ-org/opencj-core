@@ -28,8 +28,8 @@ onInit()
         "speed for each way you could look: use the FPS of the colour under the line. Pick " +
         "one under Visual helper in the HUD settings.");
     _addPage("jumpstats", "Jump stats",
-        "After a jump with a bounce, this panel rates it: how much speed each strafe gained " +
-        "(100 is perfect), how you hit the bounce, and the timing of your RPG.");
+        "After a jump, this panel rates it: for each strafe, how much of the speed it could " +
+        "have gained it got (100 means all of it), how you hit the bounce, and your RPG.");
     _addPage("badges", "Run badges",
         "Bottom left are your run's badges. The first is its FPS category: classic (125 " +
         "only), standard (250 and 333) or hax. The cap means tutorial mode; others mark " +

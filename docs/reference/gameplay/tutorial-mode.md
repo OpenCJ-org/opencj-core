@@ -10,7 +10,7 @@ Status: CoD4.
 ## First-connect introduction
 
 A new account is asked "Are you familiar with the gameplay mechanics of CoD4
-CodJumper?" on its first spawn (`opencj_tutorial_intro` menu). "No" switches
+CodJumper?" on its first spawn (`opencj_tutorial_intro` menu). "No (start tutorial)" switches
 tutorial mode on and shows the lessons, then "Your helpers". "Yes" goes on without
 them. After either answer the guide shows its overview of OpenCJ to a new account.
 Pending state is the saved `tutorialintro` setting: new accounts get it on,
@@ -112,7 +112,7 @@ which a server-sent text turns into a dot; they name the jump stats values inste
 | Load an older save | Use + Fire loads the save before the last one, after two saves |
 | Sprint into a jump | A takeoff within 200 ms of the last frame the engine reported sprinting (`isSprinting()`); jumping ends a sprint |
 | Reach a checkpoint, 3 checkpoints | Checkpoints passed in the run |
-| Strafe jump, better, strong | Jump stats average strafe efficiency of a jump: 30, 50, 75 |
+| Strafe jump, better, strong | Jump stats average strafe efficiency of a jump: 30, 50, 70 |
 | Bounce | A real bounce (not a weak hop or slide) after a jump |
 | Switch strafes | Two or more strafes in one jump at 40% or more |
 | 333 to 250 in a jump | The client's FPS (`com_maxfps`) changes from 333 at the takeoff to 250 before the landing |

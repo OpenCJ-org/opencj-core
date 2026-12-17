@@ -158,7 +158,7 @@ checkOneAtATime(player)
     makeCurrent(player, "strafe30");
     player openCJ\tutorialTasks::onJumpReport(jumpReport(2, 80, true, 90));
     check(isDone(player, "strafe30"), "an 80% jump finishes the current strafe task");
-    check(!isDone(player, "bounce") && !isDone(player, "strafe50") && !isDone(player, "strafe75") &&
+    check(!isDone(player, "bounce") && !isDone(player, "strafe50") && !isDone(player, "strafe70") &&
           !isDone(player, "strafeswitch") && !isDone(player, "bounceheight"),
           "the same jump finishes no other task");
     current = player openCJ\tutorialTasks::currentTask();
@@ -198,11 +198,19 @@ checkJumpReports(player)
     player openCJ\tutorialTasks::onJumpReport(jumpReport(1, 20, true, 85));
     check(isDone(player, "bounceheight"), "85% height finishes the high bounce");
 
-    makeCurrent(player, "strafe75");
-    player openCJ\tutorialTasks::onJumpReport(jumpReport(1, 74, false, -1));
-    check(!isDone(player, "strafe75"), "74% is not yet a strong strafe jump");
-    player openCJ\tutorialTasks::onJumpReport(jumpReport(1, 75, false, -1));
-    check(isDone(player, "strafe75"), "75% finishes the strong strafe jump");
+    makeCurrent(player, "strafe70");
+    player openCJ\tutorialTasks::onJumpReport(jumpReport(1, 69, false, -1));
+    check(!isDone(player, "strafe70"), "an average of 69 is not yet a strong strafe jump");
+    player openCJ\tutorialTasks::onJumpReport(jumpReport(1, 70, false, -1));
+    check(isDone(player, "strafe70"), "an average of 70 finishes the strong strafe jump");
+
+    // A jump before a task was announced is no best attempt at it.
+    makeCurrent(player, "bounceheight");
+    player.tutorialCompletableFromMs = getTime() + 1000;
+    player openCJ\tutorialTasks::onJumpReport(jumpReport(1, 20, true, 100));
+    check(!isDefined(player.tutorialTaskBest["bounceheight"]) && !isDone(player, "bounceheight"),
+          "a bounce before the task was announced neither counts nor shows as best");
+    player.tutorialCompletableFromMs = undefined;
 
     malformed = [];
     malformed[0] = 1;

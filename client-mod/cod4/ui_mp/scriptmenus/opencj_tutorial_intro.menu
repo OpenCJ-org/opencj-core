@@ -62,16 +62,16 @@
             close self,
             .10 .19 .22 1, WHITE_COLOR,
             UI_FONT_NORMAL, .24,
-            222, 270, 90, 24
+            192, 270, 90, 24
         )
         BUTTON_RECT_TXT_ACTION_BG(
-            intro_new, "No",
+            intro_new, "No (start tutorial)",
             play "mouse_click";
             scriptMenuResponse "new";
             close self,
             .10 .19 .22 1, WHITE_COLOR,
             UI_FONT_NORMAL, .24,
-            328, 270, 90, 24
+            298, 270, 150, 24
         )
     }
 

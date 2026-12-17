@@ -684,6 +684,12 @@ _addLessons()
         _highlight("Fire") + " to load the save before your last one. Each press goes one " +
         "save further back. That helps when your last save is in a bad spot.\n\n" +
         "Already have your own keys for saving and loading? Keep them.");
+    _addPage("lessons", "sprint", "Sprint",
+        "Sprint while you run up to a jump. Sprinting makes you about one and a half " +
+        "times as fast, and you keep that speed when you jump. On OpenCJ sprint never " +
+        "runs out.\n\n" +
+        "Press your sprint key once while you run forward: you keep sprinting until you " +
+        "press it again or stop running forward. The box on the right shows your key.");
     _addPage("lessons", "bounce", "Bounces",
         "A bounce is a steep slope that you hit while falling. Instead of stopping you, " +
         "it turns your fall into speed up along the slope, and you fly up again.\n\n" +
@@ -697,8 +703,7 @@ _addLessons()
     _addPage("lessons", "weapons", "Switching weapons",
         "You carry two weapons: your pistol and the " + _highlight("RPG") + ". The RPG is for " +
         "RPG jumps, the next lessons; the pistol is for everything else.\n\n" +
-        "With only these two, next weapon and previous weapon both switch between them. " +
-        "Most players use the mouse wheel or the keys 1 and 2.\n\n" +
+        "Give each its own key, so you always know which one you get.\n\n" +
         "The boxes on the right show your keys. Click one and press a key to set it.");
     _addPage("lessons", "rpg", "RPG jumps",
         "You have an RPG on every map. Some jumps need it, because a normal jump cannot " +
@@ -712,12 +717,6 @@ _addLessons()
         "is lost when you jump, and one near the peak adds very little.\n\n" +
         "In the picture the push takes the player high enough to land on a platform that " +
         "a jump alone could not reach.");
-    _addPage("lessons", "sprint", "Sprint",
-        "Sprint while you run up to a jump. Sprinting makes you about one and a half " +
-        "times as fast, and you keep that speed when you jump. On OpenCJ sprint never " +
-        "runs out.\n\n" +
-        "Press your sprint key once while you run forward: you keep sprinting until you " +
-        "press it again or stop running forward. The box on the right shows your key.");
     _addPage("lessons", "strafe", "Strafe jumping",
         "Running is slow. Most of your speed comes from strafing in the air.\n\n" +
         "To strafe, hold W together with a sideways key and turn your mouse the same " +
