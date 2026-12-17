@@ -32,8 +32,9 @@ main()
     player.graphicsCvars = [];
     player openCJ\settings::onPlayerConnect();
     // As events/playerconnect.gsc does: the FOV setting's callback reads the FPS
-    // wheel's state.
+    // wheel's and the strafe trainer's state.
     player openCJ\huds\hudFpsWheel::onPlayerConnect();
+    player openCJ\huds\hudStrafeTrainer::onPlayerConnect();
     player.settingsLoaded = true;
     player openCJ\graphics::onPlayerConnected();
     wait 0.05;

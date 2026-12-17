@@ -93,6 +93,7 @@ to their listed harnesses, not standalone commands.
 | Query growth or capacity | `capacity` |
 | Shared route-catalogue refresh ownership | `map-routes`, `focused-gsc` |
 | Assists (Auto FPS, autostrafe), their TAS marking or bounce reports | `assists` |
+| Strafe trainer (`!strafetrainer`) | `strafe-trainer` |
 | Player guide: lessons, overview, first-spawn steps or release notes in game | `player-guide`, `assists`, `guide-movement-unit` |
 | Old school mode, its checkpoint allowance or per-player jump height | `old-school`, `checkpoint-engine` |
 | TAS mode, `!tas` or TAS auto | `tas-mode`, `notification-sql`, `notifications-engine` |
@@ -498,6 +499,16 @@ only once the player is logged in, and that a vote menu reported as closed is sh
 again, at most once per second and not after the vote. Opening a menu and freezing
 controls are observed in the fixture's script copy. The compiled menu's own report
 that it was closed, and the vote's phases and timing, are not exercised.
+
+### Strafe trainer
+
+`run-strafe-trainer.py` builds `strafe-trainer-engine.cpp` as a plugin and loads it into
+an isolated server. For each frame rate, speed, heading and strafe key combination
+it runs one real movement command with the trainer on and compares the range the
+trainer reports with an independent sweep that holds every wish angle through full
+Pmove with real key presses and view angles. It also checks that movement is
+identical with the trainer on and off. It does not draw the strip or exercise the
+HUD script; how it looks and follows the mouse is checked in game.
 
 ### Movement command time limit
 

@@ -72,6 +72,7 @@ main(atLastSavedPosition)
     self openCJ\huds\hudProgressBar::onSpawnPlayer();
     self openCJ\huds\hudSpeedometer::onSpawnPlayer();
     self openCJ\huds\hudFpsWheel::onSpawnPlayer();
+    self openCJ\huds\hudStrafeTrainer::onSpawnPlayer();
     self openCJ\huds\hudGrenadeTimers::onSpawnPlayer();
     self openCJ\huds\hudFpsHistory::onSpawnPlayer();
     self openCJ\huds\hudFps::onSpawnPlayer();

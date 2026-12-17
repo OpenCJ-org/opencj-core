@@ -14,6 +14,7 @@ to edit or regenerate it here and under `source/`; do not add brainstorm preview
 | Branding | `source/build_logo.py` | `branding/` |
 | Flags | `source/build_flag_atlas.py`, `source/flag_atlas_manifest.json` | `flags/flag-icons-v7.5.0/` |
 | FPS wheel | `source/build_fps_wheel.py` with `source/fps_wheel_zones.json` (zones measured with the engine by `dev-tools/tests/run-fps-wheel-zones.py`) | `fps-wheel/` |
+| Strafe trainer | `source/build_strafe_trainer.py` (labels and helpers from `build_fps_wheel.py`) | `strafe-trainer/` |
 | Map previews | `source/build_map_previews.py`, `source/map_previews.json` | `map-previews/` |
 | Player guide lesson pictures | Rendered in Blender by `source/render_guide_pictures.py` (paths from `source/guide_movement.py`, private game inputs as for the main-menu film), packaged by `source/build_guide_pictures.py` | `guide/` |
 | Loading screen backgrounds | `source/build_loading_backgrounds.py`, `source/loading_backgrounds.json` (needs the installed maps) | `loading-backgrounds/` |

@@ -5,6 +5,7 @@
 #include "opencj_autostrafe.hpp"
 #include "opencj_bounce.hpp"
 #include "opencj_jumpstats.hpp"
+#include "opencj_strafetrainer.hpp"
 static CJ_StrafeState strafeByClient[MAX_CLIENTS];
 static bool correctionEnabledByClient[MAX_CLIENTS];
 static unsigned correctionCountByClient[MAX_CLIENTS];
@@ -50,6 +51,7 @@ extern "C" void opencj_resetMovement(int clientNum)
     jumpWithoutForwardByClient[clientNum] = false;
     opencj_autoStrafeResetView(clientNum);
     opencj_bounceResetClient(clientNum);
+    opencj_strafeTrainerResetClient(clientNum);
 }
 
 // Start a new player session with correction disabled and empty statistics.
@@ -64,6 +66,7 @@ extern "C" void opencj_initMovement(int clientNum)
     opencj_autoStrafeInitClient(clientNum);
     opencj_bounceInitClient(clientNum);
     opencj_jumpStatsInitClient(clientNum);
+    opencj_strafeTrainerInitClient(clientNum);
     correctionCountByClient[clientNum] = 0;
     removedSpeedByClient[clientNum] = 0;
     limitedJumpCountByClient[clientNum] = 0;
@@ -231,13 +234,15 @@ static void accelerateAirFrame(pmove_t *movementContext, pml_t *movementFrame,
     }
 }
 
-// PM_AirMove's acceleration site. Jump stats read the speed before and after;
-// they never change the acceleration.
+// PM_AirMove's acceleration site. Jump stats read the speed before and after
+// and the strafe trainer measures from the speed before; neither changes the
+// acceleration.
 extern "C" void __attribute__((force_align_arg_pointer))
 opencj_airAccelerate(pmove_t *movementContext, pml_t *movementFrame, const float *wishDirection,
                      float wishSpeed)
 {
     opencj_jumpStatsBeforeAirAccelerate(movementContext, movementFrame, wishSpeed);
+    opencj_strafeTrainerBeforeAirAccelerate(movementContext, movementFrame, wishDirection, wishSpeed);
     accelerateAirFrame(movementContext, movementFrame, wishDirection, wishSpeed);
     opencj_jumpStatsAfterAirAccelerate(movementContext);
 }

@@ -189,13 +189,14 @@
         , scriptMenuRespondOnDvarIntValue "opencj_hud_edit_smallcrosshair" 0 "smallcrosshair:0";
         scriptMenuRespondOnDvarIntValue "opencj_hud_edit_smallcrosshair" 1 "smallcrosshair:1";
         , HUD_TAB_ON_SCREEN, 330, 204, "Use the smaller crosshair.")
-        HUD_ROW(fpswheel, "FPS wheel",
+        HUD_ROW(visualhelper, "Visual helper",
         {
-            "Off" 0 "On" 1
+            "Off" 0 "FPS wheel" 1 "Strafe trainer" 2
         }
-        , scriptMenuRespondOnDvarIntValue "opencj_hud_edit_fpswheel" 0 "fpswheel:0";
-        scriptMenuRespondOnDvarIntValue "opencj_hud_edit_fpswheel" 1 "fpswheel:1";
-        , HUD_TAB_ON_SCREEN, 60, 229, "In the air, a strip shows the best FPS for each direction; match the colour at the line.")
+        , scriptMenuRespondOnDvarIntValue "opencj_hud_edit_visualhelper" 0 "visualhelper:0";
+        scriptMenuRespondOnDvarIntValue "opencj_hud_edit_visualhelper" 1 "visualhelper:1";
+        scriptMenuRespondOnDvarIntValue "opencj_hud_edit_visualhelper" 2 "visualhelper:2";
+        , HUD_TAB_ON_SCREEN, 60, 229, "A strip in the air: the best FPS per direction, or if you turn the mouse too slowly or too fast.")
         HUD_ROW(jumpstats, "Jump stats",
         {
             "Off" 0 "On" 1

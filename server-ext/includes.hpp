@@ -17,5 +17,6 @@
 #include "opencj_autostrafe.hpp"
 #include "opencj_bounce.hpp"
 #include "opencj_jumpstats.hpp"
+#include "opencj_strafetrainer.hpp"
 
 #endif // __INCLUDES_HPP_

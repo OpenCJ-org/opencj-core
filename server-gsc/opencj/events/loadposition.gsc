@@ -88,6 +88,7 @@ main(backwardsCount)
     self openCJ\halfBeat::onLoadPosition();
     self openCJ\huds\hudSpeedometer::onLoadPosition();
     self openCJ\huds\hudFpsWheel::onLoadPosition();
+    self openCJ\huds\hudStrafeTrainer::onLoadPosition();
 
     // The run continues in the save's FPS mode. In CoD4 the engine judges the frames
     // after the load like any others, so a player who still plays at a faster FPS is

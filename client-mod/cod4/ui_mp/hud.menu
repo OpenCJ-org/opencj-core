@@ -493,7 +493,8 @@
             forecolor 1 1 1 1
             background "compass_map_default"
             ownerdraw CG_PLAYER_COMPASS_MAP
-            visible when (!selecting_location());
+            // The map turns with the compass north, which the strafe trainer moves while it shows.
+            visible when (!selecting_location() && !dvarInt("opencj_strafetrainer_shown"));
             decoration
         }
         itemDef
@@ -659,6 +660,97 @@
             forecolor 1 1 1 1
             visible when (dvarInt("com_maxfps") != 333 && dvarInt("com_maxfps") != 250 &&
                 dvarInt("com_maxfps") != 200 && dvarInt("com_maxfps") != 125);
+            decoration
+        }
+    }
+
+    // Strafe trainer strip (huds/hudstrafetrainer.gsc). Like the FPS wheel strip, the compass ticker
+    // tape scrolls it by the view every frame; the server sends this player a north yaw that puts
+    // the green part on the directions that gain the most. Orange: turning too slowly, red: too
+    // fast. Same place and size as the FPS wheel; the two settings are never on together.
+    menuDef
+    {
+        name "OpenCJ strafe trainer"
+        rect 0 0 0 0 HORIZONTAL_ALIGN_CENTER VERTICAL_ALIGN_CENTER
+        fullScreen 0
+        visible when (dvarInt("opencj_strafetrainer_shown") && !inkillcam() && !flashbanged() &&
+            NO_MENU_EXCEPT_SCOREBOARD && !scoped());
+        // Strip index (opencj_strafetrainer_strip): green width 3, 6, 10, 16, 25 or 40 degrees
+        // (0-5) turning left, plus 6 turning right; build_strafe_trainer.py draws them.
+#define STRAFE_TRAINER_STRIP(INDEX, NAME, MATERIAL) \
+        itemDef \
+        { \
+            name NAME \
+            rect 0 60 984.62 15.38 HORIZONTAL_ALIGN_FULLSCREEN VERTICAL_ALIGN_CENTER \
+            forecolor 1 1 1 1 \
+            background MATERIAL \
+            ownerdraw CG_PLAYER_COMPASS_TICKERTAPE_NO_OBJ \
+            visible when (dvarInt("opencj_strafetrainer_strip") == INDEX); \
+            decoration \
+        }
+        STRAFE_TRAINER_STRIP(0, "strafeTrainerStrip0", "ocj_strafetrnl00")
+        STRAFE_TRAINER_STRIP(1, "strafeTrainerStrip1", "ocj_strafetrnl01")
+        STRAFE_TRAINER_STRIP(2, "strafeTrainerStrip2", "ocj_strafetrnl02")
+        STRAFE_TRAINER_STRIP(3, "strafeTrainerStrip3", "ocj_strafetrnl03")
+        STRAFE_TRAINER_STRIP(4, "strafeTrainerStrip4", "ocj_strafetrnl04")
+        STRAFE_TRAINER_STRIP(5, "strafeTrainerStrip5", "ocj_strafetrnl05")
+        STRAFE_TRAINER_STRIP(6, "strafeTrainerStrip6", "ocj_strafetrnr00")
+        STRAFE_TRAINER_STRIP(7, "strafeTrainerStrip7", "ocj_strafetrnr01")
+        STRAFE_TRAINER_STRIP(8, "strafeTrainerStrip8", "ocj_strafetrnr02")
+        STRAFE_TRAINER_STRIP(9, "strafeTrainerStrip9", "ocj_strafetrnr03")
+        STRAFE_TRAINER_STRIP(10, "strafeTrainerStrip10", "ocj_strafetrnr04")
+        STRAFE_TRAINER_STRIP(11, "strafeTrainerStrip11", "ocj_strafetrnr05")
+        itemDef
+        {
+            name "strafeTrainerAim"
+            rect -1 58 2 14
+            style WINDOW_STYLE_FILLED
+            backcolor 1 1 1 0.95
+            visible 1
+            decoration
+        }
+        // One steady word above the aim line (the strip slides, so it has none): 1 turn
+        // faster, 2 good, 3 turn slower, from the server (huds/hudstrafetrainer.gsc).
+        itemDef
+        {
+            name "strafeTrainerFaster"
+            rect -60 36 120 18
+            type ITEM_TYPE_TEXT
+            text "TURN FASTER"
+            textfont UI_FONT_NORMAL
+            textscale 0.3
+            textalign ITEM_ALIGN_MIDDLE_CENTER
+            textstyle ITEM_TEXTSTYLE_SHADOWED
+            forecolor 0.941 0.588 0.157 1
+            visible when (dvarInt("opencj_strafetrainer_word") == 1);
+            decoration
+        }
+        itemDef
+        {
+            name "strafeTrainerGood"
+            rect -60 36 120 18
+            type ITEM_TYPE_TEXT
+            text "GOOD"
+            textfont UI_FONT_NORMAL
+            textscale 0.3
+            textalign ITEM_ALIGN_MIDDLE_CENTER
+            textstyle ITEM_TEXTSTYLE_SHADOWED
+            forecolor 0.392 0.784 0.275 1
+            visible when (dvarInt("opencj_strafetrainer_word") == 2);
+            decoration
+        }
+        itemDef
+        {
+            name "strafeTrainerSlower"
+            rect -60 36 120 18
+            type ITEM_TYPE_TEXT
+            text "TURN SLOWER"
+            textfont UI_FONT_NORMAL
+            textscale 0.3
+            textalign ITEM_ALIGN_MIDDLE_CENTER
+            textstyle ITEM_TEXTSTYLE_SHADOWED
+            forecolor 0.863 0.255 0.255 1
+            visible when (dvarInt("opencj_strafetrainer_word") == 3);
             decoration
         }
     }

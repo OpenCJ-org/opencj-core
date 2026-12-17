@@ -14,6 +14,8 @@ main()
     // The strip's width follows the field of view setting, which graphics.gsc registers.
     openCJ\settings::addSettingInt("fov", 13, 160, 90, "", undefined);
     openCJ\huds\hudFpsWheel::onInit();
+    // The strafe trainer draws the same strip; turning one on turns the other off.
+    openCJ\huds\hudStrafeTrainer::onInit();
     settingNames = getArrayKeys(level.settings);
     for (i = 0; i < settingNames.size; i++)
     {
@@ -38,6 +40,7 @@ main()
     player openCJ\settings::onPlayerConnect();
     player.settingsLoaded = true;
     player openCJ\huds\hudFpsWheel::onPlayerConnect();
+    player openCJ\huds\hudStrafeTrainer::onPlayerConnect();
     player.sessionState = "playing";
     // No FPS mode yet: settings apply at login, before the first run sets it (as on a real join).
 
@@ -53,6 +56,8 @@ main()
     player verifySpeedRanges();
     player verifyFieldOfView();
     player verifyReportedView();
+    player verifyStrafeTrainerExclusive();
+    player verifyBothStoredOn();
     player verifyTurnOff();
     finish();
 }
@@ -351,6 +356,55 @@ verifyReportedView()
           "an unreadable resolution counts as 16:9 (got " + stretch + ")");
     self openCJ\huds\hudFpsWheel::onOnGround(true);
     self.fixtureUserInfo = [];
+}
+
+// The strafe trainer scrolls the same ticker tape by its own north, so the two settings are never
+// on together, and the one turned off leaves the other's strip width alone.
+verifyStrafeTrainerExclusive()
+{
+    self openCJ\settings::setSettingByScript("strafetrainer", "1");
+    check(!self.settingValues["fpswheel"] && !self.fpsWheelEnabled &&
+          self.fixtureCvars["opencj_fpswheel"] == "0",
+          "turning the strafe trainer on turns the FPS wheel off");
+    check(self.fixtureCvars["compassTickertapeStretch"] != "0.5",
+          "the strafe trainer keeps the strip width the field of view gives");
+    self openCJ\settings::setSettingByScript("fpswheel", "1");
+    check(!self.settingValues["strafetrainer"] && !self.strafeTrainerEnabled &&
+          self.fpsWheelEnabled,
+          "turning the FPS wheel on turns the strafe trainer off");
+    check(self.fixtureCvars["compassTickertapeStretch"] != "0.5",
+          "the FPS wheel keeps its strip width when the strafe trainer turns off");
+}
+
+// Both saved as on (a login applies every stored value): each callback turns the other off. With
+// a callback that applies the other setting again (tutorial mode does), reading the other's
+// stored value looped until the script stack overflowed and the server shut down (dev,
+// 2026-12-17).
+verifyBothStoredOn()
+{
+    // Login applies settings in no fixed order (settings.gsc applySettingValues).
+    order = [];
+    order[0] = "fpswheel";
+    order[1] = "strafetrainer";
+    for (first = 0; first < 2; first++)
+    {
+        self.settingValues["fpswheel"] = true;
+        self.settingValues["strafetrainer"] = true;
+        for (i = 0; i < 2; i++)
+        {
+            name = order[(first + i) % 2];
+            self [[level.settings[name].updateFunc]](self.settingValues[name]);
+        }
+        fpsWheelOn = self.settingValues["fpswheel"] && self.fpsWheelEnabled;
+        strafeTrainerOn = self.settingValues["strafetrainer"] && self.strafeTrainerEnabled;
+        check(fpsWheelOn != strafeTrainerOn,
+              "both saved as on, applying them (" + order[first] + " first) leaves exactly one on");
+        check(self.settingValues["fpswheel"] == self.fpsWheelEnabled &&
+              self.settingValues["strafetrainer"] == self.strafeTrainerEnabled,
+              "both saved as on (" + order[first] + " first), each state matches its setting");
+    }
+    // Back to the FPS wheel alone for the checks after this one.
+    self openCJ\settings::setSettingByScript("fpswheel", "1");
 }
 
 verifyTurnOff()

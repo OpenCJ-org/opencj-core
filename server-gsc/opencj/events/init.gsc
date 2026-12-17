@@ -54,6 +54,7 @@ main()
     openCJ\huds\hudRunInfo::onInit();
     openCJ\huds\hudSpeedometer::onInit();
     openCJ\huds\hudFpsWheel::onInit();
+    openCJ\huds\hudStrafeTrainer::onInit();
     openCJ\huds\hudPosition::onInit();
     openCJ\huds\hudSpectatorList::onInit();
     openCJ\fps::onInit();
