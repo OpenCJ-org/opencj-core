@@ -167,6 +167,8 @@ verifyReconnectSettings()
     level.cameraStoredRows[0] = strTok("thirdperson,1", ",");
     level.cameraStoredRows[1] = strTok("thirdpersondistance,180", ",");
     level.cameraStoredRows[2] = strTok("thirdpersonangle,90", ",");
+    // A connected player: events\playerConnected has finished its steps.
+    self.connectionStepsDone = true;
     self openCJ\settings::loadSettingsFromDatabase();
     check(!self openCJ\settings::getSetting("thirdperson"),
           "old saved toggle cannot re-enable camera on login");

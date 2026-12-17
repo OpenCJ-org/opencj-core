@@ -652,6 +652,19 @@
       ]
     },
     {
+      "id": "settings-at-login",
+      "category": "integration",
+      "description": "Login: the player's settings are applied only after the connection steps have set up the player (halfBeat's state), even when login answers first.",
+      "requires": "Initialized Compose, matching engine/compiled mod and mp_killhouse.",
+      "effects": "Isolated fixture server and a synthetic client; gameplay database callbacks disabled. The login report is observed in the fixture's script copy; the real connection steps, the database and the client are not exercised.",
+      "files": [
+        "dev-tools/tests/settings-at-login.gsc"
+      ],
+      "commands": [
+        "python3 -B dev-tools/tests/gsc_fixture.py mp_killhouse --fixture dev-tools/tests/settings-at-login.gsc --completion-marker \"SETTINGS AT LOGIN COMPLETE\""
+      ]
+    },
+    {
       "id": "usercmd-time-limit",
       "category": "integration",
       "description": "Movement commands dated more than five seconds ahead of server time are refused, and many refusals from one client write one log line.",

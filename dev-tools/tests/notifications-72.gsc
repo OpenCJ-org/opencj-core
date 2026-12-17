@@ -190,6 +190,8 @@ verifyPreferencePersistence(player)
     }
     check(isDefined(rows) && rows.size == 5, "five notification preferences persisted");
     player.settingValues = [];
+    // A connected player: events\playerConnected has finished its steps.
+    player.connectionStepsDone = true;
     player openCJ\settings::loadSettingsFromDatabase();
     check(player openCJ\notifications::mode("checkpoint") == 3 &&
               player openCJ\notifications::mode("save") == 3 &&

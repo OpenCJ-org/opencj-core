@@ -63,10 +63,24 @@ loadSettingsFromDatabase()
     }
 
     // Now that the player's custom settings were retrieved, apply all settings (including any remaining defaults)
+    self _waitForConnectionSteps();
     self applySettingValues();
 
     self.settingsLoaded = true;
     self openCJ\events\playerLogin::main();
+}
+
+// Settings' update functions use player state that the connection steps set up
+// (events\playerConnected), for example halfBeat's. Login starts during those
+// steps and can answer before the later ones have run, so wait for them; they
+// take a few frames. A map change ends this thread; callers own disconnect.
+_waitForConnectionSteps()
+{
+    pollSeconds = 0.05;
+    while(!isDefined(self.connectionStepsDone) || !self.connectionStepsDone)
+    {
+        wait pollSeconds;
+    }
 }
 
 // Send every current value to the client, including defaults. Without this, the
@@ -117,6 +131,7 @@ applyVidRestartSettings()
 onNewAccount()
 {
     // A new account has no stored settings, so only the defaults apply.
+    self _waitForConnectionSteps();
     self applySettingValues();
     self.settingsLoaded = true;
     self openCJ\events\playerLogin::main();
