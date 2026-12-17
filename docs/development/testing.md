@@ -92,8 +92,8 @@ to their listed harnesses, not standalone commands.
 | Menus or notification artwork | `compiled-menus`, `menu-expressions-unit`, `menu-materials-unit`, `demo-menu-source`, `notification-assets` |
 | Query growth or capacity | `capacity` |
 | Shared route-catalogue refresh ownership | `map-routes`, `focused-gsc` |
-| Tutorial mode, automatic FPS or landing targets | `tutorial-mode` |
-| Player guide: lessons, overview, first-spawn steps or release notes in game | `player-guide`, `tutorial-mode`, `guide-movement-unit` |
+| Assists (Auto FPS, autostrafe), their TAS marking or bounce reports | `assists` |
+| Player guide: lessons, overview, first-spawn steps or release notes in game | `player-guide`, `assists`, `guide-movement-unit` |
 | Old school mode, its checkpoint allowance or per-player jump height | `old-school`, `checkpoint-engine` |
 | TAS mode, `!tas` or TAS auto | `tas-mode`, `notification-sql`, `notifications-engine` |
 | FPS mode detection or fast frames | `native-unit`, `focused-gsc` |
@@ -277,7 +277,7 @@ map listener and load-request handler. It verifies immediate queueing, no later
 load after another player action, and rejection of non-player/dead actors; it
 does not test the spatial bounds of the map's reset brushes.
 
-The tutorial auto-FPS runner accepts a candidate engine path inside the checkout,
+The auto-FPS runner (`run-tutorial-autofps.py`) accepts a candidate engine path inside the checkout,
 either as a host path or its `/workspace/...` container path. Its native plugin
 checks the composed controller's takeoff, heading, rise, strafe-change, RPG-rise
 and clock-reset decisions, weak 333 confirmation, mouse jitter/reversal and

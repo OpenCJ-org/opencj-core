@@ -12,7 +12,7 @@ static float removedSpeedByClient[MAX_CLIENTS];
 static unsigned limitedJumpCountByClient[MAX_CLIENTS];
 // Whether W was held on the last command on the ground, whether the player was
 // on the ground after the last command, and whether the current jump started
-// without W (then the tutorial assists leave it alone until the landing).
+// without W (then the assists leave it alone until the landing).
 static bool groundForwardByClient[MAX_CLIENTS];
 static bool onGroundByClient[MAX_CLIENTS];
 static bool jumpWithoutForwardByClient[MAX_CLIENTS];
@@ -69,7 +69,7 @@ extern "C" void opencj_initMovement(int clientNum)
     limitedJumpCountByClient[clientNum] = 0;
 }
 
-// Tutorial autostrafe and AutoFPS assist only a jump that started with W held,
+// Autostrafe and AutoFPS assist only a jump that started with W held,
 // on the last command on the ground or on the jump's own command: a player who
 // jumps and only then presses movement keys keeps the engine's own movement and
 // their own frame rate until the landing (user request, 2026-12-11).
@@ -182,7 +182,7 @@ static void accelerateAirFrame(pmove_t *movementContext, pml_t *movementFrame,
                           !movementFrame->groundPlane && !movementFrame->walking;
     const bool boundedFrame =
         movementFrame->frametime > 0 && movementFrame->frametime <= MAX_CORRECTION_FRAME_SECONDS;
-    // Tutorial autostrafe chooses the W+A and W+D wish direction in free flight.
+    // Autostrafe chooses the W+A and W+D wish direction in free flight.
     // The halfbeat cap below only concerns single-key phases, which it never takes.
     if (airborne && boundedFrame && !jumpWithoutForwardByClient[clientNum] &&
         opencj_autoStrafeAccelerate(movementContext, movementFrame, wishDirection, wishSpeed)) {

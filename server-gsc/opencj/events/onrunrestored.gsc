@@ -15,5 +15,5 @@ main()
     self openCJ\huds\hudRunInfo::onRunRestored();
     self openCJ\huds\hudProgressBar::onRunRestored();
     self openCJ\jumpStats::onRunRestored();
-    self openCJ\tutorial::onRunRestored();
+    self openCJ\assists::onRunRestored();
 }

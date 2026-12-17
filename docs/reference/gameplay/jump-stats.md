@@ -36,7 +36,7 @@ All numbers come from the engine's own movement on the server
   horizontal speed gained is compared with the highest speed that frame could
   reach from the same velocity: every wish direction on either side, and adding
   nothing, scored with the engine's `PM_Accelerate` and end-of-command rounding
-  (the tutorial autostrafe search, `opencj_autoStrafeBestRoundedSpeed`). Because
+  (the autostrafe assist's search, `opencj_autoStrafeBestRoundedSpeed`). Because
   of the per-axis rounding the best angle depends on the frame rate and the
   heading, so this is the real optimum rather than a textbook angle.
   - A strafe is a run of frames with only the A side or only the D side held

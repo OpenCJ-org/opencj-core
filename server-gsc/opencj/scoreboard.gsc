@@ -424,7 +424,8 @@ addRunValues(values, player)
     values["fps"] = fpsBadge(player);
     values["ele"] = int(player openCJ\elevate::hasUsedEle());
     values["hb"] = int(player openCJ\halfBeat::isHalfBeatAllowed());
-    values["tas"] = int(player openCJ\tas::isTASRun());
+    // Assists without a run play like a TAS run, so they show its badge too.
+    values["tas"] = int(player openCJ\tas::isTASRun() || player openCJ\assists::isAssistedPractice());
     values["any"] = int(player openCJ\anyPct::hasAnyPct());
     values["os"] = int(player openCJ\oldSchool::isOldSchoolRun());
     // Any% is shown as progress text, so it does not take a badge slot.
@@ -465,8 +466,8 @@ fpsBadge(player)
     {
         badge = hackedFPSBadge;
     }
-    // The server chooses FPS for tutorial runs, so their badge replaces the usual FPS badge.
-    if(player openCJ\tutorial::usesTutorialAssists())
+    // Old tutorial runs show their own badge in place of the FPS badge.
+    if(player openCJ\tutorial::isTutorialRun())
     {
         badge = tutorialBadge;
     }

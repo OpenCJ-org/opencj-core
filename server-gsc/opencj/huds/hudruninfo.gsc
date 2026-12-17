@@ -184,7 +184,7 @@ _showRunIcons(player)
 
     FPSMode = player openCJ\fps::getCurrentFPSMode();
     shaderName = "fps_classic";
-    // Tutorial chooses FPS for the player, so its badge replaces the FPS category.
+    // Old tutorial runs show their own badge in place of the FPS category.
     if(player openCJ\tutorial::isTutorialRun())
     {
         shaderName = "fps_tutorial";

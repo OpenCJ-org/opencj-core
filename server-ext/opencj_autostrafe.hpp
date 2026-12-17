@@ -3,14 +3,14 @@
 #ifdef COD4
 #include "shared.hpp"
 
-// Tutorial autostrafe. While enabled for a client, an airborne W+A or W+D
+// The autostrafe assist. While enabled for a client, an airborne W+A or W+D
 // command accelerates along the wish direction on the held side that leaves the
 // most horizontal speed after the engine's per-axis velocity rounding, whatever
 // the view. The view is then turned towards the angle a player would hold for
 // that wish direction: by the client itself while client turning is on (the
 // client mod holds +left and the server sets cl_yawspeed), otherwise by the
 // server through delta_angles at a bounded rate. Disabled by default;
-// tutorial.gsc enables it only while a tutorial run is played.
+// assists.gsc enables it only while a TAS run or play without a run goes on.
 
 // Which side an autostrafe command turns to, seen from above.
 enum AutoStrafeSide
@@ -160,7 +160,7 @@ extern "C"
     void opencj_autoStrafeTurnView(playerState_t *playerState, const usercmd_t *movementCommand);
 
     // Client turning is on while the client mod holds +left with cl_yawspeed 0
-    // (tutorial.gsc opens its start menu first). The server then never changes
+    // (assists.gsc opens its start menu first). The server then never changes
     // delta_angles. Turning it off sends nothing; the stop menu restores the
     // player's own settings. A client whose view does not follow the rates sent
     // falls back to the server-turned view, and IsClientTurn reports false.

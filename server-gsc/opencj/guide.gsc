@@ -1,8 +1,8 @@
 #include openCJ\util;
 
 // The player guide: one menu (opencj_guide) that pages through a set of pages.
-// - "lessons": the basics of CodJumper. Shown before the tutorial assists menu
-//   when a new player chooses tutorial mode, and by !tutorial.
+// - "lessons": the basics of CodJumper, the tutorial. Shown to a new player who
+//   does not know CodJumper, and by !tutorial; the assists menu follows them.
 // - "overview": what OpenCJ offers and where to find it. Shown once to new
 //   accounts and by !overview.
 // - "release": the note of the release this server runs (docs/releases). Shown
@@ -10,7 +10,7 @@
 //
 // On a connection's first spawn the steps that are still pending run one after
 // another: the "familiar with CodJumper?" question (tutorial.gsc), then the
-// lessons and the assists menu for a player who chose tutorial mode, then the
+// lessons and the assists menu for a player who does not know it, then the
 // overview, then the release note. Each step waits until its menu is closed.
 //
 // The end-of-map vote closes an open guide, and the lessons and overview remember
@@ -143,7 +143,7 @@ onSpawnPlayer()
 
 // Shows every pending step in order. A player who answers the introduction with
 // Escape is asked again on the next connection; the overview waits until then,
-// because a player who wants the tutorial should get it first.
+// because a new player should get the lessons first.
 _runPendingSteps()
 {
     self endon("disconnect");
@@ -165,7 +165,7 @@ _runPendingSteps()
             self.guide.stepsRunning = false;
             return;
         }
-        if (answer == "tutorial")
+        if (answer == "lessons")
         {
             self _runLessonsAndAssists(false);
         }
@@ -245,14 +245,14 @@ _runTutorialLessons()
 }
 
 // However the lessons end (their last page, Skip, X or Escape), the assists menu
-// follows, so the player always gets to choose the assists. resume opens them on
-// the page where they were cut short.
+// follows with every assist as the player left it, so they see what is on offer.
+// resume opens the lessons on the page where they were cut short.
 _runLessonsAndAssists(resume)
 {
     self _showPageSet("lessons", resume);
     if (self _canShowNextStep())
     {
-        self openCJ\tutorial::showAssistsMenu();
+        self openCJ\assists::showAssistsMenu();
     }
 }
 
@@ -553,9 +553,9 @@ _addPage(setName, visual, title, text)
     level.guidePageSets[setName] = pages;
 }
 
-// The basics, with the assists off: each lesson explains what an assist does for
-// the player, so the player knows what they switch on or off afterwards. Pages stay
-// short: a few sentences each, so a page can be read at a glance.
+// The basics, the tutorial for new players. The last pages suggest the assists,
+// which the assists menu offers next. Pages stay short: a few sentences each, so a
+// page can be read at a glance.
 // Movement numbers come from the cj-movement-mechanics skill (engine measurements).
 _addLessons()
 {
@@ -641,18 +641,16 @@ _addLessons()
         "Each new strafe starts its best FPS over: 333 first, then 250 as it turns " +
         "further.\n\n" +
         "Type !fpswheel on to see the best FPS for your view while you jump.");
-    _addPage("lessons", "tutorial", "Tutorial mode",
-        "Tutorial mode gives you automated help that you can switch on and off:\n\n" +
+    _addPage("lessons", "assists", "Assists",
+        "You can use assists to understand strafing and FPS changes better:\n\n" +
         _highlight("Auto FPS") + " sets your FPS while you jump.\n" +
-        _highlight("Auto strafe") + " strafes and turns for you.\n" +
-        _highlight("RPG boost") + " makes your RPG push harder.\n" +
-        _highlight("Bounce boost") + " and " + _highlight("Easier bounce") + " make " +
-        "bounces easier.");
-    _addPage("lessons", "tutorial", "Your assists",
-        "Next you choose which help to use. Switch them off one by one as you " +
-        "learn.\n\n" +
-        "Tutorial runs show this badge. They never count for leaderboards or " +
-        "challenges.");
+        _highlight("Auto strafe") + " strafes and turns your view while you hold W and A " +
+        "or W and D in the air.\n\n" +
+        "Watch what they do, then try it yourself.");
+    _addPage("lessons", "assists", "TAS runs",
+        "The assists play inputs for you, so a run with an assist on is a " +
+        _highlight("TAS") + " run. It shows this badge and has its own records.\n\n" +
+        "Next you can switch the assists on or off. !assists opens them again.");
 }
 
 _addOverview()
@@ -682,8 +680,7 @@ _addOverview()
         _highlight("Any percent") + ": a checkpoint skipped\n" +
         _highlight("Halfbeat") + ": halfbeat strafing allowed (!halfbeat)\n" +
         _highlight("Old school") + ": higher jumps, as in old school mode (!os)\n" +
-        _highlight("TAS") + ": tool-assisted (!tas)\n" +
-        _highlight("Tutorial") + ": assists used (!tutorial)");
+        _highlight("TAS") + ": tool-assisted or with assists (!tas, !assists)");
     _addPage("overview", "ranks", "Challenges, ranks and the shop",
         "Finishing routes and beating challenge times earns points and challenge ranks, " +
         "from 1 up to 10. The best players make the Top 10. Find both under Competitive " +
@@ -713,8 +710,8 @@ _addOverview()
     _addPage("overview", "", "Settings and help",
         "Your HUD and graphics are set under HUD settings and GFX settings in the Escape " +
         "menu.\n\n" +
-        "Type !help to search every command. !tutorial shows the lessons and the tutorial " +
-        "assists again, !overview this tour and !changes what is new in this release.");
+        "Type !help to search every command. !tutorial shows the lessons again, !assists " +
+        "the assists, !overview this tour and !changes what is new in this release.");
 }
 
 // A name in page text, in cyan. Every word gets the colour, so a name that wraps

@@ -1,4 +1,4 @@
-// Tutorial autostrafe: the server picks the air wish direction of W+A and W+D
+// The autostrafe assist: the server picks the air wish direction of W+A and W+D
 // commands and turns the view to match.
 //
 // Air acceleration adds at most `frame seconds x max(stopspeed, wish speed)`

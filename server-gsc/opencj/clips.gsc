@@ -160,9 +160,10 @@ record()
     {
         return;
     }
-    if(self openCJ\tutorial::usesTutorialAssists())
+    if(self _isAssistedPlay())
     {
-        self sendLocalChatMessage("Clips are not available in tutorial mode.", true);
+        self sendLocalChatMessage("Clips are not available with assists on (!assists) or in an " +
+                                  "old tutorial run.", true);
         return;
     }
     recordedAt = readDatabaseValue("SELECT NOW()");
@@ -202,13 +203,13 @@ capture()
         return;
     }
     recording = self.clipRecording;
-    // Tutorial play must not end up in a clip, e.g. after loading a tutorial run
-    if(self openCJ\tutorial::usesTutorialAssists())
+    // Assisted play must not end up in a clip, e.g. after switching an assist on
+    if(self _isAssistedPlay())
     {
         destroyDemo(recording.id);
         self.clipRecording = undefined;
         self sendLocalChatMessage(
-            "Clip recording stopped: clips are not available in tutorial mode.", true);
+            "Clip recording stopped: clips are not available with assists on.", true);
         return;
     }
     if(recording.lastTick == getTime())
@@ -1290,4 +1291,10 @@ onPresented()
     viewSession = level.clipViewSession;
     level thread openCJ\mySQL::mysqlAsyncQuery("CALL countClipView(" + dbStr(viewSession) + "," +
                                                clipID + "," + viewerID + ")");
+}
+
+// Assisted play: an assist on, or an old tutorial run.
+_isAssistedPlay()
+{
+    return self openCJ\assists::isAnyAssistOn() || self openCJ\tutorial::isTutorialRun();
 }

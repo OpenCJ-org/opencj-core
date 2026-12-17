@@ -6,7 +6,7 @@ appear.
 
 | Pages | Shown | Also opened by |
 | --- | --- | --- |
-| Lessons: the basics of CodJumper | Before the tutorial assists menu, when a new player chooses tutorial mode | `!tutorial` |
+| Lessons: the basics of CodJumper, the [tutorial](../gameplay/tutorial-mode.md) | Before the assists menu, to a new player who does not know CodJumper | `!tutorial` |
 | Overview: what OpenCJ offers and where to find it | Once, to a new account | `!overview` (`!welcome`) |
 | Release note of the release the server runs | Once per release, to accounts that existed before it | `!changes` (`!changelog`) |
 
@@ -20,11 +20,12 @@ waiting until its menu is closed:
 0. Lessons or an overview that the end-of-map vote or a disconnect cut short
    (below): they open again on the page where they stopped, the lessons before
    anything else and followed by the assists menu.
-1. The "Are you familiar with CodJumper?" question and the tutorial mode offer
+1. The "Are you familiar with CodJumper?" question
    ([tutorial mode](../gameplay/tutorial-mode.md#first-connect-introduction)).
-   Closing either popup with Escape asks again on the next connection, and the
-   steps below wait until then, so a player who wants the tutorial gets it first.
-2. For a player who chose tutorial mode: the lessons, then the assists menu.
+   Closing the popup with Escape asks again on the next connection, and the
+   steps below wait until then, so a new player gets the lessons first.
+2. For a player who answered "No": the lessons, then the
+   [assists](../gameplay/assists.md) menu with every assist as the player left it.
    However the lessons end (their last page, Skip to assists, X or Escape), the
    assists menu follows.
 3. The overview, while the `showoverview` setting is on. New accounts get it on;
@@ -51,8 +52,8 @@ closing them with X or Escape clears it. Later spawns of the same connection sta
 after `!tutorialintro on`. While the steps run, `!tutorial`, `!overview` and
 `!changes` ask the player to finish the open guide first.
 
-The Tutorial button of the Escape menu opens the assists menu alone, without the
-lessons.
+The Assists button of the Escape menu and `!assists` open the assists menu alone,
+without the lessons.
 
 ## Menu
 
@@ -95,8 +96,8 @@ every font the resolutions select.
 | Classic, standard and hax; overview FPS records | The classic, standard and hax badges |
 | Bounces, When a bounce works | Right after the course page, since every picture after it has a bounce. A side view: a fall onto a 3:1 face low down, the ride up the face to its top edge, then a W+A strafe that wins back horizontal speed; the jump peaks 72 units above the takeoff and lands at 318 u/s |
 | RPG jumps, Timing the shot | A side view: the takeoff at the platform's front edge as a ghost looking straight down (the spine bent so the RPG points at the floor), the stock RPG-7 explosion on metal, small, where the rocket hits the edge, and a running jump, pushed by a shot aimed 85 degrees down on its first air frame, landing on a ledge 60 units up |
-| Tutorial mode, Your assists | The tutorial badge |
-| Overview | The logo; a checkpoint marker (runs); the ele, any%, halfbeat, old school, TAS and tutorial badges (run marks); all ten challenge rank icons; vote key boxes that show the CodJumper `openscriptmenu cjvote cjvoteyes`/`cjvoteno` keys, else the stock `vote yes`/`vote no` keys, as the vote panel does |
+| Assists, TAS runs | The TAS badge |
+| Overview | The logo; a checkpoint marker (runs); the ele, any%, halfbeat, old school and TAS badges (run marks); all ten challenge rank icons; vote key boxes that show the CodJumper `openscriptmenu cjvote cjvoteyes`/`cjvoteno` keys, else the stock `vote yes`/`vote no` keys, as the vote panel does |
 | Demos | A drawn copy of the demo playback controls: demo types, direction, speed and checkpoint arrows |
 | Clips | The steps from `!record` to watching the clip under Clips, drawn as numbered boxes |
 | Settings and help | None (full width) |

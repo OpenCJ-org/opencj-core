@@ -2,8 +2,8 @@
 #include "ui_mp/scriptmenus/opencj_common.inc"
 
 // First-connect question for new players. Answers go to server-gsc/opencj/tutorial.gsc:
-// "familiar" keeps normal mode, "new" opens opencj_tutorial_offer, "later" asks again
-// on the next connection.
+// "familiar" goes on without the lessons, "new" shows the tutorial lessons, "later"
+// asks again on the next connection.
 {
     menuDef
     {

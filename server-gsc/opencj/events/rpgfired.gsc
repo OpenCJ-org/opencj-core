@@ -22,7 +22,7 @@ main(rpg, name, angle, time)
         self openCJ\AFK::onRPGFired(rpg, name);
         self openCJ\weapons::onRPGFired(rpg, name);
         self openCJ\statistics::onRPGFired(rpg, name);
-        self openCJ\tutorial::onRPGFired();
+        self openCJ\assists::onRPGFired();
         self openCJ\events\eventHandler::onRPGFired(rpg, name);
     }
     else

@@ -144,10 +144,12 @@ Current direct first-party CoD4 startup contributions are **26 menu names,
 11 explicitly precached localized strings**. These are not complete totals: stock scripts, map scripts, automatic
 registrations and dynamic text add entries. For example, the tracked Phoenix
 map adds one distinct `musicmenu`, making the known menu contribution 27/31
-(87.1%, at most four slots left before other reservations). The tutorial
-assists menu (`opencj_tutorial`, 2026-12-08) is the 25th first-party name and
-the player guide (`opencj_guide`, 2026-12-15), which holds the lessons, the
-overview and the release notes in one menu, the 26th.
+(87.1%, at most four slots left before other reservations). The assists menu
+(`opencj_assists`, named `opencj_tutorial` from 2026-12-08 to 2026-12-17) is the
+25th first-party name and the player guide (`opencj_guide`, 2026-12-15), which
+holds the lessons, the overview and the release notes in one menu, the 26th.
+Removing the tutorial offer popup (`opencj_tutorial_offer`) on 2026-12-17 freed
+one precached menu name; the totals above were not recounted after it.
 
 Recount through [initialization](../../server-gsc/opencj/events/init.gsc),
 [menus](../../server-gsc/opencj/menus.gsc),

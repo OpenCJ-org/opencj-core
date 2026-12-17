@@ -1,7 +1,8 @@
 # TAS mode
 
 TAS (tool-assisted) is the run category for runs made with a bot, a TAS
-launcher or any other tool that plays inputs for the player. There is one TAS
+launcher or any other tool that plays inputs for the player, including the
+server's own [assists](assists.md) (Auto FPS and autostrafe). There is one TAS
 category; the older name "hard TAS" means the same thing, and a planned
 "soft TAS" was never built. Visual-only helpers that do not play inputs, such
 as an FPS wheel HUD, do not make a run TAS.

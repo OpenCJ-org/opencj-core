@@ -519,9 +519,9 @@
         GD_LABEL("rpg", "3", .24, ITEM_ALIGN_MIDDLE_CENTER, 1 1 1 1, 190, 40, 14, 14)
         GD_LABEL("rpg", "1 Look down, press fire   2 Jump as it fires   3 The push lifts you", .19, ITEM_ALIGN_MIDDLE_LEFT, GD_MUTED_COLOR, 0, 175, 300, 14)
 
-        // Tutorial: the tutorial badge.
-        GD_PICTURE("tutorial", "opencj_icon_fps_tutorial", 118, 30, 64, 80)
-        GD_LABEL("tutorial", "Tutorial run", .24, ITEM_ALIGN_MIDDLE_CENTER, GD_TEXT_COLOR, 0, 120, 300, 18)
+        // Assists: runs with an assist on are TAS runs, with this badge.
+        GD_PICTURE("assists", "opencj_icon_tas", 118, 30, 64, 80)
+        GD_LABEL("assists", "TAS run", .24, ITEM_ALIGN_MIDDLE_CENTER, GD_TEXT_COLOR, 0, 120, 300, 18)
 
         // Overview pictures reuse existing artwork.
         GD_PICTURE("logo", "opencj_logo_nobg", 95, 10, 110, 110)
@@ -538,12 +538,11 @@
         GD_LABEL("fpsmodes", "Any FPS", .19, ITEM_ALIGN_MIDDLE_CENTER, GD_MUTED_COLOR, 200, 106, 100, 12)
 
         // The marks that set a run apart, with the names the overview text uses.
-        GD_MODE_ICON("modes", "opencj_icon_ele", "Ele", 15, 36, 32)
-        GD_MODE_ICON("modes", "opencj_icon_anypct", "Any%", 64, 36, 32)
-        GD_MODE_ICON("modes", "opencj_icon_halfbeat", "Halfbeat", 113, 36, 32)
-        GD_MODE_ICON("modes", "opencj_icon_oldschool", "Old school", 162, 36, 32)
-        GD_MODE_ICON("modes", "opencj_icon_tas", "TAS", 211, 36, 32)
-        GD_MODE_ICON("modes", "opencj_icon_fps_tutorial", "Tutorial", 260, 36, 32)
+        GD_MODE_ICON("modes", "opencj_icon_ele", "Ele", 36, 36, 32)
+        GD_MODE_ICON("modes", "opencj_icon_anypct", "Any%", 85, 36, 32)
+        GD_MODE_ICON("modes", "opencj_icon_halfbeat", "Halfbeat", 134, 36, 32)
+        GD_MODE_ICON("modes", "opencj_icon_oldschool", "Old school", 183, 36, 32)
+        GD_MODE_ICON("modes", "opencj_icon_tas", "TAS", 232, 36, 32)
 
         // Every challenge rank, 1 to 10, in two rows.
         GD_PICTURE("ranks", "opencj_rank_1", 28, 12, 44, 44)
