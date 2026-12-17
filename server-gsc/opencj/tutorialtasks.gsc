@@ -165,10 +165,13 @@ whileAlive()
     }
 }
 
-// Tasks are checked while tutorial mode is on and the player's progress is loaded.
+// Tasks are checked while tutorial mode is on and the player's progress is loaded. The
+// hooks run from many events, also for test players that fixtures create without
+// events/playerConnect, which never set up the tasks.
 _isActive()
 {
-    return self.tutorialTasksLoaded && self openCJ\tutorial::isTutorialMode();
+    return isDefined(self.tutorialTasksLoaded) && self.tutorialTasksLoaded &&
+           self openCJ\tutorial::isTutorialMode();
 }
 
 // Called when tutorial mode switches on, also when the stored settings are applied
@@ -492,8 +495,12 @@ onFPSChanged(newFPS)
 // tasks no longer count in it, so a player on one is told how to get back.
 onAnyPct()
 {
+    if (!self _isActive())
+    {
+        return;
+    }
     task = self currentTask();
-    if (!self _isActive() || !isDefined(task) || !isDefined(level.tutorialRouteTasks[task.key]))
+    if (!isDefined(task) || !isDefined(level.tutorialRouteTasks[task.key]))
     {
         return;
     }
