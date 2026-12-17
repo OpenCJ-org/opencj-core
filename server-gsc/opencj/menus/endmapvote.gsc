@@ -147,6 +147,11 @@ _rebuildSlots()
     }
     level.endVote["maps"] = slots;
 
+    // Before the vote nobody is shown the slots; openEndMapVote sends them.
+    if (isIdle())
+    {
+        return;
+    }
     players = getEntArray("player", "classname");
     for (playerIndex = 0; playerIndex < players.size; playerIndex++)
     {
@@ -193,27 +198,14 @@ _shuffleEndVoteMaps()
     }
 }
 
-// Send all menu slots so a newly joined client cannot retain an old map image.
+// The menu's slots are sent only when the vote is shown (openEndMapVote): sent to
+// every joining player as well, they made a joining player's reliable commands
+// overflow (see clientInit::waitForReliableCommandRoom).
 onPlayerConnected()
 {
     self.endVote = -1;
 
     self setClientCvar(level.endVote["prefix"] + "status", level.endVote["status"]);
-    self setClientCvar(level.endVote["prefix"] + "voted", "");
-
-    winningSlot = "";
-    if (isDefined(level.endVote["winning"]))
-    {
-        winningSlot = (level.endVote["winning"] + 1);
-    }
-    self setClientCvar(level.endVote["prefix"] + "winning", winningSlot);
-
-    for (i = 0; i < level.endVote["nrMaps"]; i++)
-    {
-        slotNumber = (i + 1); // Dvars for this start at 1
-        self setClientCvar(level.endVote["prefix"] + "votes" + slotNumber, level.endVote["votes"][i]);
-        self _sendSlot(i);
-    }
 
     if (level.endVote["status"] > level.endVote["phaseIdle"])
     {
@@ -334,7 +326,35 @@ openEndMapVote()
     self closeMenu();
     self closeInGameMenu();
 
+    // Before the menu opens; reliable commands arrive in order.
+    self _sendBallot();
     self openMenu(level.endVote["menu"]);
+}
+
+// Send every slot with its votes, the winning slot and this player's own vote,
+// so the menu cannot show an old map image or count from an earlier vote.
+_sendBallot()
+{
+    ownVote = "";
+    if (isDefined(self.endVote) && self.endVote != -1)
+    {
+        ownVote = (self.endVote + 1); // Dvars for this start at 1
+    }
+    self setClientCvar(level.endVote["prefix"] + "voted", ownVote);
+
+    winningSlot = "";
+    if (isDefined(level.endVote["winning"]))
+    {
+        winningSlot = (level.endVote["winning"] + 1);
+    }
+    self setClientCvar(level.endVote["prefix"] + "winning", winningSlot);
+
+    for (i = 0; i < level.endVote["nrMaps"]; i++)
+    {
+        slotNumber = (i + 1); // Dvars for this start at 1
+        self setClientCvar(level.endVote["prefix"] + "votes" + slotNumber, level.endVote["votes"][i]);
+        self _sendSlot(i);
+    }
 }
 
 removeVote(mapIdx) // When a player disconnected
