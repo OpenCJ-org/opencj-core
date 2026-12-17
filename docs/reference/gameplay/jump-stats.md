@@ -2,7 +2,9 @@
 
 After each jump with a bounce, when it lands or a load ends it, a small panel at
 the bottom right, just above the lagometer, shows how close the jump came to what
-the movement code allowed. Jumps without a bounce leave the panel as it was.
+the movement code allowed. Jumps without a bounce leave the panel as it was, except in
+[tutorial mode](tutorial-mode.md), where every jump with a strafe is shown so a
+beginner sees each strafe rated.
 Turn it on in the HUD settings menu or with `!jumpstats [on/off]`; the choice is
 stored with the account's other settings (default off). `!help jumpstats`
 explains every number. Spectators do not see the player's panel. Display only:

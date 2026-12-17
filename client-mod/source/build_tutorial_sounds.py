@@ -75,10 +75,10 @@ SOUNDS = [
     # A new task: a quick rising triad.
     ("tutorial_task_new.wav",
      [(0.0, "C5", 0.15, 1.0), (0.08, "E5", 0.15, 0.9), (0.16, "G5", 0.25, 0.9)], 0.55, 0.65),
-    # A task done: a bright arpeggio that rings out.
+    # A task done: a bright chord from the first sample, then a higher note that rings
+    # out (an arpeggio that only peaked after 140 ms sounded late).
     ("tutorial_task_done.wav",
-     [(0.0, "G5", 0.2, 1.0), (0.07, "B5", 0.2, 0.9), (0.14, "D6", 0.35, 0.9),
-      (0.14, "G6", 0.35, 0.4)], 0.8, 0.8),
+     [(0.0, "G5", 0.3, 0.8), (0.0, "D6", 0.3, 1.0), (0.06, "G6", 0.4, 0.8)], 0.8, 1.0),
     # A new best attempt: one quiet tick.
     ("tutorial_best.wav", [(0.0, "A6", 0.03, 1.0)], 0.12, 0.35),
     # Every task done: a short fanfare ending on a chord.

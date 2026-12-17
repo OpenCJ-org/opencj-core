@@ -400,6 +400,7 @@ checkPostponedIntroduction(player)
           "an answered introduction is not asked again");
     check(player.guide.setName == "overview", "a player who knows CodJumper gets the overview next");
     sendResponse(player, level.guideMenu, "begin");
+    check(player.guide.values["banner"] == "", "without the lessons the overview needs no banner");
     sendResponse(player, level.guideMenu, "close");
     check(!player openCJ\guide::isBusy(), "the steps end after the overview");
 }

@@ -7,15 +7,14 @@
 // Completed tasks are stored per account (playerTutorialTasks, migration 045) by
 // their key, so progress continues after a reconnect and on any map. The order of
 // level.tutorialTasks, easiest first, is only kept in this file: a new task can be
-// inserted anywhere, and the current task is always the first one not done.
+// inserted anywhere, and the current task is always the first one not done. Tasks are
+// done one at a time: only the current task can be done (user decision, 2026-12-17),
+// so a jump that would satisfy several tasks never finishes more than one.
 // Never rename a key; stored progress refers to it.
 //
-// Family rule: tasks of one family check the same skill at rising levels (strafe
-// efficiency 40, 60, 75). Doing a level counts for every lower level of its family.
-//
 // The task tracker takes the checkpoint records' place at the top right while
-// tutorial mode is on (hud.menu "OpenCJ task tracker"). The tutorial menu lists the
-// tasks.
+// tutorial mode is on (hud.menu "OpenCJ task tracker"): the task's number and title,
+// and below them, smaller, what to do. The tutorial menu lists the tasks.
 
 onInit()
 {
@@ -23,52 +22,56 @@ onInit()
     level.tutorialTrackerHighlightSeconds = 8;
     level.tutorialTasks = [];
     level.tutorialTaskIndexByKey = [];
-    _addTask("saveload", "save", 1, "Save and load",
-        "Save your position, then load it three times.", "Save and load");
-    _addTask("earliersave", "save", 2, "Load an earlier save",
-        "Save in two places, then hold Use and press Fire to load the earlier one.", "Earlier saves");
-    _addTask("sprint", "sprint", 1, "Sprint into a jump",
+    _addTask("save", "Save your position",
+        "Press your save key. You can save as often as you like.", "Save and load");
+    _addTask("load", "Load your position",
+        "Press your load key to go back to your last save.", "Save and load");
+    _addTask("earliersave", "Load an older save",
+        "Every save is kept. Save in a new spot, then hold Use and press Fire to go back to " +
+        "the save before it.", "Earlier saves");
+    _addTask("sprint", "Sprint into a jump",
         "Press your sprint key while you run forward, then jump.", "Sprint");
-    _addTask("checkpoint1", "route", 1, "Reach a checkpoint",
+    _addTask("checkpoint1", "Reach a checkpoint",
         "Reach the first checkpoint of a route. The easiest route is the best start.",
         "What CodJumper is");
-    _addTask("strafe40", "strafe", 1, "Strafe jump",
+    _addTask("strafe40", "Strafe jump",
         "Strafe in the air until jump stats show 40% or more for a jump.", "Strafe jumping");
-    _addTask("bounce", "bounce", 1, "Bounce",
-        "Hit a bounce while you fall, so it sends you up again.", "Bounces");
-    _addTask("checkpoint3", "route", 2, "Reach 3 checkpoints",
+    _addTask("bounce", "Bounce",
+        "Jump, then touch a bounce while you fall, before you land: it sends you up again.",
+        "Bounces");
+    _addTask("checkpoint3", "Reach 3 checkpoints",
         "Reach three checkpoints of your route.", "What CodJumper is");
-    _addTask("strafeswitch", "strafeswitch", 1, "Switch strafes",
+    _addTask("strafeswitch", "Switch strafes",
         "In one jump, strafe with W and A, then with W and D (or the other way round), at 40% or more.",
         "Switching strafes");
-    _addTask("mixfps", "fps", 1, "Use 333 and 250",
-        "Use both 333 and 250 FPS in one run.", "Your FPS keys");
-    _addTask("fpsswitch", "fps", 2, "Switch FPS in the air",
+    _addTask("mixfps", "Jump at 333 and 250",
+        "Do one jump at 333 FPS and one at 250 FPS, with your FPS binds.", "Your FPS keys");
+    _addTask("fpsswitch", "Switch FPS in the air",
         "Change your FPS in the middle of a jump.", "Switching FPS in a jump");
-    _addTask("routequarter", "route", 3, "A quarter of the route",
-        "Pass a quarter of your route's checkpoints.", "What CodJumper is");
-    _addTask("rpgjump", "rpgjump", 1, "RPG jump",
+    _addTask("rpgjump", "RPG jump",
         "Look down and fire, then jump as the rocket comes out, to jump higher than a normal jump.",
         "Timing the shot");
-    _addTask("rpgbounce", "rpgbounce", 1, "RPG bounce",
+    _addTask("rpgbounce", "RPG bounce",
         "Fire the RPG just after you hit a bounce, for an extra push up.", "Timing the shot");
-    _addTask("strafe60", "strafe", 2, "Better strafe jump",
+    _addTask("strafe60", "Better strafe jump",
         "Strafe so jump stats show 60% or more for a jump.", "Turn at the right speed");
-    _addTask("routehalf", "route", 4, "Half the route",
-        "Pass half of your route's checkpoints.", "What CodJumper is");
-    _addTask("bounceheight", "bounceheight", 1, "High bounce",
+    _addTask("bounceheight", "High bounce",
         "Bounce so jump stats show 80% or more of the possible height.", "When a bounce works");
-    _addTask("routethreequarters", "route", 5, "Three quarters of the route",
-        "Pass three quarters of your route's checkpoints.", "What CodJumper is");
-    _addTask("strafe75", "strafe", 3, "Strong strafe jump",
+    _addTask("strafe75", "Strong strafe jump",
         "Strafe so jump stats show 75% or more for a jump.", "Turn at the right speed");
-    _addTask("rpgbounce32", "rpgbounce", 2, "Quick RPG bounce",
+    _addTask("rpgbounce32", "Quick RPG bounce",
         "Fire the RPG at most 32 ms after you hit a bounce.", "Timing the shot");
-    _addTask("finish", "route", 6, "Finish the route",
+    // The route comes last, once every skill was practised.
+    _addTask("routequarter", "A quarter of the route",
+        "Pass a quarter of your route's checkpoints.", "What CodJumper is");
+    _addTask("routehalf", "Half the route",
+        "Pass half of your route's checkpoints.", "What CodJumper is");
+    _addTask("routethreequarters", "Three quarters of the route",
+        "Pass three quarters of your route's checkpoints.", "What CodJumper is");
+    _addTask("finish", "Finish the route",
         "Finish a route of this map.", "What CodJumper is");
 
     // Measures (agreed with the maintainer, 2026-12-17; raise them as players improve).
-    level.tutorialSaveLoadCount = 3;
     // Jumping ends a sprint, so a takeoff this soon after the last sprinting frame
     // was a sprint into the jump.
     level.tutorialSprintBeforeTakeoffMs = 200;
@@ -91,18 +94,17 @@ onInit()
     level.tutorialJumpPeak[125] = 41.3;
     // Loads of one save before the "stuck" tip.
     level.tutorialStuckLoadCount = 20;
-    level.tutorialTrackerLineCharacters = 44;
-    level.tutorialMenuTaskLines = 20;
+    // The tracker's task text is smaller than its title, so a line holds more.
+    level.tutorialTrackerLineCharacters = 54;
+    level.tutorialTrackerTextLines = 4;
+    level.tutorialMenuTaskLines = 22;
 }
 
-// Registers one task. family and level implement the family rule; lessonTitle is the
-// title of the lesson page the task practises.
-_addTask(key, family, familyLevel, title, text, lessonTitle)
+// Registers one task. lessonTitle is the title of the lesson page the task practises.
+_addTask(key, title, text, lessonTitle)
 {
     task = spawnStruct();
     task.key = key;
-    task.family = family;
-    task.familyLevel = familyLevel;
     task.title = title;
     task.text = text;
     task.lessonTitle = lessonTitle;
@@ -116,8 +118,9 @@ onPlayerConnect()
     self.tutorialTasksLoaded = false;
     self.tutorialTasksLoadRequest = 0;
     self.tutorialTaskBest = [];
-    self.tutorialLoadsSinceSave = 0;
     self.tutorialSaveCount = 0;
+    // FPS values jumped at while "Jump at 333 and 250" is the current task.
+    self.tutorialJumpFPSSeen = [];
     self.tutorialStuckSaveNumber = undefined;
     self.tutorialStuckLoads = 0;
     self.tutorialTakeoffTime = undefined;
@@ -127,6 +130,8 @@ onPlayerConnect()
     self.tutorialAirPeakZ = undefined;
     self.tutorialLastSprintMs = undefined;
     self.tutorialTrackerText = "";
+    self.tutorialTrackerDescription = "";
+    self.tutorialLastCompleteMs = undefined;
 }
 
 // Every server frame while alive: remembers when the player last sprinted, for the
@@ -197,21 +202,13 @@ _loadProgress()
 
 isTaskDone(task)
 {
-    if (isDefined(self.tutorialTasksDone[task.key]))
-    {
-        return true;
-    }
-    // Family rule: a higher level of the same family counts for this one.
-    for (i = 0; i < level.tutorialTasks.size; i++)
-    {
-        other = level.tutorialTasks[i];
-        if (other.family == task.family && other.familyLevel > task.familyLevel &&
-            isDefined(self.tutorialTasksDone[other.key]))
-        {
-            return true;
-        }
-    }
-    return false;
+    return isDefined(self.tutorialTasksDone[task.key]);
+}
+
+_isCurrent(key)
+{
+    current = self currentTask();
+    return isDefined(current) && current.key == key;
 }
 
 // The first task not done, or undefined when every task is done.
@@ -240,27 +237,34 @@ doneCount()
     return count;
 }
 
-// Marks a task done (when it is not yet), stores it and tells the player. Tasks can
-// be done in any order; the tracker always shows the first one still open. A skipped
-// task is stored the same way but gets no "done" sound.
+// Marks the current task done, stores it and tells the player; any other task stays
+// as it is, since tasks are done one at a time. A skipped task is stored the same way
+// but gets no "done" sound.
 _complete(key, wasSkipped)
 {
-    task = level.tutorialTasks[level.tutorialTaskIndexByKey[key]];
-    if (self isTaskDone(task))
+    if (!self _isCurrent(key))
     {
         return;
     }
-    wasCurrent = self currentTask() == task;
+    skipped = isDefined(wasSkipped) && wasSkipped;
+    // One task per server frame: the jump or load that finished a task does not also
+    // finish the task after it.
+    if (!skipped && isDefined(self.tutorialLastCompleteMs) && self.tutorialLastCompleteMs == getTime())
+    {
+        return;
+    }
+    self.tutorialLastCompleteMs = getTime();
+    task = level.tutorialTasks[level.tutorialTaskIndexByKey[key]];
     self.tutorialTasksDone[key] = true;
     self _store(key);
-    if (isDefined(wasSkipped) && wasSkipped)
+    if (skipped)
     {
-        self iprintlnbold("^3Task skipped: ^7" + task.title);
+        self iprintln("^3Task skipped: ^7" + task.title);
     }
     else
     {
         self playLocalSound("opencj_tutorial_task_done");
-        self iprintlnbold("^2Task done: ^7" + task.title);
+        self iprintln("^2Task done: ^7" + task.title);
     }
     self _refreshTracker();
     next = self currentTask();
@@ -269,10 +273,7 @@ _complete(key, wasSkipped)
         self thread _announceAllDone();
         return;
     }
-    if (wasCurrent)
-    {
-        self thread _announceNext(next);
-    }
+    self thread _announceNext(next);
 }
 
 _store(key)
@@ -298,7 +299,7 @@ _announceNext(task)
         return;
     }
     self playLocalSound("opencj_tutorial_task_new");
-    self sendLocalChatMessage("Next task: " + task.title + ". " + task.text);
+    self iprintlnbold("Next task: ^3" + task.title);
 }
 
 _announceAllDone()
@@ -333,8 +334,7 @@ _hint(kind, text)
 // quiet tick. Higher is better.
 _noteBest(key, value)
 {
-    current = self currentTask();
-    if (!isDefined(current) || current.key != key)
+    if (!self _isCurrent(key))
     {
         return;
     }
@@ -356,7 +356,7 @@ onSavePosition()
         return;
     }
     self.tutorialSaveCount++;
-    self.tutorialLoadsSinceSave = 0;
+    self _complete("save");
 }
 
 // backwardsCount is 0 for the newest save and more for earlier ones (Use + Fire).
@@ -366,11 +366,7 @@ onLoadPosition(backwardsCount, saveNumber)
     {
         return;
     }
-    self.tutorialLoadsSinceSave++;
-    if (self.tutorialLoadsSinceSave >= level.tutorialSaveLoadCount)
-    {
-        self _complete("saveload");
-    }
+    self _complete("load");
     if (isDefined(backwardsCount) && backwardsCount > 0 && self.tutorialSaveCount >= 2)
     {
         self _complete("earliersave");
@@ -394,7 +390,7 @@ _checkStuck(saveNumber)
     if (self.tutorialStuckLoads == level.tutorialStuckLoadCount)
     {
         self _hint("stuck", "Stuck on this jump? Type !demo to watch how this route is done, or " +
-                            "spectate a player who is further.");
+                            "spectate a player on this route to see how they do it.");
     }
 }
 
@@ -420,6 +416,7 @@ _onTakeoff()
     self.tutorialTakeoffZ = self.origin[2];
     self.tutorialTakeoffFPS = self openCJ\fps::getCurrentFPS();
     self.tutorialFPSChangedInAir = false;
+    self _noteJumpFPS(self.tutorialTakeoffFPS);
     self.tutorialAirPeakZ = self.origin[2];
     if (isDefined(self.tutorialLastSprintMs) &&
         getTime() - self.tutorialLastSprintMs <= level.tutorialSprintBeforeTakeoffMs)
@@ -452,12 +449,25 @@ _onLanding()
     {
         self _complete("fpsswitch");
     }
-    fpsMode = self openCJ\fps::getCurrentFPSMode();
-    if (fpsMode == "mix" || fpsMode == "hax")
+    self _checkRPGJump();
+}
+
+// "Jump at 333 and 250": the FPS of each takeoff while it is the current task, so a
+// run that was standard before does not count, and neither does a run of 125 jumps.
+_noteJumpFPS(takeoffFPS)
+{
+    if (!self _isCurrent("mixfps") || !isDefined(takeoffFPS))
+    {
+        return;
+    }
+    if (takeoffFPS == 333 || takeoffFPS == 250)
+    {
+        self.tutorialJumpFPSSeen[takeoffFPS] = true;
+    }
+    if (isDefined(self.tutorialJumpFPSSeen[333]) && isDefined(self.tutorialJumpFPSSeen[250]))
     {
         self _complete("mixfps");
     }
-    self _checkRPGJump();
 }
 
 onFPSChanged(newFPS)
@@ -519,17 +529,18 @@ onJumpReport(report)
         self _noteBest("strafe40", efficiency);
         self _noteBest("strafe60", efficiency);
         self _noteBest("strafe75", efficiency);
-        if (efficiency >= 75)
+        // Only the current one of these can be done.
+        if (efficiency >= 40)
         {
-            self _complete("strafe75");
+            self _complete("strafe40");
         }
-        else if (efficiency >= 60)
+        if (efficiency >= 60)
         {
             self _complete("strafe60");
         }
-        else if (efficiency >= 40)
+        if (efficiency >= 75)
         {
-            self _complete("strafe40");
+            self _complete("strafe75");
         }
     }
     if (strafeCount >= level.tutorialStrafeSwitchCount && efficiency >= level.tutorialStrafeSwitchEfficiency)
@@ -603,17 +614,18 @@ onCheckpointPassed(checkpoint)
         return;
     }
     share = passed / (passed + remaining);
-    if (share >= 0.75)
+    // Only the current one of these can be done.
+    if (share >= 0.25)
     {
-        self _complete("routethreequarters");
+        self _complete("routequarter");
     }
-    else if (share >= 0.5)
+    if (share >= 0.5)
     {
         self _complete("routehalf");
     }
-    else if (share >= 0.25)
+    if (share >= 0.75)
     {
-        self _complete("routequarter");
+        self _complete("routethreequarters");
     }
 }
 
@@ -628,8 +640,8 @@ onRunFinished()
 
 // ---- Tracker and menu ---------------------------------------------------------------
 
-// The task tracker's text, or undefined to show the checkpoint records: tutorial
-// mode off, progress not loaded, or every task done.
+// The task tracker's heading (task number and title), or undefined to show the
+// checkpoint records: tutorial mode off, progress not loaded, or every task done.
 trackerText()
 {
     if (!self _isActive())
@@ -642,12 +654,27 @@ trackerText()
         return undefined;
     }
     taskNumber = level.tutorialTaskIndexByKey[task.key] + 1;
-    text = "^5Task " + taskNumber + " of " + level.tutorialTasks.size + "\n^7" + task.title;
-    lines = openCJ\menus\commands::wrapText(task.text, level.tutorialTrackerLineCharacters);
-    maxTextLines = 3;
-    for (i = 0; i < lines.size && i < maxTextLines; i++)
+    return "^5Task " + taskNumber + " of " + level.tutorialTasks.size + "\n^7" + task.title;
+}
+
+// What to do for the tracker's task, wrapped, and the best attempt so far for
+// measured tasks; "" without a tracker.
+trackerDescription()
+{
+    if (!isDefined(self trackerText()))
     {
-        text += "\n^7" + lines[i];
+        return "";
+    }
+    task = self currentTask();
+    text = "";
+    lines = openCJ\menus\commands::wrapText(task.text, level.tutorialTrackerLineCharacters);
+    for (i = 0; i < lines.size && i < level.tutorialTrackerTextLines; i++)
+    {
+        if (i > 0)
+        {
+            text += "\n";
+        }
+        text += lines[i];
     }
     if (isDefined(self.tutorialTaskBest[task.key]))
     {
@@ -656,8 +683,8 @@ trackerText()
     return text;
 }
 
-// Sends the tracker's text when it changed; empty hides it and shows the checkpoint
-// records again.
+// Sends the tracker when it changed; an empty heading hides it and shows the
+// checkpoint records again.
 _refreshTracker()
 {
     text = self trackerText();
@@ -665,55 +692,71 @@ _refreshTracker()
     {
         text = "";
     }
-    if (text == self.tutorialTrackerText)
+    description = self trackerDescription();
+    if (text == self.tutorialTrackerText && description == self.tutorialTrackerDescription)
     {
         return;
     }
     self.tutorialTrackerText = text;
-    self setClientCvar("opencj_task_tracker", text);
+    self.tutorialTrackerDescription = description;
+    self setClientCvars(
+        "opencj_task_tracker", text,
+        "opencj_task_tracker_text", description);
 }
 
-// Sends the tutorial menu its task list: the current task, how many are done and one
-// line per task (done in green, the current one in yellow).
+// Sends the tutorial menu its task list: the current task, its lesson, how many are
+// done and one line per task with its state for the marker in front of it (0 to do,
+// 1 done, 2 current): done ones green, the current one white.
 publishMenu()
 {
     task = self currentTask();
     title = "Every task done!";
     text = "Well played. Switch tutorial mode off when you no longer want its helpers.";
+    lessonTitle = "";
     if (isDefined(task))
     {
         title = task.title;
         text = task.text;
+        lessonTitle = task.lessonTitle;
     }
     self setClientCvars(
         "opencj_task_title", title,
         "opencj_task_text", text,
+        "opencj_task_lesson", lessonTitle,
         "opencj_task_count", self doneCount() + " of " + level.tutorialTasks.size + " done",
         "opencj_task_open", int(isDefined(task)),
         "opencj_task_any_done", int(self doneCount() > 0));
     for (i = 0; i < level.tutorialMenuTaskLines; i++)
     {
         line = "";
+        state = 0;
         if (i < level.tutorialTasks.size)
         {
             listed = level.tutorialTasks[i];
-            line = "   " + listed.title;
+            line = listed.title;
             if (self isTaskDone(listed))
             {
-                line = "^2+ " + listed.title;
+                line = "^2" + listed.title;
+                state = 1;
             }
             else if (isDefined(task) && listed == task)
             {
-                line = "^3> " + listed.title;
+                line = "^7" + listed.title;
+                state = 2;
             }
         }
-        self setClientCvar("opencj_task_line" + i, line);
+        else
+        {
+            state = -1;
+        }
+        self setClientCvars(
+            "opencj_task_line" + i, line,
+            "opencj_task_state" + i, state);
     }
 }
 
-// The tutorial menu's task buttons: skip the current task, show its lesson or a demo.
-// Tutorial menu: "skip" and "lesson" (How to do it) for the current task, "reset"
-// (Start over, after its confirmation) for every task.
+// Tutorial menu: "skip" and "lesson" (the lesson page it practises) for the current
+// task, "reset" (Start tasks over, after its confirmation) for every task.
 onMenuResponse(response)
 {
     if (response == "reset")
@@ -755,7 +798,6 @@ pointToCurrentTask()
     }
     self playLocalSound("opencj_tutorial_task_new");
     self iprintlnbold("Your " + which + " task is top right: ^3" + task.title);
-    self sendLocalChatMessage("Your " + which + " task: " + task.title + ". " + task.text);
     self setClientCvar("opencj_task_tracker_highlight", 1);
     self thread _endTrackerHighlight();
 }
@@ -775,6 +817,7 @@ _resetProgress()
     self.tutorialTasksLoaded = true;
     self.tutorialTasksDone = [];
     self.tutorialTaskBest = [];
+    self.tutorialJumpFPSSeen = [];
     self _storeReset();
     self iprintlnbold("Your tasks start again from the first one.");
     self _refreshTracker();

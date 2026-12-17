@@ -60,7 +60,7 @@ passing through another FPS on the way:
 
 | Way | Keys |
 | --- | --- |
-| Two binds (recommended, in green) | `toggle com_maxfps 125 333` and `toggle com_maxfps 250 333` |
+| Two binds (recommended, in green; labelled "Toggle 125 / 333" and "Toggle 250 / 333") | `toggle com_maxfps 125 333` and `toggle com_maxfps 250 333` |
 | One key for each FPS | `com_maxfps 125`, `com_maxfps 250` and `com_maxfps 333` |
 
 The game client's `toggle` with a list of values sets the next value after the
@@ -85,50 +85,65 @@ share the strip under the crosshair and show a sample strip whether or not they 
 on: the trainer green under the aim with "GOOD" (its own updates pause and it moves
 the compass north meanwhile, so the minimap hides), the wheel its W+D strip. Closing
 the page puts both back as they were. The menu darkens the screen around the
-helper's box and turns the client's FPS counter (`cg_drawfps`) off; it keeps the
-value in the archived `opencj_helpers_drawfps` and restores it on close, or when the
-main menu or the Escape menu opens after a disconnect or crash skipped the close.
+helper's box, frames it brightly with an outer line that pulses, and turns the
+client's FPS counter (`cg_drawfps`) and lagometer (`cg_drawLagometer`) off; it keeps
+their values in the archived `opencj_helpers_drawfps` and `opencj_helpers_lagometer`
+and restores them on close, or when the main menu or the Escape menu opens after a
+disconnect or crash skipped the close.
 The explanation sits at the top centre, where no helper is drawn. The end-of-map
 vote closes it. It needs tutorial mode.
 
 ## Tasks
 
 `server-gsc/opencj/tutorialtasks.gsc`. Practice for the lessons, checked from what
-the player does on any map. The current task is the first in the list not done; a
-task done early (any order) counts too. Doing a level of a family counts for its
-lower levels (strafe 75% counts for 60% and 40%).
+the player does on any map. The current task is the first in the list not done, and
+tasks are done one at a time: only the current task can be done, and at most one per
+server frame, so the jump that finishes a task never also finishes the next one.
+Skipping is the exception to the frame rule.
 
 | Task | Done when |
 | --- | --- |
-| Save and load | Three loads after a save |
-| Load an earlier save | Use + Fire loads an earlier save, after two saves |
+| Save your position | A save |
+| Load your position | A load |
+| Load an older save | Use + Fire loads the save before the last one, after two saves |
 | Sprint into a jump | A takeoff within 200 ms of the last frame the engine reported sprinting (`isSprinting()`); jumping ends a sprint |
 | Reach a checkpoint, 3 checkpoints | Checkpoints passed in the run |
 | Strafe jump (40%), better (60%), strong (75%) | Jump stats efficiency of a jump |
-| Bounce | A real bounce (not a weak hop or slide) |
+| Bounce | A real bounce (not a weak hop or slide) after a jump |
 | Switch strafes | Two or more strafes in one jump at 40% or more |
-| Use 333 and 250 | The run's FPS mode becomes standard (or hax) |
+| Jump at 333 and 250 | A takeoff at 333 and one at 250 while it is the current task (not the run's FPS mode, which may have been standard before) |
 | Switch FPS in the air | An FPS change between takeoff and landing |
-| A quarter, half, three quarters of the route | Share of the route's checkpoints passed |
 | RPG jump | An RPG from 500 ms before to 300 ms after the takeoff, and a peak at least 12 units above a plain jump at the takeoff FPS (46.4 at 333, 41.6 at 250, 41.3 at 125) |
 | RPG bounce, quick RPG bounce | An RPG at most 200 ms (quick: 32 ms) after the bounce |
 | High bounce | Jump stats show 80% or more of the possible bounce height |
+| A quarter, half, three quarters of the route | Share of the route's checkpoints passed; these and the finish come last |
 | Finish the route | A finish |
+
+A done task shows "Task done" in the corner (`iprintln`) with the done sound; the
+next task follows 1.5 seconds later in the middle of the screen (`iprintlnbold`)
+with its own sound. In tutorial mode the jump stats panel shows every jump with a
+strafe, not only bounces, so each strafe is rated.
 
 Tips, at most one of a kind per minute, each with the hint sound: an RPG before the
 bounce ("the bounce took its push away"), a late RPG bounce ("firing even sooner
 pushes you higher"), an RPG jump not at 333 ("If you use 333 FPS, your RPG jumps
-reach higher") and the 20th load of one save ("Stuck on this jump? Type !demo ...").
+reach higher") and the 20th load of one save ("Stuck on this jump? Type !demo ... or
+spectate a player on this route").
 
 Progress is stored per account (`playerTutorialTasks`, migration 045) by task key;
 the order lives only in the game, so a new task can go anywhere in the list.
 Skipping a task stores it like a done one. Start tasks over deletes the player's
 rows (`resetTutorialTasks`, migration 046).
 
-The task tracker (`hud.menu` "OpenCJ task tracker", client dvar
-`opencj_task_tracker`) shows "Task n of N", the title, the task's text and the best
-attempt so far for measured tasks, where the checkpoint records are; the records
-give way while it shows. With every task done the records return.
+The task tracker (`hud.menu` "OpenCJ task tracker") shows "Task n of N" and the
+title (client dvar `opencj_task_tracker`), and under them, smaller and grey, the
+task's text and the best attempt so far for measured tasks
+(`opencj_task_tracker_text`), where the checkpoint records are; the records give way
+while it shows. With every task done the records return.
+
+The tutorial menu lists every task with a square marker (green done, cyan current,
+grey to do; `opencj_task_state<n>`), and its lesson button names the lesson page of
+the current task ("Lesson: Sprint").
 
 ### Sounds
 
@@ -139,7 +154,7 @@ third-party audio), aliases in `client-mod/cod4/soundaliases/opencj_tutorial.csv
 | --- | --- |
 | `opencj_tutorial_hint` | A tip |
 | `opencj_tutorial_task_new` | The next task, after one was done |
-| `opencj_tutorial_task_done` | A task done (not when skipped) |
+| `opencj_tutorial_task_done` | A task done (not when skipped); a chord from its first sample, so it is not heard late |
 | `opencj_tutorial_best` | A new best attempt at the current task |
 | `opencj_tutorial_complete` | Every task done |
 
@@ -152,10 +167,10 @@ Save flag 512 is free again.
 
 ## Tests
 
-The `player-guide` group covers the introduction, tutorial mode showing the helpers
-without changing their settings, the tutorial menu switch, the lessons and "Your
-helpers" page flow (`guide.gsc`), and the tasks (`tutorial-tasks.gsc`): unique keys,
-the family rule, the current task, each check through its event handler, the stuck
-tip, the tracker and skipping. Neither draws the menus or the HUD, plays sounds or
+The `player-guide` group covers the introduction, tutorial mode turning the helpers
+on when it starts, the tutorial menu switch, the lessons and "Your helpers" page flow
+with its samples (`guide.gsc`), and the tasks (`tutorial-tasks.gsc`): unique keys,
+the order, one task at a time, the current task, each check through its event
+handler, the stuck tip, the tracker and skipping. Neither draws the menus or the HUD, plays sounds or
 drives real movement, so the layout, the FPS keys, the sounds and the takeoff and
 RPG jump checks need a check in game.

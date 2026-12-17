@@ -7,10 +7,11 @@
 // opencj_helpers_show for the strafe trainer, the FPS wheel, jump stats and the task
 // tracker. The screen around the helper is darkened (HELP_SPOTLIGHT, drawn before the
 // panel). The explanation sits at the top centre, where no helper is drawn, and no blur
-// is used, so the helper stays sharp. The client's FPS counter (cg_drawfps) is off while
-// the menu is open: its value is kept in the archived opencj_helpers_drawfps and put
-// back on close, or by main.menu and opencj_ingame when a disconnect or crash skipped
-// the close. On open it sends "begin"; Back and Next send "back" and "next"; every
+// is used, so the helper stays sharp; a bright frame, its outer line pulsing, marks the
+// box. The client's FPS counter (cg_drawfps) and lagometer (cg_drawLagometer) are off
+// while the menu is open: their values are kept in the archived opencj_helpers_drawfps
+// and opencj_helpers_lagometer and put back on close, or by main.menu and
+// opencj_ingame when a disconnect or crash skipped the close. On open it sends "begin"; Back and Next send "back" and "next"; every
 // close sends "close".
 
 #define HELP_PANEL_W           340
@@ -49,11 +50,33 @@
             visible when (HELP_READY && dvarString("opencj_helpers_show") == _helper); \
             decoration \
         }
+// One line of the frame around a helper's box; _pulse adds a blink.
+#define HELP_FRAME_COLOR       .25 .9 1 1
+#define HELP_PULSE_COLOR       .25 .9 1 .55
+#define HELP_FRAME_RECT(_helper, _x, _y, _w, _h, _align, _color, _pulse) \
+        itemDef \
+        { \
+            rect _x _y _w _h _align \
+            style WINDOW_STYLE_FILLED \
+            backcolor _color \
+            visible when (HELP_READY && dvarString("opencj_helpers_show") == _helper _pulse); \
+            decoration \
+        }
+// A frame _gap outside the box, _size thick.
+#define HELP_FRAME(_helper, _x, _y, _w, _h, _align, _gap, _size, _color, _pulse) \
+        HELP_FRAME_RECT(_helper, ((_x) - (_gap) - (_size)), ((_y) - (_gap) - (_size)), ((_w) + 2 * ((_gap) + (_size))), (_size), _align, _color, _pulse) \
+        HELP_FRAME_RECT(_helper, ((_x) - (_gap) - (_size)), ((_y) + (_h) + (_gap)), ((_w) + 2 * ((_gap) + (_size))), (_size), _align, _color, _pulse) \
+        HELP_FRAME_RECT(_helper, ((_x) - (_gap) - (_size)), ((_y) - (_gap)), (_size), ((_h) + 2 * (_gap)), _align, _color, _pulse) \
+        HELP_FRAME_RECT(_helper, ((_x) + (_w) + (_gap)), ((_y) - (_gap)), (_size), ((_h) + 2 * (_gap)), _align, _color, _pulse)
+#define HELP_PULSE_ON          && (milliseconds() % 1000) < 550
+#define HELP_PULSE_OFF         && 1
 #define HELP_SPOTLIGHT(_helper, _x, _y, _w, _h, _align) \
         HELP_SPOT_RECT(_helper, ((_x) - 1000), ((_y) - 1000), ((_w) + 2000), 1000, _align) \
         HELP_SPOT_RECT(_helper, ((_x) - 1000), ((_y) + (_h)), ((_w) + 2000), 1000, _align) \
         HELP_SPOT_RECT(_helper, ((_x) - 1000), (_y), 1000, (_h), _align) \
-        HELP_SPOT_RECT(_helper, ((_x) + (_w)), (_y), 1000, (_h), _align)
+        HELP_SPOT_RECT(_helper, ((_x) + (_w)), (_y), 1000, (_h), _align) \
+        HELP_FRAME(_helper, _x, _y, _w, _h, _align, 0, 2, HELP_FRAME_COLOR, HELP_PULSE_OFF) \
+        HELP_FRAME(_helper, _x, _y, _w, _h, _align, 4, 2, HELP_PULSE_COLOR, HELP_PULSE_ON)
 
 #define HELP_BUTTON(_name, _x, _visibility, _response) \
         name _name \
@@ -95,16 +118,20 @@
             setitemcolor helpers_back backcolor HELP_BUTTON_COLOR;
             setitemcolor helpers_next backcolor HELP_BUTTON_COLOR;
             // Kept once: a second open must not store the 0 set here.
-            execnowondvarintvalue opencj_helpers_fpssaved 0 "seta opencj_helpers_drawfps 1";
-            execnowondvarintvalue opencj_helpers_fpssaved 0 "setfromdvar opencj_helpers_drawfps cg_drawfps";
-            execnow "seta opencj_helpers_fpssaved 1";
+            execnowondvarintvalue opencj_helpers_saved 0 "seta opencj_helpers_drawfps 1";
+            execnowondvarintvalue opencj_helpers_saved 0 "setfromdvar opencj_helpers_drawfps cg_drawfps";
+            execnowondvarintvalue opencj_helpers_saved 0 "seta opencj_helpers_lagometer 1";
+            execnowondvarintvalue opencj_helpers_saved 0 "setfromdvar opencj_helpers_lagometer cg_drawLagometer";
+            execnow "seta opencj_helpers_saved 1";
             execnow "set cg_drawfps 0";
+            execnow "set cg_drawLagometer 0";
             scriptMenuResponse "begin";
         }
         onClose
         {
-            execnowondvarintvalue opencj_helpers_fpssaved 1 "setfromdvar cg_drawfps opencj_helpers_drawfps";
-            execnow "seta opencj_helpers_fpssaved 0";
+            execnowondvarintvalue opencj_helpers_saved 1 "setfromdvar cg_drawfps opencj_helpers_drawfps";
+            execnowondvarintvalue opencj_helpers_saved 1 "setfromdvar cg_drawLagometer opencj_helpers_lagometer";
+            execnow "seta opencj_helpers_saved 0";
             scriptMenuResponse "close";
         }
         onEsc
@@ -120,7 +147,7 @@
         HELP_SPOTLIGHT("fpswheel", 0, 30, 640, 50, HORIZONTAL_ALIGN_FULLSCREEN VERTICAL_ALIGN_CENTER)
         HELP_SPOTLIGHT("jumpstats", -174, 258, 174, 80, HORIZONTAL_ALIGN_RIGHT VERTICAL_ALIGN_TOP)
         HELP_SPOTLIGHT("badges", 122, 431, 124, 28, HORIZONTAL_ALIGN_LEFT VERTICAL_ALIGN_FULLSCREEN)
-        HELP_SPOTLIGHT("tasks", -206, 34, 206, 64, HORIZONTAL_ALIGN_RIGHT VERTICAL_ALIGN_TOP)
+        HELP_SPOTLIGHT("tasks", -206, 34, 206, 80, HORIZONTAL_ALIGN_RIGHT VERTICAL_ALIGN_TOP)
 
         FIXED_RECT(HELP_PANEL_COLOR, HELP_PANEL_X, HELP_PANEL_Y, HELP_PANEL_W, HELP_PANEL_H)
         FIXED_RECT(HIGHLIGHT_COLOR, HELP_PANEL_X, HELP_PANEL_Y, HELP_PANEL_W, 2)

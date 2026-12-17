@@ -100,10 +100,11 @@
         focuscolor MM_TEXT
         onOpen
         {
-            // "Your helpers" (opencj_helpers.menu) puts the FPS counter back here when a
+            // "Your helpers" (opencj_helpers.menu) puts the FPS counter and lagometer back here when a
             // disconnect or crash skipped its close.
-            execnowondvarintvalue opencj_helpers_fpssaved 1 "setfromdvar cg_drawfps opencj_helpers_drawfps";
-            execnow "seta opencj_helpers_fpssaved 0";
+            execnowondvarintvalue opencj_helpers_saved 1 "setfromdvar cg_drawfps opencj_helpers_drawfps";
+            execnowondvarintvalue opencj_helpers_saved 1 "setfromdvar cg_drawLagometer opencj_helpers_lagometer";
+            execnow "seta opencj_helpers_saved 0";
             open main_text;
             uiScript addPlayerProfiles;
             uiScript openMenuOnDvar com_playerProfile "" player_profile;

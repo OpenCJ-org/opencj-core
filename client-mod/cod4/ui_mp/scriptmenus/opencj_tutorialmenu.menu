@@ -6,8 +6,10 @@
 // On open it sends "begin"; the server (server-gsc/opencj/tutorial.gsc and
 // tutorialtasks.gsc) publishes opencj_tutorial_mode (0 or 1), the task dvars
 // (opencj_task_*) and opencj_tutorial_ready. The switch sends "mode:0" or "mode:1";
-// the buttons send "lessons", "helpers", "task:lesson" (How to do it), "task:skip"
-// and, after its confirmation, "task:reset" (Start over).
+// the buttons send "lessons", "helpers", "task:lesson" (the current task's lesson page,
+// named by opencj_task_lesson), "task:skip" and, after its confirmation, "task:reset"
+// (Start tasks over). Each task line has a marker by opencj_task_state<n>: 1 done
+// (green), 2 current (cyan), 0 to do (grey), -1 no task.
 
 #define TM_PANEL_W            620
 #define TM_PANEL_H            372
@@ -44,7 +46,7 @@
 #define TM_TASK_BUTTON_W      ((TM_RIGHT_W - 8) / 2)
 #define TM_LIST_Y             (TM_TASK_BUTTONS_Y + 30)
 #define TM_LIST_PITCH         10
-#define TM_LIST_ROWS          10
+#define TM_LIST_ROWS          11
 #define TM_LIST_COLUMN_W      (TM_RIGHT_W / 2)
 #define TM_LIST_LINE(_index)  ((TM_LIST_Y + 4) + ((_index) * TM_LIST_PITCH))
 
@@ -105,14 +107,26 @@
         } \
     }
 
-// One line of the task list (opencj_task_line<_index>): done tasks in green, the
-// current one in yellow, the others muted.
-#define TM_TASK_LINE(_index, _x, _row) \
+// One task line: a square marker by its state, then its title (opencj_task_line<n>),
+// done ones green, the current one white, the others muted.
+#define TM_TASK_MARKER(_x, _row, _stateDvar, _state, _color) \
+    itemDef \
+    { \
+        rect DEFAULT_RECT((_x + 1) (TM_LIST_LINE(_row) + 2) 6 6) \
+        style WINDOW_STYLE_FILLED \
+        backcolor _color \
+        visible when (TM_READY && dvarInt(_stateDvar) == _state) \
+        decoration \
+    }
+#define TM_TASK_LINE(_lineDvar, _stateDvar, _x, _row) \
+    TM_TASK_MARKER(_x, _row, _stateDvar, 1, .45 .85 .35 1) \
+    TM_TASK_MARKER(_x, _row, _stateDvar, 2, .25 .9 1 1) \
+    TM_TASK_MARKER(_x, _row, _stateDvar, 0, .26 .31 .33 1) \
     itemDef \
     { \
         type ITEM_TYPE_TEXT \
-        rect DEFAULT_RECT(_x TM_LIST_LINE(_row) TM_LIST_COLUMN_W TM_LIST_PITCH) \
-        dvar "opencj_task_line"#_index \
+        rect DEFAULT_RECT((_x + 11) TM_LIST_LINE(_row) (TM_LIST_COLUMN_W - 11) TM_LIST_PITCH) \
+        dvar _lineDvar \
         textfont UI_FONT_NORMAL \
         textscale 0.18 \
         textalign ITEM_ALIGN_MIDDLE_LEFT \
@@ -247,31 +261,60 @@
             autowrapped
             visible when (TM_READY)
         }
-        TM_BUTTON(task_lesson, "How to do it", TM_RIGHT_X, TM_TASK_BUTTONS_Y, TM_TASK_BUTTON_W,
-            TM_TASK_OPEN, "task:lesson")
+        // Opens the lessons on the page this task practises, which the button names.
+        itemDef
+        {
+            name task_lesson
+            type ITEM_TYPE_BUTTON
+            rect DEFAULT_RECT(TM_RIGHT_X TM_TASK_BUTTONS_Y TM_TASK_BUTTON_W TM_CONTROL_H)
+            style WINDOW_STYLE_FILLED
+            backcolor TM_BUTTON_COLOR
+            forecolor WHITE_COLOR
+            exp text ("Lesson: " + dvarString("opencj_task_lesson"))
+            textfont UI_FONT_NORMAL
+            textscale 0.2
+            textalign ITEM_ALIGN_MIDDLE_CENTER
+            visible when (TM_TASK_OPEN)
+            mouseEnter
+            {
+                setitemcolor task_lesson backcolor TM_HOVER_COLOR;
+                play "mouse_over";
+            }
+            mouseExit
+            {
+                setitemcolor task_lesson backcolor TM_BUTTON_COLOR;
+            }
+            action
+            {
+                play "mouse_click";
+                scriptMenuResponse "task:lesson";
+            }
+        }
         TM_BUTTON(task_skip, "Skip task", (TM_RIGHT_X + TM_TASK_BUTTON_W + 8), TM_TASK_BUTTONS_Y,
             TM_TASK_BUTTON_W, TM_TASK_OPEN, "task:skip")
         FIXED_RECT(TM_DIVIDER_COLOR, TM_RIGHT_X, TM_LIST_Y, TM_RIGHT_W, 1)
-        TM_TASK_LINE(0, TM_RIGHT_X, 0)
-        TM_TASK_LINE(1, TM_RIGHT_X, 1)
-        TM_TASK_LINE(2, TM_RIGHT_X, 2)
-        TM_TASK_LINE(3, TM_RIGHT_X, 3)
-        TM_TASK_LINE(4, TM_RIGHT_X, 4)
-        TM_TASK_LINE(5, TM_RIGHT_X, 5)
-        TM_TASK_LINE(6, TM_RIGHT_X, 6)
-        TM_TASK_LINE(7, TM_RIGHT_X, 7)
-        TM_TASK_LINE(8, TM_RIGHT_X, 8)
-        TM_TASK_LINE(9, TM_RIGHT_X, 9)
-        TM_TASK_LINE(10, (TM_RIGHT_X + TM_LIST_COLUMN_W), 0)
-        TM_TASK_LINE(11, (TM_RIGHT_X + TM_LIST_COLUMN_W), 1)
-        TM_TASK_LINE(12, (TM_RIGHT_X + TM_LIST_COLUMN_W), 2)
-        TM_TASK_LINE(13, (TM_RIGHT_X + TM_LIST_COLUMN_W), 3)
-        TM_TASK_LINE(14, (TM_RIGHT_X + TM_LIST_COLUMN_W), 4)
-        TM_TASK_LINE(15, (TM_RIGHT_X + TM_LIST_COLUMN_W), 5)
-        TM_TASK_LINE(16, (TM_RIGHT_X + TM_LIST_COLUMN_W), 6)
-        TM_TASK_LINE(17, (TM_RIGHT_X + TM_LIST_COLUMN_W), 7)
-        TM_TASK_LINE(18, (TM_RIGHT_X + TM_LIST_COLUMN_W), 8)
-        TM_TASK_LINE(19, (TM_RIGHT_X + TM_LIST_COLUMN_W), 9)
+        TM_TASK_LINE("opencj_task_line0", "opencj_task_state0", TM_RIGHT_X, 0)
+        TM_TASK_LINE("opencj_task_line1", "opencj_task_state1", TM_RIGHT_X, 1)
+        TM_TASK_LINE("opencj_task_line2", "opencj_task_state2", TM_RIGHT_X, 2)
+        TM_TASK_LINE("opencj_task_line3", "opencj_task_state3", TM_RIGHT_X, 3)
+        TM_TASK_LINE("opencj_task_line4", "opencj_task_state4", TM_RIGHT_X, 4)
+        TM_TASK_LINE("opencj_task_line5", "opencj_task_state5", TM_RIGHT_X, 5)
+        TM_TASK_LINE("opencj_task_line6", "opencj_task_state6", TM_RIGHT_X, 6)
+        TM_TASK_LINE("opencj_task_line7", "opencj_task_state7", TM_RIGHT_X, 7)
+        TM_TASK_LINE("opencj_task_line8", "opencj_task_state8", TM_RIGHT_X, 8)
+        TM_TASK_LINE("opencj_task_line9", "opencj_task_state9", TM_RIGHT_X, 9)
+        TM_TASK_LINE("opencj_task_line10", "opencj_task_state10", TM_RIGHT_X, 10)
+        TM_TASK_LINE("opencj_task_line11", "opencj_task_state11", (TM_RIGHT_X + TM_LIST_COLUMN_W), 0)
+        TM_TASK_LINE("opencj_task_line12", "opencj_task_state12", (TM_RIGHT_X + TM_LIST_COLUMN_W), 1)
+        TM_TASK_LINE("opencj_task_line13", "opencj_task_state13", (TM_RIGHT_X + TM_LIST_COLUMN_W), 2)
+        TM_TASK_LINE("opencj_task_line14", "opencj_task_state14", (TM_RIGHT_X + TM_LIST_COLUMN_W), 3)
+        TM_TASK_LINE("opencj_task_line15", "opencj_task_state15", (TM_RIGHT_X + TM_LIST_COLUMN_W), 4)
+        TM_TASK_LINE("opencj_task_line16", "opencj_task_state16", (TM_RIGHT_X + TM_LIST_COLUMN_W), 5)
+        TM_TASK_LINE("opencj_task_line17", "opencj_task_state17", (TM_RIGHT_X + TM_LIST_COLUMN_W), 6)
+        TM_TASK_LINE("opencj_task_line18", "opencj_task_state18", (TM_RIGHT_X + TM_LIST_COLUMN_W), 7)
+        TM_TASK_LINE("opencj_task_line19", "opencj_task_state19", (TM_RIGHT_X + TM_LIST_COLUMN_W), 8)
+        TM_TASK_LINE("opencj_task_line20", "opencj_task_state20", (TM_RIGHT_X + TM_LIST_COLUMN_W), 9)
+        TM_TASK_LINE("opencj_task_line21", "opencj_task_state21", (TM_RIGHT_X + TM_LIST_COLUMN_W), 10)
 
         itemDef
         {

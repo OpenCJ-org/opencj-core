@@ -254,8 +254,10 @@ _showReports()
         {
             continue;
         }
-        // The panel shows jumps that bounced; others leave it as it was.
-        if (!_reportBounced(self.jumpStatsPendingReport))
+        // The panel shows jumps that bounced, and in tutorial mode every strafe jump, so a
+        // beginner sees each strafe rated; others leave it as it was.
+        if (!_reportBounced(self.jumpStatsPendingReport) &&
+            !(self openCJ\tutorial::isTutorialMode() && self.jumpStatsPendingReport[0] > 0))
         {
             self.jumpStatsPendingReport = undefined;
             self.jumpStatsPendingRPG = undefined;

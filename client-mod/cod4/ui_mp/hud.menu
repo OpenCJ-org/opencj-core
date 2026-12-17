@@ -248,7 +248,7 @@
 		itemDef
 		{
 			name "taskTrackerHighlight"
-			rect -206 34 206 64
+			rect -206 34 206 80
 			style WINDOW_STYLE_FILLED
 			backcolor .05 .45 .5 .55
 			visible when (dvarInt("opencj_task_tracker_highlight") == 1);
@@ -264,6 +264,21 @@
 			dvar "opencj_task_tracker"
 			textfont UI_FONT_NORMAL
 			textscale 0.25
+			textstyle ITEM_TEXTSTYLE_SHADOWED
+			textaligny 0
+			decoration
+		}
+		// What to do, smaller and grey, under the task's number and title.
+		itemDef
+		{
+			name "taskTrackerText"
+			visible MENU_TRUE
+			rect 0 0 0 0
+			origin -200 76
+			forecolor .78 .82 .84 1
+			dvar "opencj_task_tracker_text"
+			textfont UI_FONT_NORMAL
+			textscale 0.2
 			textstyle ITEM_TEXTSTYLE_SHADOWED
 			textaligny 0
 			decoration

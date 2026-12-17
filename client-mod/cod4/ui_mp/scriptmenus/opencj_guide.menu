@@ -548,8 +548,8 @@
         // current FPS is not in the list, so 125 -> 333 and 250 -> 333 never pass
         // through another FPS (the stock client's toggle takes value lists).
         GD_LABEL("fpskeys", "Two binds (recommended)", .21, ITEM_ALIGN_MIDDLE_LEFT, GD_RECOMMENDED_COLOR, 12, 2, 280, 16)
-        GD_BIND_ROW("fpskeys", bind_fps_125_333, "125 or 333", "toggle com_maxfps 125 333", 20)
-        GD_BIND_ROW("fpskeys", bind_fps_250_333, "250 or 333", "toggle com_maxfps 250 333", 44)
+        GD_BIND_ROW("fpskeys", bind_fps_125_333, "Toggle 125 / 333", "toggle com_maxfps 125 333", 20)
+        GD_BIND_ROW("fpskeys", bind_fps_250_333, "Toggle 250 / 333", "toggle com_maxfps 250 333", 44)
         GD_LABEL("fpskeys", "Or one bind for each FPS", .21, ITEM_ALIGN_MIDDLE_LEFT, GD_GOLD_COLOR, 12, 72, 280, 16)
         GD_BIND_ROW("fpskeys", bind_fps_125, "125", "com_maxfps 125", 90)
         GD_BIND_ROW("fpskeys", bind_fps_250, "250", "com_maxfps 250", 114)
