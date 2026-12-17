@@ -10,11 +10,11 @@ Only the unused second label column in playerRuns was removed.
 playerRuns.oldschool marks [old school](../gameplay/old-school.md) runs, and
 checkpoints.oldschool allows old school in the section before a checkpoint.
 Assisted runs are TAS runs (`hardTAS`); playerRuns.tutorial and its runs were removed
-by migration 043.
+by migration 044.
 
 playerTutorialTasks holds the [tutorial tasks](../gameplay/tutorial-mode.md#tasks) a
 player has done (player and task number); tutorialTasks maps each task number to its
-key. Rows are written only by completeTutorialTask (migration 044).
+key. Rows are written only by completeTutorialTask (migration 045).
 
 ## Relationships
 

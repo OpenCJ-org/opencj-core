@@ -65,7 +65,7 @@ Until 2026-12-17 the assists made runs tutorial runs, and three more assists
 changed physics: RPG boost (85 instead of 64 units/s), bounce boost (15% faster
 bounces) and easier bounce. They were removed because TAS records must stay
 comparable with stock physics; migration 042 removed their settings. Migration
-043 deleted the tutorial runs ([tutorial mode](tutorial-mode.md#tutorial-runs-removed)).
+044 deleted the tutorial runs ([tutorial mode](tutorial-mode.md#tutorial-runs-removed)).
 
 ## FPS rule
 

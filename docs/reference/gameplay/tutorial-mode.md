@@ -110,7 +110,7 @@ bounce ("the bounce took its push away"), a late RPG bounce ("firing even sooner
 pushes you higher"), an RPG jump not at 333 ("If you use 333 FPS, your RPG jumps
 reach higher") and the 20th load of one save ("Stuck on this jump? Type !demo ...").
 
-Progress is stored per account (`playerTutorialTasks`, migration 044) by task key;
+Progress is stored per account (`playerTutorialTasks`, migration 045) by task key;
 the order lives only in the game, so a new task can go anywhere in the list.
 Skipping a task stores it like a done one.
 
@@ -135,7 +135,7 @@ third-party audio), aliases in `client-mod/cod4/soundaliases/opencj_tutorial.csv
 ## Tutorial runs (removed)
 
 Until 2026-12-17 the assists made runs tutorial runs (`playerRuns.tutorial`, save
-flag 512). Only the maintainer and testers had played them; migration 043 deleted
+flag 512). Only the maintainer and testers had played them; migration 044 deleted
 them, with their saves, checkpoint statistics and labels, and dropped the column.
 Save flag 512 is free again.
 

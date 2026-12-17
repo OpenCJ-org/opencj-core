@@ -4,7 +4,7 @@
 // from what the player does on any map (saves and loads, jump stats, bounces, RPG
 // timing, FPS, checkpoints), so it never depends on one map's geometry.
 //
-// Completed tasks are stored per account (playerTutorialTasks, migration 044) by
+// Completed tasks are stored per account (playerTutorialTasks, migration 045) by
 // their key, so progress continues after a reconnect and on any map. The order of
 // level.tutorialTasks, easiest first, is only kept in this file: a new task can be
 // inserted anywhere, and the current task is always the first one not done.
