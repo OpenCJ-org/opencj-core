@@ -135,9 +135,8 @@ def copy_scripts(options, mod):
             "-r",
             "--name-only",
             "HEAD",
-            "server-gsc/opencj",
-            "server-gsc/maps",
-        ],
+        ]
+        + ["server-gsc/" + folder for folder in SCRIPT_FOLDERS],
         cwd=ROOT,
         text=True,
     ).splitlines()

@@ -6,6 +6,9 @@ main()
     // The fixture does not run the gametype's init: set the vote rules and a map start.
     openCJ\vote::_initVoteRules();
     level.startTimeMs = getTime();
+    // maps::onInit sets the generic picture's preview selector, but it also starts the
+    // database map fetch that this isolated server lacks.
+    level.genericPreviewSelector = 255;
     prepareMapPool();
     wait 1;
 
@@ -383,6 +386,7 @@ voteState(durationSeconds, title)
     vote = spawnStruct();
     vote.str = title;
     vote.mapImage = "default";
+    vote.mapImageSelector = level.genericPreviewSelector;
     vote.yesCount = 0;
     vote.noCount = 0;
     vote.timeLeft = durationSeconds;

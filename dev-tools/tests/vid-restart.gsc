@@ -35,6 +35,10 @@ main()
     }
     player.clientCvarWrites = [];
     player openCJ\settings::onPlayerConnect();
+    // The field of view setting tells the FPS wheel and the strafe trainer, which read
+    // their own player state.
+    player openCJ\huds\hudFpsWheel::onPlayerConnect();
+    player openCJ\huds\hudStrafeTrainer::onPlayerConnect();
 
     player verifyNothingIsSentBeforeLogin();
     player verifyRestartSendsClientState();

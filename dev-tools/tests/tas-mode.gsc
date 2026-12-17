@@ -19,6 +19,8 @@ main()
     openCJ\commands_base::onInit();
     openCJ\savePosition::onInit();
     openCJ\tas::onInit();
+    // tas.gsc marks every run while an assist is on, so it reads the assist names.
+    openCJ\assists::onInit();
     // Keep the stored setting in memory: the isolated runner has no gameplay database.
     level.settings[level.tasAutoSettingName].sessionOnly = true;
     wait 1;
@@ -75,6 +77,7 @@ prepareClient()
     self.playingDemo = false;
     self.login_playerID = 1;
     self openCJ\settings::onPlayerConnect();
+    self openCJ\assists::onPlayerConnect();
     self.settingsLoaded = true;
     self startRun(1);
 }
