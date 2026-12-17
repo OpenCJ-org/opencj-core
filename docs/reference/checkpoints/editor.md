@@ -415,10 +415,10 @@ the paced refresh of larger groups.
 ## Automatic numpad shortcuts
 
 Starting CPC (`!cpc open <route>`) applies the numpad bindings through the existing
-OpenCJ client-command menu. No separate client cfg installation or manual exec
-is needed. These replace the listed numpad bindings and remain set after leaving
-CPC, just as with the old cfg. Normal save/load bindings are untouched.
-`opencj_cpc_keys.cfg` remains available as a manual fallback.
+OpenCJ client-command menu. No client cfg file is needed. These replace the
+listed numpad bindings and remain set after leaving CPC. They also unbind numpad
+8 and 1, which earlier versions bound to allowances. Normal save/load bindings
+are untouched.
 
 | Numpad key | Action |
 | --- | --- |

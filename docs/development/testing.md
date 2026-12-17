@@ -377,8 +377,7 @@ The source-only demo-menu check verifies asset registration, response actions an
 toolbar geometry. Menu startup, initial overlay output and closing/restoring the
 normal menu are exercised by the demo engine fixture through forwarding native
 IO observers in its private script copy. Neither check establishes that a human
-client renders the fastfile correctly. The recording trace tool accepts an explicit export or a synthetic
-database run/clip; it is a diagnostic, not a standard regression suite.
+client renders the fastfile correctly.
 
 ## Maintaining the test set
 
@@ -479,17 +478,6 @@ exercise header/length preservation, selected-entry replacement, failed-build
 preservation and source/output aliases. This group does not load game assets or
 replace deployed map files. A real rebuild additionally requires the original
 IWD and the [artwork procedure](../../client-mod/assets/map-previews/README.md).
-
-### Hidden map pictures
-
-Install `dev-tools/requirements-art.txt` on the Linux build host, then run the
-catalogue's `map-pictures-unit` command. Synthetic DXT1, DXT5 and RGB textures
-check that a question mark keeps each original header and length. Synthetic map
-folders check that only listed pictures are replaced, under their own names, that
-the map's IWD stays unchanged, that another map version is refused without
-touching earlier output, that rebuilds are byte-identical and that invalid list
-entries are rejected. The group does not load game assets or start a game; whether
-the game shows the override is checked in game.
 
 ### Saves on moving platforms
 

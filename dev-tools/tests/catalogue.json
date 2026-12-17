@@ -954,20 +954,6 @@
       ]
     },
     {
-      "id": "recording-trace",
-      "category": "manual",
-      "description": "Replay an operator-selected demo and inspect FPS history.",
-      "requires": "Matching engine/assets and a reviewed recording export, or selected disposable database with synthetic run/clip IDs.",
-      "effects": "Reads recordings and writes private traces; recorded player data must stay private.",
-      "files": [
-        "dev-tools/tests/trace-fps-demo.py",
-        "dev-tools/tests/fps-demo-trace.gsc"
-      ],
-      "commands": [
-        "python3 -B dev-tools/tests/trace-fps-demo.py PRIVATE_RECORDING_JSON LABEL"
-      ]
-    },
-    {
       "id": "discord-socket",
       "category": "portable",
       "description": "Discord bridge: listener framing, reconnects and socket privacy on a private temporary socket, plus event parsing, escaping, mention and config rules.",
@@ -1146,19 +1132,6 @@
       ],
       "commands": [
         "python3 -B -m unittest discover -s dev-tools/tests -p test_bouncer_art.py -v"
-      ]
-    },
-    {
-      "id": "map-pictures-unit",
-      "category": "manual",
-      "description": "Question-mark re-encoding in each texture layout and per-map override IWDs for hidden pictures, including version mismatch and reproducible output.",
-      "requires": "Linux host with dev-tools/requirements-art.txt installed; synthetic inputs, no game archive.",
-      "effects": "Temporary images and archives only.",
-      "files": [
-        "dev-tools/tests/test_map_pictures.py"
-      ],
-      "commands": [
-        "python3 -B -m unittest discover -s dev-tools/tests -p test_map_pictures.py -v"
       ]
     },
     {
